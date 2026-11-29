@@ -50,6 +50,13 @@ export type PendingWorkspaceAction =
       from: string;
     }
   | {
+      kind: 'TOGGLE_EMAIL_READ';
+      messageId: string;
+      subject: string;
+      from: string;
+      markRead: boolean;
+    }
+  | {
       kind: 'UPLOAD_DRIVE_FILE';
       name: string;
       mimeType: string;

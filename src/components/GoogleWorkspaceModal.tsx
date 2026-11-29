@@ -105,6 +105,7 @@ import {
   trashGoogleForm,
 } from '../services/googleFormsService';
 import type { VoiceMacro } from '../services/voiceMacroService';
+import { downloadLocalDatabaseBackup } from '../services/localBackupExportService';
 import {
   BenchComponent,
   EcuPin,
@@ -277,6 +278,7 @@ export const GoogleWorkspaceModal: React.FC<GoogleWorkspaceModalProps> = ({
   );
   const [techNotes, setTechNotes] = useState('');
   const [importedSnapshot, setImportedSnapshot] = useState<DriveBenchSnapshot | null>(null);
+  const [isExportingLocalBackup, setIsExportingLocalBackup] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Google Drive + Picker state
@@ -931,6 +933,19 @@ export const GoogleWorkspaceModal: React.FC<GoogleWorkspaceModalProps> = ({
           setStatusBanner({
             type: 'success',
             text: `Moved "${pendingAction.subject}" to Gmail Trash.`,
+          });
+          await refreshGmailMessages(workspaceToken);
+          break;
+        }
+        case 'TOGGLE_EMAIL_READ': {
+          await markGmailMessageRead(
+            workspaceToken,
+            pendingAction.messageId,
+            pendingAction.markRead
+          );
+          setStatusBanner({
+            type: 'success',
+            text: `Marked "${pendingAction.subject}" as ${pendingAction.markRead ? 'Read' : 'Unread'}.`,
           });
           await refreshGmailMessages(workspaceToken);
           break;
@@ -1599,14 +1614,15 @@ export const GoogleWorkspaceModal: React.FC<GoogleWorkspaceModalProps> = ({
                     setGmailDetailLoading(false);
                   }
                 }}
-                onToggleReadState={async (msg) => {
+                onToggleReadState={(msg) => {
                   if (!workspaceToken) return;
-                  try {
-                    await markGmailMessageRead(workspaceToken, msg.id, !msg.isUnread);
-                    await refreshGmailMessages(workspaceToken);
-                  } catch (err) {
-                    reportApiError(err);
-                  }
+                  setPendingAction({
+                    kind: 'TOGGLE_EMAIL_READ',
+                    messageId: msg.id,
+                    subject: msg.subject,
+                    from: msg.from,
+                    markRead: msg.isUnread,
+                  });
                 }}
                 onReplyToSelected={() => {
                   if (!selectedMessage) return;
@@ -1798,6 +1814,37 @@ export const GoogleWorkspaceModal: React.FC<GoogleWorkspaceModalProps> = ({
                       >
                         <Upload className="w-3.5 h-3.5" />
                         Import Local Snapshot (.JSON)
+                      </button>
+                      <button
+                        type="button"
+                        data-testid="workspace-download-local-backup-btn"
+                        disabled={isExportingLocalBackup}
+                        onClick={async () => {
+                          setIsExportingLocalBackup(true);
+                          try {
+                            const { filename, bundle } = await downloadLocalDatabaseBackup();
+                            setStatusBanner({
+                              type: 'success',
+                              text: `Downloaded full local DB backup "${filename}" (${bundle.counts.totalRecords} total records).`,
+                            });
+                          } catch (err) {
+                            setStatusBanner({
+                              type: 'error',
+                              text:
+                                err instanceof Error
+                                  ? err.message
+                                  : 'Unable to export local database JSON backup.',
+                            });
+                          } finally {
+                            setIsExportingLocalBackup(false);
+                          }
+                        }}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-slate-950 text-xs font-bold cursor-pointer whitespace-nowrap shrink-0"
+                      >
+                        <HardDrive className="w-3.5 h-3.5" />
+                        {isExportingLocalBackup
+                          ? 'Exporting Local DB...'
+                          : 'Download Local DB Backup (.JSON)'}
                       </button>
                       <button
                         type="button"

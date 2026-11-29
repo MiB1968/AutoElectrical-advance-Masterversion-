@@ -14,8 +14,8 @@ const skipBuild = isQuick || args.has('--skip-build');
 const skipTests = isQuick || args.has('--skip-tests');
 const allowMissingAppletConfig = args.has('--allow-missing-applet-config');
 
-const EXPECTED_PROJECT_ID = 'gen-lang-client-0822907731';
-const EXPECTED_DATABASE_ID = 'ai-studio-virtualeculaboem-a394a24c-3180-4bd9-8d2e-ad856ade7828';
+const EXPECTED_PROJECT_ID = 'gen-lang-client-0979131562';
+const EXPECTED_DATABASE_ID = 'ai-studio-autoelectriclabp-2ec64b11-4750-4077-84df-c545ed66e726';
 
 const npmCmd = process.platform === 'win32' ? 'npm.cmd' : 'npm';
 

@@ -17,6 +17,11 @@ import { buildClassroomLabSummary } from '../../services/googleClassroomService'
 import { buildBenchInspectionFormTemplate } from '../../services/googleFormsService';
 import { describePendingWorkspaceAction } from '../../components/workspace/WorkspaceAuthBanner';
 import type { PendingWorkspaceAction } from '../../components/workspace/workspaceTypes';
+import {
+  buildLocalDatabaseBackup,
+  isSensitiveStorageKey,
+  LOCAL_BACKUP_SCHEMA,
+} from '../../services/localBackupExportService';
 import type { EcuPin, WireConnection } from '../../types/ecu';
 
 const TEST_PINS: EcuPin[] = [
@@ -173,6 +178,7 @@ async function main() {
     const sampleActions: PendingWorkspaceAction[] = [
       { kind: 'SEND_EMAIL', to: 'tech@example.com', cc: '', subject: 'Bench Report', bodyText: 'OK' },
       { kind: 'TRASH_EMAIL', messageId: 'm1', subject: 'Old Mail', from: 'a@b.com' },
+      { kind: 'TOGGLE_EMAIL_READ', messageId: 'm2', subject: 'DTC Alert', from: 'shop@example.com', markRead: true },
       { kind: 'UPLOAD_DRIVE_FILE', name: 'bench.json', mimeType: 'application/json', content: '{}', previewText: '{}', description: 'Snapshot' },
       { kind: 'DELETE_DRIVE_FILE', fileId: 'f1', name: 'bench.json' },
       { kind: 'CREATE_GOOGLE_DOC', title: 'Report', bodyText: 'Telemetry' },
@@ -205,10 +211,10 @@ async function main() {
       assert.ok(desc.details.length >= 1, `Missing detail rows for ${action.kind}`);
     }
 
-    assert.equal(describePendingWorkspaceAction(sampleActions[3]).isDestructive, true);
-    assert.equal(describePendingWorkspaceAction(sampleActions[5]).isDestructive, true);
-    assert.equal(describePendingWorkspaceAction(sampleActions[7]).isDestructive, true);
-    assert.equal(describePendingWorkspaceAction(sampleActions[12]).isDestructive, true);
+    assert.equal(describePendingWorkspaceAction(sampleActions[4]).isDestructive, true);
+    assert.equal(describePendingWorkspaceAction(sampleActions[6]).isDestructive, true);
+    assert.equal(describePendingWorkspaceAction(sampleActions[8]).isDestructive, true);
+    assert.equal(describePendingWorkspaceAction(sampleActions[13]).isDestructive, true);
   });
 
   await runTest('6. Firebase project configuration and Firestore database ID are synchronized across config files', () => {
@@ -229,10 +235,10 @@ async function main() {
       projects: { default: string };
     };
 
-    assert.equal(appletConfig.projectId, 'gen-lang-client-0822907731');
+    assert.equal(appletConfig.projectId, 'gen-lang-client-0979131562');
     assert.equal(
       appletConfig.firestoreDatabaseId,
-      'ai-studio-virtualeculaboem-a394a24c-3180-4bd9-8d2e-ad856ade7828'
+      'ai-studio-autoelectriclabp-2ec64b11-4750-4077-84df-c545ed66e726'
     );
     assert.equal(firebaserc.projects.default, appletConfig.projectId);
     assert.equal(firebaseJson.firestore.database, appletConfig.firestoreDatabaseId);
@@ -295,7 +301,41 @@ async function main() {
     assert.ok(formTemplate.questions.length >= 4);
   });
 
-  console.log('\nAll 7 Google Workspace & Firebase integration tests PASSED.');
+  await runTest('8. Local database JSON backup exports non-sensitive records and redacts tokens/secrets', async () => {
+    assert.equal(isSensitiveStorageKey('workspaceAccessToken'), true);
+    assert.equal(isSensitiveStorageKey('trial_pin_secret'), true);
+    assert.equal(isSensitiveStorageKey('autoelectric_voice_ai_priority_v1'), false);
+
+    const backup = await buildLocalDatabaseBackup({
+      sourceOrigin: 'http://localhost:3000',
+      fallbackSessions: [
+        {
+          id: 'sess-1',
+          title: 'Bosch MED17 Bench Test',
+          oauthToken: 'should-be-stripped',
+          ecuProfileLabel: 'Bosch MED17.5',
+        },
+      ],
+      fallbackLogs: [
+        {
+          id: 'log-1',
+          title: 'P0201 Shunt Check',
+          summary: 'Verified injector driver',
+        },
+      ],
+    });
+
+    assert.equal(backup.schema, LOCAL_BACKUP_SCHEMA);
+    assert.equal(backup.counts.benchSessions, 1);
+    assert.equal(backup.counts.diagnosticLogs, 1);
+    assert.ok(backup.counts.totalRecords >= 2);
+    const exportedSession = backup.stores.benchSessions[0] as Record<string, unknown>;
+    assert.equal(exportedSession.title, 'Bosch MED17 Bench Test');
+    assert.equal('oauthToken' in exportedSession, false, 'Sensitive fields must be stripped from backup JSON');
+    assert.ok(backup.redactedStores.length >= 2);
+  });
+
+  console.log('\nAll 8 Google Workspace, Firebase & Local Backup tests PASSED.');
 }
 
 main().catch((err) => {

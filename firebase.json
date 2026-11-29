@@ -1,6 +1,6 @@
 {
   "firestore": {
-    "database": "ai-studio-virtualeculaboem-a394a24c-3180-4bd9-8d2e-ad856ade7828",
+    "database": "ai-studio-autoelectriclabp-2ec64b11-4750-4077-84df-c545ed66e726",
     "rules": "firestore.rules",
     "indexes": "firestore.indexes.json"
   },

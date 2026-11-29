@@ -157,8 +157,8 @@ async function main() {
   await runTest('GET /api/autoelectric/diagnostics/connection-health enforces 401 auth and verifies RS256 Firebase ID tokens', async () => {
     const cfgPath = path.join(process.cwd(), 'firebase-applet-config.json');
     const projectId = fs.existsSync(cfgPath)
-      ? (JSON.parse(fs.readFileSync(cfgPath, 'utf8')).projectId as string) || 'gen-lang-client-0822907731'
-      : 'gen-lang-client-0822907731';
+      ? (JSON.parse(fs.readFileSync(cfgPath, 'utf8')).projectId as string) || 'gen-lang-client-0979131562'
+      : 'gen-lang-client-0979131562';
 
     const prevProjectId = process.env.FIREBASE_PROJECT_ID;
     process.env.FIREBASE_PROJECT_ID = projectId;
@@ -248,7 +248,7 @@ async function main() {
       },
       {
         configured: true,
-        databaseId: 'ai-studio-virtualeculaboem-a394a24c-3180-4bd9-8d2e-ad856ade7828',
+        databaseId: 'ai-studio-autoelectriclabp-2ec64b11-4750-4077-84df-c545ed66e726',
         status: 'CONNECTED',
         profileReadVerified: true,
         latencyMs: 42,
@@ -313,15 +313,15 @@ async function main() {
   await runTest('getFirebaseTargetSummary, getVerifiedAuthUser, and buildFirebaseFixGuideItems report accurate target and fix guidance', () => {
     const target = getFirebaseTargetSummary('preview.example.run.app');
     assert.equal(target.configured, true);
-    assert.equal(target.projectId, 'gen-lang-client-0822907731');
+    assert.equal(target.projectId, 'gen-lang-client-0979131562');
     assert.equal(
       target.firestoreDatabaseId,
-      'ai-studio-virtualeculaboem-a394a24c-3180-4bd9-8d2e-ad856ade7828'
+      'ai-studio-autoelectriclabp-2ec64b11-4750-4077-84df-c545ed66e726'
     );
     assert.equal(target.currentHostname, 'preview.example.run.app');
     assert.equal(
       target.consoleAuthorizedDomainsUrl,
-      'https://console.firebase.google.com/project/gen-lang-client-0822907731/authentication/settings'
+      'https://console.firebase.google.com/project/gen-lang-client-0979131562/authentication/settings'
     );
 
     assert.equal(getVerifiedAuthUser({ currentUser: null }).reason, 'UNAUTHENTICATED');

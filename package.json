@@ -16,7 +16,7 @@
     "lint": "tsc --noEmit",
     "rules:lint": "eslint firestore.rules",
     "rules:verify": "node scripts/verify-firestore-rules.mjs",
-    "rules:deploy": "npm run rules:verify && npx --yes firebase-tools deploy --only firestore:rules --database ai-studio-autoelectriclabp-25d98605-c678-411c-adce-09263788ae82",
+    "rules:deploy": "npm run rules:verify && npx --yes firebase-tools deploy --only firestore:rules --database ai-studio-autoelectriclabp-2ec64b11-4750-4077-84df-c545ed66e726",
     "release:check": "node scripts/preflight-release-check.mjs",
     "release:check:quick": "node scripts/preflight-release-check.mjs --quick",
     "firebase:standardize": "node scripts/standardize-firebase-config.mjs",

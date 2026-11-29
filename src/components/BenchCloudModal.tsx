@@ -45,6 +45,7 @@ import { getCustomWires } from '../utils/wireLabelUtils';
 import { formatCloudSyncError } from '../utils/cloudSyncErrorUtils';
 import { LabDrawerIcon } from './icons/LabDrawerIcons';
 import { useAuth } from '../context/AuthContext';
+import { downloadLocalDatabaseBackup } from '../services/localBackupExportService';
 
 interface BenchCloudModalProps {
   isOpen: boolean;
@@ -105,6 +106,7 @@ export const BenchCloudModal: React.FC<BenchCloudModalProps> = ({
   const [sessionNotes, setSessionNotes] = useState('');
   const [ecuLabel, setEcuLabel] = useState(selectedModelName || 'Universal ECU Bench');
   const [isSaving, setIsSaving] = useState(false);
+  const [isExportingBackup, setIsExportingBackup] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState<string | null>(null);
   const isMountedRef = useRef(true);
   const saveBannerTimerRef = useRef<number | null>(null);
@@ -202,6 +204,33 @@ export const BenchCloudModal: React.FC<BenchCloudModalProps> = ({
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     setSaveSuccess(`Exported "${sess.title}" as local JSON snapshot.`);
     scheduleClearSaveSuccess(3500);
+  };
+
+  const handleDownloadFullLocalBackup = async () => {
+    setIsExportingBackup(true);
+    setLoadError(null);
+    setSaveSuccess(null);
+    try {
+      const { filename, bundle } = await downloadLocalDatabaseBackup({
+        fallbackSessions: sessions,
+        fallbackLogs: logs,
+      });
+      if (!isMountedRef.current) return;
+      setSaveSuccess(
+        `Downloaded "${filename}" (${bundle.counts.totalRecords} total records: ${bundle.counts.benchSessions} sessions, ${bundle.counts.diagnosticLogs} logs, ${bundle.counts.verifiedKnowledgeEntries} knowledge entries).`
+      );
+      scheduleClearSaveSuccess(5000);
+    } catch (err: unknown) {
+      if (isMountedRef.current) {
+        setLoadError(
+          err instanceof Error ? err.message : 'Unable to export local database JSON backup.'
+        );
+      }
+    } finally {
+      if (isMountedRef.current) {
+        setIsExportingBackup(false);
+      }
+    }
   };
 
   const handleSaveCurrentBench = async (e: React.FormEvent) => {
@@ -401,6 +430,20 @@ export const BenchCloudModal: React.FC<BenchCloudModalProps> = ({
                 <span>Diagnostic &amp; TSB Logs ({logs.length})</span>
               </button>
             </div>
+
+            <button
+              type="button"
+              data-testid="bench-download-local-backup-btn"
+              disabled={isExportingBackup}
+              onClick={() => void handleDownloadFullLocalBackup()}
+              className="hw-btn hw-btn-green px-3 py-1.5 rounded-[2px] text-xs font-bold flex items-center gap-1.5 transition disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
+              title="Download a sanitized JSON backup of all local IndexedDB stores and bench preferences"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span>
+                {isExportingBackup ? 'Exporting Backup...' : 'Download Local Backup (.JSON)'}
+              </span>
+            </button>
           </div>
 
               {saveSuccess && (

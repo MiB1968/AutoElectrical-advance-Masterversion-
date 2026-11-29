@@ -100,6 +100,17 @@ export function describePendingWorkspaceAction(
           { label: 'From', value: action.from },
         ],
       };
+    case 'TOGGLE_EMAIL_READ':
+      return {
+        title: action.markRead ? 'Confirm Mark Email as Read' : 'Confirm Mark Email as Unread',
+        description: `This will update the read status of the selected Gmail message to "${action.markRead ? 'Read' : 'Unread'}".`,
+        confirmLabel: action.markRead ? 'Mark as Read' : 'Mark as Unread',
+        isDestructive: false,
+        details: [
+          { label: 'Subject', value: action.subject },
+          { label: 'From', value: action.from },
+        ],
+      };
     case 'UPLOAD_DRIVE_FILE':
       return {
         title: 'Confirm Upload to Google Drive',

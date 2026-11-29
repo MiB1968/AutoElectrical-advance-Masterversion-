@@ -140,23 +140,48 @@ async function runM4GatewayTests(): Promise<void> {
   }
   console.log('  PASS: 4. Unauthenticated HTTP requests to /api/autoelectric/ai/gateway rejected (401)');
 
-  // 5. Client bundle scan verifies zero API keys in dist/assets/*.js
+  // 5. Client bundle scan verifies zero secret Gemini/OpenAI API keys in dist/assets/*.js
+  // Note: Firebase Web SDK requires the public browser `apiKey` from firebase-applet-config.json
+  // inside the Firebase client chunk; any other AIza... or sk-... key must fail the build check.
   const distAssetsDir = path.resolve(process.cwd(), 'dist', 'assets');
   if (fs.existsSync(distAssetsDir)) {
+    const appletConfigPath = path.resolve(process.cwd(), 'firebase-applet-config.json');
+    let allowedPublicFirebaseWebApiKey = '';
+    if (fs.existsSync(appletConfigPath)) {
+      try {
+        const parsed = JSON.parse(fs.readFileSync(appletConfigPath, 'utf8')) as { apiKey?: string };
+        allowedPublicFirebaseWebApiKey = String(parsed.apiKey || '').trim();
+      } catch {
+        allowedPublicFirebaseWebApiKey = '';
+      }
+    }
+    const serverGeminiKey = String(process.env.GEMINI_API_KEY || '').trim();
     const jsFiles = fs.readdirSync(distAssetsDir).filter((f) => f.endsWith('.js'));
     // Word-bounded secret pattern: catches real Google (AIza + 35 chars) & OpenAI (sk-...) keys
     // without false-positiving on random 4-byte substrings inside WebLLM base64 WASM binaries.
-    const secretRe = new RegExp('\\bAI' + 'za[0-9A-Za-z_-]{35}\\b|\\bsk' + '-[0-9A-Za-z]{20,}\\b');
+    const secretRe = new RegExp('\\bAI' + 'za[0-9A-Za-z_-]{35}\\b|\\bsk' + '-[0-9A-Za-z]{20,}\\b', 'g');
     for (const file of jsFiles) {
       const content = fs.readFileSync(path.join(distAssetsDir, file), 'utf8');
+      const matches = content.match(secretRe) || [];
+      const unexpectedKeys = matches.filter((token) => {
+        if (serverGeminiKey && token === serverGeminiKey) return true;
+        if (
+          allowedPublicFirebaseWebApiKey &&
+          token === allowedPublicFirebaseWebApiKey &&
+          /^firebase-.*\.js$/i.test(file)
+        ) {
+          return false;
+        }
+        return true;
+      });
       assert.equal(
-        secretRe.test(content),
-        false,
-        `Client bundle asset ${file} must never contain an API key`
+        unexpectedKeys.length,
+        0,
+        `Client bundle asset ${file} must never contain a secret or non-Firebase API key`
       );
     }
   }
-  console.log('  PASS: 5. Client bundle scan confirms zero API keys in built frontend assets');
+  console.log('  PASS: 5. Client bundle scan confirms zero secret API keys in built frontend assets');
 
   resetGeminiFreeTierGatewayForTests();
   console.log('\nM4 Gemini Free-Tier Gateway Suite Summary: 5 passed, 0 failed\n');

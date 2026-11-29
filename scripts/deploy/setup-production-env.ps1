@@ -15,8 +15,8 @@ param(
 
 $ErrorActionPreference = "Stop"
 
-$ProjectId   = "gen-lang-client-0822907731"
-$FirestoreDb = "ai-studio-autoelectriclabp-25d98605-c678-411c-adce-09263788ae82"
+$ProjectId   = "gen-lang-client-0979131562"
+$FirestoreDb = "ai-studio-autoelectriclabp-2ec64b11-4750-4077-84df-c545ed66e726"
 
 Write-Host "==================================================================" -ForegroundColor Cyan
 Write-Host " Autoelectric Lab Pro — Production Environment Setup (PowerShell)" -ForegroundColor Cyan

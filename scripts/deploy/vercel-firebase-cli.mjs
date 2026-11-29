@@ -524,7 +524,7 @@ async function runProbe(rawUrl) {
         }
       }
       if (foundFirebaseKey) {
-        const fbProjectId = foundFirebaseAuthDomain.replace(/\.firebaseapp\.com$/, '') || 'gen-lang-client-0822907731';
+        const fbProjectId = foundFirebaseAuthDomain.replace(/\.firebaseapp\.com$/, '') || 'gen-lang-client-0979131562';
         console.log(
           `  [PASS] Gmail / Firebase : Web API key detected in live bundle (authDomain: ${foundFirebaseAuthDomain || 'unknown'})`
         );

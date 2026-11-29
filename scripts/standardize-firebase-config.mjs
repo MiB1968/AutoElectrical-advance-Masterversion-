@@ -10,10 +10,10 @@ import { spawnSync } from 'node:child_process';
 const rootDir = process.cwd();
 const args = process.argv.slice(2);
 
-const TARGET_PROJECT_ID = 'gen-lang-client-0822907731';
-const TARGET_DATABASE_ID = 'ai-studio-autoelectriclabp-25d98605-c678-411c-adce-09263788ae82';
-const TARGET_APP_ID = '1:7481410566:web:7924ac419ec8615bb16f87';
-const TARGET_MESSAGING_SENDER_ID = '7481410566';
+const TARGET_PROJECT_ID = 'gen-lang-client-0979131562';
+const TARGET_DATABASE_ID = 'ai-studio-autoelectriclabp-2ec64b11-4750-4077-84df-c545ed66e726';
+const TARGET_APP_ID = '1:525456363625:web:c5cf7867b1fd1a771ad2f8';
+const TARGET_MESSAGING_SENDER_ID = '525456363625';
 
 const npxCmd = process.platform === 'win32' ? 'npx.cmd' : 'npx';
 
