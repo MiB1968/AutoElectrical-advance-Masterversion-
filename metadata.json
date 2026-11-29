@@ -1,0 +1,10 @@
+{
+  "name": "Virtual ECU Lab OEM",
+  "description": "Automotive ECU bench testing, Modified Nodal Analysis (MNA) circuit simulation, part-number cross-referenced pinout library, and AI diagnostic workstation.",
+  "requestFramePermissions": [
+    "microphone"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

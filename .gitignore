@@ -1,0 +1,38 @@
+# Dependencies & build outputs
+node_modules/
+build/
+dist/
+.next/
+coverage/
+
+# OS & editor junk
+.DS_Store
+Thumbs.db
+.vscode/
+*.log
+
+# Environment secrets (keep template tracked)
+.env*
+!.env.example
+
+# Residual documents, archives, backups & raw media dumps
+*.pdf
+*.zip
+*.bak
+*.tmp
+temp/
+uploads/
+.aistudio/
+public/assets/aistudio/*
+# Branding images referenced by src/constants/branding.ts, vite.config.ts and src/sw.js must stay tracked
+!public/assets/aistudio/1795727293849_0b38d1ff.jpg
+!public/assets/aistudio/1795699079803_96e28eb3.jpg
+!public/assets/aistudio/1795699656648_ba33be6d.jpg
+!public/assets/aistudio/1795701476178_14294533.jpg
+!public/assets/aistudio/1795701471877_2efeb92c.jpg
+!public/assets/aistudio/1795701467304_07225485.jpg
+
+# Local runtime secrets & license HMAC stores (never commit)
+.data/
+firebase-applet-config.json
+
