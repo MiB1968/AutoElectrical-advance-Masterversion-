@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "offline_mode": false,
   "records": [
     {
@@ -1305,6 +1305,470 @@
         "conflict_flags": [],
         "notes": "Standard safe isolation protocol for shared 5V LDO rails."
       }
+    },
+    {
+      "schema_version": "1.0.0",
+      "record_id": "sen-bosch-lsu49-wideband-aftermarket-2021",
+      "record_type": "sensor_specification",
+      "category": "oxygen_sensor",
+      "vehicle": {
+        "manufacturer": "Volkswagen",
+        "brand": "Volkswagen",
+        "model": "Golf GTI",
+        "generation": "Mk7.5",
+        "year_start": 2018,
+        "year_end": 2021,
+        "engine_code": "EA888",
+        "engine_displacement": "2.0L TSI",
+        "fuel_type": "Gasoline",
+        "ecu_manufacturer": "Bosch",
+        "ecu_model": "MED17.5.25"
+      },
+      "component": {
+        "name": "Bosch LSU 4.9 Wideband Lambda Oxygen Sensor",
+        "manufacturer": "Bosch",
+        "part_number": "0258017025",
+        "component_type": "Planar Wideband AFR Sensor",
+        "total_pins": 6
+      },
+      "technical_specifications": {
+        "operating_voltage": "12.0 to 14.4 V DC (Heater PWM)",
+        "reference_voltage": "2.50 V DC (Virtual Ground)",
+        "resistance": "3.2 to 4.1 Ω at 20 °C (Heater Pins 3-4)",
+        "signal_voltage": "0.45 V Nernst cell target (pump current -2.0 to +2.5 mA)",
+        "frequency": "100 Hz heater PWM",
+        "duty_cycle": "35% to 75% at warm idle",
+        "waveform_type": "Heater PWM + Bidirectional Pump Current",
+        "measurement_conditions": "Closed-loop stoichiometric operation at 780 °C element temperature",
+        "normalized_units": {
+          "operating_voltage": {
+            "value": [
+              12,
+              14.4
+            ],
+            "unit": "V",
+            "original": "12.0 to 14.4 V DC (Heater PWM)",
+            "quantity": "voltage",
+            "si_value": [
+              12,
+              14.4
+            ],
+            "si_unit": "V",
+            "imperial_value": null,
+            "imperial_unit": null,
+            "formatted_si": "12–14.4 V",
+            "formatted_imperial": null
+          },
+          "reference_voltage": {
+            "value": 2.5,
+            "unit": "V",
+            "original": "2.50 V DC (Virtual Ground)",
+            "quantity": "voltage",
+            "si_value": 2.5,
+            "si_unit": "V",
+            "imperial_value": null,
+            "imperial_unit": null,
+            "formatted_si": "2.5 V",
+            "formatted_imperial": null
+          },
+          "resistance": {
+            "value": 20,
+            "unit": "°C",
+            "original": "3.2 to 4.1 Ω at 20 °C (Heater Pins 3-4)",
+            "quantity": "temperature",
+            "si_value": 20,
+            "si_unit": "°C",
+            "imperial_value": 68,
+            "imperial_unit": "°F",
+            "formatted_si": "20 °C",
+            "formatted_imperial": "68 °F"
+          },
+          "signal_voltage": {
+            "value": 0.45,
+            "unit": "V",
+            "original": "0.45 V Nernst cell target (pump current -2.0 to +2.5 mA)",
+            "quantity": "voltage",
+            "si_value": 0.45,
+            "si_unit": "V",
+            "imperial_value": 450,
+            "imperial_unit": "mV",
+            "formatted_si": "0.45 V",
+            "formatted_imperial": "450 mV"
+          },
+          "frequency": {
+            "value": 100,
+            "unit": "Hz",
+            "original": "100 Hz heater PWM",
+            "quantity": "frequency",
+            "si_value": 100,
+            "si_unit": "Hz",
+            "imperial_value": null,
+            "imperial_unit": null,
+            "formatted_si": "100 Hz",
+            "formatted_imperial": null
+          },
+          "measurement_conditions": {
+            "value": 780,
+            "unit": "°C",
+            "original": "Closed-loop stoichiometric operation at 780 °C element temperature",
+            "quantity": "temperature",
+            "si_value": 780,
+            "si_unit": "°C",
+            "imperial_value": 1436,
+            "imperial_unit": "°F",
+            "formatted_si": "780 °C",
+            "formatted_imperial": "1,436 °F"
+          }
+        }
+      },
+      "pin_configuration": [
+        {
+          "pin_number": "1",
+          "terminal_id": "APE",
+          "function": "Pump Cell Current (Ip)",
+          "expected_voltage_koeo": "2.50 V"
+        },
+        {
+          "pin_number": "2",
+          "terminal_id": "IPN",
+          "function": "Virtual Ground Reference",
+          "expected_voltage_koeo": "2.50 V"
+        },
+        {
+          "pin_number": "3",
+          "terminal_id": "H-",
+          "function": "Heater PWM Low-Side Control",
+          "expected_voltage_koeo": "12.2 V"
+        },
+        {
+          "pin_number": "4",
+          "terminal_id": "H+",
+          "function": "Heater 12V Supply",
+          "expected_voltage_koeo": "12.4 V"
+        }
+      ],
+      "expected_measurements": [
+        {
+          "condition": "Cold (20 °C)",
+          "parameter": "Heater Resistance",
+          "expected_value": "3.2–4.1",
+          "unit": "Ω"
+        },
+        {
+          "condition": "Warm Idle (Lambda 1.00)",
+          "parameter": "Pump Current",
+          "expected_value": "0.00",
+          "unit": "mA"
+        }
+      ],
+      "diagnostic_procedure": [
+        "Measure heater coil resistance across pins 3 and 4 at ambient temperature (3.2–4.1 Ω).",
+        "Verify 2.50 V virtual ground stability on pin 2 with ignition ON before starting engine."
+      ],
+      "failure_symptoms": [
+        "DTC P2237 pump current open circuit",
+        "Slow closed-loop fuel trim response"
+      ],
+      "source": {
+        "source_name": "PicoAuto Guided Test & Bosch Motorsport Datasheet",
+        "source_url": "https://www.picoauto.com/library/automotive-guided-tests/wideband-lambda",
+        "document_title": "Bosch LSU 4.9 Wideband Oxygen Sensor Aftermarket Technical Reference",
+        "publication_date": "2025-04-12",
+        "license": "Aftermarket Technical Reference",
+        "extracted_at": "2026-11-28T08:00:00Z",
+        "source_tier": "aftermarket_reference"
+      },
+      "data_quality": {
+        "verification_status": "verified",
+        "confidence_score": 0.91,
+        "conflict_flags": [],
+        "notes": "Tier-1 aftermarket wideband sensor reference values.",
+        "information_category": "Aftermarket information"
+      }
+    },
+    {
+      "schema_version": "1.0.0",
+      "record_id": "cmp-denso-scv-1gdftv-aftermarket-2020",
+      "record_type": "component_specification",
+      "category": "fuel_injection_actuator",
+      "vehicle": {
+        "manufacturer": "Toyota Motor Corporation",
+        "brand": "Toyota",
+        "model": "Hilux",
+        "generation": "AN120",
+        "year_start": 2016,
+        "year_end": 2022,
+        "engine_code": "1GD-FTV",
+        "engine_displacement": "2.8L Turbo Diesel",
+        "fuel_type": "Diesel (Common-Rail)",
+        "ecu_manufacturer": "Denso",
+        "ecu_model": "HP5 Common-Rail ECM"
+      },
+      "component": {
+        "name": "Denso Suction Control Valve (SCV) Metering Solenoid",
+        "manufacturer": "Denso",
+        "part_number": "294200-2760",
+        "component_type": "Proportional PWM Fuel Metering Valve",
+        "total_pins": 2
+      },
+      "technical_specifications": {
+        "operating_voltage": "12.0 to 14.2 V DC",
+        "reference_voltage": null,
+        "resistance": "1.9 to 2.3 Ω at 20 °C",
+        "signal_voltage": "12 V PWM low-side switched",
+        "frequency": "250 Hz",
+        "duty_cycle": "28% to 42% at warm idle",
+        "waveform_type": "Inductive PWM Current-Controlled Solenoid",
+        "measurement_conditions": "Warm idle 720 RPM, target rail pressure 32 MPa",
+        "normalized_units": {
+          "operating_voltage": {
+            "value": [
+              12,
+              14.2
+            ],
+            "unit": "V",
+            "original": "12.0 to 14.2 V DC",
+            "quantity": "voltage",
+            "si_value": [
+              12,
+              14.2
+            ],
+            "si_unit": "V",
+            "imperial_value": null,
+            "imperial_unit": null,
+            "formatted_si": "12–14.2 V",
+            "formatted_imperial": null
+          },
+          "resistance": {
+            "value": 20,
+            "unit": "°C",
+            "original": "1.9 to 2.3 Ω at 20 °C",
+            "quantity": "temperature",
+            "si_value": 20,
+            "si_unit": "°C",
+            "imperial_value": 68,
+            "imperial_unit": "°F",
+            "formatted_si": "20 °C",
+            "formatted_imperial": "68 °F"
+          },
+          "signal_voltage": {
+            "value": 12,
+            "unit": "V",
+            "original": "12 V PWM low-side switched",
+            "quantity": "voltage",
+            "si_value": 12,
+            "si_unit": "V",
+            "imperial_value": null,
+            "imperial_unit": null,
+            "formatted_si": "12 V",
+            "formatted_imperial": null
+          },
+          "frequency": {
+            "value": 250,
+            "unit": "Hz",
+            "original": "250 Hz",
+            "quantity": "frequency",
+            "si_value": 250,
+            "si_unit": "Hz",
+            "imperial_value": null,
+            "imperial_unit": null,
+            "formatted_si": "250 Hz",
+            "formatted_imperial": null
+          },
+          "measurement_conditions": {
+            "value": 32000,
+            "unit": "kPa",
+            "original": "Warm idle 720 RPM, target rail pressure 32 MPa",
+            "quantity": "pressure",
+            "si_value": 32000,
+            "si_unit": "kPa",
+            "imperial_value": 4641.2,
+            "imperial_unit": "psi",
+            "formatted_si": "32,000 kPa",
+            "formatted_imperial": "4,641.2 psi"
+          }
+        }
+      },
+      "pin_configuration": [
+        {
+          "pin_number": "1",
+          "terminal_id": "SCV+",
+          "function": "12V Main Relay Feed",
+          "expected_voltage_koeo": "12.4 V"
+        },
+        {
+          "pin_number": "2",
+          "terminal_id": "SCV-",
+          "function": "ECM Low-Side PWM Driver",
+          "expected_voltage_idle": "250 Hz PWM"
+        }
+      ],
+      "expected_measurements": [
+        {
+          "condition": "Cold (20 °C)",
+          "parameter": "Solenoid Coil Resistance",
+          "expected_value": "1.9–2.3",
+          "unit": "Ω"
+        }
+      ],
+      "diagnostic_procedure": [
+        "Disconnect SCV connector and verify coil resistance is 1.9–2.3 Ω at 20 °C.",
+        "Capture current clamp waveform at idle and verify stable 250 Hz current ripple without hunting."
+      ],
+      "failure_symptoms": [
+        "Surging idle rail pressure",
+        "Hard cold start with DTC P0088 / P0093"
+      ],
+      "source": {
+        "source_name": "Denso Aftermarket Common-Rail Technical Catalog",
+        "source_url": "https://www.startmycar.com/toyota/hilux/info/scv-specs",
+        "document_title": "Denso HP5 SCV Solenoid Resistance and PWM Duty Reference",
+        "publication_date": "2025-07-20",
+        "license": "Aftermarket Reference Sheet",
+        "extracted_at": "2026-11-28T08:00:00Z",
+        "source_tier": "aftermarket_reference"
+      },
+      "data_quality": {
+        "verification_status": "verified",
+        "confidence_score": 0.88,
+        "conflict_flags": [],
+        "notes": "Aftermarket diesel injection pump SCV reference.",
+        "information_category": "Aftermarket information"
+      }
+    },
+    {
+      "schema_version": "1.0.0",
+      "record_id": "sen-suzuki-k15b-app-unverified-2020",
+      "record_type": "sensor_specification",
+      "category": "throttle_pedal_sensor",
+      "vehicle": {
+        "manufacturer": "Suzuki",
+        "brand": "Suzuki",
+        "model": "Jimny",
+        "generation": "JB74",
+        "year_start": 2019,
+        "year_end": 2023,
+        "engine_code": "K15B",
+        "engine_displacement": "1.5L Inline-4",
+        "fuel_type": "Gasoline",
+        "ecu_manufacturer": "Bosch",
+        "ecu_model": "ME17.9.64"
+      },
+      "component": {
+        "name": "Accelerator Pedal Position (APP) Dual Hall Sensor",
+        "manufacturer": "Suzuki / Bosch",
+        "part_number": "49400-78R00",
+        "component_type": "Dual-Track Hall Pedal Sensor",
+        "total_pins": 6
+      },
+      "technical_specifications": {
+        "operating_voltage": "5.0 V DC (Dual Isolated Reference)",
+        "reference_voltage": "5.0 V DC (VPA1 / VPA2)",
+        "resistance": null,
+        "signal_voltage": "APP1 0.75–4.15 V / APP2 0.38–2.08 V (2:1 ratio)",
+        "frequency": null,
+        "duty_cycle": null,
+        "waveform_type": "Linear Dual-Slope Analog Voltage",
+        "measurement_conditions": "KOEO pedal sweep from 0% released to 100% floor stop",
+        "normalized_units": {
+          "operating_voltage": {
+            "value": 5,
+            "unit": "V",
+            "original": "5.0 V DC (Dual Isolated Reference)",
+            "quantity": "voltage",
+            "si_value": 5,
+            "si_unit": "V",
+            "imperial_value": null,
+            "imperial_unit": null,
+            "formatted_si": "5 V",
+            "formatted_imperial": null
+          },
+          "reference_voltage": {
+            "value": 5,
+            "unit": "V",
+            "original": "5.0 V DC (VPA1 / VPA2)",
+            "quantity": "voltage",
+            "si_value": 5,
+            "si_unit": "V",
+            "imperial_value": null,
+            "imperial_unit": null,
+            "formatted_si": "5 V",
+            "formatted_imperial": null
+          },
+          "signal_voltage": {
+            "value": [
+              0.75,
+              4.15
+            ],
+            "unit": "V",
+            "original": "APP1 0.75–4.15 V / APP2 0.38–2.08 V (2:1 ratio)",
+            "quantity": "voltage",
+            "si_value": [
+              0.75,
+              4.15
+            ],
+            "si_unit": "V",
+            "imperial_value": [
+              750,
+              4150
+            ],
+            "imperial_unit": "mV",
+            "formatted_si": "0.75–4.15 V",
+            "formatted_imperial": "750–4,150 mV"
+          }
+        }
+      },
+      "pin_configuration": [
+        {
+          "pin_number": "1",
+          "terminal_id": "VPA1",
+          "function": "5V Reference Track 1",
+          "expected_voltage_koeo": "5.0 V"
+        },
+        {
+          "pin_number": "2",
+          "terminal_id": "EPA1",
+          "function": "Sensor Ground Track 1",
+          "expected_voltage_koeo": "0.02 V"
+        },
+        {
+          "pin_number": "3",
+          "terminal_id": "PA1",
+          "function": "Pedal Signal Track 1",
+          "expected_voltage_koeo": "0.75 V"
+        }
+      ],
+      "expected_measurements": [
+        {
+          "condition": "Pedal Released (KOEO)",
+          "parameter": "APP1 / APP2 Voltage",
+          "expected_value": "0.75 / 0.38",
+          "unit": "V"
+        }
+      ],
+      "diagnostic_procedure": [
+        "Monitor APP1 and APP2 live voltage ratio during slow pedal sweep to verify 2:1 correlation."
+      ],
+      "failure_symptoms": [
+        "Limp mode stuck at 1500 RPM",
+        "DTC P2138 pedal correlation fault"
+      ],
+      "source": {
+        "source_name": "Community Field Workshop Bench Note",
+        "source_url": "https://obd-codes.com/p2138",
+        "document_title": "Suzuki K15B APP Dual-Track Voltage Field Observation",
+        "publication_date": "2025-11-05",
+        "license": "Community Unverified Note",
+        "extracted_at": "2026-11-28T08:00:00Z",
+        "source_tier": "generic_guidance"
+      },
+      "data_quality": {
+        "verification_status": "unverified",
+        "confidence_score": 0.56,
+        "conflict_flags": [],
+        "notes": "Pending OEM Suzuki factory service manual confirmation.",
+        "information_category": "Unverified"
+      }
     }
   ],
   "jobs": [
@@ -1541,5 +2005,505 @@
       "created_at": "2026-11-28T08:00:00Z",
       "resolved_at": "2026-11-30T07:27:23.688Z"
     }
-  ]
+  ],
+  "auto_search_runs": [
+    {
+      "run_id": "hist-oem-toyota-2zrfe-01",
+      "query": "Toyota Corolla 2ZR-FE OEM Denso ECM pinout CKP crankshaft sensor resistance waveform P0335",
+      "vehicle_context": {
+        "make": "Toyota",
+        "model": "Corolla",
+        "year": 2019,
+        "engine_code": "2ZR-FE"
+      },
+      "extract_mode": "all_categories",
+      "target_record_type": "all_categories",
+      "status": "completed",
+      "summary": "Extracted OEM Denso 89661-02K70 ECM connector pinout, inductive CKP 36-2 tooth waveform amplitude, and factory P0335 diagnostic test table.",
+      "search_queries_executed": [
+        "Toyota Corolla 2ZR-FE Denso ECM pinout NE+ NE-",
+        "Toyota 2ZR-FE CKP resistance 1850 ohm P0335"
+      ],
+      "discovered_sources": [
+        {
+          "url": "https://charm.li/Toyota/2014/Corolla%20L4-1.8L%20(2ZR-FE)/",
+          "title": "Operation CHARM — Toyota Corolla 2ZR-FE Service Archive",
+          "domain": "charm.li",
+          "oem_authorized": true,
+          "oem_label": "Operation CHARM Public Service & Wiring Archive",
+          "source_tier": "oem_verified",
+          "queued_job_id": null
+        }
+      ],
+      "saved_record_ids": [
+        "veh-toyota-corolla-2zrfe-2014"
+      ],
+      "quarantined_count": 1,
+      "queued_job_ids": [],
+      "token_stages": [],
+      "token_totals": {
+        "prompt_tokens": 1420,
+        "candidates_tokens": 890,
+        "thoughts_tokens": 180,
+        "tool_use_prompt_tokens": 340,
+        "cached_content_tokens": 0,
+        "total_tokens": 2830
+      },
+      "token_budget": null,
+      "error_message": null,
+      "started_at": "2026-11-28T07:55:00Z",
+      "completed_at": "2026-11-28T07:55:14Z",
+      "automation_mode": "one_button_free_tier_rotation",
+      "rotated_model": "gemini-4-hydrogen",
+      "fallback_models_tried": [
+        "gemini-4-hydrogen"
+      ],
+      "duplication_note": "information duplication",
+      "category_counts": {
+        "oem": 3,
+        "aftermarket": 0,
+        "unverified": 0
+      },
+      "duplicate_count": 0,
+      "json_archive_id": null,
+      "json_archive_filename": null
+    },
+    {
+      "run_id": "hist-oem-honda-r18a1-02",
+      "query": "Honda Civic R18A1 OEM Keihin PCM ECT coolant sensor resistance curve and 5V reference",
+      "vehicle_context": {
+        "make": "Honda",
+        "model": "Civic",
+        "year": 2015,
+        "engine_code": "R18A1"
+      },
+      "extract_mode": "all_categories",
+      "target_record_type": "sensor_specification",
+      "status": "completed",
+      "summary": "Collected factory Honda Keihin PCM ECT thermistor temperature-resistance curve (2.1–2.9 kΩ at 20 °C) and cross-checked aftermarket tolerance delta.",
+      "search_queries_executed": [
+        "Honda Civic R18A1 ECT sensor resistance 20C 80C OEM"
+      ],
+      "discovered_sources": [
+        {
+          "url": "https://charm.li/Honda/2012/Civic%20L4-1.8L/",
+          "title": "Operation CHARM — Honda Civic 1.8L R18A1 ECT Spec",
+          "domain": "charm.li",
+          "oem_authorized": true,
+          "oem_label": "Operation CHARM Public Service & Wiring Archive",
+          "source_tier": "oem_verified",
+          "queued_job_id": null
+        }
+      ],
+      "saved_record_ids": [
+        "sen-honda-civic-r18a1-ect-2012"
+      ],
+      "quarantined_count": 0,
+      "queued_job_ids": [],
+      "token_stages": [],
+      "token_totals": {
+        "prompt_tokens": 1180,
+        "candidates_tokens": 740,
+        "thoughts_tokens": 120,
+        "tool_use_prompt_tokens": 290,
+        "cached_content_tokens": 0,
+        "total_tokens": 2330
+      },
+      "token_budget": null,
+      "error_message": null,
+      "started_at": "2026-11-28T06:40:00Z",
+      "completed_at": "2026-11-28T06:40:11Z",
+      "automation_mode": "one_button_free_tier_rotation",
+      "rotated_model": "gemini-3.1-flash-lite",
+      "fallback_models_tried": [
+        "gemini-3.1-flash-lite"
+      ],
+      "duplication_note": "information duplication",
+      "category_counts": {
+        "oem": 2,
+        "aftermarket": 1,
+        "unverified": 0
+      },
+      "duplicate_count": 0,
+      "json_archive_id": null,
+      "json_archive_filename": null
+    },
+    {
+      "run_id": "hist-oem-vw-ea888-03",
+      "query": "Volkswagen Golf GTI EA888 Bosch MED17 LSU 4.9 wideband lambda heater resistance & PWM",
+      "vehicle_context": {
+        "make": "Volkswagen",
+        "model": "Golf GTI",
+        "year": 2020,
+        "engine_code": "EA888"
+      },
+      "extract_mode": "all_categories",
+      "target_record_type": "sensor_specification",
+      "status": "completed",
+      "summary": "Gathered Bosch LSU 4.9 wideband O2 sensor pinout, 2.50 V virtual ground reference, and 3.2–4.1 Ω heater coil specifications.",
+      "search_queries_executed": [
+        "Bosch LSU 4.9 pinout heater resistance PicoAuto"
+      ],
+      "discovered_sources": [
+        {
+          "url": "https://www.picoauto.com/library/automotive-guided-tests/wideband-lambda",
+          "title": "PicoAuto Guided Test — Wideband Lambda Sensor",
+          "domain": "picoauto.com",
+          "oem_authorized": true,
+          "oem_label": "PicoScope Automotive Guided Tests & Reference Waveforms",
+          "source_tier": "aftermarket_reference",
+          "queued_job_id": null
+        }
+      ],
+      "saved_record_ids": [
+        "sen-bosch-lsu49-wideband-aftermarket-2021"
+      ],
+      "quarantined_count": 0,
+      "queued_job_ids": [],
+      "token_stages": [],
+      "token_totals": {
+        "prompt_tokens": 1310,
+        "candidates_tokens": 810,
+        "thoughts_tokens": 95,
+        "tool_use_prompt_tokens": 310,
+        "cached_content_tokens": 0,
+        "total_tokens": 2525
+      },
+      "token_budget": null,
+      "error_message": null,
+      "started_at": "2026-11-27T19:15:00Z",
+      "completed_at": "2026-11-27T19:15:13Z",
+      "automation_mode": "one_button_free_tier_rotation",
+      "rotated_model": "gemini-2.5-flash",
+      "fallback_models_tried": [
+        "gemini-2.5-flash"
+      ],
+      "duplication_note": "information duplication",
+      "category_counts": {
+        "oem": 0,
+        "aftermarket": 1,
+        "unverified": 0
+      },
+      "duplicate_count": 0,
+      "json_archive_id": null,
+      "json_archive_filename": null
+    },
+    {
+      "run_id": "hist-oem-toyota-1gdftv-04",
+      "query": "Toyota Hilux 1GD-FTV common rail Denso SCV solenoid coil resistance 250Hz PWM duty cycle",
+      "vehicle_context": {
+        "make": "Toyota",
+        "model": "Hilux",
+        "year": 2020,
+        "engine_code": "1GD-FTV"
+      },
+      "extract_mode": "all_categories",
+      "target_record_type": "component_specification",
+      "status": "completed",
+      "summary": "Captured Denso HP5 common-rail suction control valve resistance (1.9–2.3 Ω) and idle 250 Hz low-side PWM duty window.",
+      "search_queries_executed": [
+        "Toyota Hilux 1GD-FTV Denso SCV 294200-2760 resistance PWM"
+      ],
+      "discovered_sources": [
+        {
+          "url": "https://www.startmycar.com/toyota/hilux/info/scv-specs",
+          "title": "StartMyCar — Toyota Hilux 1GD-FTV Fuel Metering Specs",
+          "domain": "startmycar.com",
+          "oem_authorized": true,
+          "oem_label": "StartMyCar Public Fuse Box & Relay Layout Directory",
+          "source_tier": "aftermarket_reference",
+          "queued_job_id": null
+        }
+      ],
+      "saved_record_ids": [
+        "cmp-denso-scv-1gdftv-aftermarket-2020"
+      ],
+      "quarantined_count": 0,
+      "queued_job_ids": [],
+      "token_stages": [],
+      "token_totals": {
+        "prompt_tokens": 1245,
+        "candidates_tokens": 775,
+        "thoughts_tokens": 0,
+        "tool_use_prompt_tokens": 280,
+        "cached_content_tokens": 0,
+        "total_tokens": 2300
+      },
+      "token_budget": null,
+      "error_message": null,
+      "started_at": "2026-11-27T14:22:00Z",
+      "completed_at": "2026-11-27T14:22:10Z",
+      "automation_mode": "one_button_free_tier_rotation",
+      "rotated_model": "gemini-2.5-flash-lite",
+      "fallback_models_tried": [
+        "gemini-2.5-flash-lite"
+      ],
+      "duplication_note": "information duplication",
+      "category_counts": {
+        "oem": 0,
+        "aftermarket": 1,
+        "unverified": 0
+      },
+      "duplicate_count": 0,
+      "json_archive_id": null,
+      "json_archive_filename": null
+    },
+    {
+      "run_id": "hist-oem-ford-can-05",
+      "query": "Ford Ranger 2.0 EcoBlue OEM HS-CAN 500kbps bus termination 60 ohm oscilloscope waveform U0100",
+      "vehicle_context": {
+        "make": "Ford",
+        "model": "Ranger",
+        "year": 2020,
+        "engine_code": "YN2X"
+      },
+      "extract_mode": "all_categories",
+      "target_record_type": "oscilloscope_waveform",
+      "status": "completed",
+      "summary": "Verified ISO 11898-2 HS-CAN differential voltage (CAN-H 2.5–3.5 V, CAN-L 2.5–1.5 V) and 60 Ω parallel termination resistance procedure.",
+      "search_queries_executed": [
+        "Ford Ranger HS-CAN 500kbps 60 ohm termination U0100"
+      ],
+      "discovered_sources": [
+        {
+          "url": "https://www.picoauto.com/library/",
+          "title": "PicoAuto — High-Speed CAN Bus Differential Reference",
+          "domain": "picoauto.com",
+          "oem_authorized": true,
+          "oem_label": "PicoScope Automotive Guided Tests & Reference Waveforms",
+          "source_tier": "aftermarket_reference",
+          "queued_job_id": null
+        }
+      ],
+      "saved_record_ids": [],
+      "quarantined_count": 0,
+      "queued_job_ids": [],
+      "token_stages": [],
+      "token_totals": {
+        "prompt_tokens": 1390,
+        "candidates_tokens": 845,
+        "thoughts_tokens": 140,
+        "tool_use_prompt_tokens": 305,
+        "cached_content_tokens": 0,
+        "total_tokens": 2680
+      },
+      "token_budget": null,
+      "error_message": null,
+      "started_at": "2026-11-26T22:10:00Z",
+      "completed_at": "2026-11-26T22:10:15Z",
+      "automation_mode": "one_button_free_tier_rotation",
+      "rotated_model": "gemini-4-hydrogen",
+      "fallback_models_tried": [
+        "gemini-4-hydrogen"
+      ],
+      "duplication_note": "information duplication",
+      "category_counts": {
+        "oem": 1,
+        "aftermarket": 1,
+        "unverified": 0
+      },
+      "duplicate_count": 0,
+      "json_archive_id": null,
+      "json_archive_filename": null
+    },
+    {
+      "run_id": "hist-oem-suzuki-k15b-06",
+      "query": "Suzuki Jimny K15B Bosch ME17.9.64 APP pedal dual Hall voltage 2:1 correlation P2138",
+      "vehicle_context": {
+        "make": "Suzuki",
+        "model": "Jimny",
+        "year": 2020,
+        "engine_code": "K15B"
+      },
+      "extract_mode": "all_categories",
+      "target_record_type": "sensor_specification",
+      "status": "completed",
+      "summary": "Collected community workshop dual-track pedal correlation sweep (APP1 0.75–4.15 V, APP2 0.38–2.08 V); flagged as Unverified pending factory manual.",
+      "search_queries_executed": [
+        "Suzuki Jimny K15B APP1 APP2 sensor voltage P2138"
+      ],
+      "discovered_sources": [
+        {
+          "url": "https://obd-codes.com/p2138",
+          "title": "OBD-Codes — P2138 Throttle/Pedal Position Correlation",
+          "domain": "obd-codes.com",
+          "oem_authorized": true,
+          "oem_label": "OBD-II Generic & Enhanced Trouble Code Reference",
+          "source_tier": "generic_guidance",
+          "queued_job_id": null
+        }
+      ],
+      "saved_record_ids": [
+        "sen-suzuki-k15b-app-unverified-2020"
+      ],
+      "quarantined_count": 0,
+      "queued_job_ids": [],
+      "token_stages": [],
+      "token_totals": {
+        "prompt_tokens": 980,
+        "candidates_tokens": 615,
+        "thoughts_tokens": 0,
+        "tool_use_prompt_tokens": 245,
+        "cached_content_tokens": 0,
+        "total_tokens": 1840
+      },
+      "token_budget": null,
+      "error_message": null,
+      "started_at": "2026-11-26T16:45:00Z",
+      "completed_at": "2026-11-26T16:45:09Z",
+      "automation_mode": "manual_search",
+      "rotated_model": "gemini-3.1-flash-lite",
+      "fallback_models_tried": [
+        "gemini-3.1-flash-lite"
+      ],
+      "duplication_note": "information duplication",
+      "category_counts": {
+        "oem": 0,
+        "aftermarket": 0,
+        "unverified": 1
+      },
+      "duplicate_count": 0,
+      "json_archive_id": null,
+      "json_archive_filename": null
+    },
+    {
+      "run_id": "hist-oem-isuzu-4jj1-07",
+      "query": "Isuzu D-Max 4JJ1-TCX OEM Transtron ECM pinout common rail pressure sensor 5V P0087",
+      "vehicle_context": {
+        "make": "Isuzu",
+        "model": "D-Max",
+        "year": 2019,
+        "engine_code": "4JJ1-TCX"
+      },
+      "extract_mode": "all_categories",
+      "target_record_type": "ecu_pinout",
+      "status": "completed",
+      "summary": "Extracted Isuzu 4JJ1-TCX Transtron ECM 5V rail pressure sensor reference pinout and P0087 low rail pressure isolation checklist.",
+      "search_queries_executed": [
+        "Isuzu D-Max 4JJ1-TCX rail pressure sensor 5V pinout P0087"
+      ],
+      "discovered_sources": [
+        {
+          "url": "https://nhtsa.gov/",
+          "title": "NHTSA Technical Service Communications — Diesel Fuel System",
+          "domain": "nhtsa.gov",
+          "oem_authorized": true,
+          "oem_label": "NHTSA Technical Service Bulletins & Manufacturer Communications",
+          "source_tier": "oem_verified",
+          "queued_job_id": null
+        }
+      ],
+      "saved_record_ids": [],
+      "quarantined_count": 0,
+      "queued_job_ids": [],
+      "token_stages": [],
+      "token_totals": {
+        "prompt_tokens": 1120,
+        "candidates_tokens": 690,
+        "thoughts_tokens": 110,
+        "tool_use_prompt_tokens": 260,
+        "cached_content_tokens": 0,
+        "total_tokens": 2180
+      },
+      "token_budget": null,
+      "error_message": null,
+      "started_at": "2026-11-25T11:30:00Z",
+      "completed_at": "2026-11-25T11:30:12Z",
+      "automation_mode": "one_button_free_tier_rotation",
+      "rotated_model": "gemini-2.5-flash",
+      "fallback_models_tried": [
+        "gemini-2.5-flash"
+      ],
+      "duplication_note": "information duplication",
+      "category_counts": {
+        "oem": 2,
+        "aftermarket": 0,
+        "unverified": 0
+      },
+      "duplicate_count": 0,
+      "json_archive_id": null,
+      "json_archive_filename": null
+    },
+    {
+      "run_id": "hist-oem-nissan-yd25-08",
+      "query": "Nissan Navara YD25DDTi OEM Denso ECM 5V sensor reference bus short-to-ground isolation",
+      "vehicle_context": {
+        "make": "Nissan",
+        "model": "Navara",
+        "year": 2018,
+        "engine_code": "YD25DDTi"
+      },
+      "extract_mode": "all_categories",
+      "target_record_type": "diagnostic_procedure",
+      "status": "completed",
+      "summary": "Compiled universal shared 5V LDO reference pull-down diagnostic sequence covering MAP, FRP, and A/C pressure sensor isolation.",
+      "search_queries_executed": [
+        "Nissan YD25DDTi 5V reference short to ground diagnostic"
+      ],
+      "discovered_sources": [
+        {
+          "url": "https://www.picoauto.com/library/",
+          "title": "RAMTi Automotive Bench Engineering Standard — 5V Reference Isolation",
+          "domain": "picoauto.com",
+          "oem_authorized": true,
+          "oem_label": "PicoScope Automotive Guided Tests & Reference Waveforms",
+          "source_tier": "oem_verified",
+          "queued_job_id": null
+        }
+      ],
+      "saved_record_ids": [],
+      "quarantined_count": 0,
+      "queued_job_ids": [],
+      "token_stages": [],
+      "token_totals": {
+        "prompt_tokens": 1050,
+        "candidates_tokens": 640,
+        "thoughts_tokens": 80,
+        "tool_use_prompt_tokens": 220,
+        "cached_content_tokens": 0,
+        "total_tokens": 1990
+      },
+      "token_budget": null,
+      "error_message": null,
+      "started_at": "2026-11-24T15:05:00Z",
+      "completed_at": "2026-11-24T15:05:11Z",
+      "automation_mode": "one_button_free_tier_rotation",
+      "rotated_model": "gemini-2.5-flash-lite",
+      "fallback_models_tried": [
+        "gemini-2.5-flash-lite"
+      ],
+      "duplication_note": "information duplication",
+      "category_counts": {
+        "oem": 1,
+        "aftermarket": 0,
+        "unverified": 0
+      },
+      "duplicate_count": 0,
+      "json_archive_id": null,
+      "json_archive_filename": null
+    }
+  ],
+  "token_ledger": {
+    "session_started_at": "2026-11-30T12:59:46.326Z",
+    "updated_at": "2026-11-30T12:59:46.326Z",
+    "total_runs": 0,
+    "total_api_calls": 0,
+    "prompt_tokens": 0,
+    "candidates_tokens": 0,
+    "thoughts_tokens": 0,
+    "tool_use_prompt_tokens": 0,
+    "cached_content_tokens": 0,
+    "grand_total_tokens": 0,
+    "by_model": {},
+    "by_stage": {},
+    "recent_events": []
+  },
+  "rotation_state": {
+    "ai_rotation_index": 0,
+    "curated_target_index": 0,
+    "total_one_click_runs": 0,
+    "last_run_at": null
+  },
+  "json_archives": [],
+  "duplicate_flags": []
 }

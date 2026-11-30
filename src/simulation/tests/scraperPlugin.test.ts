@@ -60,16 +60,29 @@ import {
 } from '../../server/scraperPlugin/oneClickAutoScraper';
 import { isProhibitedPaidModel } from '../../server/services/geminiFreeTierGateway';
 import {
+  compareScraperRecordsSimilarity,
+  computeScraperAnalytics,
+  DEFAULT_SIMILARITY_THRESHOLD,
+  findPotentialDuplicatesForBatch,
+} from '../../utils/scraper/contentSimilarity';
+import {
+  listHydratedDuplicateFlags,
+  scheduleBackgroundDuplicateCheck,
+} from '../../server/scraperPlugin/duplicateCheckerService';
+import {
+  deleteAutoSearchRunById,
   getJsonArchiveById,
   getScraperOverviewStats,
   getTokenLedger,
   isValidArchiveId,
   listJsonArchives,
+  listPaginatedAutoSearchRuns,
   listQuarantineItems,
   listScraperRecords,
   recordScraperTokenBreakdown,
   resetScraperStoreForTests,
   resetTokenLedger,
+  resolveDuplicateSimilarityFlag,
   resolveSafeJsonArchiveFilePath,
   saveJsonArchive,
   updateQuarantineItem,
@@ -643,4 +656,146 @@ test('oneClickAutoScraper: enforces free-tier-only AI rotation pool and rotates 
   assert.equal(after.curated_target_index, 1);
   assert.notEqual(after.next_target.target_id, before.next_target.target_id);
 });
+
+test('contentSimilarity: flags near-duplicates >= 75% similarity and ignores distinct components', () => {
+  resetScraperStoreForTests();
+  const existing = listScraperRecords();
+  const base = existing[0];
+
+  const nearDuplicate: AutomotiveScraperRecord = JSON.parse(JSON.stringify(base));
+  nearDuplicate.record_id = 'sim-dup-candidate-01';
+  nearDuplicate.source.source_url = 'https://techinfo.toyota.com/corolla-2zrfe-ecm-copy';
+  nearDuplicate.component.name = `${base.component.name} (Service Bulletin Copy)`;
+
+  const distinct: AutomotiveScraperRecord = JSON.parse(JSON.stringify(base));
+  distinct.record_id = 'sim-distinct-candidate-02';
+  distinct.record_type = 'oscilloscope_waveform';
+  distinct.vehicle.manufacturer = 'Ford';
+  distinct.vehicle.brand = 'Ford';
+  distinct.vehicle.model = 'F-150';
+  distinct.vehicle.engine_code = '3.5L EcoBoost';
+  distinct.vehicle.ecu_manufacturer = 'Continental';
+  distinct.vehicle.ecu_part_number = 'JL3A-12A650';
+  distinct.component.name = 'Turbocharger Wastegate Solenoid PWM Actuator';
+  distinct.component.part_number = 'BL3Z-9K378-A';
+  distinct.component.component_type = 'Boost Control Solenoid';
+  distinct.technical_specifications = {
+    operating_voltage: '12.5 V DC',
+    reference_voltage: null,
+    resistance: '28.5 Ω at 20 °C',
+    signal_voltage: '12 V PWM',
+    frequency: '30 Hz',
+    duty_cycle: '15% to 85%',
+    waveform_type: 'Inductive Flyback Square Wave',
+    measurement_conditions: 'Road load 2500 RPM',
+  };
+  distinct.pin_configuration = [];
+  distinct.dtc_details = null;
+  distinct.diagnostic_procedure = ['Measure boost pressure transducer vs commanded wastegate duty.'];
+  distinct.failure_symptoms = ['Underboost DTC P0299'];
+
+  const simNear = compareScraperRecordsSimilarity(nearDuplicate, base);
+  const simDistinct = compareScraperRecordsSimilarity(distinct, base);
+
+  assert.ok(
+    simNear.score >= DEFAULT_SIMILARITY_THRESHOLD,
+    `Expected near duplicate >= 0.75, got ${simNear.score}`
+  );
+  assert.ok(
+    simDistinct.score < DEFAULT_SIMILARITY_THRESHOLD,
+    `Expected distinct record < 0.75, got ${simDistinct.score}`
+  );
+
+  const flags = findPotentialDuplicatesForBatch([nearDuplicate, distinct], existing, {
+    threshold: DEFAULT_SIMILARITY_THRESHOLD,
+    sourceRunId: 'test-run-sim',
+  });
+  assert.equal(flags.length, 1);
+  assert.equal(flags[0].new_record_id, nearDuplicate.record_id);
+  assert.equal(flags[0].existing_record_id, base.record_id);
+  assert.ok(flags[0].similarity_score >= 75);
+});
+
+test('backgroundDuplicateChecker: asynchronously flags post-scrape duplicates and supports side-by-side resolution', async () => {
+  resetScraperStoreForTests();
+  const baseline = [...listScraperRecords()];
+  const clone: AutomotiveScraperRecord = JSON.parse(JSON.stringify(baseline[0]));
+  clone.record_id = 'bg-dup-scraped-01';
+  clone.source.source_url = 'https://charm.li/Toyota/2019/Corolla/ECM-duplicate';
+
+  upsertScraperRecord(clone);
+  const flags = await scheduleBackgroundDuplicateCheck([clone], {
+    sourceRunId: 'bg-test-run',
+    existingBaseline: baseline,
+  });
+
+  assert.equal(flags.length, 1);
+  const hydrated = listHydratedDuplicateFlags('open');
+  assert.equal(hydrated.openCount, 1);
+  assert.equal(hydrated.items[0].new_record?.record_id, 'bg-dup-scraped-01');
+  assert.equal(hydrated.items[0].existing_record?.record_id, baseline[0].record_id);
+  assert.equal(
+    hydrated.items[0].new_record?.data_quality.duplication_note,
+    INFORMATION_DUPLICATION_NOTE
+  );
+
+  // Resolve by deleting duplicate copy
+  const resolved = resolveDuplicateSimilarityFlag(flags[0].flag_id, 'duplicate_deleted');
+  assert.ok(resolved);
+  assert.equal(resolved.deletedRecordId, 'bg-dup-scraped-01');
+  assert.equal(listHydratedDuplicateFlags('open').openCount, 0);
+  assert.equal(listScraperRecords().length, baseline.length);
+});
+
+test('scraperHistory: paginates saved OEM runs and Delete removes only run entry while preserving records', () => {
+  resetScraperStoreForTests();
+  const initialRecordCount = listScraperRecords().length;
+
+  const page1 = listPaginatedAutoSearchRuns({ page: 1, pageSize: 6 });
+  assert.equal(page1.items.length, 6);
+  assert.ok(page1.total_items >= 8);
+  assert.ok(page1.total_pages >= 2);
+
+  const page2 = listPaginatedAutoSearchRuns({ page: 2, pageSize: 6 });
+  assert.ok(page2.items.length >= 2);
+  assert.notEqual(page1.items[0].run_id, page2.items[0].run_id);
+
+  // Delete first history entry — saved database records MUST stay intact
+  const targetRunId = page1.items[0].run_id;
+  const deleted = deleteAutoSearchRunById(targetRunId);
+  assert.equal(deleted, true);
+  assert.equal(
+    listPaginatedAutoSearchRuns({ page: 1, pageSize: 6 }).total_items,
+    page1.total_items - 1
+  );
+  assert.equal(
+    listScraperRecords().length,
+    initialRecordCount,
+    'Deleting a history entry must never remove saved database records'
+  );
+});
+
+test('scraperAnalytics: aggregates OEM vs Aftermarket bar data and Verified vs Unverified pie shares', () => {
+  resetScraperStoreForTests();
+  const analytics = computeScraperAnalytics({
+    records: listScraperRecords(),
+    quarantine: listQuarantineItems('all'),
+    duplicateFlags: [],
+    savedHistoryRuns: listPaginatedAutoSearchRuns({ page: 1, pageSize: 6 }).total_items,
+  });
+
+  assert.ok(analytics.oem_count > 0, 'Expected OEM records in analytics');
+  assert.ok(analytics.aftermarket_count > 0, 'Expected Aftermarket records in analytics');
+  assert.ok(analytics.verified_sources_count > 0, 'Expected Verified sources in analytics');
+  assert.ok(analytics.unverified_sources_count > 0, 'Expected Unverified sources in analytics');
+
+  const pieTotalPct = analytics.verified_vs_unverified_sources.reduce(
+    (sum, s) => sum + s.percentage,
+    0
+  );
+  assert.equal(pieTotalPct, 100);
+  assert.equal(analytics.oem_vs_aftermarket_totals.length, 2);
+  assert.equal(analytics.oem_vs_aftermarket_by_category.length, 7);
+});
+
 

@@ -21,10 +21,12 @@ import {
   addQuarantineItem,
   getOfflineMode,
   getScrapeJobById,
+  listScraperRecords,
   matchOemRegistryForUrl,
   saveScrapeJob,
   upsertScraperRecord,
 } from './scraperStore';
+import { scheduleBackgroundDuplicateCheck } from './duplicateCheckerService';
 
 const SCRAPER_USER_AGENT = 'AutoElectricLabProBot/1.0 (+https://autoelectric-lab-pro.local/compliance)';
 const MAX_FETCH_BYTES = 2 * 1024 * 1024; // 2 MB cap per fetched page
@@ -694,11 +696,16 @@ export function extractTechnicalRecordsFromContent(params: {
 
 export function ingestExtractedCandidates(
   candidates: AutomotiveScraperRecord[],
-  sourceUrl: string | null
+  sourceUrl: string | null,
+  options?: {
+    sourceRunId?: string | null;
+    skipBackgroundDuplicateCheck?: boolean;
+  }
 ): {
   savedRecords: AutomotiveScraperRecord[];
   quarantinedItems: QuarantineItem[];
 } {
+  const existingBeforeIngest = [...listScraperRecords()];
   const savedRecords: AutomotiveScraperRecord[] = [];
   const quarantinedItems: QuarantineItem[] = [];
 
@@ -724,6 +731,13 @@ export function ingestExtractedCandidates(
       const { record } = upsertScraperRecord(candidate);
       savedRecords.push(record);
     }
+  }
+
+  if (savedRecords.length > 0 && !options?.skipBackgroundDuplicateCheck) {
+    void scheduleBackgroundDuplicateCheck(savedRecords, {
+      sourceRunId: options?.sourceRunId ?? null,
+      existingBaseline: existingBeforeIngest,
+    });
   }
 
   return { savedRecords, quarantinedItems };

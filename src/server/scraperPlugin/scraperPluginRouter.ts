@@ -38,8 +38,18 @@ import {
   skipToNextCuratedTarget,
 } from './oneClickAutoScraper';
 import {
+  computeScraperAnalytics,
+  DEFAULT_SIMILARITY_THRESHOLD,
+} from '../../utils/scraper/contentSimilarity';
+import {
+  listHydratedDuplicateFlags,
+  rescanDatabaseForDuplicates,
+} from './duplicateCheckerService';
+import {
+  deleteAutoSearchRunById,
   deleteOemRegistryEntry,
   deleteScrapeJobById,
+  getAutoSearchRunById,
   getJsonArchiveById,
   getOfflineMode,
   getQuarantineItemById,
@@ -47,20 +57,25 @@ import {
   getTokenLedger,
   isValidArchiveId,
   listAutoSearchRuns,
+  listDuplicateSimilarityFlags,
   listJsonArchives,
   listOemRegistryEntries,
+  listPaginatedAutoSearchRuns,
   listQuarantineItems,
   listScrapeJobs,
   listScraperRecords,
   listSpecConflicts,
   matchOemRegistryForUrl,
   resetTokenLedger,
+  resolveDuplicateSimilarityFlag,
   resolveSpecConflict,
   setOfflineMode,
   updateQuarantineItem,
   upsertOemRegistryEntry,
   upsertScraperRecord,
 } from './scraperStore';
+
+const SAFE_ID_REGEX = /^[a-zA-Z0-9_-]{3,96}$/;
 
 const VALID_TIERS: ScraperSourceTier[] = [
   'oem_verified',
@@ -584,6 +599,149 @@ export function createScraperPluginRouter(): express.Router {
     res.setHeader('Content-Type', 'application/json; charset=utf-8');
     res.setHeader('Content-Disposition', `attachment; filename="${safeFilename}"`);
     return res.send(JSON.stringify(found.document, null, 2));
+  });
+
+  // 3d. Paginated OEM Scraper History (View Details, Re-scrape, Entry-Only Delete)
+  router.get('/history', (req, res) => {
+    const pageRaw = Number(req.query.page);
+    const pageSizeRaw = Number(req.query.pageSize);
+    const q = typeof req.query.q === 'string' ? req.query.q.trim().slice(0, 140) : '';
+    const paginated = listPaginatedAutoSearchRuns({
+      page: Number.isFinite(pageRaw) ? pageRaw : 1,
+      pageSize: Number.isFinite(pageSizeRaw) ? pageSizeRaw : 6,
+      q,
+    });
+    return res.json({
+      status: 'SUCCESS',
+      ...paginated,
+    });
+  });
+
+  router.delete('/history/:runId', requireAuthOrTrialSession, (req, res) => {
+    const runId = String(req.params.runId || '').trim();
+    if (!SAFE_ID_REGEX.test(runId)) {
+      return res.status(400).json({ error: 'Invalid history run identifier.' });
+    }
+    const deleted = deleteAutoSearchRunById(runId);
+    if (!deleted) {
+      return res.status(404).json({ error: 'Scraper history entry not found.' });
+    }
+    return res.json({
+      status: 'SUCCESS',
+      deleted: true,
+      preservedRecords: true,
+      overview: getScraperOverviewStats(),
+    });
+  });
+
+  router.post('/history/:runId/rescrape', requireAuthOrTrialSession, async (req, res) => {
+    const runId = String(req.params.runId || '').trim();
+    if (!SAFE_ID_REGEX.test(runId)) {
+      return res.status(400).json({ error: 'Invalid history run identifier.' });
+    }
+    if (getOfflineMode()) {
+      return res.status(409).json({
+        error: 'Offline Queue Mode is enabled. Disable Offline Queue Mode to re-scrape this entry.',
+      });
+    }
+    const original = getAutoSearchRunById(runId);
+    if (!original) {
+      return res.status(404).json({ error: 'Scraper history entry not found.' });
+    }
+
+    try {
+      const result = await runOneClickFreeTierAutoScraper({
+        overrideQuery: original.query,
+        overrideVehicle: original.vehicle_context,
+        maxSources: 6,
+        autoQueueOemUrls: true,
+      });
+
+      return res.status(201).json({
+        status: 'SUCCESS',
+        originalRunId: runId,
+        run: result.run,
+        archive: result.archive,
+        savedRecords: result.savedRecords,
+        quarantinedItems: result.quarantinedItems,
+        duplicates: listHydratedDuplicateFlags('open'),
+        rotationStatus: result.rotationStatus,
+        tokenLedger: result.tokenLedger,
+        overview: result.overview,
+      });
+    } catch (err) {
+      return res.status(502).json({
+        error: err instanceof Error ? err.message : 'Re-scrape failed.',
+        overview: getScraperOverviewStats(),
+      });
+    }
+  });
+
+  // 3e. Scraper Analytics (Recharts OEM vs. Aftermarket & Verified vs. Unverified)
+  router.get('/analytics', (_req, res) => {
+    const analytics = computeScraperAnalytics({
+      records: listScraperRecords(),
+      quarantine: listQuarantineItems('all'),
+      duplicateFlags: listDuplicateSimilarityFlags('all'),
+      savedHistoryRuns: listAutoSearchRuns().length,
+    });
+    return res.json({
+      status: 'SUCCESS',
+      analytics,
+    });
+  });
+
+  // 3f. Background Content-Similarity Duplicate Flags & Review Drawer API
+  router.get('/duplicates', (req, res) => {
+    const statusParam = req.query.status === 'all' ? 'all' : 'open';
+    const payload = listHydratedDuplicateFlags(statusParam);
+    return res.json({
+      status: 'SUCCESS',
+      ...payload,
+    });
+  });
+
+  router.post('/duplicates/scan', requireAuthOrTrialSession, standardJson, (req, res) => {
+    const thresholdRaw = Number(req.body?.threshold);
+    const threshold =
+      Number.isFinite(thresholdRaw) && thresholdRaw >= 0.5 && thresholdRaw <= 0.99
+        ? thresholdRaw
+        : DEFAULT_SIMILARITY_THRESHOLD;
+
+    const newlyFlagged = rescanDatabaseForDuplicates(threshold);
+    const payload = listHydratedDuplicateFlags('open');
+    return res.json({
+      status: 'SUCCESS',
+      newlyFlaggedCount: newlyFlagged.length,
+      ...payload,
+      overview: getScraperOverviewStats(),
+    });
+  });
+
+  router.post('/duplicates/:flagId/resolve', requireAuthOrTrialSession, standardJson, (req, res) => {
+    const flagId = String(req.params.flagId || '').trim();
+    if (!SAFE_ID_REGEX.test(flagId)) {
+      return res.status(400).json({ error: 'Invalid duplicate flag identifier.' });
+    }
+    const action = req.body?.action;
+    if (action !== 'kept_both' && action !== 'dismissed' && action !== 'duplicate_deleted') {
+      return res.status(400).json({
+        error: 'action must be "kept_both", "dismissed", or "duplicate_deleted".',
+      });
+    }
+
+    const result = resolveDuplicateSimilarityFlag(flagId, action);
+    if (!result) {
+      return res.status(404).json({ error: 'Duplicate similarity flag not found.' });
+    }
+
+    return res.json({
+      status: 'SUCCESS',
+      flag: result.flag,
+      deletedRecordId: result.deletedRecordId,
+      duplicates: listHydratedDuplicateFlags('open'),
+      overview: getScraperOverviewStats(),
+    });
   });
 
   // 4. OEM Domain Registry (Allowlist Governance)

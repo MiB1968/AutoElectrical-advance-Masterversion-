@@ -5,6 +5,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  BarChart3,
   Database,
   FileSpreadsheet,
   Globe,
@@ -17,9 +18,12 @@ import type {
   AutoSearchRunResult,
   AutomotiveScraperRecord,
   CsvDatabaseTree,
+  DuplicateFlagStatus,
+  DuplicateSimilarityFlagWithRecords,
   OemRegistryEntry,
   QuarantineItem,
   ScrapeJob,
+  ScraperAnalyticsSummary,
   ScraperOverviewStats,
   ScraperTokenLedger,
   SpecConflict,
@@ -27,30 +31,38 @@ import type {
 import {
   fetchAutoSearchHistory,
   fetchCsvDatabaseTree,
+  fetchDuplicateSimilarityFlags,
   fetchOemRegistry,
   fetchQuarantineQueue,
   fetchScrapeJobs,
+  fetchScraperAnalytics,
   fetchScraperOverview,
   fetchScraperRecords,
   fetchSpecConflicts,
+  resolveDuplicateFlagEntry,
+  triggerDuplicateDatabaseScan,
 } from '../../services/scraperPluginClient';
 import { subscribeOneClickScraper } from '../../services/oneClickScraperBus';
 import {
   DEFAULT_OEM_REGISTRY_ENTRIES,
   INITIAL_QUARANTINE_ITEMS,
   INITIAL_SCRAPER_CONFLICTS,
+  INITIAL_SCRAPER_HISTORY_RUNS,
   INITIAL_SCRAPER_RECORDS,
 } from '../../data/scraperPluginSeed';
 import { createEmptyTokenLedger, formatTokenCount } from '../../utils/scraper/tokenCounter';
 import { ScraperAutoSearchTab } from './ScraperAutoSearchTab';
+import { ScraperAnalyticsTab } from './ScraperAnalyticsTab';
 import { ScraperRecordsExplorerTab } from './ScraperRecordsExplorerTab';
 import { ScraperQueueTab } from './ScraperQueueTab';
 import { ScraperOemRegistryTab } from './ScraperOemRegistryTab';
 import { ScraperQuarantineTab } from './ScraperQuarantineTab';
 import { ScraperCsvExplorerTab } from './ScraperCsvExplorerTab';
+import { DuplicateAlertBanner, DuplicateReviewDrawer } from './DuplicateReviewDrawer';
 
 export type ScraperStudioTab =
   | 'AUTO_SEARCH'
+  | 'ANALYTICS'
   | 'RECORDS'
   | 'QUEUE'
   | 'OEM_REGISTRY'
@@ -59,10 +71,16 @@ export type ScraperStudioTab =
 
 interface EcuScraperPluginStudioProps {
   onSelectVehicleContext?: (make: string, model: string) => void;
+  externalRefreshNonce?: number;
+  openDuplicateDrawerNonce?: number;
+  onHistoryCountChange?: (count: number) => void;
 }
 
 export const EcuScraperPluginStudio: React.FC<EcuScraperPluginStudioProps> = ({
   onSelectVehicleContext,
+  externalRefreshNonce = 0,
+  openDuplicateDrawerNonce = 0,
+  onHistoryCountChange,
 }) => {
   const [activeSubTab, setActiveSubTab] = useState<ScraperStudioTab>('AUTO_SEARCH');
   const [loading, setLoading] = useState(true);
@@ -76,23 +94,34 @@ export const EcuScraperPluginStudio: React.FC<EcuScraperPluginStudioProps> = ({
   const [quarantine, setQuarantine] = useState<QuarantineItem[]>(INITIAL_QUARANTINE_ITEMS);
   const [conflicts, setConflicts] = useState<SpecConflict[]>(INITIAL_SCRAPER_CONFLICTS);
   const [csvTree, setCsvTree] = useState<CsvDatabaseTree | null>(null);
-  const [autoSearchRuns, setAutoSearchRuns] = useState<AutoSearchRunResult[]>([]);
+  const [autoSearchRuns, setAutoSearchRuns] = useState<AutoSearchRunResult[]>(
+    INITIAL_SCRAPER_HISTORY_RUNS
+  );
   const [tokenLedger, setTokenLedger] = useState<ScraperTokenLedger>(() => createEmptyTokenLedger());
+  const [analytics, setAnalytics] = useState<ScraperAnalyticsSummary | null>(null);
+  const [duplicateItems, setDuplicateItems] = useState<DuplicateSimilarityFlagWithRecords[]>([]);
+  const [duplicateThresholdPct, setDuplicateThresholdPct] = useState<number>(75);
+  const [duplicateLastScannedAt, setDuplicateLastScannedAt] = useState<string | null>(null);
+  const [scanningDuplicates, setScanningDuplicates] = useState(false);
+  const [duplicateDrawerOpen, setDuplicateDrawerOpen] = useState(false);
 
   const refreshAll = useCallback(async () => {
     setLoading(true);
     setLoadNotice(null);
     try {
-      const [ov, recList, jobRes, doms, quar, conf, tree, autoHist] = await Promise.all([
-        fetchScraperOverview(),
-        fetchScraperRecords(),
-        fetchScrapeJobs(),
-        fetchOemRegistry(),
-        fetchQuarantineQueue('all'),
-        fetchSpecConflicts(),
-        fetchCsvDatabaseTree(),
-        fetchAutoSearchHistory(),
-      ]);
+      const [ov, recList, jobRes, doms, quar, conf, tree, autoHist, analyticsData, dupData] =
+        await Promise.all([
+          fetchScraperOverview(),
+          fetchScraperRecords(),
+          fetchScrapeJobs(),
+          fetchOemRegistry(),
+          fetchQuarantineQueue('all'),
+          fetchSpecConflicts(),
+          fetchCsvDatabaseTree(),
+          fetchAutoSearchHistory(),
+          fetchScraperAnalytics(),
+          fetchDuplicateSimilarityFlags('open'),
+        ]);
       setOverview(ov);
       setRecords(recList);
       setJobs(jobRes.jobs);
@@ -103,6 +132,11 @@ export const EcuScraperPluginStudio: React.FC<EcuScraperPluginStudioProps> = ({
       setCsvTree(tree);
       setAutoSearchRuns(autoHist.runs);
       setTokenLedger(autoHist.tokenLedger);
+      setAnalytics(analyticsData);
+      setDuplicateItems(dupData.items);
+      setDuplicateThresholdPct(dupData.thresholdPercent);
+      setDuplicateLastScannedAt(dupData.lastScannedAt);
+      onHistoryCountChange?.(autoHist.runs.length);
     } catch (err) {
       setLoadNotice(
         err instanceof Error
@@ -112,13 +146,44 @@ export const EcuScraperPluginStudio: React.FC<EcuScraperPluginStudioProps> = ({
     } finally {
       setLoading(false);
     }
+  }, [onHistoryCountChange]);
+
+  const handleRescanDuplicates = useCallback(async () => {
+    setScanningDuplicates(true);
+    try {
+      const res = await triggerDuplicateDatabaseScan(0.75);
+      setDuplicateItems(res.items);
+      setDuplicateThresholdPct(res.thresholdPercent);
+      setDuplicateLastScannedAt(res.lastScannedAt);
+      setOverview(res.overview);
+      const latestAnalytics = await fetchScraperAnalytics().catch(() => null);
+      if (latestAnalytics) setAnalytics(latestAnalytics);
+    } finally {
+      setScanningDuplicates(false);
+    }
   }, []);
+
+  const handleResolveDuplicateFlag = useCallback(
+    async (flagId: string, action: Exclude<DuplicateFlagStatus, 'open'>) => {
+      const res = await resolveDuplicateFlagEntry(flagId, action);
+      setDuplicateItems(res.duplicates.items);
+      setOverview(res.overview);
+      await refreshAll();
+    },
+    [refreshAll]
+  );
 
   const lastSyncedNonceRef = useRef<number>(0);
 
   useEffect(() => {
     void refreshAll();
-  }, [refreshAll]);
+  }, [refreshAll, externalRefreshNonce]);
+
+  useEffect(() => {
+    if (openDuplicateDrawerNonce > 0) {
+      setDuplicateDrawerOpen(true);
+    }
+  }, [openDuplicateDrawerNonce]);
 
   useEffect(() => {
     return subscribeOneClickScraper((bus) => {
@@ -159,6 +224,11 @@ export const EcuScraperPluginStudio: React.FC<EcuScraperPluginStudioProps> = ({
       label: 'AI Auto-Search',
       icon: Search,
       count: `${formatTokenCount(metrics.aiTotalTokens)} tok`,
+    },
+    {
+      id: 'ANALYTICS',
+      label: 'Analytics',
+      icon: BarChart3,
     },
     { id: 'RECORDS', label: 'Records', icon: Database, count: metrics.totalRecords },
     { id: 'QUEUE', label: 'Queue & CSV', icon: ListChecks, count: jobs.length },
@@ -271,6 +341,15 @@ export const EcuScraperPluginStudio: React.FC<EcuScraperPluginStudioProps> = ({
         </div>
       )}
 
+      {/* Background Content-Similarity Alert Banner ("Identify Duplicates") */}
+      <DuplicateAlertBanner
+        openCount={duplicateItems.length}
+        thresholdPercent={duplicateThresholdPct}
+        scanning={scanningDuplicates}
+        onIdentifyDuplicates={() => setDuplicateDrawerOpen(true)}
+        onRescanDatabase={handleRescanDuplicates}
+      />
+
       {activeSubTab === 'AUTO_SEARCH' && (
         <ScraperAutoSearchTab
           runs={autoSearchRuns}
@@ -278,6 +357,19 @@ export const EcuScraperPluginStudio: React.FC<EcuScraperPluginStudioProps> = ({
           offlineMode={offlineMode}
           onRefreshAll={refreshAll}
           onJumpToTab={(target) => setActiveSubTab(target)}
+        />
+      )}
+
+      {activeSubTab === 'ANALYTICS' && (
+        <ScraperAnalyticsTab
+          analytics={analytics}
+          records={records}
+          quarantine={quarantine}
+          duplicateFlags={duplicateItems.map((d) => d.flag)}
+          savedHistoryRuns={autoSearchRuns.length}
+          scanningDuplicates={scanningDuplicates}
+          onOpenDuplicateDrawer={() => setDuplicateDrawerOpen(true)}
+          onTriggerDuplicateScan={handleRescanDuplicates}
         />
       )}
 
@@ -310,6 +402,18 @@ export const EcuScraperPluginStudio: React.FC<EcuScraperPluginStudioProps> = ({
       )}
 
       {activeSubTab === 'CSV_DATABASE' && <ScraperCsvExplorerTab tree={csvTree} />}
+
+      {/* Side-by-Side Duplicate Review Drawer */}
+      <DuplicateReviewDrawer
+        isOpen={duplicateDrawerOpen}
+        items={duplicateItems}
+        thresholdPercent={duplicateThresholdPct}
+        lastScannedAt={duplicateLastScannedAt}
+        scanning={scanningDuplicates}
+        onClose={() => setDuplicateDrawerOpen(false)}
+        onRescanDatabase={handleRescanDuplicates}
+        onResolveFlag={handleResolveDuplicateFlag}
+      />
     </div>
   );
 };

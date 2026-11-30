@@ -9,13 +9,17 @@ import {
   DEFAULT_OEM_REGISTRY_ENTRIES,
   INITIAL_QUARANTINE_ITEMS,
   INITIAL_SCRAPER_CONFLICTS,
+  INITIAL_SCRAPER_HISTORY_RUNS,
   INITIAL_SCRAPER_RECORDS,
 } from '../../data/scraperPluginSeed';
 import {
   SCRAPER_RECORD_TYPES,
   type AutoSearchRunResult,
   type AutomotiveScraperRecord,
+  type DuplicateFlagStatus,
+  type DuplicateSimilarityFlag,
   type OemRegistryEntry,
+  type PaginatedScraperHistoryResponse,
   type QuarantineItem,
   type ScrapeJob,
   type ScraperJsonArchiveDocument,
@@ -53,6 +57,7 @@ interface ScraperStoreSnapshot {
   token_ledger: ScraperTokenLedger;
   rotation_state: PersistedAutoScraperRotationState;
   json_archives: ScraperJsonArchiveEntry[];
+  duplicate_flags: DuplicateSimilarityFlag[];
 }
 
 const DATA_DIR = path.resolve(process.cwd(), 'data');
@@ -70,7 +75,7 @@ function buildSeedState(): ScraperStoreSnapshot {
     normalizeRecordInPlace(JSON.parse(JSON.stringify(r)) as AutomotiveScraperRecord)
   );
   return {
-    version: 1,
+    version: 2,
     offline_mode: false,
     records: seededRecords,
     jobs: [],
@@ -80,7 +85,9 @@ function buildSeedState(): ScraperStoreSnapshot {
     })),
     quarantine: INITIAL_QUARANTINE_ITEMS.map((q) => JSON.parse(JSON.stringify(q)) as QuarantineItem),
     conflicts: INITIAL_SCRAPER_CONFLICTS.map((c) => ({ ...c })),
-    auto_search_runs: [],
+    auto_search_runs: INITIAL_SCRAPER_HISTORY_RUNS.map(
+      (run) => JSON.parse(JSON.stringify(run)) as AutoSearchRunResult
+    ),
     token_ledger: createEmptyTokenLedger(),
     rotation_state: {
       ai_rotation_index: 0,
@@ -89,6 +96,7 @@ function buildSeedState(): ScraperStoreSnapshot {
       last_run_at: null,
     },
     json_archives: [],
+    duplicate_flags: [],
   };
 }
 
@@ -118,17 +126,43 @@ function getStore(): ScraperStoreSnapshot {
         const raw = fs.readFileSync(STORE_PATH, 'utf-8');
         const parsed = JSON.parse(raw) as Partial<ScraperStoreSnapshot>;
         if (parsed && Array.isArray(parsed.records) && Array.isArray(parsed.oem_registry)) {
+          const prevVersion = typeof parsed.version === 'number' ? parsed.version : 1;
+          const loadedRecords = parsed.records.map((r) => normalizeRecordInPlace(r));
+          const loadedRuns = Array.isArray(parsed.auto_search_runs)
+            ? parsed.auto_search_runs.slice(0, 50)
+            : [];
+
+          // One-time non-destructive v1 -> v2 migration adding aftermarket/unverified seed records and initial OEM history
+          let needsPersist = false;
+          if (prevVersion < 2) {
+            const existingRecordIds = new Set(loadedRecords.map((r) => r.record_id));
+            for (const seedRec of INITIAL_SCRAPER_RECORDS) {
+              if (!existingRecordIds.has(seedRec.record_id)) {
+                loadedRecords.push(
+                  normalizeRecordInPlace(
+                    JSON.parse(JSON.stringify(seedRec)) as AutomotiveScraperRecord
+                  )
+                );
+              }
+            }
+            const existingRunIds = new Set(loadedRuns.map((r) => r.run_id));
+            for (const seedRun of INITIAL_SCRAPER_HISTORY_RUNS) {
+              if (!existingRunIds.has(seedRun.run_id) && loadedRuns.length < 50) {
+                loadedRuns.push(JSON.parse(JSON.stringify(seedRun)) as AutoSearchRunResult);
+              }
+            }
+            needsPersist = true;
+          }
+
           storeState = {
-            version: 1,
+            version: 2,
             offline_mode: Boolean(parsed.offline_mode),
-            records: parsed.records.map((r) => normalizeRecordInPlace(r)),
+            records: loadedRecords,
             jobs: Array.isArray(parsed.jobs) ? parsed.jobs : [],
             oem_registry: parsed.oem_registry,
             quarantine: Array.isArray(parsed.quarantine) ? parsed.quarantine : [],
             conflicts: Array.isArray(parsed.conflicts) ? parsed.conflicts : [],
-            auto_search_runs: Array.isArray(parsed.auto_search_runs)
-              ? parsed.auto_search_runs.slice(0, 50)
-              : [],
+            auto_search_runs: loadedRuns,
             token_ledger:
               parsed.token_ledger && typeof parsed.token_ledger.grand_total_tokens === 'number'
                 ? parsed.token_ledger
@@ -155,7 +189,13 @@ function getStore(): ScraperStoreSnapshot {
             json_archives: Array.isArray(parsed.json_archives)
               ? parsed.json_archives.slice(0, 100)
               : [],
+            duplicate_flags: Array.isArray(parsed.duplicate_flags)
+              ? parsed.duplicate_flags.slice(0, 250)
+              : [],
           };
+          if (needsPersist) {
+            persistStore(storeState);
+          }
           return storeState;
         }
       }
@@ -191,6 +231,28 @@ export function listScraperRecords(): AutomotiveScraperRecord[] {
 
 export function getScraperRecordById(recordId: string): AutomotiveScraperRecord | null {
   return getStore().records.find((r) => r.record_id === recordId) ?? null;
+}
+
+export function deleteScraperRecordById(recordId: string): boolean {
+  const s = getStore();
+  const before = s.records.length;
+  s.records = s.records.filter((r) => r.record_id !== recordId);
+  if (s.records.length !== before) {
+    // Also mark any open duplicate flags referencing this deleted record as duplicate_deleted
+    const nowIso = new Date().toISOString();
+    for (const flag of s.duplicate_flags) {
+      if (
+        flag.status === 'open' &&
+        (flag.new_record_id === recordId || flag.existing_record_id === recordId)
+      ) {
+        flag.status = 'duplicate_deleted';
+        flag.resolved_at = nowIso;
+      }
+    }
+    persistStore(s);
+    return true;
+  }
+  return false;
 }
 
 export function upsertScraperRecord(
@@ -540,6 +602,137 @@ export function listAutoSearchRuns(): AutoSearchRunResult[] {
   return getStore().auto_search_runs;
 }
 
+export function getAutoSearchRunById(runId: string): AutoSearchRunResult | null {
+  return getStore().auto_search_runs.find((r) => r.run_id === runId) ?? null;
+}
+
+export function listPaginatedAutoSearchRuns(options?: {
+  page?: number;
+  pageSize?: number;
+  q?: string;
+}): PaginatedScraperHistoryResponse {
+  const all = getStore().auto_search_runs;
+  const search = (options?.q || '').trim().toLowerCase();
+  const filtered = search
+    ? all.filter((run) => {
+        const hay = [
+          run.query,
+          run.summary,
+          run.vehicle_context?.make,
+          run.vehicle_context?.model,
+          run.vehicle_context?.engine_code,
+          run.rotated_model,
+          run.run_id,
+        ]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase();
+        return hay.includes(search);
+      })
+    : all;
+
+  const pageSize = Math.max(1, Math.min(25, Math.trunc(Number(options?.pageSize) || 6)));
+  const totalItems = filtered.length;
+  const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
+  const page = Math.max(1, Math.min(totalPages, Math.trunc(Number(options?.page) || 1)));
+  const start = (page - 1) * pageSize;
+
+  return {
+    items: filtered.slice(start, start + pageSize),
+    page,
+    page_size: pageSize,
+    total_items: totalItems,
+    total_pages: totalPages,
+  };
+}
+
+/**
+ * Deletes ONLY the saved history run entry while preserving all scraped
+ * automotive records stored in the local database.
+ */
+export function deleteAutoSearchRunById(runId: string): boolean {
+  const s = getStore();
+  const before = s.auto_search_runs.length;
+  s.auto_search_runs = s.auto_search_runs.filter((r) => r.run_id !== runId);
+  if (s.auto_search_runs.length !== before) {
+    persistStore(s);
+    return true;
+  }
+  return false;
+}
+
+export function listDuplicateSimilarityFlags(
+  status: 'open' | 'all' = 'all'
+): DuplicateSimilarityFlag[] {
+  const flags = getStore().duplicate_flags;
+  if (status === 'open') {
+    return flags.filter((f) => f.status === 'open');
+  }
+  return flags;
+}
+
+export function addDuplicateSimilarityFlags(
+  incoming: DuplicateSimilarityFlag[]
+): DuplicateSimilarityFlag[] {
+  if (!Array.isArray(incoming) || incoming.length === 0) return [];
+  const s = getStore();
+  const existingPairs = new Set(
+    s.duplicate_flags
+      .filter((f) => f.status !== 'duplicate_deleted')
+      .map((f) => [f.new_record_id, f.existing_record_id].sort().join('::'))
+  );
+
+  const added: DuplicateSimilarityFlag[] = [];
+  for (const flag of incoming) {
+    const pairKey = [flag.new_record_id, flag.existing_record_id].sort().join('::');
+    if (existingPairs.has(pairKey)) continue;
+    existingPairs.add(pairKey);
+    s.duplicate_flags.unshift(flag);
+    added.push(flag);
+  }
+
+  if (s.duplicate_flags.length > 250) {
+    s.duplicate_flags = s.duplicate_flags.slice(0, 250);
+  }
+
+  if (added.length > 0) {
+    persistStore(s);
+  }
+  return added;
+}
+
+export function resolveDuplicateSimilarityFlag(
+  flagId: string,
+  action: Exclude<DuplicateFlagStatus, 'open'>
+): { flag: DuplicateSimilarityFlag; deletedRecordId: string | null } | null {
+  const s = getStore();
+  const flag = s.duplicate_flags.find((f) => f.flag_id === flagId);
+  if (!flag) return null;
+
+  let deletedRecordId: string | null = null;
+  const nowIso = new Date().toISOString();
+
+  if (action === 'duplicate_deleted') {
+    const removed = deleteScraperRecordById(flag.new_record_id);
+    if (removed) {
+      deletedRecordId = flag.new_record_id;
+    }
+  } else if (action === 'dismissed' || action === 'kept_both') {
+    const rec = s.records.find((r) => r.record_id === flag.new_record_id);
+    if (rec && action === 'dismissed') {
+      rec.data_quality = {
+        ...rec.data_quality,
+        is_duplicate: false,
+      };
+    }
+  }
+
+  flag.status = action;
+  flag.resolved_at = nowIso;
+  persistStore(s);
+  return { flag, deletedRecordId };
+}
+
 export function saveAutoSearchRun(run: AutoSearchRunResult): AutoSearchRunResult {
   const s = getStore();
   const idx = s.auto_search_runs.findIndex((r) => r.run_id === run.run_id);
@@ -722,6 +915,7 @@ export function getScraperOverviewStats(): ScraperOverviewStats {
     ai_tool_tokens: s.token_ledger.tool_use_prompt_tokens,
     category_counts: countInformationCategories(s.records),
     duplicate_flagged_records: duplicateFlaggedCount,
+    open_duplicate_flags: s.duplicate_flags.filter((f) => f.status === 'open').length,
     json_archive_count: s.json_archives.length,
   };
 }

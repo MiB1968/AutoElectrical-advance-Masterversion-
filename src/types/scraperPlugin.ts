@@ -479,6 +479,83 @@ export interface AutoSearchRunResult {
   duplicate_count?: number;
   json_archive_id?: string | null;
   json_archive_filename?: string | null;
+  similarity_flags_created?: number;
+}
+
+export type DuplicateFlagStatus = 'open' | 'kept_both' | 'dismissed' | 'duplicate_deleted';
+
+export interface DuplicateSimilarityFieldDiff {
+  field: string;
+  label: string;
+  new_value: string;
+  existing_value: string;
+  matched: boolean;
+  similarity: number;
+}
+
+export interface DuplicateSimilarityFlag {
+  flag_id: string;
+  new_record_id: string;
+  existing_record_id: string;
+  similarity_score: number;
+  threshold_used: number;
+  matched_fields: string[];
+  differing_fields: string[];
+  field_comparisons: DuplicateSimilarityFieldDiff[];
+  reason: string;
+  source_run_id: string | null;
+  status: DuplicateFlagStatus;
+  detected_at: string;
+  resolved_at: string | null;
+}
+
+export interface DuplicateSimilarityFlagWithRecords {
+  flag: DuplicateSimilarityFlag;
+  new_record: AutomotiveScraperRecord | null;
+  existing_record: AutomotiveScraperRecord | null;
+}
+
+export interface ScraperAnalyticsCategoryRow {
+  record_type: ScraperRecordType;
+  label: string;
+  oem: number;
+  aftermarket: number;
+  unverified: number;
+  total: number;
+}
+
+export interface ScraperAnalyticsSummary {
+  total_records: number;
+  oem_count: number;
+  aftermarket_count: number;
+  unverified_count: number;
+  verified_sources_count: number;
+  unverified_sources_count: number;
+  verified_percentage: number;
+  oem_vs_aftermarket_totals: Array<{
+    name: 'OEM' | 'Aftermarket';
+    count: number;
+    fill: string;
+  }>;
+  oem_vs_aftermarket_by_category: ScraperAnalyticsCategoryRow[];
+  verified_vs_unverified_sources: Array<{
+    name: 'Verified' | 'Unverified';
+    value: number;
+    percentage: number;
+    fill: string;
+  }>;
+  open_duplicate_flags: number;
+  total_duplicate_flags: number;
+  saved_history_runs: number;
+  generated_at: string;
+}
+
+export interface PaginatedScraperHistoryResponse {
+  items: AutoSearchRunResult[];
+  page: number;
+  page_size: number;
+  total_items: number;
+  total_pages: number;
 }
 
 export interface CuratedAutoScrapeTarget {
@@ -589,6 +666,7 @@ export interface ScraperOverviewStats {
   ai_tool_tokens: number;
   category_counts?: InformationCategoryCounts;
   duplicate_flagged_records?: number;
+  open_duplicate_flags?: number;
   json_archive_count?: number;
 }
 

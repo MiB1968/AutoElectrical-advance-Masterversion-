@@ -17,6 +17,7 @@ import {
   Upload,
   Clock,
   Globe,
+  History,
 } from 'lucide-react';
 import {
   loadAutomotiveKnowledgeCatalog,
@@ -29,8 +30,11 @@ import { SYSTEM_CATEGORIES } from '../data/automotiveKnowledgeSeed';
 import { SystemCategoryId } from '../types/automotiveKnowledge';
 import { playCockpitTabDetent, playRotaryEncoderTick } from '../utils/audioFeedback';
 import { resolveLatestOemKnowledgeTimestamp } from '../utils/oemCountingMonitor';
+import { fetchPaginatedScraperHistory } from '../services/scraperPluginClient';
+import { INITIAL_SCRAPER_HISTORY_RUNS } from '../data/scraperPluginSeed';
 import { OemCountingMonitor } from './OemCountingMonitor';
 import { EcuScraperPluginStudio } from './scraper/EcuScraperPluginStudio';
+import { ScraperHistoryModal } from './scraper/ScraperHistoryModal';
 
 export type KnowledgeCenterView = 'DIRECTORY' | 'SCRAPER_PLUGINS';
 
@@ -47,10 +51,27 @@ export const KnowledgeCenterPanel: React.FC<KnowledgeCenterPanelProps> = ({
 }) => {
   const [activeView, setActiveView] = useState<KnowledgeCenterView>(initialView);
   const [catalog, setCatalog] = useState(() => loadAutomotiveKnowledgeCatalog());
+  const [historyModalOpen, setHistoryModalOpen] = useState(false);
+  const [historyCount, setHistoryCount] = useState<number>(INITIAL_SCRAPER_HISTORY_RUNS.length);
+  const [scraperSyncNonce, setScraperSyncNonce] = useState(0);
+  const [openDuplicateDrawerNonce, setOpenDuplicateDrawerNonce] = useState(0);
 
   useEffect(() => {
     setActiveView(initialView);
   }, [initialView, viewNonce]);
+
+  const refreshHistoryCount = async () => {
+    try {
+      const res = await fetchPaginatedScraperHistory({ page: 1, pageSize: 1 });
+      setHistoryCount(res.total_items);
+    } catch {
+      // Keep current count gracefully
+    }
+  };
+
+  useEffect(() => {
+    void refreshHistoryCount();
+  }, [scraperSyncNonce]);
   const lastUpdatedMeta = useMemo(
     () => resolveLatestOemKnowledgeTimestamp({ catalogGeneratedAt: catalog.generatedAt }),
     [catalog.generatedAt]
@@ -206,6 +227,20 @@ export const KnowledgeCenterPanel: React.FC<KnowledgeCenterPanelProps> = ({
             </button>
           </div>
 
+          <button
+            type="button"
+            data-testid="knowledge-open-scraper-history"
+            onClick={() => {
+              playCockpitTabDetent();
+              setHistoryModalOpen(true);
+            }}
+            className="flex min-h-[36px] items-center gap-1.5 px-3 py-1.5 font-mono text-xs font-semibold rounded-lg bg-[#0A1220] border border-[#203653] text-[#7EE2FF] hover:border-[#19C8F5]/70 hover:bg-[#102036] transition cursor-pointer whitespace-nowrap"
+          >
+            <History className="h-3.5 w-3.5 text-[#19C8F5]" />
+            <span>Scraper History</span>
+            <span className="tabular-nums text-[11px] text-[#8FA4C0]">({historyCount})</span>
+          </button>
+
           {activeView === 'DIRECTORY' && (
             <>
               <button
@@ -231,7 +266,12 @@ export const KnowledgeCenterPanel: React.FC<KnowledgeCenterPanelProps> = ({
       </div>
 
       {activeView === 'SCRAPER_PLUGINS' ? (
-        <EcuScraperPluginStudio onSelectVehicleContext={onSelectVehicleContext} />
+        <EcuScraperPluginStudio
+          onSelectVehicleContext={onSelectVehicleContext}
+          externalRefreshNonce={scraperSyncNonce}
+          openDuplicateDrawerNonce={openDuplicateDrawerNonce}
+          onHistoryCountChange={setHistoryCount}
+        />
       ) : (
         <>
           {importExportStatus && (
@@ -533,6 +573,19 @@ export const KnowledgeCenterPanel: React.FC<KnowledgeCenterPanelProps> = ({
       </footer>
         </>
       )}
+
+      <ScraperHistoryModal
+        isOpen={historyModalOpen}
+        onClose={() => setHistoryModalOpen(false)}
+        onDataChanged={async () => {
+          setScraperSyncNonce((n) => n + 1);
+          await refreshHistoryCount();
+        }}
+        onOpenDuplicateReview={() => {
+          setActiveView('SCRAPER_PLUGINS');
+          setOpenDuplicateDrawerNonce((n) => n + 1);
+        }}
+      />
     </div>
   );
 };

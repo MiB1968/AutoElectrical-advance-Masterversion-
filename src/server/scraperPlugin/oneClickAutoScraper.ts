@@ -40,6 +40,7 @@ import {
   sanitizeDiscoveredGroundingUrls,
 } from './autoSearchService';
 import { enqueueScrapeJob, ingestExtractedCandidates } from './scraperEngine';
+import { scheduleBackgroundDuplicateCheck } from './duplicateCheckerService';
 import {
   advanceRotationState,
   getRotationState,
@@ -442,6 +443,12 @@ function slugFilePart(text: string): string {
  */
 export async function runOneClickFreeTierAutoScraper(options?: {
   overrideQuery?: string | null;
+  overrideVehicle?: {
+    make?: string | null;
+    model?: string | null;
+    year?: number | null;
+    engine_code?: string | null;
+  } | null;
   maxSources?: number;
   autoQueueOemUrls?: boolean;
 }): Promise<{
@@ -468,12 +475,17 @@ export async function runOneClickFreeTierAutoScraper(options?: {
   const baseTarget = CURATED_OEM_SCRAPE_TARGETS[targetIdx];
 
   const overrideQ = typeof options?.overrideQuery === 'string' ? options.overrideQuery.trim() : '';
+  const ov = options?.overrideVehicle;
   const activeTarget: CuratedAutoScrapeTarget = overrideQ
     ? {
         ...baseTarget,
         target_id: `custom-${slugFilePart(overrideQ) || 'target'}`,
         label: overrideQ.slice(0, 90),
         query: overrideQ,
+        make: ov?.make?.trim() || baseTarget.make,
+        model: ov?.model?.trim() || baseTarget.model,
+        year: typeof ov?.year === 'number' && Number.isFinite(ov.year) ? ov.year : baseTarget.year,
+        engine_code: ov?.engine_code?.trim() || baseTarget.engine_code,
       }
     : baseTarget;
 
@@ -748,10 +760,19 @@ export async function runOneClickFreeTierAutoScraper(options?: {
 
       const ingested = ingestExtractedCandidates(
         annotation.annotatedRecords,
-        discoveredSources[0]?.url ?? `https://search.local/one-click/${runId}`
+        discoveredSources[0]?.url ?? `https://search.local/one-click/${runId}`,
+        { sourceRunId: runId, skipBackgroundDuplicateCheck: true }
       );
       savedRecords = ingested.savedRecords;
       quarantinedItems = ingested.quarantinedItems;
+
+      if (savedRecords.length > 0) {
+        const bgFlags = await scheduleBackgroundDuplicateCheck(savedRecords, {
+          sourceRunId: runId,
+          existingBaseline: existingBeforeIngest,
+        });
+        duplicateCount = Math.max(duplicateCount, bgFlags.length);
+      }
 
       const keyId = loadConfiguredGeminiKeysFromEnv(process.env)[0]?.id;
       qm.recordSuccess({

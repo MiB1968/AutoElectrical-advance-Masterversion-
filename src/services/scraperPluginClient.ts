@@ -9,9 +9,14 @@ import type {
   AutomotiveScraperRecord,
   CsvDatabaseTree,
   CsvFilePreview,
+  DuplicateFlagStatus,
+  DuplicateSimilarityFlag,
+  DuplicateSimilarityFlagWithRecords,
   OemRegistryEntry,
+  PaginatedScraperHistoryResponse,
   QuarantineItem,
   ScrapeJob,
+  ScraperAnalyticsSummary,
   ScraperExtractMode,
   ScraperJsonArchiveDocument,
   ScraperJsonArchiveEntry,
@@ -485,3 +490,92 @@ export async function downloadJsonArchiveFile(
   anchor.remove();
   URL.revokeObjectURL(url);
 }
+
+export async function fetchPaginatedScraperHistory(params?: {
+  page?: number;
+  pageSize?: number;
+  q?: string;
+}): Promise<PaginatedScraperHistoryResponse> {
+  const qs = new URLSearchParams();
+  if (params?.page) qs.set('page', String(params.page));
+  if (params?.pageSize) qs.set('pageSize', String(params.pageSize));
+  if (params?.q && params.q.trim()) qs.set('q', params.q.trim());
+  const suffix = qs.toString() ? `?${qs.toString()}` : '';
+  return scraperRequest<PaginatedScraperHistoryResponse>(`/history${suffix}`);
+}
+
+export async function deleteScraperHistoryEntry(runId: string): Promise<{
+  deleted: boolean;
+  preservedRecords: boolean;
+  overview: ScraperOverviewStats;
+}> {
+  return scraperRequest(`/history/${encodeURIComponent(runId)}`, {
+    method: 'DELETE',
+  });
+}
+
+export async function rescrapeScraperHistoryEntry(runId: string): Promise<{
+  originalRunId: string;
+  run: AutoSearchRunResult;
+  archive: ScraperJsonArchiveEntry;
+  savedRecords: AutomotiveScraperRecord[];
+  quarantinedItems: QuarantineItem[];
+  duplicates: DuplicateSimilarityFlagsResponse;
+  rotationStatus: AutoScraperRotationStatus;
+  tokenLedger: ScraperTokenLedger;
+  overview: ScraperOverviewStats;
+}> {
+  return scraperRequest(`/history/${encodeURIComponent(runId)}/rescrape`, {
+    method: 'POST',
+  });
+}
+
+export async function fetchScraperAnalytics(): Promise<ScraperAnalyticsSummary> {
+  const res = await scraperRequest<{ analytics: ScraperAnalyticsSummary }>('/analytics');
+  return res.analytics;
+}
+
+export interface DuplicateSimilarityFlagsResponse {
+  items: DuplicateSimilarityFlagWithRecords[];
+  openCount: number;
+  totalCount: number;
+  thresholdPercent: number;
+  lastScannedAt: string | null;
+  backgroundScanRunning: boolean;
+}
+
+export async function fetchDuplicateSimilarityFlags(
+  status: 'open' | 'all' = 'open'
+): Promise<DuplicateSimilarityFlagsResponse> {
+  return scraperRequest(`/duplicates?status=${encodeURIComponent(status)}`);
+}
+
+export async function triggerDuplicateDatabaseScan(
+  threshold = 0.75
+): Promise<
+  DuplicateSimilarityFlagsResponse & {
+    newlyFlaggedCount: number;
+    overview: ScraperOverviewStats;
+  }
+> {
+  return scraperRequest('/duplicates/scan', {
+    method: 'POST',
+    body: { threshold },
+  });
+}
+
+export async function resolveDuplicateFlagEntry(
+  flagId: string,
+  action: Exclude<DuplicateFlagStatus, 'open'>
+): Promise<{
+  flag: DuplicateSimilarityFlag;
+  deletedRecordId: string | null;
+  duplicates: DuplicateSimilarityFlagsResponse;
+  overview: ScraperOverviewStats;
+}> {
+  return scraperRequest(`/duplicates/${encodeURIComponent(flagId)}/resolve`, {
+    method: 'POST',
+    body: { action },
+  });
+}
+
