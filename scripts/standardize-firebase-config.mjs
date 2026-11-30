@@ -100,29 +100,23 @@ function resolveStandardizedConfig() {
   const firestoreDatabaseId = TARGET_DATABASE_ID;
   const apiKey =
     getArgValue('--api-key') ||
-    process.env.VITE_FIREBASE_API_KEY ||
-    process.env.FIREBASE_WEB_API_KEY ||
     base.apiKey ||
     '';
 
   const appId =
     getArgValue('--app-id') ||
-    process.env.VITE_FIREBASE_APP_ID ||
     base.appId ||
     TARGET_APP_ID;
 
   const authDomain =
-    process.env.VITE_FIREBASE_AUTH_DOMAIN ||
     base.authDomain ||
     `${projectId}.firebaseapp.com`;
 
   const storageBucket =
-    process.env.VITE_FIREBASE_STORAGE_BUCKET ||
     base.storageBucket ||
     `${projectId}.firebasestorage.app`;
 
   const messagingSenderId =
-    process.env.VITE_FIREBASE_MESSAGING_SENDER_ID ||
     base.messagingSenderId ||
     TARGET_MESSAGING_SENDER_ID;
 
@@ -186,11 +180,10 @@ function main() {
 
   if (missingApiKey) {
     console.error(
-      'ERROR: Missing valid Firebase Web API key. Provide one of:\n' +
+      'ERROR: Missing valid Firebase Web API key in firebase-applet-config.json. Provide one of:\n' +
         '  1) Re-run with --from-cli (after "npx firebase-tools login")\n' +
-        '  2) Set VITE_FIREBASE_API_KEY or FIREBASE_WEB_API_KEY in your shell environment\n' +
-        '  3) Pass --api-key "<KEY_FROM_FIREBASE_CONSOLE>"\n' +
-        '  4) Set FIREBASE_APPLET_CONFIG_JSON in CI/Cloud Build'
+        '  2) Pass --api-key "<KEY_FROM_FIREBASE_CONSOLE>"\n' +
+        '  3) Set FIREBASE_APPLET_CONFIG_JSON in CI/Cloud Build to materialize firebase-applet-config.json'
     );
     process.exit(1);
   }

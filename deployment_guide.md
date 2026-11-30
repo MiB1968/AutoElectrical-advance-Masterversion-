@@ -182,11 +182,10 @@ Copy `.env.example` to `.env` for local development, and store real secrets in *
 | `VECL_LICENSE_HMAC_SECRET` | Prod: Yes | Server secret | 32+ character HMAC signing secret (`VECL_STRICT_PRODUCTION_SECRETS=true`) |
 | `AELP_LICENSE_SIGNING_PRIVATE_KEY_JWK` | Prod: Yes | Server secret | ECDSA P-256 JWK private key for offline signed activation keys |
 | `VECL_STRICT_PRODUCTION_SECRETS` | Prod: Yes | Server only | Set `true` in production to fail closed on missing secrets and block unauthenticated first-run PIN setup |
-| `VITE_FIREBASE_*` | Optional | Client build | Fallback overrides only; standard builds use `firebase-applet-config.json` |
 
 ### Run the Automated Environment Setup Scripts
 
-Each script checks Node/npm/Git, bootstraps `.env` from `.env.example` without overwriting existing values, installs dependencies, links the repo to `gen-lang-client-0822907731`, standardizes `firebase-applet-config.json`, and executes `npm run release:check:quick`.
+Each script checks Node/npm/Git, bootstraps `.env` from `.env.example` without overwriting existing values, installs dependencies, links the repo to `gen-lang-client-0979131562`, standardizes `firebase-applet-config.json`, and executes `npm run release:check:quick`.
 
 #### Linux / macOS (Bash)
 ```bash
@@ -222,26 +221,26 @@ scripts\deploy\setup-production-env.cmd --from-cli --deploy-rules
 ## 5. Step 3 — Standardizing `firebase-applet-config.json`
 
 ### Why Standardization Matters
-1. `src/lib/firebase.ts` directly imports `../../firebase-applet-config.json` at Vite build time so the production client bundle always connects to **`gen-lang-client-0822907731`** and named database **`ai-studio-autoelectriclabp-25d98605-c678-411c-adce-09263788ae82`** (preventing silent fallback to `(default)` or stale `VITE_*` variables).
+1. `src/lib/firebase.ts` directly imports `../../firebase-applet-config.json` at Vite build time so the production client bundle always connects to **`gen-lang-client-0979131562`** and named database **`ai-studio-autoelectriclabp-2ec64b11-4750-4077-84df-c545ed66e726`** exclusively.
 2. `.gitignore` intentionally ignores `firebase-applet-config.json` so environment-specific client configs are never accidentally committed across branches.
 
 ### Canonical `firebase-applet-config.json` Schema
 ```json
 {
-  "projectId": "gen-lang-client-0822907731",
-  "appId": "1:7481410566:web:7924ac419ec8615bb16f87",
+  "projectId": "gen-lang-client-0979131562",
+  "appId": "1:525456363625:web:c5cf7867b1fd1a771ad2f8",
   "apiKey": "<FETCHED_FROM_FIREBASE_CONSOLE_OR_CLI>",
-  "authDomain": "gen-lang-client-0822907731.firebaseapp.com",
-  "firestoreDatabaseId": "ai-studio-autoelectriclabp-25d98605-c678-411c-adce-09263788ae82",
-  "storageBucket": "gen-lang-client-0822907731.firebasestorage.app",
-  "messagingSenderId": "7481410566",
+  "authDomain": "gen-lang-client-0979131562.firebaseapp.com",
+  "firestoreDatabaseId": "ai-studio-autoelectriclabp-2ec64b11-4750-4077-84df-c545ed66e726",
+  "storageBucket": "gen-lang-client-0979131562.firebasestorage.app",
+  "messagingSenderId": "525456363625",
   "measurementId": "",
   "oAuthClientId": "",
   "recaptchaSiteKey": ""
 }
 ```
 
-### Standardize Automatically via CLI or Environment Variable
+### Standardize Automatically via CLI or CI Bootstrap
 
 #### Option 1 — Pull Directly from Firebase CLI (All Shells)
 ```bash
@@ -249,26 +248,9 @@ npm run firebase:standardize -- --from-cli
 npm run firebase:standardize:check
 ```
 
-#### Option 2 — Generate from `FIREBASE_WEB_API_KEY` (Offline / CI)
-
-**Bash:**
+#### Option 2 — Pass `--api-key` Directly to Standardize Script
 ```bash
-export FIREBASE_WEB_API_KEY="PASTE_WEB_API_KEY_FROM_FIREBASE_CONSOLE"
-npm run firebase:standardize
-npm run firebase:standardize:check
-```
-
-**PowerShell:**
-```powershell
-$env:FIREBASE_WEB_API_KEY = "PASTE_WEB_API_KEY_FROM_FIREBASE_CONSOLE"
-npm run firebase:standardize
-npm run firebase:standardize:check
-```
-
-**CMD:**
-```cmd
-set "FIREBASE_WEB_API_KEY=PASTE_WEB_API_KEY_FROM_FIREBASE_CONSOLE"
-npm run firebase:standardize
+npm run firebase:standardize -- --api-key "PASTE_WEB_API_KEY_FROM_FIREBASE_CONSOLE"
 npm run firebase:standardize:check
 ```
 

@@ -17,6 +17,16 @@ import {
   type Firestore,
 } from 'firebase/firestore';
 
+const optionalFirebaseConfigs =
+  typeof import.meta !== 'undefined' && typeof import.meta.glob === 'function'
+    ? (import.meta.glob('../../firebase-applet-config.json', {
+        eager: true,
+        import: 'default',
+      }) as Record<string, FirebaseAppletConfigShape>)
+    : {};
+
+const firebaseAppletConfig: FirebaseAppletConfigShape =
+  Object.values(optionalFirebaseConfigs)[0] || {};
 
 interface FirebaseAppletConfigShape {
   projectId?: string;
@@ -46,11 +56,6 @@ export interface FirebaseAuthHandle {
   currentUser: FirebaseCurrentUserSnapshot | null;
 }
 
-const clientEnv: Record<string, string | undefined> =
-  typeof import.meta !== 'undefined' && (import.meta as unknown as Record<string, unknown>).env
-    ? ((import.meta as unknown as Record<string, unknown>).env as Record<string, string | undefined>)
-    : {};
-
 const FIRESTORE_DATABASE_ID_REGEX = /^[a-z][a-z0-9-]{2,62}$/;
 
 export function sanitizeFirestoreDatabaseId(raw: string | undefined | null): string {
@@ -67,103 +72,25 @@ export function deriveProjectIdFromAuthDomain(authDomain: string | undefined | n
   return match ? match[1] : '';
 }
 
-export function resolveFirebaseClientConfig(
-  fileCfg: FirebaseAppletConfigShape,
-  env: Record<string, string | undefined>
-) {
-  const fileProjectId = (fileCfg.projectId || '').trim();
-  const fileApiKey = (fileCfg.apiKey || '').trim();
-  const hasProvisionedFileConfig = Boolean(fileProjectId && fileApiKey);
-  if (hasProvisionedFileConfig) {
-    return {
-      projectId: fileProjectId,
-      appId: (fileCfg.appId || '').trim(),
-      apiKey: fileApiKey,
-      authDomain: (fileCfg.authDomain || '').trim(),
-      firestoreDatabaseId: sanitizeFirestoreDatabaseId(fileCfg.firestoreDatabaseId),
-      storageBucket: (fileCfg.storageBucket || '').trim(),
-      messagingSenderId: (fileCfg.messagingSenderId || '').trim(),
-    };
-  }
-
-  const resolvedAuthDomain =
-    (env.VITE_FIREBASE_AUTH_DOMAIN || '').trim() || (fileCfg.authDomain || '').trim() || '';
-  const resolvedProjectId =
-    (env.VITE_FIREBASE_PROJECT_ID || '').trim() ||
-    fileProjectId ||
-    deriveProjectIdFromAuthDomain(resolvedAuthDomain) ||
-    '';
+export function resolveFirebaseClientConfig(fileCfg: FirebaseAppletConfigShape) {
+  const authDomain = (fileCfg.authDomain || '').trim();
+  const projectId =
+    (fileCfg.projectId || '').trim() || deriveProjectIdFromAuthDomain(authDomain) || '';
 
   return {
-    projectId: resolvedProjectId,
-    appId: (env.VITE_FIREBASE_APP_ID || '').trim() || (fileCfg.appId || '').trim() || '',
-    apiKey: (env.VITE_FIREBASE_API_KEY || '').trim() || fileApiKey || '',
-    authDomain: resolvedAuthDomain,
-    firestoreDatabaseId: sanitizeFirestoreDatabaseId(
-      env.VITE_FIREBASE_DATABASE_ID || fileCfg.firestoreDatabaseId
-    ),
-    storageBucket: (env.VITE_FIREBASE_STORAGE_BUCKET || '').trim() || (fileCfg.storageBucket || '').trim() || '',
-    messagingSenderId:
-      (env.VITE_FIREBASE_MESSAGING_SENDER_ID || '').trim() ||
-      (fileCfg.messagingSenderId || '').trim() ||
-      '',
+    projectId,
+    appId: (fileCfg.appId || '').trim(),
+    apiKey: (fileCfg.apiKey || '').trim(),
+    authDomain,
+    firestoreDatabaseId: sanitizeFirestoreDatabaseId(fileCfg.firestoreDatabaseId),
+    storageBucket: (fileCfg.storageBucket || '').trim(),
+    messagingSenderId: (fileCfg.messagingSenderId || '').trim(),
   };
 }
 
-function loadFirebaseAppletConfig(): FirebaseAppletConfigShape {
-  try {
-    const configModules = import.meta.glob<FirebaseAppletConfigShape>(
-      '/firebase-applet-config.json',
-      { eager: true, import: 'default' }
-    );
-    const matched = Object.values(configModules)[0];
-    if (matched && typeof matched === 'object') {
-      return matched;
-    }
-  } catch {
-    // Non-Vite runtime (e.g., Node/tsx test runner): fall through to Node filesystem read
-  }
-
-  try {
-    const nodeProc = (globalThis as {
-      process?: {
-        cwd?: () => string;
-        getBuiltinModule?: (id: string) => unknown;
-      };
-    }).process;
-    if (
-      nodeProc &&
-      typeof nodeProc.getBuiltinModule === 'function' &&
-      typeof nodeProc.cwd === 'function'
-    ) {
-      const fsMod = nodeProc.getBuiltinModule('node:fs') as
-        | {
-            existsSync?: (p: string) => boolean;
-            readFileSync?: (p: string, enc: string) => string;
-          }
-        | undefined;
-      const pathMod = nodeProc.getBuiltinModule('node:path') as
-        | {
-            resolve?: (...paths: string[]) => string;
-          }
-        | undefined;
-      if (fsMod?.existsSync && fsMod.readFileSync && pathMod?.resolve) {
-        const configPath = pathMod.resolve(nodeProc.cwd(), 'firebase-applet-config.json');
-        if (fsMod.existsSync(configPath)) {
-          return JSON.parse(fsMod.readFileSync(configPath, 'utf8')) as FirebaseAppletConfigShape;
-        }
-      }
-    }
-  } catch {
-    // Ignore filesystem errors and fall back to VITE_FIREBASE_* env vars
-  }
-
-  return {};
-}
-
-const fileConfig: FirebaseAppletConfigShape = loadFirebaseAppletConfig();
-
-export const resolvedFirebaseConfig = resolveFirebaseClientConfig(fileConfig, clientEnv);
+export const resolvedFirebaseConfig = resolveFirebaseClientConfig(
+  firebaseAppletConfig as FirebaseAppletConfigShape
+);
 
 export const isFirebaseConfigured = Boolean(
   resolvedFirebaseConfig.apiKey && resolvedFirebaseConfig.projectId

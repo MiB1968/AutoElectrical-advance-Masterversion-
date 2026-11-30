@@ -11,6 +11,7 @@ import {
 } from '../../services/ai/localKnowledgeDB';
 import type { BilingualLang } from '../../types/aiAssistant';
 import type { UnifiedAiSubTab } from './UnifiedAiAssistantDrawer';
+import { LocalAiStatusBadge } from './LocalAiStatusBadge';
 import { playCockpitTabDetent, playDrawerPneumaticSlide } from '../../utils/audioFeedback';
 
 interface BrowserSpeechRecognitionEvent {
@@ -266,6 +267,8 @@ export const FloatingVoiceKnowledgeFab: React.FC<FloatingVoiceKnowledgeFabProps>
             DB·{knowledgeCount}
           </span>
         </button>
+
+        <LocalAiStatusBadge variant="compact" lang={lang} />
       </div>
     </div>
   );

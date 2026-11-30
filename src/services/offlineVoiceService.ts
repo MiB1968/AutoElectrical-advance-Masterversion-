@@ -27,6 +27,436 @@ import {
 } from './benchActionAuthorizationSystem';
 import type { BilingualLang } from '../types/aiAssistant';
 import type { EcuPin, MultimeterState, PowerSupplyState } from '../types/ecu';
+import {
+  clearVoiceInteractionCache,
+  listRecentVoiceInteractions,
+} from './ai/voiceInteractionCache';
+
+export const OFFLINE_VOICE_AUDIO_CACHE_NAME = 'autolab-offline-voice-audio-v1';
+export const SYNTHESIZED_VOICE_ASSETS_CACHE_NAME = 'autolab-synthesized-voice-assets-v1';
+
+const AUDIO_CACHE_BUCKET_PATTERN = /(autolab[-_]?offline[-_]?voice[-_]?audio|voice[-_]?audio|tts[-_]?audio[-_]?cache)/i;
+const SYNTH_ASSET_BUCKET_PATTERN = /(autolab[-_]?synthesized[-_]?voice[-_]?assets|synthesized[-_]?voice|synth[-_]?voice|voice[-_]?assets)/i;
+
+export type VoiceCacheCategory =
+  | 'AUDIO_CACHE'
+  | 'SYNTHESIZED_ASSETS'
+  | 'INTERACTION_TRANSCRIPTS';
+
+export interface VoiceCacheAssetBucketStats {
+  category: VoiceCacheCategory;
+  labelEN: string;
+  labelTL: string;
+  descriptionEN: string;
+  descriptionTL: string;
+  entryCount: number;
+  totalBytes: number;
+  totalKb: number;
+  totalMb: number;
+  bucketNames: string[];
+}
+
+export interface OfflineVoiceCacheDiskStats {
+  audioCache: VoiceCacheAssetBucketStats;
+  synthesizedAssets: VoiceCacheAssetBucketStats;
+  interactionTranscripts: VoiceCacheAssetBucketStats;
+  totalBytes: number;
+  totalKb: number;
+  totalMb: number;
+  totalEntries: number;
+  lastInspectedAt: string;
+}
+
+export interface OfflineVoiceCachePurgeResult {
+  ok: boolean;
+  target: VoiceCacheCategory | 'ALL';
+  deletedEntries: number;
+  deletedBuckets: number;
+  freedBytes: number;
+  freedKb: number;
+  freedMb: number;
+  error?: string;
+}
+
+function roundToTenth(value: number): number {
+  if (!Number.isFinite(value) || value <= 0) return 0;
+  return Math.round(value * 10) / 10;
+}
+
+function bytesToKb(bytes: number): number {
+  return roundToTenth(bytes / 1024);
+}
+
+function bytesToMb(bytes: number): number {
+  return roundToTenth(bytes / (1024 * 1024));
+}
+
+function computeUtf8ByteLength(text: string): number {
+  if (!text) return 0;
+  if (typeof TextEncoder !== 'undefined') {
+    return new TextEncoder().encode(text).byteLength;
+  }
+  return text.length * 2;
+}
+
+async function measureVoiceCachedResponseBytes(response: Response | undefined): Promise<number> {
+  if (!response) return 0;
+  try {
+    const contentLengthHeader =
+      response.headers && typeof response.headers.get === 'function'
+        ? response.headers.get('content-length')
+        : null;
+    if (contentLengthHeader) {
+      const parsed = Number.parseInt(contentLengthHeader, 10);
+      if (Number.isFinite(parsed) && parsed > 0) {
+        return parsed;
+      }
+    }
+    if (typeof response.clone === 'function') {
+      const cloned = response.clone();
+      if (typeof cloned.blob === 'function') {
+        const blob = await cloned.blob();
+        if (blob && typeof blob.size === 'number' && blob.size > 0) {
+          return blob.size;
+        }
+      }
+    } else if (typeof response.blob === 'function') {
+      const blob = await response.blob();
+      if (blob && typeof blob.size === 'number' && blob.size > 0) {
+        return blob.size;
+      }
+    }
+  } catch {
+    // Ignore unreadable cache response sizes
+  }
+  return 0;
+}
+
+export function createEmptyOfflineVoiceCacheStats(): OfflineVoiceCacheDiskStats {
+  return {
+    audioCache: {
+      category: 'AUDIO_CACHE',
+      labelEN: 'Offline Voice Audio Cache',
+      labelTL: 'Offline Voice Audio Cache',
+      descriptionEN: 'Cached TTS audio clips and offline acoustic diagnostic prompts.',
+      descriptionTL: 'Mga naka-cache na TTS audio clip at offline voice diagnostic prompt.',
+      entryCount: 0,
+      totalBytes: 0,
+      totalKb: 0,
+      totalMb: 0,
+      bucketNames: [],
+    },
+    synthesizedAssets: {
+      category: 'SYNTHESIZED_ASSETS',
+      labelEN: 'Synthesized Voice Assets',
+      labelTL: 'Synthesized Voice Assets',
+      descriptionEN: 'Synthesized voice utterance manifests, pitch profiles, and cue assets.',
+      descriptionTL: 'Mga na-synthesize na voice utterance asset, pitch profile, at audio cue.',
+      entryCount: 0,
+      totalBytes: 0,
+      totalKb: 0,
+      totalMb: 0,
+      bucketNames: [],
+    },
+    interactionTranscripts: {
+      category: 'INTERACTION_TRANSCRIPTS',
+      labelEN: 'Cached Voice Replies (IndexedDB)',
+      labelTL: 'Naka-Cache na Voice Replies (IndexedDB)',
+      descriptionEN: 'Offline bilingual voice coaching replies cached for zero-latency replay.',
+      descriptionTL: 'Mga offline bilingual voice reply na naka-save para sa mabilis na replay.',
+      entryCount: 0,
+      totalBytes: 0,
+      totalKb: 0,
+      totalMb: 0,
+      bucketNames: [],
+    },
+    totalBytes: 0,
+    totalKb: 0,
+    totalMb: 0,
+    totalEntries: 0,
+    lastInspectedAt: new Date().toISOString(),
+  };
+}
+
+/**
+ * Stores an offline voice audio clip (e.g., WAV/MP3/PCM blob or bytes) inside the browser
+ * Cache API under OFFLINE_VOICE_AUDIO_CACHE_NAME with an explicit Content-Length header.
+ */
+export async function cacheOfflineVoiceAudioClip(
+  clipId: string,
+  payload: Blob | Uint8Array | string,
+  contentType = 'audio/wav'
+): Promise<boolean> {
+  if (typeof caches === 'undefined' || typeof caches.open !== 'function' || typeof Response === 'undefined') {
+    return false;
+  }
+  try {
+    const cleanId = encodeURIComponent(clipId.trim() || `clip-${Date.now()}`);
+    const cache = await caches.open(OFFLINE_VOICE_AUDIO_CACHE_NAME);
+    const body =
+      payload instanceof Uint8Array
+        ? new Uint8Array(payload)
+        : payload;
+    const byteSize =
+      typeof payload === 'string'
+        ? computeUtf8ByteLength(payload)
+        : payload instanceof Uint8Array
+          ? payload.byteLength
+          : payload.size;
+    const response = new Response(body, {
+      headers: {
+        'Content-Type': contentType,
+        'Content-Length': String(byteSize),
+        'X-Voice-Cache-Category': 'AUDIO_CACHE',
+      },
+    });
+    await cache.put(`https://autolab.local/offline-voice/audio/${cleanId}`, response);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Stores a synthesized voice asset or speech utterance manifest inside the browser
+ * Cache API under SYNTHESIZED_VOICE_ASSETS_CACHE_NAME.
+ */
+export async function cacheSynthesizedVoiceAsset(
+  assetId: string,
+  payload: Blob | Uint8Array | string | Record<string, unknown>,
+  contentType = 'application/json'
+): Promise<boolean> {
+  if (typeof caches === 'undefined' || typeof caches.open !== 'function' || typeof Response === 'undefined') {
+    return false;
+  }
+  try {
+    const cleanId = encodeURIComponent(assetId.trim() || `voice-asset-${Date.now()}`);
+    const cache = await caches.open(SYNTHESIZED_VOICE_ASSETS_CACHE_NAME);
+    let body: BodyInit;
+    let byteSize = 0;
+    let resolvedContentType = contentType;
+
+    if (typeof payload === 'string') {
+      body = payload;
+      byteSize = computeUtf8ByteLength(payload);
+    } else if (payload instanceof Uint8Array) {
+      body = new Uint8Array(payload);
+      byteSize = payload.byteLength;
+    } else if (typeof Blob !== 'undefined' && payload instanceof Blob) {
+      body = payload;
+      byteSize = payload.size;
+      resolvedContentType = payload.type || contentType;
+    } else {
+      const serialized = JSON.stringify(payload);
+      body = serialized;
+      byteSize = computeUtf8ByteLength(serialized);
+      resolvedContentType = 'application/json';
+    }
+
+    const response = new Response(body, {
+      headers: {
+        'Content-Type': resolvedContentType,
+        'Content-Length': String(byteSize),
+        'X-Voice-Cache-Category': 'SYNTHESIZED_ASSETS',
+      },
+    });
+    await cache.put(`https://autolab.local/offline-voice/synthesized/${cleanId}`, response);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Inspects real browser Cache API buckets and IndexedDB voice reply storage belonging to
+ * offlineVoiceService so the Model Cache Manager tab can show exact disk usage stats.
+ */
+export async function inspectOfflineVoiceCacheUsage(): Promise<OfflineVoiceCacheDiskStats> {
+  const stats = createEmptyOfflineVoiceCacheStats();
+
+  if (typeof caches !== 'undefined' && typeof caches.keys === 'function') {
+    try {
+      const bucketNames = await caches.keys();
+      for (const bucketName of bucketNames) {
+        const isAudioBucket =
+          bucketName === OFFLINE_VOICE_AUDIO_CACHE_NAME ||
+          AUDIO_CACHE_BUCKET_PATTERN.test(bucketName);
+        const isSynthBucket =
+          bucketName === SYNTHESIZED_VOICE_ASSETS_CACHE_NAME ||
+          SYNTH_ASSET_BUCKET_PATTERN.test(bucketName);
+
+        if (!isAudioBucket && !isSynthBucket) continue;
+
+        try {
+          const cache = await caches.open(bucketName);
+          const requests = await cache.keys();
+          let bucketBytes = 0;
+          for (const req of requests) {
+            const matched =
+              typeof cache.match === 'function' ? await cache.match(req) : undefined;
+            bucketBytes += await measureVoiceCachedResponseBytes(matched);
+          }
+
+          const targetBucket = isAudioBucket ? stats.audioCache : stats.synthesizedAssets;
+          targetBucket.entryCount += requests.length;
+          targetBucket.totalBytes += bucketBytes;
+          if (!targetBucket.bucketNames.includes(bucketName)) {
+            targetBucket.bucketNames.push(bucketName);
+          }
+        } catch {
+          // Ignore individual unreadable bucket
+        }
+      }
+    } catch {
+      // Ignore CacheStorage inspection failure
+    }
+  }
+
+  // Also measure offline cached voice coaching replies in IndexedDB (AutoLabPro_VoiceInteractionCache)
+  try {
+    const recentInteractions = await listRecentVoiceInteractions({ limit: 100 });
+    let transcriptBytes = 0;
+    for (const entry of recentInteractions) {
+      transcriptBytes += computeUtf8ByteLength(JSON.stringify(entry));
+    }
+    stats.interactionTranscripts.entryCount = recentInteractions.length;
+    stats.interactionTranscripts.totalBytes = transcriptBytes;
+    if (recentInteractions.length > 0) {
+      stats.interactionTranscripts.bucketNames = ['AutoLabPro_VoiceInteractionCache'];
+    }
+  } catch {
+    // Non-fatal if IndexedDB unavailable
+  }
+
+  for (const bucket of [
+    stats.audioCache,
+    stats.synthesizedAssets,
+    stats.interactionTranscripts,
+  ]) {
+    bucket.totalKb = bytesToKb(bucket.totalBytes);
+    bucket.totalMb = bytesToMb(bucket.totalBytes);
+  }
+
+  stats.totalBytes =
+    stats.audioCache.totalBytes +
+    stats.synthesizedAssets.totalBytes +
+    stats.interactionTranscripts.totalBytes;
+  stats.totalKb = bytesToKb(stats.totalBytes);
+  stats.totalMb = bytesToMb(stats.totalBytes);
+  stats.totalEntries =
+    stats.audioCache.entryCount +
+    stats.synthesizedAssets.entryCount +
+    stats.interactionTranscripts.entryCount;
+  stats.lastInspectedAt = new Date().toISOString();
+
+  return stats;
+}
+
+/**
+ * Deletes offlineVoiceService audio cache buckets, synthesized voice assets, and/or
+ * IndexedDB cached voice replies, returning exact reclaimed bytes/KB/MB.
+ */
+export async function purgeOfflineVoiceCache(
+  target: VoiceCacheCategory | 'ALL' = 'ALL'
+): Promise<OfflineVoiceCachePurgeResult> {
+  const before = await inspectOfflineVoiceCacheUsage();
+  const beforeBytes =
+    target === 'ALL'
+      ? before.totalBytes
+      : target === 'AUDIO_CACHE'
+        ? before.audioCache.totalBytes
+        : target === 'SYNTHESIZED_ASSETS'
+          ? before.synthesizedAssets.totalBytes
+          : before.interactionTranscripts.totalBytes;
+  const beforeEntries =
+    target === 'ALL'
+      ? before.totalEntries
+      : target === 'AUDIO_CACHE'
+        ? before.audioCache.entryCount
+        : target === 'SYNTHESIZED_ASSETS'
+          ? before.synthesizedAssets.entryCount
+          : before.interactionTranscripts.entryCount;
+
+  let deletedBuckets = 0;
+
+  try {
+    if (target === 'ALL' || target === 'AUDIO_CACHE' || target === 'SYNTHESIZED_ASSETS') {
+      offlineVoiceAssistant.stopSpeaking();
+    }
+
+    if (typeof caches !== 'undefined' && typeof caches.keys === 'function') {
+      const bucketNames = await caches.keys();
+      for (const bucketName of bucketNames) {
+        const isAudioBucket =
+          bucketName === OFFLINE_VOICE_AUDIO_CACHE_NAME ||
+          AUDIO_CACHE_BUCKET_PATTERN.test(bucketName);
+        const isSynthBucket =
+          bucketName === SYNTHESIZED_VOICE_ASSETS_CACHE_NAME ||
+          SYNTH_ASSET_BUCKET_PATTERN.test(bucketName);
+
+        const shouldDelete =
+          (target === 'ALL' && (isAudioBucket || isSynthBucket)) ||
+          (target === 'AUDIO_CACHE' && isAudioBucket) ||
+          (target === 'SYNTHESIZED_ASSETS' && isSynthBucket);
+
+        if (shouldDelete) {
+          const removed = await caches.delete(bucketName);
+          if (removed) deletedBuckets += 1;
+        }
+      }
+    }
+
+    if (target === 'ALL' || target === 'INTERACTION_TRANSCRIPTS') {
+      await clearVoiceInteractionCache();
+      offlineVoiceAssistant.clearCommandHistory();
+      if (before.interactionTranscripts.entryCount > 0) {
+        deletedBuckets += 1;
+      }
+    }
+
+    const after = await inspectOfflineVoiceCacheUsage();
+    const afterBytes =
+      target === 'ALL'
+        ? after.totalBytes
+        : target === 'AUDIO_CACHE'
+          ? after.audioCache.totalBytes
+          : target === 'SYNTHESIZED_ASSETS'
+            ? after.synthesizedAssets.totalBytes
+            : after.interactionTranscripts.totalBytes;
+    const afterEntries =
+      target === 'ALL'
+        ? after.totalEntries
+        : target === 'AUDIO_CACHE'
+          ? after.audioCache.entryCount
+          : target === 'SYNTHESIZED_ASSETS'
+            ? after.synthesizedAssets.entryCount
+            : after.interactionTranscripts.entryCount;
+
+    const freedBytes = Math.max(0, beforeBytes - afterBytes);
+    const deletedEntries = Math.max(0, beforeEntries - afterEntries);
+
+    return {
+      ok: true,
+      target,
+      deletedEntries,
+      deletedBuckets,
+      freedBytes,
+      freedKb: bytesToKb(freedBytes),
+      freedMb: bytesToMb(freedBytes),
+    };
+  } catch (err: unknown) {
+    return {
+      ok: false,
+      target,
+      deletedEntries: 0,
+      deletedBuckets,
+      freedBytes: 0,
+      freedKb: 0,
+      freedMb: 0,
+      error: err instanceof Error ? err.message : String(err),
+    };
+  }
+}
 
 export type VoiceCommandLogSource = 'SPEECH_API' | 'QUICK_CHIP' | 'TEXT_INPUT';
 
@@ -1185,6 +1615,20 @@ class OfflineVoiceAssistantService {
       utterance.onerror = finishSpeaking;
 
       this.synthesis.speak(utterance);
+
+      // Best-effort Cache API manifest for synthesized voice utterances so disk usage is auditable
+      const assetKey = `utterance-${this.language.toLowerCase()}-${spokenSlice
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .slice(0, 48)}`;
+      void cacheSynthesizedVoiceAsset(assetKey, {
+        text: spokenSlice,
+        lang: utterance.lang,
+        voiceName: this.selectedVoice?.name || 'system-default',
+        rate: utterance.rate,
+        pitch: utterance.pitch,
+        synthesizedAt: new Date().toISOString(),
+      });
     } catch (e) {
       console.warn('Speech synthesis speak error:', e);
       this.isSpeaking = false;
@@ -1202,6 +1646,16 @@ class OfflineVoiceAssistantService {
       this.isSpeaking = false;
       this.emitState();
     }
+  }
+
+  public getVoiceCacheDiskUsage(): Promise<OfflineVoiceCacheDiskStats> {
+    return inspectOfflineVoiceCacheUsage();
+  }
+
+  public clearVoiceCacheStorage(
+    target: VoiceCacheCategory | 'ALL' = 'ALL'
+  ): Promise<OfflineVoiceCachePurgeResult> {
+    return purgeOfflineVoiceCache(target);
   }
 }
 

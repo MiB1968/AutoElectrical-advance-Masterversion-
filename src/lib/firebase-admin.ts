@@ -21,8 +21,7 @@ export async function getAdminAuth(): Promise<Auth> {
     import('firebase-admin/auth'),
   ]);
 
-  const resolvedProjectId =
-    resolveFirebaseProjectId() || process.env.GOOGLE_CLOUD_PROJECT || undefined;
+  const resolvedProjectId = resolveFirebaseProjectId() || undefined;
 
   const adminApp = getApps().length
     ? getApp()

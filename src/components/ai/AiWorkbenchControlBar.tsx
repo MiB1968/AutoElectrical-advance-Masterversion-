@@ -18,6 +18,7 @@ import {
   WifiOff,
 } from 'lucide-react';
 import { LicenseStatusBadge } from '../billing/LicenseStatusBadge';
+import { LocalAiStatusBadge } from './LocalAiStatusBadge';
 import type {
   AiRouterStatusSnapshot,
   AiTierId,
@@ -366,6 +367,7 @@ export const AiWorkbenchControlBar: React.FC<AiWorkbenchControlBarProps> = ({
             <span>Admin PIN/QR</span>
           </button>
         )}
+        <LocalAiStatusBadge variant="bar" lang={lang} />
         <div
           data-testid="ai-tier-status-badge"
           className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[3px] border font-mono text-[11px] ${badgeTone}`}

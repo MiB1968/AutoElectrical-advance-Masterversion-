@@ -172,14 +172,13 @@ async function main() {
     n: string;
     e: string;
   };
-  const projectId = 'valued-zoo-9mvz5';
+  const projectId = resolveFirebaseProjectId();
   const testKid = 'auto-int-rsa-1';
 
   // 1 & 2. Firebase Auth & Unauthorized Access
   await runTest('Firebase auth middleware accepts verified RS256 Bearer token and rejects unauthorized access', async () => {
-    const prevProjectId = process.env.FIREBASE_PROJECT_ID;
-    const activeProjectId = resolveFirebaseProjectId() || projectId;
-    process.env.FIREBASE_PROJECT_ID = activeProjectId;
+    const activeProjectId = resolveFirebaseProjectId();
+    assert.ok(activeProjectId, 'firebase-applet-config.json must provide a valid projectId');
     try {
       setJwksFetcherForTests(async () => ({
         keys: [{ kid: testKid, kty: publicJwk.kty, alg: 'RS256', use: 'sig', n: publicJwk.n, e: publicJwk.e }],
@@ -215,11 +214,6 @@ async function main() {
       assert.equal(unauthMock.getStatus(), 401);
       assert.equal((unauthMock.getBody() as { code: string }).code, 'AUTH_REQUIRED');
     } finally {
-      if (prevProjectId === undefined) {
-        delete process.env.FIREBASE_PROJECT_ID;
-      } else {
-        process.env.FIREBASE_PROJECT_ID = prevProjectId;
-      }
       resetFirebaseAuthCacheForTests();
     }
   });
@@ -627,9 +621,7 @@ async function main() {
     setTrialStoreFilePathForTests(trialStorePath);
     resetTrialStoreForTests();
 
-    const prevProjectId = process.env.FIREBASE_PROJECT_ID;
     const realProjectId = resolveFirebaseProjectId() || projectId;
-    process.env.FIREBASE_PROJECT_ID = realProjectId;
     setJwksFetcherForTests(async () => ({
       keys: [{ kid: testKid, kty: publicJwk.kty, alg: 'RS256', use: 'sig', n: publicJwk.n, e: publicJwk.e }],
       maxAgeSec: 3600,
@@ -1023,11 +1015,6 @@ async function main() {
         resetFreeTierRouterForTests();
       }
     } finally {
-      if (prevProjectId === undefined) {
-        delete process.env.FIREBASE_PROJECT_ID;
-      } else {
-        process.env.FIREBASE_PROJECT_ID = prevProjectId;
-      }
       if (prevMasterPin === undefined) {
         delete process.env.VECL_ADMIN_MASTER_PIN;
       } else {

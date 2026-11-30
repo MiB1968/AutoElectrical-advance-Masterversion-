@@ -156,12 +156,8 @@ async function main() {
 
   await runTest('GET /api/autoelectric/diagnostics/connection-health enforces 401 auth and verifies RS256 Firebase ID tokens', async () => {
     const cfgPath = path.join(process.cwd(), 'firebase-applet-config.json');
-    const projectId = fs.existsSync(cfgPath)
-      ? (JSON.parse(fs.readFileSync(cfgPath, 'utf8')).projectId as string) || 'gen-lang-client-0979131562'
-      : 'gen-lang-client-0979131562';
-
-    const prevProjectId = process.env.FIREBASE_PROJECT_ID;
-    process.env.FIREBASE_PROJECT_ID = projectId;
+    const projectId = (JSON.parse(fs.readFileSync(cfgPath, 'utf8')).projectId as string);
+    assert.ok(projectId, 'firebase-applet-config.json must define projectId');
 
     const { token, jwk } = createSignedFirebaseTestJwt(
       projectId,
@@ -216,11 +212,6 @@ async function main() {
         ['CONNECTED', 'NOT_CONFIGURED', 'UNREACHABLE'].includes(payload.cloudSqlPostgres.status)
       );
     } finally {
-      if (prevProjectId === undefined) {
-        delete process.env.FIREBASE_PROJECT_ID;
-      } else {
-        process.env.FIREBASE_PROJECT_ID = prevProjectId;
-      }
       resetFirebaseAuthCacheForTests();
       await new Promise<void>((resolve) => server.close(() => resolve()));
     }

@@ -2289,7 +2289,7 @@ describe('PcbDiagnosticEngine — Deterministic MNA, Electro-Thermal & Probe Sui
       voiceMacroService.deleteMacro(restored.id);
     }
 
-    // Without firebase-applet-config.json or VITE_FIREBASE_* env vars, isFirebaseConfigured must safely remain false
+    // isFirebaseConfigured reflects firebase-applet-config.json readiness
     assert.equal(typeof isFirebaseConfigured, 'boolean');
   });
 

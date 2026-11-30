@@ -3,7 +3,7 @@
  * Copyright (c) 2026 RMATi- Ruben Modern Auto-motive-electrical Technology innovations
  */
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Bot,
   Box,
@@ -24,6 +24,14 @@ import {
   VEHICLE_CATALOG,
 } from '../utils/vehicleEcuRegistry';
 import { resolveDynamicVehicleEcuConfiguration } from '../services/vehicleConfigEngine';
+import {
+  deriveAiEngineStatusReadout,
+  getLocalAiRuntimeStatus,
+  requestOpenLocalAiSetupModal,
+  subscribeLocalAiStatus,
+  type AiEngineStatusCode,
+  type LocalAiRuntimeStatus,
+} from '../services/ai/localWebLlmService';
 import type { LabTab } from './LabTopNav';
 
 export interface BenchLaboratoryStatusBarProps {
@@ -66,6 +74,27 @@ export const BenchLaboratoryStatusBar: React.FC<BenchLaboratoryStatusBarProps> =
   onOpenAiAssistant,
 }) => {
   const [expandedSpec, setExpandedSpec] = useState(false);
+  const [localAiStatus, setLocalAiStatus] = useState<LocalAiRuntimeStatus>(() =>
+    getLocalAiRuntimeStatus()
+  );
+
+  useEffect(() => {
+    return subscribeLocalAiStatus(setLocalAiStatus);
+  }, []);
+
+  const aiEngineReadout = useMemo(
+    () => deriveAiEngineStatusReadout(localAiStatus),
+    [localAiStatus]
+  );
+
+  const aiEngineToneClass: Record<AiEngineStatusCode, string> = {
+    INITIALIZING: 'border-[#19C8F5]/60 bg-[#081A2C] text-[#7BE3FF] hover:border-[#19C8F5]',
+    READY: 'border-[#20D889]/55 bg-[#092218] text-[#86EFAC] hover:border-[#20D889]',
+    STREAMING: 'border-[#19C8F5]/75 bg-[#0B2238] text-[#7EE2FF] hover:border-[#19C8F5]',
+    ERROR: 'border-[#F05252]/65 bg-[#260D14] text-[#FFA8B2] hover:border-[#F05252]',
+    OFFLINE_DB: 'border-[#F59E0B]/55 bg-[#251A09] text-[#FCD34D] hover:border-[#F59E0B]',
+    STANDBY: 'border-[#273B59] bg-[#09111E] text-[#B8CAE2] hover:border-[#19C8F5]/60',
+  };
 
   const spec = useMemo(
     () =>
@@ -155,6 +184,20 @@ export const BenchLaboratoryStatusBar: React.FC<BenchLaboratoryStatusBarProps> =
           >
             <span>{readinessStatus.label}</span>
           </span>
+
+          <button
+            type="button"
+            data-testid="bench-status-ai-engine"
+            data-ai-engine-state={aiEngineReadout.state}
+            data-ai-engine-progress={localAiStatus.progressPercent}
+            onClick={() => requestOpenLocalAiSetupModal('MANAGER', 'SETUP')}
+            title={aiEngineReadout.detailText}
+            aria-label={`${aiEngineReadout.fullLabel}. ${aiEngineReadout.detailText}`}
+            className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-1 font-mono text-[10px] font-semibold tabular-nums whitespace-nowrap shrink-0 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#19C8F5] ${aiEngineToneClass[aiEngineReadout.state]}`}
+          >
+            <span aria-hidden="true">{aiEngineReadout.glyph}</span>
+            <span className="truncate max-w-[205px]">{aiEngineReadout.fullLabel}</span>
+          </button>
 
           <span
             className={`hidden xl:inline-flex items-center gap-1 rounded-md border px-2 py-1 font-mono text-[9.5px] font-bold uppercase ${

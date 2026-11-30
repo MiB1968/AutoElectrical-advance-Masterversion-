@@ -286,7 +286,7 @@ async function main() {
     e: string;
   };
   const testKid = 'test-rsa-key-1';
-  const projectId = 'valued-zoo-9mvz5';
+  const projectId = resolveFirebaseProjectId();
 
   // -------------------------------------------------------------------------
   // 1. Firebase RS256 ID Token Verification & Middleware
@@ -405,30 +405,25 @@ async function main() {
     resetFirebaseAuthCacheForTests();
   });
 
-  await runTest('resolveFirebaseProjectId matches resolveFirebaseClientConfig and logFirebaseAuthStartupDiagnostics warns on env mismatch', () => {
+  await runTest('resolveFirebaseProjectId matches resolveFirebaseClientConfig and logFirebaseAuthStartupDiagnostics uses firebase-applet-config.json exclusively', () => {
     const provisionedFile = {
-      projectId: 'gen-lang-client-0822907731',
+      projectId: 'gen-lang-client-0979131562',
       apiKey: 'AIzaProvisionedTestKey',
-    };
-    const staleEnv = {
-      FIREBASE_PROJECT_ID: 'stale-server-proj',
-      VITE_FIREBASE_PROJECT_ID: 'stale-client-proj',
+      authDomain: 'gen-lang-client-0979131562.firebaseapp.com',
+      firestoreDatabaseId: 'ai-studio-autoelectriclabp-2ec64b11-4750-4077-84df-c545ed66e726',
     };
 
-    const clientCfg = resolveFirebaseClientConfig(provisionedFile, staleEnv);
-    const serverProjectId = resolveFirebaseProjectId(provisionedFile, staleEnv);
-    assert.equal(clientCfg.projectId, 'gen-lang-client-0822907731');
+    const clientCfg = resolveFirebaseClientConfig(provisionedFile);
+    const serverProjectId = resolveFirebaseProjectId(provisionedFile);
+    assert.equal(clientCfg.projectId, 'gen-lang-client-0979131562');
     assert.equal(serverProjectId, clientCfg.projectId);
 
-    // Fallback when not provisioned
+    // Derive from authDomain in file config if projectId omitted; never read env vars
     assert.equal(
-      resolveFirebaseProjectId({}, { FIREBASE_PROJECT_ID: 'srv-only', VITE_FIREBASE_PROJECT_ID: 'cli-only' }),
-      'srv-only'
+      resolveFirebaseProjectId({ authDomain: 'custom-proj.firebaseapp.com' }),
+      'custom-proj'
     );
-    assert.equal(
-      resolveFirebaseProjectId({}, { VITE_FIREBASE_PROJECT_ID: 'cli-only' }),
-      'cli-only'
-    );
+    assert.equal(resolveFirebaseProjectId({}), '');
 
     const warns: string[] = [];
     const infos: string[] = [];
@@ -437,14 +432,19 @@ async function main() {
     console.warn = (...args: unknown[]) => warns.push(args.map(String).join(' '));
     console.info = (...args: unknown[]) => infos.push(args.map(String).join(' '));
     try {
-      const result = logFirebaseAuthStartupDiagnostics(provisionedFile, staleEnv);
-      assert.equal(result.resolvedProjectId, 'gen-lang-client-0822907731');
+      const result = logFirebaseAuthStartupDiagnostics(provisionedFile);
+      assert.equal(result.resolvedProjectId, 'gen-lang-client-0979131562');
+      assert.equal(result.warnings.length, 0);
       assert.equal(
-        warns.some((w) => w.includes('VITE_FIREBASE_PROJECT_ID') && w.includes('FIREBASE_PROJECT_ID')),
+        infos.some((i) => i.includes('gen-lang-client-0979131562')),
         true
       );
+
+      const missingRes = logFirebaseAuthStartupDiagnostics({});
+      assert.equal(missingRes.resolvedProjectId, '');
+      assert.equal(missingRes.warnings.length, 1);
       assert.equal(
-        infos.some((i) => i.includes('gen-lang-client-0822907731')),
+        warns.some((w) => w.includes('firebase-applet-config.json')),
         true
       );
     } finally {
@@ -469,9 +469,8 @@ async function main() {
   });
 
   await runTest('requireFirebaseAuth rejects unverified email token with 403 EMAIL_NOT_VERIFIED', async () => {
-    const prevProjectId = process.env.FIREBASE_PROJECT_ID;
-    const activeProjectId = resolveFirebaseProjectId() || projectId;
-    process.env.FIREBASE_PROJECT_ID = activeProjectId;
+    const activeProjectId = resolveFirebaseProjectId();
+    assert.ok(activeProjectId, 'firebase-applet-config.json must provide a valid projectId');
     try {
       setJwksFetcherForTests(async () => ({
         keys: [{ kid: testKid, kty: publicJwk.kty, alg: 'RS256', use: 'sig', n: publicJwk.n, e: publicJwk.e }],
@@ -502,8 +501,6 @@ async function main() {
       assert.equal(mock.getStatus(), 403);
       assert.equal((mock.getBody() as { code: string }).code, 'EMAIL_NOT_VERIFIED');
     } finally {
-      if (prevProjectId === undefined) delete process.env.FIREBASE_PROJECT_ID;
-      else process.env.FIREBASE_PROJECT_ID = prevProjectId;
       resetFirebaseAuthCacheForTests();
     }
   });
@@ -1911,22 +1908,20 @@ async function main() {
   });
 
   // -------------------------------------------------------------------------
-  // 13. Cross-Project Legacy Firebase Fallback Guard
+  // 13. Strict Project-Scoped Firebase Verification (No Legacy Fallback)
   // -------------------------------------------------------------------------
-  await runTest('verifyFirebaseIdToken blocks legacy valued-zoo-9mvz5 fallback unless ALLOW_LEGACY_FIREBASE_PROJECT_ID=true', async () => {
+  await runTest('verifyFirebaseIdToken strictly rejects tokens from mismatched projects with no legacy fallback', async () => {
     setJwksFetcherForTests(async () => ({
       keys: [{ kid: testKid, kty: publicJwk.kty, alg: 'RS256', use: 'sig', n: publicJwk.n, e: publicJwk.e }],
       maxAgeSec: 3600,
     }));
 
-    const prevLegacyEnv = process.env.ALLOW_LEGACY_FIREBASE_PROJECT_ID;
-    delete process.env.ALLOW_LEGACY_FIREBASE_PROJECT_ID;
     try {
       const now = Math.floor(Date.now() / 1000);
-      const legacyToken = signTestJwt(privateKey, testKid, {
-        iss: 'https://securetoken.google.com/valued-zoo-9mvz5',
-        aud: 'valued-zoo-9mvz5',
-        sub: 'uid_legacy_user',
+      const mismatchedToken = signTestJwt(privateKey, testKid, {
+        iss: 'https://securetoken.google.com/other-firebase-project',
+        aud: 'other-firebase-project',
+        sub: 'uid_mismatched_user',
         email: 'tech@autoelectric.test',
         email_verified: true,
         iat: now - 10,
@@ -1935,22 +1930,13 @@ async function main() {
       });
 
       await assert.rejects(
-        () => verifyFirebaseIdToken(legacyToken, 'project-2c4384e3-ff21-4f7f-b91'),
+        () => verifyFirebaseIdToken(mismatchedToken, 'gen-lang-client-0979131562'),
         (err: unknown) =>
           err instanceof FirebaseTokenVerificationError &&
           err.code === 'INVALID_TOKEN' &&
           err.statusCode === 401
       );
-
-      process.env.ALLOW_LEGACY_FIREBASE_PROJECT_ID = 'true';
-      const accepted = await verifyFirebaseIdToken(legacyToken, 'project-2c4384e3-ff21-4f7f-b91');
-      assert.equal(accepted.uid, 'uid_legacy_user');
     } finally {
-      if (prevLegacyEnv === undefined) {
-        delete process.env.ALLOW_LEGACY_FIREBASE_PROJECT_ID;
-      } else {
-        process.env.ALLOW_LEGACY_FIREBASE_PROJECT_ID = prevLegacyEnv;
-      }
       resetFirebaseAuthCacheForTests();
     }
   });
@@ -2075,41 +2061,43 @@ async function main() {
       assert.equal(
         resolvedFirebaseConfig.firestoreDatabaseId,
         appletConfig.firestoreDatabaseId,
-        'Client resolvedFirebaseConfig.firestoreDatabaseId must load directly from firebase-applet-config.json, never stale VITE_FIREBASE_DATABASE_ID'
+        'Client resolvedFirebaseConfig.firestoreDatabaseId must load exclusively from firebase-applet-config.json'
       );
     }
 
     const firebaseSrc = fs.readFileSync(path.resolve('src/lib/firebase.ts'), 'utf8');
+    const firebaseAdminSrc = fs.readFileSync(path.resolve('src/lib/firebase-admin.ts'), 'utf8');
+    const firebaseMiddlewareSrc = fs.readFileSync(
+      path.resolve('src/server/services/firebaseAuthMiddleware.ts'),
+      'utf8'
+    );
+    const envExampleSrc = fs.readFileSync(path.resolve('.env.example'), 'utf8');
+
     assert.equal(firebaseSrc.includes('getDocFromServer'), true);
     assert.equal(firebaseSrc.includes('resolvedFirebaseConfig.firestoreDatabaseId'), true);
-    assert.equal(
-      firebaseSrc.includes("typeof meta.glob === 'function'"),
-      false,
-      'firebase.ts must not hide firebase-applet-config.json behind dead typeof import.meta.glob === function guard'
-    );
+    assert.equal(firebaseSrc.includes('firebase-applet-config.json'), true);
+    assert.equal(firebaseSrc.includes('VITE_FIREBASE_'), false, 'src/lib/firebase.ts must not reference deprecated VITE_FIREBASE_* env vars');
+    assert.equal(firebaseAdminSrc.includes('GOOGLE_CLOUD_PROJECT'), false, 'src/lib/firebase-admin.ts must use firebase-applet-config.json exclusively');
+    assert.equal(firebaseMiddlewareSrc.includes('VITE_FIREBASE_'), false, 'firebaseAuthMiddleware.ts must not reference deprecated VITE_FIREBASE_* env vars');
+    assert.equal(firebaseMiddlewareSrc.includes('FIREBASE_PROJECT_ID'), false, 'firebaseAuthMiddleware.ts must not reference deprecated FIREBASE_PROJECT_ID');
+    assert.equal(firebaseMiddlewareSrc.includes('ALLOW_LEGACY_FIREBASE_PROJECT_ID'), false, 'firebaseAuthMiddleware.ts must not reference deprecated ALLOW_LEGACY_FIREBASE_PROJECT_ID');
+    assert.equal(envExampleSrc.includes('VITE_FIREBASE_'), false, '.env.example must not list deprecated VITE_FIREBASE_* env vars');
 
-    // Provisioned firebase-applet-config.json must override stale/corrupt VITE_FIREBASE_* env vars
+    // Sanitization & exclusive file-config resolution
     assert.equal(sanitizeFirestoreDatabaseId('/users/GpbGdGCaYgY0dsKSCWvretSIgSN2'), '(default)');
     assert.equal(
-      sanitizeFirestoreDatabaseId('ai-studio-virtualeculab-4053ff7d-9ace-4b02-bde1-ef4cebdbc4d6'),
-      'ai-studio-virtualeculab-4053ff7d-9ace-4b02-bde1-ef4cebdbc4d6'
+      sanitizeFirestoreDatabaseId('ai-studio-autoelectriclabp-2ec64b11-4750-4077-84df-c545ed66e726'),
+      'ai-studio-autoelectriclabp-2ec64b11-4750-4077-84df-c545ed66e726'
     );
-    const resolvedWithStaleEnv = resolveFirebaseClientConfig(
-      {
-        projectId: 'project-2c4384e3-ff21-4f7f-b91',
-        apiKey: 'AIzaTestProvisionedKey',
-        firestoreDatabaseId: 'ai-studio-virtualeculab-4053ff7d-9ace-4b02-bde1-ef4cebdbc4d6',
-      },
-      {
-        VITE_FIREBASE_PROJECT_ID: 'gen-lang-client-0208299359',
-        VITE_FIREBASE_API_KEY: 'AIzaStaleOldKey',
-        VITE_FIREBASE_DATABASE_ID: '/users/GpbGdGCaYgY0dsKSCWvretSIgSN2',
-      }
-    );
-    assert.equal(resolvedWithStaleEnv.projectId, 'project-2c4384e3-ff21-4f7f-b91');
+    const resolvedFromFile = resolveFirebaseClientConfig({
+      projectId: 'gen-lang-client-0979131562',
+      apiKey: 'AIzaTestProvisionedKey',
+      firestoreDatabaseId: 'ai-studio-autoelectriclabp-2ec64b11-4750-4077-84df-c545ed66e726',
+    });
+    assert.equal(resolvedFromFile.projectId, 'gen-lang-client-0979131562');
     assert.equal(
-      resolvedWithStaleEnv.firestoreDatabaseId,
-      'ai-studio-virtualeculab-4053ff7d-9ace-4b02-bde1-ef4cebdbc4d6'
+      resolvedFromFile.firestoreDatabaseId,
+      'ai-studio-autoelectriclabp-2ec64b11-4750-4077-84df-c545ed66e726'
     );
 
     // Local workstation UID and invalid emails must safely no-op without throwing Firestore errors

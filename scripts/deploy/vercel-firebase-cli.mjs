@@ -34,14 +34,6 @@ const SYNC_ENV_KEYS = [
   'VECL_ADMIN_MASTER_PIN',
   'VECL_LICENSE_HMAC_SECRET',
   'GEMINI_API_KEY',
-  'FIREBASE_PROJECT_ID',
-  'VITE_FIREBASE_API_KEY',
-  'VITE_FIREBASE_PROJECT_ID',
-  'VITE_FIREBASE_AUTH_DOMAIN',
-  'VITE_FIREBASE_APP_ID',
-  'VITE_FIREBASE_DATABASE_ID',
-  'VITE_FIREBASE_STORAGE_BUCKET',
-  'VITE_FIREBASE_MESSAGING_SENDER_ID',
   'IMAGE_ANALYSIS_PROVIDER',
 ];
 
@@ -139,9 +131,6 @@ function loadMergedConfig() {
   const fromDotEnv = parseEnvFile(path.join(rootDir, '.env'));
   const fromProdEnv = parseEnvFile(path.join(rootDir, '.env.production'));
   const fromProdLocal = parseEnvFile(path.join(rootDir, '.env.production.local'));
-  const appletCfg = readJsonSafe('firebase-applet-config.json') || {};
-  const firebaserc = readJsonSafe('.firebaserc') || {};
-  const firebaseJson = readJsonSafe('firebase.json') || {};
 
   const merged = {
     ...fromDotEnv,
@@ -156,72 +145,20 @@ function loadMergedConfig() {
     }
   }
 
-  // Backfill Firebase client config from firebase-applet-config.json ONLY if it matches .firebaserc project
-  const rcDefaultProject = String(firebaserc?.projects?.default || '').trim();
-  const appletMatchesProject =
-    !rcDefaultProject || !appletCfg.projectId || String(appletCfg.projectId).trim() === rcDefaultProject;
-
-  if (appletMatchesProject) {
-    if (!merged.VITE_FIREBASE_API_KEY && appletCfg.apiKey) {
-      merged.VITE_FIREBASE_API_KEY = String(appletCfg.apiKey).trim();
-    }
-    if (!merged.VITE_FIREBASE_PROJECT_ID && appletCfg.projectId) {
-      merged.VITE_FIREBASE_PROJECT_ID = String(appletCfg.projectId).trim();
-    }
-    if (!merged.VITE_FIREBASE_AUTH_DOMAIN && appletCfg.authDomain) {
-      merged.VITE_FIREBASE_AUTH_DOMAIN = String(appletCfg.authDomain).trim();
-    }
-    if (!merged.VITE_FIREBASE_APP_ID && appletCfg.appId) {
-      merged.VITE_FIREBASE_APP_ID = String(appletCfg.appId).trim();
-    }
-    if (!merged.VITE_FIREBASE_DATABASE_ID && appletCfg.firestoreDatabaseId) {
-      merged.VITE_FIREBASE_DATABASE_ID = String(appletCfg.firestoreDatabaseId).trim();
-    }
-    if (!merged.VITE_FIREBASE_STORAGE_BUCKET && appletCfg.storageBucket) {
-      merged.VITE_FIREBASE_STORAGE_BUCKET = String(appletCfg.storageBucket).trim();
-    }
-    if (!merged.VITE_FIREBASE_MESSAGING_SENDER_ID && appletCfg.messagingSenderId) {
-      merged.VITE_FIREBASE_MESSAGING_SENDER_ID = String(appletCfg.messagingSenderId).trim();
-    }
-  }
-
-  // Fallback projectId & databaseId from .firebaserc / firebase.json
-  const defaultProject =
-    merged.VITE_FIREBASE_PROJECT_ID ||
-    merged.FIREBASE_PROJECT_ID ||
-    firebaserc?.projects?.default ||
-    '';
-  if (defaultProject && !merged.FIREBASE_PROJECT_ID) {
-    merged.FIREBASE_PROJECT_ID = defaultProject;
-  }
-  if (defaultProject && !merged.VITE_FIREBASE_PROJECT_ID) {
-    merged.VITE_FIREBASE_PROJECT_ID = defaultProject;
-  }
-  if (defaultProject && !merged.VITE_FIREBASE_AUTH_DOMAIN) {
-    merged.VITE_FIREBASE_AUTH_DOMAIN = `${defaultProject}.firebaseapp.com`;
-  }
-  if (!merged.VITE_FIREBASE_DATABASE_ID && firebaseJson?.firestore?.database) {
-    merged.VITE_FIREBASE_DATABASE_ID = String(firebaseJson.firestore.database).trim();
-  }
-
   return merged;
 }
 
-function tryFetchFirebaseWebSdkConfig(projectId) {
-  if (!projectId) return null;
-  const res = runCmd(
-    'npx',
-    ['--yes', 'firebase-tools', 'apps:sdkconfig', 'WEB', '--project', projectId, '--json'],
-    { capture: true }
-  );
-  if (res.status !== 0 || !res.stdout) return null;
-  try {
-    const parsed = JSON.parse(res.stdout);
-    const sdk = parsed?.result?.sdkConfig || parsed?.sdkConfig || null;
-    return sdk && sdk.apiKey ? sdk : null;
-  } catch {
-    return null;
-  }
+function loadFirebaseAppletConfig() {
+  const appletCfg = readJsonSafe('firebase-applet-config.json') || {};
+  return {
+    projectId: String(appletCfg.projectId || '').trim(),
+    appId: String(appletCfg.appId || '').trim(),
+    apiKey: String(appletCfg.apiKey || '').trim(),
+    authDomain: String(appletCfg.authDomain || '').trim(),
+    firestoreDatabaseId: String(appletCfg.firestoreDatabaseId || '').trim(),
+    storageBucket: String(appletCfg.storageBucket || '').trim(),
+    messagingSenderId: String(appletCfg.messagingSenderId || '').trim(),
+  };
 }
 
 function getGoogleAccessToken() {
@@ -400,23 +337,37 @@ function cmdDoctor() {
   );
 
   const envMerged = loadMergedConfig();
+  const firebaseCfg = loadFirebaseAppletConfig();
   const requiredLoginEnv = [
     { key: 'VECL_ADMIN_MASTER_PIN', minLen: 10 },
     { key: 'VECL_LICENSE_HMAC_SECRET', minLen: 32 },
-    { key: 'VITE_FIREBASE_API_KEY', minLen: 10 },
-    { key: 'VITE_FIREBASE_PROJECT_ID', minLen: 4 },
-    { key: 'VITE_FIREBASE_AUTH_DOMAIN', minLen: 6 },
-    { key: 'VITE_FIREBASE_APP_ID', minLen: 8 },
-    { key: 'FIREBASE_PROJECT_ID', minLen: 4 },
   ];
 
-  console.log('\n  Environment Variable Readiness (local shell / .env* / firebase-applet-config.json):');
+  console.log('\n  Environment Variable Readiness (local shell / .env*):');
   for (const item of requiredLoginEnv) {
     const val = String(envMerged[item.key] || '').trim();
     const ok = val.length >= item.minLen;
     console.log(
       `  [${ok ? 'PASS' : 'WARN'}] ${item.key.padEnd(26)} ${
         ok ? `configured (${val.length} chars)` : `missing or < ${item.minLen} chars (run npm run deploy:fix)`
+      }`
+    );
+  }
+
+  console.log('\n  Firebase Applet Config Readiness (firebase-applet-config.json):');
+  const requiredFirebaseFields = [
+    { key: 'apiKey', minLen: 10 },
+    { key: 'projectId', minLen: 4 },
+    { key: 'authDomain', minLen: 6 },
+    { key: 'appId', minLen: 8 },
+    { key: 'firestoreDatabaseId', minLen: 4 },
+  ];
+  for (const field of requiredFirebaseFields) {
+    const val = String(firebaseCfg[field.key] || '').trim();
+    const ok = val.length >= field.minLen;
+    console.log(
+      `  [${ok ? 'PASS' : 'WARN'}] ${field.key.padEnd(26)} ${
+        ok ? `configured (${val.length} chars)` : `missing or < ${field.minLen} chars in firebase-applet-config.json`
       }`
     );
   }
@@ -553,12 +504,12 @@ async function runProbe(rawUrl) {
       } else {
         failed = true;
         console.error(
-          '  [FAIL] Gmail / Firebase : No VITE_FIREBASE_API_KEY detected in live bundle!'
+          '  [FAIL] Gmail / Firebase : No Firebase Web API key detected in live bundle!'
         );
         console.error(
-          '         Cause: firebase-applet-config.json is gitignored, so Vercel needs VITE_FIREBASE_* env vars + a fresh redeploy.'
+          '         Cause: firebase-applet-config.json was missing during Vite build.'
         );
-        console.error('  [ACTION] Run `npm run deploy:fix -- --url ' + cleanUrl + '` to push all VITE_FIREBASE_* vars & redeploy.');
+        console.error('  [ACTION] Ensure firebase-applet-config.json is present (run `npm run firebase:standardize -- --from-cli`) and redeploy.');
       }
     }
   } catch (err) {
@@ -644,10 +595,9 @@ function cmdFirebaseRules() {
 }
 
 async function cmdFirebaseDomains() {
-  const merged = loadMergedConfig();
+  const firebaseCfg = loadFirebaseAppletConfig();
   const projectId =
-    merged.VITE_FIREBASE_PROJECT_ID ||
-    merged.FIREBASE_PROJECT_ID ||
+    firebaseCfg.projectId ||
     readJsonSafe('.firebaserc')?.projects?.default ||
     '<your-firebase-project-id>';
   const domain = extractHostname(getArgFlag('--domain', DEFAULT_LIVE_URL)) || 'autoelectriclab-pro.vercel.app';
@@ -722,30 +672,17 @@ async function cmdFix() {
     console.log(`  [PASS] Using existing VECL_LICENSE_HMAC_SECRET (${merged.VECL_LICENSE_HMAC_SECRET.length} chars).`);
   }
 
-  // If Firebase client config is still missing, try fetching from Firebase CLI
-  if (!merged.VITE_FIREBASE_API_KEY && merged.FIREBASE_PROJECT_ID) {
-    console.log(`  [AUTO] Fetching Web SDK config via Firebase CLI for project ${merged.FIREBASE_PROJECT_ID}...`);
-    const sdk = tryFetchFirebaseWebSdkConfig(merged.FIREBASE_PROJECT_ID);
-    if (sdk) {
-      merged.VITE_FIREBASE_API_KEY = sdk.apiKey || '';
-      merged.VITE_FIREBASE_AUTH_DOMAIN = sdk.authDomain || `${merged.FIREBASE_PROJECT_ID}.firebaseapp.com`;
-      merged.VITE_FIREBASE_PROJECT_ID = sdk.projectId || merged.FIREBASE_PROJECT_ID;
-      merged.VITE_FIREBASE_APP_ID = sdk.appId || '';
-      merged.VITE_FIREBASE_STORAGE_BUCKET = sdk.storageBucket || '';
-      merged.VITE_FIREBASE_MESSAGING_SENDER_ID = sdk.messagingSenderId || '';
-      console.log('  [PASS] Pulled Firebase Web SDK config automatically.');
-    }
-  }
-
+  // Verify Firebase config exclusively from firebase-applet-config.json
+  const firebaseCfg = loadFirebaseAppletConfig();
   const firebaseClientProjectId =
-    merged.VITE_FIREBASE_PROJECT_ID || merged.FIREBASE_PROJECT_ID || '(unset)';
-  if (merged.VITE_FIREBASE_API_KEY) {
+    firebaseCfg.projectId || readJsonSafe('.firebaserc')?.projects?.default || '(unset)';
+  if (firebaseCfg.apiKey && firebaseCfg.projectId) {
     console.log(
-      `  [PASS] Firebase Web config ready (projectId=${firebaseClientProjectId}, authDomain=${merged.VITE_FIREBASE_AUTH_DOMAIN}).`
+      `  [PASS] firebase-applet-config.json ready (projectId=${firebaseClientProjectId}, authDomain=${firebaseCfg.authDomain}, db=${firebaseCfg.firestoreDatabaseId || '(default)'}).`
     );
   } else {
     console.warn(
-      '  [WARN] VITE_FIREBASE_API_KEY not found locally. Gmail login requires VITE_FIREBASE_* vars in .env.production.local or firebase-applet-config.json.'
+      '  [WARN] firebase-applet-config.json is missing apiKey/projectId. Run `npm run firebase:standardize -- --from-cli` before deploying.'
     );
   }
 

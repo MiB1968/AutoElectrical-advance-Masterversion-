@@ -14,6 +14,7 @@ import {
   Send,
   ShieldAlert,
   Sparkles,
+  Square,
   WifiOff,
   Wrench,
   X,
@@ -28,6 +29,15 @@ import type {
 import { queryAiDiagnosticRouter } from '../../services/ai/aiRouter';
 import { runOfflineDiagnosticEngine } from '../../services/ai/offlineEngine';
 import { isLiveTelemetryQuery } from '../../services/ai/voiceInteractionCache';
+import {
+  abortActiveLocalGeneration,
+  getLocalAiRuntimeStatus,
+  getLocalModelProfileById,
+  requestOpenLocalAiSetupModal,
+  streamActiveLocalExplanation,
+  subscribeLocalAiStatus,
+  type LocalAiRuntimeStatus,
+} from '../../services/ai/localWebLlmService';
 
 interface AiDiagnosticAssistantPanelProps {
   isOpen: boolean;
@@ -82,17 +92,45 @@ export const AiDiagnosticAssistantPanel: React.FC<AiDiagnosticAssistantPanelProp
   const [preferOfflineMode, setPreferOfflineMode] = useState(false);
   const [isRunning, setIsRunning] = useState(false);
   const [result, setResult] = useState<AiDiagnosticResult | null>(null);
+  const [localAiStatus, setLocalAiStatus] = useState<LocalAiRuntimeStatus>(() =>
+    getLocalAiRuntimeStatus()
+  );
+  const [isLocalStreaming, setIsLocalStreaming] = useState(false);
+  const [streamedSummary, setStreamedSummary] = useState<string | null>(null);
   const lastAnalyzedQueryRef = useRef('');
   const autoSyncSeqRef = useRef(0);
+  const streamAbortRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    return subscribeLocalAiStatus(setLocalAiStatus);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      streamAbortRef.current?.abort();
+      abortActiveLocalGeneration();
+    };
+  }, []);
+
+  const handleStopStreaming = useCallback(() => {
+    streamAbortRef.current?.abort();
+    abortActiveLocalGeneration();
+    setIsLocalStreaming(false);
+  }, []);
 
   const runDiagnosis = useCallback(
     async (textToRun: string) => {
       const cleaned = textToRun.trim();
       if (!cleaned) return;
+      streamAbortRef.current?.abort();
+      abortActiveLocalGeneration();
+      setIsLocalStreaming(false);
+      setStreamedSummary(null);
       lastAnalyzedQueryRef.current = cleaned;
       setIsRunning(true);
+      let res: AiDiagnosticResult | null = null;
       try {
-        const res = await queryAiDiagnosticRouter({
+        res = await queryAiDiagnosticRouter({
           query: cleaned,
           lang,
           telemetry,
@@ -101,6 +139,55 @@ export const AiDiagnosticAssistantPanel: React.FC<AiDiagnosticAssistantPanelProp
         setResult(res);
       } finally {
         setIsRunning(false);
+      }
+
+      // Layer grounded Local WebLLM streaming summary over deterministic verified facts when ready
+      const currentLocal = getLocalAiRuntimeStatus();
+      if (
+        res &&
+        res.tierUsed === 'OFFLINE_AI' &&
+        !res.blockedByScoreGate &&
+        currentLocal.executionState === 'LOCAL_WEBGPU_INFERENCE'
+      ) {
+        const controller = new AbortController();
+        streamAbortRef.current = controller;
+        setIsLocalStreaming(true);
+        setStreamedSummary('');
+
+        const safetyBody = res.cards.find((c) => c.kind === 'SAFETY_WARNING')?.body || '';
+        const rootBody = res.cards.find((c) => c.kind === 'ROOT_CAUSE_ASSESSMENT')?.body || '';
+        const verifyBody = res.cards.find((c) => c.kind === 'VERIFICATION_ACTION')?.body || '';
+        const groundedPrompt = [
+          lang === 'TL'
+            ? 'Ipaliwanag sa malinaw at maikling Taglish (2–3 pangungusap) para sa mekaniko gamit LAMANG ang beripikadong datos sa ibaba:'
+            : 'Explain clearly in 2–3 concise sentences for an automotive technician using ONLY the verified facts below:',
+          `QUERY: ${cleaned}`,
+          `LIVE_BENCH: ${res.benchSnapshotSummary}`,
+          `SAFETY: ${safetyBody}`,
+          `ROOT_CAUSE: ${rootBody}`,
+          `NEXT_CHECK: ${verifyBody}`,
+        ].join('\n');
+
+        const streamOutcome = await streamActiveLocalExplanation({
+          prompt: groundedPrompt,
+          maxTokens: 220,
+          signal: controller.signal,
+          onChunk: (_delta, accumulated) => {
+            if (!controller.signal.aborted) {
+              setStreamedSummary(accumulated);
+            }
+          },
+        });
+
+        if (streamAbortRef.current === controller) {
+          streamAbortRef.current = null;
+        }
+        setIsLocalStreaming(false);
+        if (streamOutcome.ok && streamOutcome.text) {
+          setStreamedSummary(streamOutcome.text);
+        } else if (!streamOutcome.text) {
+          setStreamedSummary(null);
+        }
       }
     },
     [lang, telemetry, preferOfflineMode]
@@ -249,6 +336,23 @@ export const AiDiagnosticAssistantPanel: React.FC<AiDiagnosticAssistantPanelProp
             <span>{lang === 'TL' ? 'Offline AI Muna' : 'Offline AI Only'}</span>
           </label>
         </div>
+
+        {preferOfflineMode && localAiStatus.executionState !== 'LOCAL_WEBGPU_INFERENCE' && (
+          <div className="flex items-center justify-between gap-2 rounded-[3px] border border-[#203653] bg-[#060B14] px-2.5 py-1.5 font-mono text-[10.5px] text-[#91A4BD]">
+            <span className="truncate">
+              {lang === 'TL'
+                ? 'Offline DB aktibo · I-enable ang Local Llama/Qwen para sa streaming.'
+                : 'Offline DB active · Enable Local WebLLM for streaming explanations.'}
+            </span>
+            <button
+              type="button"
+              onClick={() => requestOpenLocalAiSetupModal('MANAGER')}
+              className="text-[#19C8F5] hover:text-white font-semibold whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              {lang === 'TL' ? 'I-setup' : 'Setup Local AI'}
+            </button>
+          </div>
+        )}
 
         <div className="flex gap-2">
           <input
@@ -402,9 +506,42 @@ export const AiDiagnosticAssistantPanel: React.FC<AiDiagnosticAssistantPanelProp
               </div>
             )}
 
-            {/* Conversational Summary */}
-            <div className="ai-drawer-cascade-item ai-drawer-stagger-2 rounded-[4px] border border-slate-700/80 bg-slate-900/60 p-3 text-xs leading-relaxed text-slate-200">
-              {result.conversationalSummary}
+            {/* Conversational Summary (supports live grounded Local WebLLM token streaming) */}
+            <div
+              data-testid="diagnostic-conversational-summary"
+              className="ai-drawer-cascade-item ai-drawer-stagger-2 rounded-[4px] border border-slate-700/80 bg-slate-900/60 p-3 text-xs leading-relaxed text-slate-200 space-y-2"
+            >
+              {(isLocalStreaming || streamedSummary !== null) && (
+                <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-slate-800/80 font-mono text-[10px]">
+                  <span className="text-[#19C8F5] font-semibold">
+                    {isLocalStreaming
+                      ? `▸ Streaming · ${
+                          getLocalModelProfileById(localAiStatus.activeProfileId)?.shortLabel ||
+                          'Local WebLLM'
+                        }`
+                      : `● Local WebLLM · ${
+                          getLocalModelProfileById(localAiStatus.activeProfileId)?.shortLabel ||
+                          'Grounded'
+                        }`}
+                  </span>
+                  {isLocalStreaming && (
+                    <button
+                      type="button"
+                      data-testid="local-ai-stop-stream-btn"
+                      onClick={handleStopStreaming}
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-rose-500/60 bg-rose-950/60 text-rose-200 hover:text-white cursor-pointer"
+                    >
+                      <Square className="w-2.5 h-2.5 fill-current" aria-hidden="true" />
+                      <span>{lang === 'TL' ? 'Itigil' : 'Stop'}</span>
+                    </button>
+                  )}
+                </div>
+              )}
+              <div>
+                {streamedSummary && streamedSummary.length > 0
+                  ? streamedSummary
+                  : result.conversationalSummary}
+              </div>
             </div>
 
             {/* 3 Structured Repair Step Cards */}

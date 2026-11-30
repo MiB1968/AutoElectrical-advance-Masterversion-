@@ -93,6 +93,12 @@ import {
   type UnifiedAiSubTab,
 } from './components/ai/UnifiedAiAssistantDrawer';
 import { FloatingVoiceKnowledgeFab } from './components/ai/FloatingVoiceKnowledgeFab';
+import { LocalAiSetupModal } from './components/ai/LocalAiSetupModal';
+import {
+  subscribeLocalAiModalRequests,
+  type LocalAiSetupModalMode,
+  type LocalAiSetupModalTab,
+} from './services/ai/localWebLlmService';
 import { FloatingHelpDrawer } from './components/help/FloatingHelpDrawer';
 import { CurriculumSelectorDrawer } from './components/academy/CurriculumSelectorDrawer';
 import { InstructorVerifierView } from './components/academy/InstructorVerifierView';
@@ -1008,6 +1014,17 @@ function AuthorizedBenchLabWorkspace({
   );
   const [showUnifiedAiDrawer, setShowUnifiedAiDrawer] = useState(false);
   const [unifiedAiSubTab, setUnifiedAiSubTab] = useState<UnifiedAiSubTab>('VOICE');
+  const [localAiModalState, setLocalAiModalState] = useState<{
+    isOpen: boolean;
+    mode: LocalAiSetupModalMode;
+    initialTab: LocalAiSetupModalTab;
+  }>({ isOpen: false, mode: 'MANAGER', initialTab: 'SETUP' });
+
+  useEffect(() => {
+    return subscribeLocalAiModalRequests((mode, initialTab = 'SETUP') => {
+      setLocalAiModalState({ isOpen: true, mode, initialTab });
+    });
+  }, []);
   const [showHelpDrawer, setShowHelpDrawer] = useState(false);
   const [aiVoiceTranscript, setAiVoiceTranscript] = useState<string | null>(null);
   const [handsFreeIncomingCommand, setHandsFreeIncomingCommand] = useState<string | null>(null);
@@ -2319,6 +2336,16 @@ function AuthorizedBenchLabWorkspace({
         onOpenModal={handleHandsFreeModalAction}
         onVoiceTranscript={handleTopBarVoiceTranscript}
         onBenchVoiceAction={handleBenchVoiceAction}
+      />
+
+      {/* Bilingual First-Time Local Llama / WebLLM Setup & Model Cache Manager Modal */}
+      <LocalAiSetupModal
+        isOpen={localAiModalState.isOpen}
+        mode={localAiModalState.mode}
+        initialTab={localAiModalState.initialTab}
+        lang={bilingualLang}
+        onChangeLang={setBilingualLang}
+        onClose={() => setLocalAiModalState((prev) => ({ ...prev, isOpen: false }))}
       />
 
       {/* Post-Verification Two-Phase Welcome & Creator Credentials Overlay */}

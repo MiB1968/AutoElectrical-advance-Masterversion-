@@ -41,6 +41,8 @@ import {
 import { getBenchAuthorizationAuditLog } from '../services/benchActionAuthorizationSystem';
 import { getKnowledgeCenterStats, subscribeVerifiedKnowledgeUpdates } from '../services/ai/localKnowledgeDB';
 import { KnowledgeCenterPanel } from './ai/KnowledgeCenterPanel';
+import { LocalAiStatusBadge } from './ai/LocalAiStatusBadge';
+import { loadPersistedBilingualLang } from './ai/AiWorkbenchControlBar';
 import { EcuPin, FaultType, MultimeterState } from '../types/ecu';
 import {
   executeMacroSequence,
@@ -648,6 +650,7 @@ export const OfflineAssistantModal: React.FC<OfflineAssistantModalProps> = ({
           </div>
 
           <div className="flex items-center gap-1.5">
+            <LocalAiStatusBadge variant="drawer" lang={loadPersistedBilingualLang()} />
             <button
               onClick={handleToggleAutoSpeak}
               className={`hw-btn p-1.5 rounded-[2px] transition flex items-center gap-1 text-[11px] font-mono ${

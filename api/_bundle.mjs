@@ -3603,16 +3603,14 @@ function readLocalFirebaseConfig() {
     return null;
   }
 }
-function resolveFirebaseProjectId(fileCfg = readLocalFirebaseConfig(), env = process.env) {
+function resolveFirebaseProjectId(fileCfg = readLocalFirebaseConfig()) {
   const fileProjectId = (fileCfg?.projectId || "").trim();
-  const fileApiKey = (fileCfg?.apiKey || "").trim();
-  const hasProvisionedFileConfig = Boolean(fileProjectId && fileApiKey);
-  if (hasProvisionedFileConfig) {
+  if (fileProjectId) {
     return fileProjectId;
   }
-  const authDomainRaw = (env.VITE_FIREBASE_AUTH_DOMAIN || "").trim().toLowerCase();
+  const authDomainRaw = (fileCfg?.authDomain || "").trim().toLowerCase();
   const derivedFromAuthDomain = authDomainRaw.match(/^([a-z0-9-]+)\.(?:firebaseapp\.com|web\.app)$/)?.[1] || "";
-  return (env.FIREBASE_PROJECT_ID || "").trim() || (env.VITE_FIREBASE_PROJECT_ID || "").trim() || fileProjectId || derivedFromAuthDomain || "";
+  return derivedFromAuthDomain;
 }
 async function verifyFirebaseIdToken(token, expectedProjectId = resolveFirebaseProjectId()) {
   if (!expectedProjectId) {
@@ -3659,9 +3657,7 @@ async function verifyFirebaseIdToken(token, expectedProjectId = resolveFirebaseP
   }
   const expectedIssuer = `https://securetoken.google.com/${expectedProjectId}`;
   const isDirectMatch = claims.aud === expectedProjectId && claims.iss === expectedIssuer;
-  const allowLegacyFallback = process.env.ALLOW_LEGACY_FIREBASE_PROJECT_ID === "true";
-  const isFallbackMatch = allowLegacyFallback && claims.aud === "valued-zoo-9mvz5" && claims.iss === "https://securetoken.google.com/valued-zoo-9mvz5";
-  if (!isDirectMatch && !isFallbackMatch) {
+  if (!isDirectMatch) {
     const receivedAud = typeof claims.aud === "string" ? claims.aud : JSON.stringify(claims.aud ?? null);
     const receivedIss = typeof claims.iss === "string" ? claims.iss : JSON.stringify(claims.iss ?? null);
     console.warn(
@@ -3984,7 +3980,7 @@ async function getAdminAuth() {
     import("firebase-admin/app"),
     import("firebase-admin/auth")
   ]);
-  const resolvedProjectId = resolveFirebaseProjectId() || process.env.GOOGLE_CLOUD_PROJECT || void 0;
+  const resolvedProjectId = resolveFirebaseProjectId() || void 0;
   const adminApp = getApps().length ? getApp() : initializeApp(resolvedProjectId ? { projectId: resolvedProjectId } : void 0);
   cachedAdminAuth = getAuth(adminApp);
   return cachedAdminAuth;

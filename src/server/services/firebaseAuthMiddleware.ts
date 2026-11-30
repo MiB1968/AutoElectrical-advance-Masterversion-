@@ -171,6 +171,7 @@ function parseJsonSegment<T>(segment: string): T {
 export interface LocalFirebaseAppletConfig {
   projectId?: string;
   apiKey?: string;
+  authDomain?: string;
 }
 
 function readLocalFirebaseConfig(): LocalFirebaseAppletConfig | null {
@@ -185,26 +186,16 @@ function readLocalFirebaseConfig(): LocalFirebaseAppletConfig | null {
 }
 
 export function resolveFirebaseProjectId(
-  fileCfg: LocalFirebaseAppletConfig | null = readLocalFirebaseConfig(),
-  env: Record<string, string | undefined> = process.env
+  fileCfg: LocalFirebaseAppletConfig | null = readLocalFirebaseConfig()
 ): string {
   const fileProjectId = (fileCfg?.projectId || '').trim();
-  const fileApiKey = (fileCfg?.apiKey || '').trim();
-  const hasProvisionedFileConfig = Boolean(fileProjectId && fileApiKey);
-  if (hasProvisionedFileConfig) {
+  if (fileProjectId) {
     return fileProjectId;
   }
-
-  const authDomainRaw = (env.VITE_FIREBASE_AUTH_DOMAIN || '').trim().toLowerCase();
-  const derivedFromAuthDomain = authDomainRaw.match(/^([a-z0-9-]+)\.(?:firebaseapp\.com|web\.app)$/)?.[1] || '';
-
-  return (
-    (env.FIREBASE_PROJECT_ID || '').trim() ||
-    (env.VITE_FIREBASE_PROJECT_ID || '').trim() ||
-    fileProjectId ||
-    derivedFromAuthDomain ||
-    ''
-  );
+  const authDomainRaw = (fileCfg?.authDomain || '').trim().toLowerCase();
+  const derivedFromAuthDomain =
+    authDomainRaw.match(/^([a-z0-9-]+)\.(?:firebaseapp\.com|web\.app)$/)?.[1] || '';
+  return derivedFromAuthDomain;
 }
 
 export interface FirebaseStartupDiagnosticsResult {
@@ -213,42 +204,18 @@ export interface FirebaseStartupDiagnosticsResult {
 }
 
 export function logFirebaseAuthStartupDiagnostics(
-  fileCfg: LocalFirebaseAppletConfig | null = readLocalFirebaseConfig(),
-  env: Record<string, string | undefined> = process.env
+  fileCfg: LocalFirebaseAppletConfig | null = readLocalFirebaseConfig()
 ): FirebaseStartupDiagnosticsResult {
-  const resolvedProjectId = resolveFirebaseProjectId(fileCfg, env);
-  const serverEnvProjectId = (env.FIREBASE_PROJECT_ID || '').trim();
-  const clientEnvProjectId = (env.VITE_FIREBASE_PROJECT_ID || '').trim();
-  const fileProjectId = (fileCfg?.projectId || '').trim();
-  const fileApiKey = (fileCfg?.apiKey || '').trim();
-  const hasProvisionedFileConfig = Boolean(fileProjectId && fileApiKey);
+  const resolvedProjectId = resolveFirebaseProjectId(fileCfg);
   const warnings: string[] = [];
-
-  if (serverEnvProjectId && clientEnvProjectId && serverEnvProjectId !== clientEnvProjectId) {
-    const msg = `[FirebaseAuth] WARNING: VITE_FIREBASE_PROJECT_ID ("${clientEnvProjectId}") differs from FIREBASE_PROJECT_ID ("${serverEnvProjectId}"). Server will verify Firebase ID tokens against "${resolvedProjectId || '(unset)'}".`;
-    warnings.push(msg);
-    console.warn(msg);
-  }
-
-  if (hasProvisionedFileConfig && serverEnvProjectId && serverEnvProjectId !== fileProjectId) {
-    const msg = `[FirebaseAuth] WARNING: FIREBASE_PROJECT_ID ("${serverEnvProjectId}") differs from provisioned firebase-applet-config.json projectId ("${fileProjectId}"). Using provisioned projectId "${resolvedProjectId}".`;
-    warnings.push(msg);
-    console.warn(msg);
-  }
-
-  if (hasProvisionedFileConfig && clientEnvProjectId && clientEnvProjectId !== fileProjectId) {
-    const msg = `[FirebaseAuth] WARNING: VITE_FIREBASE_PROJECT_ID ("${clientEnvProjectId}") differs from provisioned firebase-applet-config.json projectId ("${fileProjectId}"). Client and server both use provisioned projectId "${resolvedProjectId}".`;
-    warnings.push(msg);
-    console.warn(msg);
-  }
 
   if (resolvedProjectId) {
     console.info(
-      `[FirebaseAuth] Verifying Firebase ID tokens against project "${resolvedProjectId}".`
+      `[FirebaseAuth] Verifying Firebase ID tokens against project "${resolvedProjectId}" (from firebase-applet-config.json).`
     );
   } else {
     const msg =
-      '[FirebaseAuth] WARNING: No Firebase project ID configured (firebase-applet-config.json, FIREBASE_PROJECT_ID, or VITE_FIREBASE_PROJECT_ID).';
+      '[FirebaseAuth] WARNING: No Firebase projectId configured in firebase-applet-config.json.';
     warnings.push(msg);
     console.warn(msg);
   }
@@ -311,13 +278,8 @@ export async function verifyFirebaseIdToken(
 
   const expectedIssuer = `https://securetoken.google.com/${expectedProjectId}`;
   const isDirectMatch = claims.aud === expectedProjectId && claims.iss === expectedIssuer;
-  const allowLegacyFallback = process.env.ALLOW_LEGACY_FIREBASE_PROJECT_ID === 'true';
-  const isFallbackMatch =
-    allowLegacyFallback &&
-    claims.aud === 'valued-zoo-9mvz5' &&
-    claims.iss === 'https://securetoken.google.com/valued-zoo-9mvz5';
 
-  if (!isDirectMatch && !isFallbackMatch) {
+  if (!isDirectMatch) {
     const receivedAud =
       typeof claims.aud === 'string' ? claims.aud : JSON.stringify(claims.aud ?? null);
     const receivedIss =

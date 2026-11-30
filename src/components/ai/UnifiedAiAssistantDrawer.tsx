@@ -41,9 +41,12 @@ import {
 } from '../../services/ai/localKnowledgeDB';
 import {
   getLocalAiRuntimeStatus,
+  hasCompletedLocalAiOnboarding,
+  requestOpenLocalAiSetupModal,
   subscribeLocalAiStatus,
   type LocalAiRuntimeStatus,
 } from '../../services/ai/localWebLlmService';
+import { LocalAiStatusBadge } from './LocalAiStatusBadge';
 import {
   formatMicrophoneError,
   microphoneManager,
@@ -279,6 +282,16 @@ const UnifiedAiAssistantDrawerComponent: React.FC<UnifiedAiAssistantDrawerProps>
   useEffect(() => {
     return subscribeLocalAiStatus(setLocalWebLlmStatus);
   }, []);
+
+  // Trigger the First-Time Local AI Setup Modal once on the first AI Drawer open
+  const hasTriggeredOnboardingRef = useRef(false);
+  useEffect(() => {
+    if (!isOpen || hasTriggeredOnboardingRef.current) return;
+    if (!hasCompletedLocalAiOnboarding()) {
+      hasTriggeredOnboardingRef.current = true;
+      requestOpenLocalAiSetupModal('ONBOARDING');
+    }
+  }, [isOpen]);
 
   useEffect(() => {
     let active = true;
@@ -640,7 +653,9 @@ const UnifiedAiAssistantDrawerComponent: React.FC<UnifiedAiAssistantDrawerProps>
             </button>
           </div>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <LocalAiStatusBadge variant="drawer" lang={lang} />
+
             <div
               data-testid="ai-tier-status-badge"
               className={`inline-flex items-center gap-1 px-2 py-1 rounded border font-mono text-[10px] ${badgeTone}`}
