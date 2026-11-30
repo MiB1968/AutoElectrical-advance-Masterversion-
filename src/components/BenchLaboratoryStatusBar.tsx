@@ -10,11 +10,16 @@ import {
   ChevronDown,
   ChevronUp,
   Cpu,
+  Database,
+  Download,
   FileText,
   GraduationCap,
   History,
+  RefreshCw,
   ShieldCheck,
   Sliders,
+  X,
+  Zap,
 } from 'lucide-react';
 import { ECU_BRAND_PROFILES } from './ecuPinoutData';
 import {
@@ -32,6 +37,16 @@ import {
   type AiEngineStatusCode,
   type LocalAiRuntimeStatus,
 } from '../services/ai/localWebLlmService';
+import {
+  dismissOneClickToolbarBanner,
+  getOneClickScraperState,
+  refreshOneClickRotationStatus,
+  runOneClickAutoScrapeNow,
+  subscribeOneClickScraper,
+  type OneClickScraperState,
+} from '../services/oneClickScraperBus';
+import { downloadJsonArchiveFile } from '../services/scraperPluginClient';
+import { formatTokenCount } from '../utils/scraper/tokenCounter';
 import type { LabTab } from './LabTopNav';
 
 export interface BenchLaboratoryStatusBarProps {
@@ -52,6 +67,7 @@ export interface BenchLaboratoryStatusBarProps {
   onOpenAcademy: () => void;
   onOpenHistoryModal: () => void;
   onOpenAiAssistant: () => void;
+  onOpenScraperPlugins?: () => void;
 }
 
 export const BenchLaboratoryStatusBar: React.FC<BenchLaboratoryStatusBarProps> = ({
@@ -72,15 +88,31 @@ export const BenchLaboratoryStatusBar: React.FC<BenchLaboratoryStatusBarProps> =
   onOpenAcademy,
   onOpenHistoryModal,
   onOpenAiAssistant,
+  onOpenScraperPlugins,
 }) => {
   const [expandedSpec, setExpandedSpec] = useState(false);
   const [localAiStatus, setLocalAiStatus] = useState<LocalAiRuntimeStatus>(() =>
     getLocalAiRuntimeStatus()
   );
+  const [autoScrapeState, setAutoScrapeState] = useState<OneClickScraperState>(() =>
+    getOneClickScraperState()
+  );
 
   useEffect(() => {
     return subscribeLocalAiStatus(setLocalAiStatus);
   }, []);
+
+  useEffect(() => {
+    const unsub = subscribeOneClickScraper(setAutoScrapeState);
+    void refreshOneClickRotationStatus();
+    return unsub;
+  }, []);
+
+  const handleToolbarOneClickScrape = () => {
+    void runOneClickAutoScrapeNow({ autoQueueOemUrls: true }).catch(() => {
+      // Error surfaced cleanly via inline banner below status bar
+    });
+  };
 
   const aiEngineReadout = useMemo(
     () => deriveAiEngineStatusReadout(localAiStatus),
@@ -260,6 +292,44 @@ export const BenchLaboratoryStatusBar: React.FC<BenchLaboratoryStatusBarProps> =
             <span>Docs</span>
           </button>
 
+          {onOpenScraperPlugins && (
+            <>
+              <button
+                type="button"
+                data-testid="toolbar-one-click-autoscrape-btn"
+                disabled={autoScrapeState.isRunning}
+                onClick={handleToolbarOneClickScrape}
+                title={
+                  autoScrapeState.rotationStatus
+                    ? `One-Click Free-Tier Auto-Scrape · Next AI: ${autoScrapeState.rotationStatus.next_model} · Target: ${autoScrapeState.rotationStatus.next_target.label}`
+                    : 'Run One-Button Free-Tier AI Rotation Auto-Scraper'
+                }
+                className="inline-flex items-center gap-1 rounded-md border border-[#19C8F5]/75 bg-[#0C2642] px-2.5 py-1 font-bold text-[#EAF3FF] hover:bg-[#12365B] disabled:opacity-60 whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                {autoScrapeState.isRunning ? (
+                  <RefreshCw className="h-3 w-3 animate-spin text-[#7EE2FF]" />
+                ) : (
+                  <Zap className="h-3 w-3 text-[#7EE2FF]" />
+                )}
+                <span>{autoScrapeState.isRunning ? 'Scraping...' : 'Auto-Scrape'}</span>
+              </button>
+
+              <button
+                type="button"
+                data-testid="status-bar-scraper-plugins-btn"
+                onClick={onOpenScraperPlugins}
+                className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 font-semibold whitespace-nowrap shrink-0 cursor-pointer ${
+                  activeTab === 'KNOWLEDGE_CENTER'
+                    ? 'border-[#20D889]/70 bg-[#09241A] text-[#86EFAC]'
+                    : 'border-[#203653] bg-[#091220] text-[#CFE0F5] hover:border-[#20D889]/60'
+                }`}
+              >
+                <Database className="h-3 w-3 text-[#20D889]" />
+                <span>Scraper Plugins</span>
+              </button>
+            </>
+          )}
+
           <button
             type="button"
             onClick={onOpenAcademy}
@@ -288,6 +358,69 @@ export const BenchLaboratoryStatusBar: React.FC<BenchLaboratoryStatusBarProps> =
           </button>
         </div>
       </div>
+
+      {/* Inline One-Button Auto-Scraper Completion / Error Strip */}
+      {!autoScrapeState.dismissedBanner &&
+        (autoScrapeState.lastError || autoScrapeState.lastResult) && (
+          <div
+            data-testid="toolbar-autoscrape-feedback-banner"
+            className={`mt-1.5 flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-1.5 font-mono text-[10.5px] ${
+              autoScrapeState.lastError
+                ? 'border-[#FF4D62]/45 bg-[#240C13] text-[#FCA5A5]'
+                : 'border-[#19C8F5]/45 bg-[#081A2E] text-[#CFE0F5]'
+            }`}
+          >
+            {autoScrapeState.lastError ? (
+              <span className="truncate">Auto-Scraper: {autoScrapeState.lastError}</span>
+            ) : autoScrapeState.lastResult ? (
+              <span className="tabular-nums truncate">
+                <span className="text-[#20D889] font-semibold">Auto-Scraped</span> ·{' '}
+                {autoScrapeState.lastResult.archive.rotated_model} · OEM{' '}
+                {autoScrapeState.lastResult.archive.category_counts.oem} · Aftermarket{' '}
+                {autoScrapeState.lastResult.archive.category_counts.aftermarket} · Unverified{' '}
+                {autoScrapeState.lastResult.archive.category_counts.unverified} · Duplicates{' '}
+                {autoScrapeState.lastResult.archive.duplicate_count} (
+                {autoScrapeState.lastResult.archive.note}) ·{' '}
+                {formatTokenCount(autoScrapeState.lastResult.archive.token_totals.total_tokens)} tok
+              </span>
+            ) : null}
+
+            <div className="flex items-center gap-2 shrink-0">
+              {!autoScrapeState.lastError && autoScrapeState.lastResult && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    void downloadJsonArchiveFile(
+                      autoScrapeState.lastResult!.archive.archive_id,
+                      autoScrapeState.lastResult!.archive.filename
+                    )
+                  }
+                  className="inline-flex items-center gap-1 rounded border border-[#20D889]/55 bg-[#09241A] px-2 py-0.5 text-[#86EFAC] hover:border-[#20D889] cursor-pointer whitespace-nowrap"
+                >
+                  <Download className="h-3 w-3" />
+                  <span>Download JSON</span>
+                </button>
+              )}
+              {onOpenScraperPlugins && (
+                <button
+                  type="button"
+                  onClick={onOpenScraperPlugins}
+                  className="rounded border border-[#223857] bg-[#050A14] px-2 py-0.5 text-[#7EE2FF] hover:border-[#19C8F5]/60 cursor-pointer whitespace-nowrap"
+                >
+                  Open Studio
+                </button>
+              )}
+              <button
+                type="button"
+                aria-label="Dismiss auto-scraper notification"
+                onClick={dismissOneClickToolbarBanner}
+                className="text-[#91A4BD] hover:text-white cursor-pointer"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          </div>
+        )}
 
       {/* Expandable 10-Field Dynamic Vehicle & ECU Specification Matrix */}
       {expandedSpec && (

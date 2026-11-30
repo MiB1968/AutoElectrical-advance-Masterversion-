@@ -1,0 +1,1545 @@
+{
+  "version": 1,
+  "offline_mode": false,
+  "records": [
+    {
+      "schema_version": "1.0.0",
+      "record_id": "osc-generic-platform-startmycar-wave-y5vp9",
+      "record_type": "oscilloscope_waveform",
+      "category": "oscilloscope_capture",
+      "vehicle": {
+        "manufacturer": null,
+        "brand": null,
+        "model": null,
+        "year_start": 2026,
+        "year_end": 2026,
+        "engine_code": null,
+        "engine_displacement": null,
+        "fuel_type": null,
+        "ecu_manufacturer": null
+      },
+      "component": {
+        "name": "StartMyCar",
+        "manufacturer": null,
+        "part_number": null,
+        "component_type": "oscilloscope_capture"
+      },
+      "technical_specifications": {
+        "operating_voltage": null,
+        "reference_voltage": null,
+        "resistance": null,
+        "signal_voltage": null,
+        "frequency": null,
+        "duty_cycle": null,
+        "waveform_type": null,
+        "measurement_conditions": null,
+        "normalized_units": null
+      },
+      "pin_configuration": [],
+      "expected_measurements": [],
+      "diagnostic_procedure": [],
+      "failure_symptoms": [],
+      "source": {
+        "source_name": "StartMyCar Public Fuse Box & Relay Layout Directory",
+        "source_url": "https://www.startmycar.com/",
+        "document_title": "StartMyCar",
+        "publication_date": null,
+        "license": "User-Initiated Technical Extraction",
+        "extracted_at": "2026-11-30T07:29:00.861Z",
+        "source_tier": "aftermarket_reference"
+      },
+      "data_quality": {
+        "verification_status": "partially_verified",
+        "confidence_score": 0.85,
+        "conflict_flags": [],
+        "notes": "Extracted via ECU Lab Master deterministic technical parser."
+      },
+      "waveform_profile": {
+        "signal_type": "can_bus",
+        "expected_amplitude": null,
+        "frequency": null,
+        "duty_cycle": null,
+        "time_base": null,
+        "voltage_scale": null,
+        "normal_waveform_description": "LOG INSign upLots of people with the same car... and the same problems E.g.: You can also search by make and modelSEE MORE MAKESHow does it work?Share your problemDescribe your problem in detail, so that other members of the community are a",
+        "abnormal_waveform_characteristics": [
+          "Check for signal dropouts, voltage clipping, or excessive noise."
+        ]
+      }
+    },
+    {
+      "schema_version": "1.0.0",
+      "record_id": "osc-generic-platform-startmycar-wave-y5o82",
+      "record_type": "oscilloscope_waveform",
+      "category": "oscilloscope_capture",
+      "vehicle": {
+        "manufacturer": null,
+        "brand": null,
+        "model": null,
+        "year_start": 2026,
+        "year_end": 2026,
+        "engine_code": null,
+        "engine_displacement": null,
+        "fuel_type": null,
+        "ecu_manufacturer": null
+      },
+      "component": {
+        "name": "StartMyCar",
+        "manufacturer": null,
+        "part_number": null,
+        "component_type": "oscilloscope_capture"
+      },
+      "technical_specifications": {
+        "operating_voltage": null,
+        "reference_voltage": null,
+        "resistance": null,
+        "signal_voltage": null,
+        "frequency": null,
+        "duty_cycle": null,
+        "waveform_type": null,
+        "measurement_conditions": null,
+        "normalized_units": null
+      },
+      "pin_configuration": [],
+      "expected_measurements": [],
+      "diagnostic_procedure": [],
+      "failure_symptoms": [],
+      "source": {
+        "source_name": "StartMyCar Public Fuse Box & Relay Layout Directory",
+        "source_url": "https://www.startmycar.com/",
+        "document_title": "StartMyCar",
+        "publication_date": null,
+        "license": "User-Initiated Technical Extraction",
+        "extracted_at": "2026-11-30T07:28:51.170Z",
+        "source_tier": "aftermarket_reference"
+      },
+      "data_quality": {
+        "verification_status": "partially_verified",
+        "confidence_score": 0.85,
+        "conflict_flags": [],
+        "notes": "Extracted via ECU Lab Master deterministic technical parser."
+      },
+      "waveform_profile": {
+        "signal_type": "can_bus",
+        "expected_amplitude": null,
+        "frequency": null,
+        "duty_cycle": null,
+        "time_base": null,
+        "voltage_scale": null,
+        "normal_waveform_description": "LOG INSign upLots of people with the same car... and the same problems E.g.: You can also search by make and modelSEE MORE MAKESHow does it work?Share your problemDescribe your problem in detail, so that other members of the community are a",
+        "abnormal_waveform_characteristics": [
+          "Check for signal dropouts, voltage clipping, or excessive noise."
+        ]
+      }
+    },
+    {
+      "schema_version": "1.0.0",
+      "record_id": "veh-toyota-corolla-2zrfe-2014",
+      "record_type": "vehicle_identification",
+      "category": "vehicle_platform",
+      "vehicle": {
+        "manufacturer": "Toyota Motor Corporation",
+        "brand": "Toyota",
+        "model": "Corolla",
+        "generation": "E170 (11th Generation)",
+        "year_start": 2014,
+        "year_end": 2019,
+        "engine_code": "2ZR-FE",
+        "engine_displacement": "1.8L (1798 cc) Inline-4 Dual VVT-i",
+        "fuel_type": "Gasoline (Multi-Port Sequential EFI)",
+        "transmission_type": "K313 CVT / C59 6-Speed Manual",
+        "ecu_manufacturer": "Denso",
+        "ecu_model": "Denso 89661-02K70 (122-pin Dual Connector)",
+        "ecu_part_number": "89661-02K70"
+      },
+      "component": {
+        "name": "Engine Control Module (ECM)",
+        "manufacturer": "Denso",
+        "part_number": "89661-02K70",
+        "component_type": "ECM"
+      },
+      "technical_specifications": {
+        "operating_voltage": "11.0 to 14.5 V DC",
+        "reference_voltage": "5.0 V ± 0.25 V DC (VC bus)",
+        "resistance": null,
+        "signal_voltage": null,
+        "frequency": null,
+        "duty_cycle": null,
+        "waveform_type": null,
+        "measurement_conditions": "Battery fully charged, engine off or warm idle (80 °C coolant)",
+        "diagnostic_protocol": "ISO 15765-4 CAN (500 kbps, 11-bit ID)",
+        "firing_order": "1-3-4-2",
+        "idle_rpm": "650–750 RPM (warm, A/C off)",
+        "communication_buses": [
+          "HS-CAN 500 kbps",
+          "LIN (Alternator)"
+        ],
+        "normalized_units": {
+          "operating_voltage": {
+            "value": [
+              11,
+              14.5
+            ],
+            "unit": "V",
+            "original": "11.0 to 14.5 V DC",
+            "quantity": "voltage",
+            "si_value": [
+              11,
+              14.5
+            ],
+            "si_unit": "V",
+            "imperial_value": null,
+            "imperial_unit": null,
+            "formatted_si": "11–14.5 V",
+            "formatted_imperial": null
+          },
+          "reference_voltage": {
+            "value": 5,
+            "unit": "V",
+            "original": "5.0 V ± 0.25 V DC (VC bus)",
+            "quantity": "voltage",
+            "si_value": 5,
+            "si_unit": "V",
+            "imperial_value": null,
+            "imperial_unit": null,
+            "formatted_si": "5 V",
+            "formatted_imperial": null
+          },
+          "measurement_conditions": {
+            "value": 80,
+            "unit": "°C",
+            "original": "Battery fully charged, engine off or warm idle (80 °C coolant)",
+            "quantity": "temperature",
+            "si_value": 80,
+            "si_unit": "°C",
+            "imperial_value": 176,
+            "imperial_unit": "°F",
+            "formatted_si": "80 °C",
+            "formatted_imperial": "176 °F"
+          }
+        }
+      },
+      "pin_configuration": [],
+      "expected_measurements": [
+        {
+          "condition": "KOEO",
+          "parameter": "Battery Bus (+B)",
+          "expected_value": "12.2–12.8",
+          "unit": "V"
+        },
+        {
+          "condition": "KOEO",
+          "parameter": "5V Sensor Reference (VC)",
+          "expected_value": "4.75–5.25",
+          "unit": "V"
+        }
+      ],
+      "diagnostic_procedure": [
+        "Verify battery static voltage is at least 12.2 V before probing ECM connectors.",
+        "Confirm OBD-II DLC Pin 16 (+B) and Pins 4/5 (Chassis/Signal Ground) before scanning."
+      ],
+      "failure_symptoms": [
+        "No communication with ECM over HS-CAN",
+        "Engine cranks with no start"
+      ],
+      "source": {
+        "source_name": "Operation CHARM / Toyota E170 Service Archive",
+        "source_url": "https://charm.li/Toyota/2014/Corolla%20L4-1.8L%20(2ZR-FE)/",
+        "document_title": "2014–2019 Toyota Corolla 2ZR-FE ECM Platform Specification",
+        "publication_date": "2019-06-01",
+        "license": "Public Service Archive Reference",
+        "extracted_at": "2026-11-28T08:00:00Z",
+        "source_tier": "oem_verified"
+      },
+      "data_quality": {
+        "verification_status": "verified",
+        "confidence_score": 0.98,
+        "conflict_flags": [],
+        "notes": "Baseline 2ZR-FE Denso ECM identification verified against OEM service tables."
+      }
+    },
+    {
+      "schema_version": "1.0.0",
+      "record_id": "pin-toyota-corolla-2zrfe-a50",
+      "record_type": "ecu_pinout",
+      "category": "ecm_connector_pinout",
+      "vehicle": {
+        "manufacturer": "Toyota Motor Corporation",
+        "brand": "Toyota",
+        "model": "Corolla",
+        "generation": "E170",
+        "year_start": 2014,
+        "year_end": 2019,
+        "engine_code": "2ZR-FE",
+        "engine_displacement": "1.8L",
+        "fuel_type": "Gasoline",
+        "ecu_manufacturer": "Denso",
+        "ecu_model": "89661-02K70",
+        "ecu_part_number": "89661-02K70"
+      },
+      "component": {
+        "name": "ECM Connector A50 / B31 Terminal Matrix",
+        "manufacturer": "Denso",
+        "part_number": "89661-02K70",
+        "component_type": "ECU Connector",
+        "connector_id": "A50 / B31",
+        "total_pins": 122
+      },
+      "technical_specifications": {
+        "operating_voltage": "11.0 to 14.5 V DC",
+        "reference_voltage": "4.75 to 5.25 V DC",
+        "resistance": "CAN termination 54 to 66 Ω (battery disconnected)",
+        "signal_voltage": "CAN-H 2.5–3.5 V / CAN-L 1.5–2.5 V",
+        "frequency": null,
+        "duty_cycle": null,
+        "waveform_type": "Differential CAN & 5V Hall Logic",
+        "measurement_conditions": "Backprobe ECM connector with ignition ON (KOEO) unless noted",
+        "ground_voltage_drop_limit": "0.10 V max across E1/E01 to battery negative",
+        "normalized_units": {
+          "operating_voltage": {
+            "value": [
+              11,
+              14.5
+            ],
+            "unit": "V",
+            "original": "11.0 to 14.5 V DC",
+            "quantity": "voltage",
+            "si_value": [
+              11,
+              14.5
+            ],
+            "si_unit": "V",
+            "imperial_value": null,
+            "imperial_unit": null,
+            "formatted_si": "11–14.5 V",
+            "formatted_imperial": null
+          },
+          "reference_voltage": {
+            "value": [
+              4.75,
+              5.25
+            ],
+            "unit": "V",
+            "original": "4.75 to 5.25 V DC",
+            "quantity": "voltage",
+            "si_value": [
+              4.75,
+              5.25
+            ],
+            "si_unit": "V",
+            "imperial_value": null,
+            "imperial_unit": null,
+            "formatted_si": "4.75–5.25 V",
+            "formatted_imperial": null
+          },
+          "resistance": {
+            "value": [
+              54,
+              66
+            ],
+            "unit": "Ω",
+            "original": "CAN termination 54 to 66 Ω (battery disconnected)",
+            "quantity": "resistance",
+            "si_value": [
+              54,
+              66
+            ],
+            "si_unit": "Ω",
+            "imperial_value": null,
+            "imperial_unit": null,
+            "formatted_si": "54–66 Ω",
+            "formatted_imperial": null
+          },
+          "signal_voltage": {
+            "value": [
+              2.5,
+              3.5
+            ],
+            "unit": "V",
+            "original": "CAN-H 2.5–3.5 V / CAN-L 1.5–2.5 V",
+            "quantity": "voltage",
+            "si_value": [
+              2.5,
+              3.5
+            ],
+            "si_unit": "V",
+            "imperial_value": null,
+            "imperial_unit": null,
+            "formatted_si": "2.5–3.5 V",
+            "formatted_imperial": null
+          },
+          "ground_voltage_drop_limit": {
+            "value": 0.1,
+            "unit": "V",
+            "original": "0.10 V max across E1/E01 to battery negative",
+            "quantity": "voltage",
+            "si_value": 0.1,
+            "si_unit": "V",
+            "imperial_value": 100,
+            "imperial_unit": "mV",
+            "formatted_si": "0.1 V",
+            "formatted_imperial": "100 mV"
+          }
+        }
+      },
+      "pin_configuration": [
+        {
+          "connector_id": "A50",
+          "pin_number": "2",
+          "terminal_id": "+B",
+          "wire_color": "W-R",
+          "wire_gauge": "0.85 mm²",
+          "function": "Main EFI Relay Switched Power Supply (+B)",
+          "circuit_group": "power_kl30",
+          "expected_voltage_koeo": "11.0–14.0 V",
+          "expected_voltage_idle": "13.5–14.4 V"
+        },
+        {
+          "connector_id": "A50",
+          "pin_number": "28",
+          "terminal_id": "IGSW",
+          "wire_color": "B-O",
+          "wire_gauge": "0.50 mm²",
+          "function": "Ignition Switch KL15 Wake-Up Input",
+          "circuit_group": "ignition_kl15",
+          "expected_voltage_koeo": "11.0–14.0 V",
+          "expected_voltage_idle": "13.5–14.4 V"
+        },
+        {
+          "connector_id": "B31",
+          "pin_number": "41",
+          "terminal_id": "E1",
+          "wire_color": "BR",
+          "wire_gauge": "1.25 mm²",
+          "function": "Primary Engine Block Ground",
+          "circuit_group": "ground",
+          "expected_voltage_koeo": "< 0.1 V",
+          "expected_voltage_idle": "< 0.1 V"
+        },
+        {
+          "connector_id": "B31",
+          "pin_number": "68",
+          "terminal_id": "VCTA",
+          "wire_color": "L-W",
+          "wire_gauge": "0.50 mm²",
+          "function": "5V Regulated Reference for Throttle Position Sensor",
+          "circuit_group": "sensor_reference",
+          "expected_voltage_koeo": "4.75–5.25 V",
+          "expected_voltage_idle": "4.95–5.05 V"
+        },
+        {
+          "connector_id": "B31",
+          "pin_number": "99",
+          "terminal_id": "NE+",
+          "wire_color": "W",
+          "wire_gauge": "0.50 mm²",
+          "function": "Crankshaft Position Sensor (CKP) Positive Signal",
+          "circuit_group": "sensor_signal",
+          "expected_voltage_koeo": "0.0 V",
+          "expected_voltage_idle": "1.5–12.0 Vpp AC (36-2 tooth)"
+        },
+        {
+          "connector_id": "A50",
+          "pin_number": "41",
+          "terminal_id": "CANH",
+          "wire_color": "L",
+          "wire_gauge": "0.50 mm²",
+          "function": "High-Speed CAN Bus Positive (500 kbps)",
+          "circuit_group": "communication_can",
+          "expected_voltage_koeo": "2.6–3.4 V",
+          "expected_voltage_idle": "2.6–3.4 V"
+        },
+        {
+          "connector_id": "A50",
+          "pin_number": "49",
+          "terminal_id": "CANL",
+          "wire_color": "W",
+          "wire_gauge": "0.50 mm²",
+          "function": "High-Speed CAN Bus Negative (500 kbps)",
+          "circuit_group": "communication_can",
+          "expected_voltage_koeo": "1.6–2.4 V",
+          "expected_voltage_idle": "1.6–2.4 V"
+        }
+      ],
+      "expected_measurements": [
+        {
+          "condition": "KOEO",
+          "parameter": "A50-2 (+B) to B31-41 (E1)",
+          "expected_value": "11.0–14.0",
+          "unit": "V"
+        },
+        {
+          "condition": "Battery Off",
+          "parameter": "CANH to CANL Resistance",
+          "expected_value": "54–66",
+          "unit": "Ω"
+        }
+      ],
+      "diagnostic_procedure": [
+        "Confirm +B (A50-2) and IGSW (A50-28) receive full battery voltage under load.",
+        "Measure voltage drop from E1 (B31-41) to battery negative while cranking; must stay below 100 mV.",
+        "Check VCTA (B31-68) for stable 5.0 V reference before condemning downstream sensors."
+      ],
+      "failure_symptoms": [
+        "Multiple 5V sensor low-voltage DTCs simultaneously",
+        "No-crank or crank-no-start with U0100 lost ECM communication"
+      ],
+      "source": {
+        "source_name": "Operation CHARM / Toyota E170 ECM Pinout Table",
+        "source_url": "https://charm.li/Toyota/2014/Corolla%20L4-1.8L%20(2ZR-FE)/Repair%20and%20Diagnosis/Powertrain%20Management/Computers%20and%20Control%20Systems/Engine%20Control%20Module/Diagrams/Connector%20Views/",
+        "document_title": "2ZR-FE ECM Connector A50 / B31 Pinout & Terminal Voltages",
+        "publication_date": "2019-06-01",
+        "license": "Public Service Archive Reference",
+        "extracted_at": "2026-11-28T08:00:00Z",
+        "source_tier": "oem_verified"
+      },
+      "data_quality": {
+        "verification_status": "verified",
+        "confidence_score": 0.97,
+        "conflict_flags": [],
+        "notes": "Verified terminal IDs and KOEO voltage ranges."
+      }
+    },
+    {
+      "schema_version": "1.0.0",
+      "record_id": "sen-honda-civic-r18a1-ect-2012",
+      "record_type": "sensor_specification",
+      "category": "temperature_sensor",
+      "vehicle": {
+        "manufacturer": "Honda Motor Co., Ltd.",
+        "brand": "Honda",
+        "model": "Civic",
+        "generation": "FB2 (9th Generation)",
+        "year_start": 2012,
+        "year_end": 2015,
+        "engine_code": "R18Z1",
+        "engine_displacement": "1.8L i-VTEC",
+        "fuel_type": "Gasoline",
+        "ecu_manufacturer": "Keihin",
+        "ecu_model": "Keihin 37820-R1A"
+      },
+      "component": {
+        "name": "Engine Coolant Temperature (ECT 1) Sensor",
+        "manufacturer": "Keihin / Honda OEM",
+        "part_number": "37870-RWC-A01",
+        "component_type": "NTC Thermistor",
+        "total_pins": 2,
+        "sensing_principle": "Negative Temperature Coefficient Thermistor (5V Pull-Up Divider)"
+      },
+      "technical_specifications": {
+        "operating_voltage": "5.0 V DC pull-up from PCM",
+        "reference_voltage": "4.9 to 5.1 V DC (unplugged KOEO)",
+        "resistance": "2.0 to 3.0 kΩ at 20 °C (aftermarket sensor tolerance)",
+        "signal_voltage": "3.2 V at 20 °C / 0.65 V at 85 °C",
+        "frequency": null,
+        "duty_cycle": null,
+        "waveform_type": "Analog DC Voltage",
+        "measurement_conditions": "Measure resistance with sensor disconnected at 20 °C (68 °F) and 80 °C (176 °F)",
+        "normalized_units": {
+          "operating_voltage": {
+            "value": 5,
+            "unit": "V",
+            "original": "5.0 V DC pull-up from PCM",
+            "quantity": "voltage",
+            "si_value": 5,
+            "si_unit": "V",
+            "imperial_value": null,
+            "imperial_unit": null,
+            "formatted_si": "5 V",
+            "formatted_imperial": null
+          },
+          "reference_voltage": {
+            "value": [
+              4.9,
+              5.1
+            ],
+            "unit": "V",
+            "original": "4.9 to 5.1 V DC (unplugged KOEO)",
+            "quantity": "voltage",
+            "si_value": [
+              4.9,
+              5.1
+            ],
+            "si_unit": "V",
+            "imperial_value": null,
+            "imperial_unit": null,
+            "formatted_si": "4.9–5.1 V",
+            "formatted_imperial": null
+          },
+          "resistance": {
+            "value": 20,
+            "unit": "°C",
+            "original": "2.0 to 3.0 kΩ at 20 °C (aftermarket sensor tolerance)",
+            "quantity": "temperature",
+            "si_value": 20,
+            "si_unit": "°C",
+            "imperial_value": 68,
+            "imperial_unit": "°F",
+            "formatted_si": "20 °C",
+            "formatted_imperial": "68 °F"
+          },
+          "signal_voltage": {
+            "value": 20,
+            "unit": "°C",
+            "original": "3.2 V at 20 °C / 0.65 V at 85 °C",
+            "quantity": "temperature",
+            "si_value": 20,
+            "si_unit": "°C",
+            "imperial_value": 68,
+            "imperial_unit": "°F",
+            "formatted_si": "20 °C",
+            "formatted_imperial": "68 °F"
+          },
+          "measurement_conditions": {
+            "value": 20,
+            "unit": "°C",
+            "original": "Measure resistance with sensor disconnected at 20 °C (68 °F) and 80 °C (176 °F)",
+            "quantity": "temperature",
+            "si_value": 20,
+            "si_unit": "°C",
+            "imperial_value": 68,
+            "imperial_unit": "°F",
+            "formatted_si": "20 °C",
+            "formatted_imperial": "68 °F"
+          }
+        }
+      },
+      "pin_configuration": [
+        {
+          "pin_number": "1",
+          "terminal_id": "ECT1",
+          "wire_color": "RED/WHT",
+          "function": "ECT Signal Input (5V Pull-Up)",
+          "circuit_group": "sensor_signal",
+          "expected_voltage_koeo": "4.9–5.1 V (unplugged)"
+        },
+        {
+          "pin_number": "2",
+          "terminal_id": "SG3",
+          "wire_color": "GRN/YEL",
+          "function": "PCM Sensor Ground",
+          "circuit_group": "ground",
+          "expected_voltage_koeo": "< 0.05 V"
+        }
+      ],
+      "expected_measurements": [
+        {
+          "condition": "20 °C (68 °F)",
+          "parameter": "Sensor Resistance",
+          "expected_value": "2.1–2.9",
+          "unit": "kΩ"
+        },
+        {
+          "condition": "80 °C (176 °F)",
+          "parameter": "Sensor Resistance",
+          "expected_value": "280–360",
+          "unit": "Ω"
+        }
+      ],
+      "diagnostic_procedure": [
+        "Unplug ECT1 connector at cylinder head outlet and verify 5.0 V on Pin 1 (KOEO).",
+        "Measure resistance across sensor terminals at cold soak (20 °C) and operating temperature (80 °C).",
+        "Compare live scan-tool ECT reading against infrared thermometer on thermostat housing."
+      ],
+      "failure_symptoms": [
+        "Hard cold start and rich fuel trim (+15% STFT)",
+        "Radiator cooling fans running continuously (fail-safe mode)",
+        "DTC P0117 or P0118 stored"
+      ],
+      "source": {
+        "source_name": "Operation CHARM / Honda Civic Service Reference",
+        "source_url": "https://charm.li/Honda/2012/Civic%20L4-1.8L/",
+        "document_title": "2012–2015 Honda Civic R18Z1 ECT Sensor Specification",
+        "publication_date": "2015-04-01",
+        "license": "Public Service Archive Reference",
+        "extracted_at": "2026-11-28T08:00:00Z",
+        "source_tier": "oem_verified"
+      },
+      "data_quality": {
+        "verification_status": "verified",
+        "confidence_score": 0.96,
+        "conflict_flags": [],
+        "notes": "NTC resistance curve verified."
+      }
+    },
+    {
+      "schema_version": "1.0.0",
+      "record_id": "wav-iso11898-can-500k",
+      "record_type": "oscilloscope_waveform",
+      "category": "network_communication",
+      "vehicle": {
+        "manufacturer": "Generic Automotive",
+        "brand": "Generic Automotive",
+        "model": "ISO 11898-2 High-Speed CAN Bus (500 kbps)",
+        "year_start": 2008,
+        "year_end": 2026,
+        "engine_code": null,
+        "engine_displacement": null,
+        "fuel_type": null
+      },
+      "component": {
+        "name": "High-Speed CAN Transceiver Bus (DLC Pins 6 & 14)",
+        "manufacturer": "ISO 11898-2 Standard",
+        "part_number": null,
+        "component_type": "Differential Serial Bus"
+      },
+      "technical_specifications": {
+        "operating_voltage": "Recessive 2.5 V nominal",
+        "reference_voltage": null,
+        "resistance": "60 Ω (two 120 Ω terminating resistors in parallel)",
+        "signal_voltage": "CAN-H 2.5–3.5 V / CAN-L 2.5–1.5 V (2.0 V differential)",
+        "frequency": "500 kHz bit rate (2.0 µs bit width)",
+        "duty_cycle": "50% mirror-image symmetry",
+        "waveform_type": "Differential Square-Wave Packet Burst",
+        "measurement_conditions": "Dual-channel DC coupled at OBD-II DLC Pin 6 (CAN-H) and Pin 14 (CAN-L)",
+        "normalized_units": {
+          "operating_voltage": {
+            "value": 2.5,
+            "unit": "V",
+            "original": "Recessive 2.5 V nominal",
+            "quantity": "voltage",
+            "si_value": 2.5,
+            "si_unit": "V",
+            "imperial_value": null,
+            "imperial_unit": null,
+            "formatted_si": "2.5 V",
+            "formatted_imperial": null
+          },
+          "resistance": {
+            "value": 60,
+            "unit": "Ω",
+            "original": "60 Ω (two 120 Ω terminating resistors in parallel)",
+            "quantity": "resistance",
+            "si_value": 60,
+            "si_unit": "Ω",
+            "imperial_value": null,
+            "imperial_unit": null,
+            "formatted_si": "60 Ω",
+            "formatted_imperial": null
+          },
+          "signal_voltage": {
+            "value": [
+              2.5,
+              3.5
+            ],
+            "unit": "V",
+            "original": "CAN-H 2.5–3.5 V / CAN-L 2.5–1.5 V (2.0 V differential)",
+            "quantity": "voltage",
+            "si_value": [
+              2.5,
+              3.5
+            ],
+            "si_unit": "V",
+            "imperial_value": null,
+            "imperial_unit": null,
+            "formatted_si": "2.5–3.5 V",
+            "formatted_imperial": null
+          },
+          "frequency": {
+            "value": 500000,
+            "unit": "Hz",
+            "original": "500 kHz bit rate (2.0 µs bit width)",
+            "quantity": "frequency",
+            "si_value": 500000,
+            "si_unit": "Hz",
+            "imperial_value": 500,
+            "imperial_unit": "kHz",
+            "formatted_si": "500,000 Hz",
+            "formatted_imperial": "500 kHz"
+          }
+        }
+      },
+      "pin_configuration": [
+        {
+          "connector_id": "OBD-II DLC",
+          "pin_number": "6",
+          "terminal_id": "CAN-H",
+          "function": "High-Speed CAN High",
+          "circuit_group": "communication_can",
+          "expected_voltage_koeo": "2.5–3.5 V"
+        },
+        {
+          "connector_id": "OBD-II DLC",
+          "pin_number": "14",
+          "terminal_id": "CAN-L",
+          "function": "High-Speed CAN Low",
+          "circuit_group": "communication_can",
+          "expected_voltage_koeo": "1.5–2.5 V"
+        }
+      ],
+      "expected_measurements": [
+        {
+          "condition": "Key Off (sleep)",
+          "parameter": "Pin 6 to Pin 14 Resistance",
+          "expected_value": "58–62",
+          "unit": "Ω"
+        },
+        {
+          "condition": "KOEO Active Bus",
+          "parameter": "Differential Swing (CAN-H - CAN-L)",
+          "expected_value": "1.8–2.2",
+          "unit": "V"
+        }
+      ],
+      "waveform_profile": {
+        "signal_type": "can_bus",
+        "expected_amplitude": "1.0 V per line (2.0 V differential)",
+        "frequency": "500 kHz bit rate",
+        "duty_cycle": "Mirror-symmetric differential",
+        "time_base": "50 µs/div",
+        "voltage_scale": "1 V/div",
+        "coupling": "DC",
+        "trigger_edge": "Rising on CAN-H",
+        "trigger_level": "3.0 V",
+        "normal_waveform_description": "Clean mirror-image square pulses centered at 2.5 V: CAN-H rises to 3.5 V while CAN-L simultaneously drops to 1.5 V with crisp edges and zero ringing.",
+        "abnormal_waveform_characteristics": [
+          "120 Ω reading indicates one open terminating resistor or broken backbone branch",
+          "Both lines stuck at 0 V or 12 V indicates short to ground or battery",
+          "Rounded corners / severe ringing indicates compromised twisted-pair impedance"
+        ]
+      },
+      "diagnostic_procedure": [
+        "Disconnect battery or allow bus sleep and verify 60 Ω between DLC Pin 6 and Pin 14.",
+        "Connect CH1 to DLC Pin 6 and CH2 to DLC Pin 14 at 1 V/div and 50 µs/div DC coupling.",
+        "Use Math channel (CH1 - CH2) to confirm clean 2.0 V differential packets without bit errors."
+      ],
+      "failure_symptoms": [
+        "Multiple U0100/U0073 lost communication DTCs across ABS, TCM, and IPC",
+        "Instrument cluster warning lamps illuminated with intermittent no-start"
+      ],
+      "source": {
+        "source_name": "PicoScope Automotive Guided Tests",
+        "source_url": "https://www.picoauto.com/library/automotive-guided-tests/can-bus-physical-layer/",
+        "document_title": "ISO 11898-2 High-Speed CAN Physical Layer Waveform Reference",
+        "publication_date": "2025-09-12",
+        "license": "Public Educational Diagnostic Reference",
+        "extracted_at": "2026-11-28T08:00:00Z",
+        "source_tier": "aftermarket_reference"
+      },
+      "data_quality": {
+        "verification_status": "verified",
+        "confidence_score": 0.96,
+        "conflict_flags": [],
+        "notes": "Standardized ISO 11898-2 bench capture profile."
+      }
+    },
+    {
+      "schema_version": "1.0.0",
+      "record_id": "cmp-isuzu-4jj1-injector-piezo",
+      "record_type": "component_specification",
+      "category": "fuel_injector",
+      "vehicle": {
+        "manufacturer": "Isuzu Motors Limited",
+        "brand": "Isuzu",
+        "model": "D-Max / MU-X",
+        "generation": "TF / RT50",
+        "year_start": 2012,
+        "year_end": 2020,
+        "engine_code": "4JJ1-TCX",
+        "engine_displacement": "3.0L CRDI Turbo Diesel",
+        "fuel_type": "Diesel (Common Rail Direct Injection)",
+        "ecu_manufacturer": "Transtron",
+        "ecu_model": "Transtron 4JJ1 ECM"
+      },
+      "component": {
+        "name": "Common-Rail Solenoid Fuel Injector (Denso G2/G3)",
+        "manufacturer": "Denso",
+        "part_number": "8-98011604-5",
+        "component_type": "CRDI Solenoid Injector",
+        "total_pins": 2
+      },
+      "technical_specifications": {
+        "operating_voltage": "70 to 110 V DC EDU boost peak / 12 V hold",
+        "reference_voltage": null,
+        "resistance": "0.45 to 0.85 Ω at 20 °C",
+        "signal_voltage": null,
+        "frequency": null,
+        "duty_cycle": null,
+        "waveform_type": "Peak-and-Hold Current Controlled Pulse",
+        "measurement_conditions": "4-wire Kelvin ohmmeter or zeroed DMM leads across injector pins; rail pressure 35 MPa idle",
+        "injector_resistance": "0.45 to 0.85 Ω",
+        "ecu_driver_max_current": "18 to 22 A peak / 6 A hold",
+        "normalized_units": {
+          "operating_voltage": {
+            "value": [
+              70,
+              110
+            ],
+            "unit": "V",
+            "original": "70 to 110 V DC EDU boost peak / 12 V hold",
+            "quantity": "voltage",
+            "si_value": [
+              70,
+              110
+            ],
+            "si_unit": "V",
+            "imperial_value": null,
+            "imperial_unit": null,
+            "formatted_si": "70–110 V",
+            "formatted_imperial": null
+          },
+          "resistance": {
+            "value": 20,
+            "unit": "°C",
+            "original": "0.45 to 0.85 Ω at 20 °C",
+            "quantity": "temperature",
+            "si_value": 20,
+            "si_unit": "°C",
+            "imperial_value": 68,
+            "imperial_unit": "°F",
+            "formatted_si": "20 °C",
+            "formatted_imperial": "68 °F"
+          },
+          "injector_resistance": {
+            "value": [
+              0.45,
+              0.85
+            ],
+            "unit": "Ω",
+            "original": "0.45 to 0.85 Ω",
+            "quantity": "resistance",
+            "si_value": [
+              0.45,
+              0.85
+            ],
+            "si_unit": "Ω",
+            "imperial_value": null,
+            "imperial_unit": null,
+            "formatted_si": "0.45–0.85 Ω",
+            "formatted_imperial": null
+          },
+          "ecu_driver_max_current": {
+            "value": [
+              18,
+              22
+            ],
+            "unit": "A",
+            "original": "18 to 22 A peak / 6 A hold",
+            "quantity": "current",
+            "si_value": [
+              18,
+              22
+            ],
+            "si_unit": "A",
+            "imperial_value": null,
+            "imperial_unit": null,
+            "formatted_si": "18–22 A",
+            "formatted_imperial": null
+          },
+          "measurement_conditions": {
+            "value": 35000,
+            "unit": "kPa",
+            "original": "4-wire Kelvin ohmmeter or zeroed DMM leads across injector pins; rail pressure 35 MPa idle",
+            "quantity": "pressure",
+            "si_value": 35000,
+            "si_unit": "kPa",
+            "imperial_value": 5076.3,
+            "imperial_unit": "psi",
+            "formatted_si": "35,000 kPa",
+            "formatted_imperial": "5,076.3 psi"
+          }
+        }
+      },
+      "pin_configuration": [
+        {
+          "pin_number": "1",
+          "terminal_id": "COM",
+          "function": "High-Voltage Boost Supply from EDU/ECM Common Bank",
+          "circuit_group": "actuator_control",
+          "expected_voltage_idle": "70–110 V peak pulse"
+        },
+        {
+          "pin_number": "2",
+          "terminal_id": "INJ-",
+          "function": "Low-Side MOSFET Control Return",
+          "circuit_group": "actuator_control",
+          "expected_voltage_idle": "Switched PWM to ground"
+        }
+      ],
+      "expected_measurements": [
+        {
+          "condition": "20 °C disconnected",
+          "parameter": "Coil Resistance",
+          "expected_value": "0.45–0.85",
+          "unit": "Ω"
+        },
+        {
+          "condition": "Warm Idle (700 RPM)",
+          "parameter": "Fuel Rail Pressure",
+          "expected_value": "32–38",
+          "unit": "MPa"
+        }
+      ],
+      "diagnostic_procedure": [
+        "Wait 5 minutes after key-off before disconnecting CRDI injector harness (high-voltage capacitor discharge).",
+        "Zero DMM test leads and measure coil resistance across pins 1 and 2; verify > 10 MΩ insulation to injector body.",
+        "Inspect injector current ramp with a 60 A inductive clamp on oscilloscope."
+      ],
+      "failure_symptoms": [
+        "Cylinder misfire with black/white exhaust smoke under load",
+        "DTC P0201–P0204 injector circuit malfunction or EDU bank shutdown"
+      ],
+      "source": {
+        "source_name": "NHTSA / Isuzu CRDI Technical Reference",
+        "source_url": "https://www.nhtsa.gov/",
+        "document_title": "Isuzu 4JJ1-TCX Denso Common-Rail Injector Resistance & Current Profile",
+        "publication_date": "2020-02-15",
+        "license": "Public Technical Reference",
+        "extracted_at": "2026-11-28T08:00:00Z",
+        "source_tier": "oem_verified"
+      },
+      "data_quality": {
+        "verification_status": "verified",
+        "confidence_score": 0.94,
+        "conflict_flags": [],
+        "notes": "High-voltage CRDI safety precaution included."
+      }
+    },
+    {
+      "schema_version": "1.0.0",
+      "record_id": "dtc-sae-p0335-ckp-circuit",
+      "record_type": "dtc_record",
+      "category": "ignition_timing_dtc",
+      "vehicle": {
+        "manufacturer": "Generic Automotive",
+        "brand": "Generic Automotive",
+        "model": "Universal 12V OBD-II EFI Platform",
+        "year_start": 2006,
+        "year_end": 2026,
+        "engine_code": null,
+        "engine_displacement": null,
+        "fuel_type": "Gasoline / Diesel"
+      },
+      "component": {
+        "name": "Crankshaft Position (CKP) Sensor \"A\" Circuit",
+        "manufacturer": null,
+        "part_number": null,
+        "component_type": "Crankshaft Position Sensor"
+      },
+      "technical_specifications": {
+        "operating_voltage": "5.0 V or 12.0 V (Hall-effect) / Self-generating AC (VR inductive)",
+        "reference_voltage": "5.0 V ± 0.25 V (3-wire Hall)",
+        "resistance": "800 to 2200 Ω (2-wire VR inductive coil at 20 °C)",
+        "signal_voltage": "0.5–5.0 V square wave (Hall) or > 1.5 Vpp AC cranking (VR)",
+        "frequency": "150–1200 Hz at idle (depends on 36-2 or 60-2 reluctor)",
+        "duty_cycle": "50% on standard teeth",
+        "waveform_type": "Inductive Sine or Hall Square Wave with Missing-Tooth Sync Gap",
+        "measurement_conditions": "Cranking at >= 200 RPM or idle",
+        "normalized_units": {
+          "operating_voltage": {
+            "value": 5,
+            "unit": "V",
+            "original": "5.0 V or 12.0 V (Hall-effect) / Self-generating AC (VR inductive)",
+            "quantity": "voltage",
+            "si_value": 5,
+            "si_unit": "V",
+            "imperial_value": null,
+            "imperial_unit": null,
+            "formatted_si": "5 V",
+            "formatted_imperial": null
+          },
+          "reference_voltage": {
+            "value": 5,
+            "unit": "V",
+            "original": "5.0 V ± 0.25 V (3-wire Hall)",
+            "quantity": "voltage",
+            "si_value": 5,
+            "si_unit": "V",
+            "imperial_value": null,
+            "imperial_unit": null,
+            "formatted_si": "5 V",
+            "formatted_imperial": null
+          },
+          "resistance": {
+            "value": 20,
+            "unit": "°C",
+            "original": "800 to 2200 Ω (2-wire VR inductive coil at 20 °C)",
+            "quantity": "temperature",
+            "si_value": 20,
+            "si_unit": "°C",
+            "imperial_value": 68,
+            "imperial_unit": "°F",
+            "formatted_si": "20 °C",
+            "formatted_imperial": "68 °F"
+          },
+          "signal_voltage": {
+            "value": [
+              0.5,
+              5
+            ],
+            "unit": "V",
+            "original": "0.5–5.0 V square wave (Hall) or > 1.5 Vpp AC cranking (VR)",
+            "quantity": "voltage",
+            "si_value": [
+              0.5,
+              5
+            ],
+            "si_unit": "V",
+            "imperial_value": [
+              500,
+              5000
+            ],
+            "imperial_unit": "mV",
+            "formatted_si": "0.5–5 V",
+            "formatted_imperial": "500–5,000 mV"
+          },
+          "frequency": {
+            "value": [
+              150,
+              1200
+            ],
+            "unit": "Hz",
+            "original": "150–1200 Hz at idle (depends on 36-2 or 60-2 reluctor)",
+            "quantity": "frequency",
+            "si_value": [
+              150,
+              1200
+            ],
+            "si_unit": "Hz",
+            "imperial_value": null,
+            "imperial_unit": null,
+            "formatted_si": "150–1,200 Hz",
+            "formatted_imperial": null
+          }
+        }
+      },
+      "pin_configuration": [],
+      "expected_measurements": [
+        {
+          "condition": "Cranking (>200 RPM)",
+          "parameter": "VR Sensor Output",
+          "expected_value": "1.5–4.0",
+          "unit": "Vpp"
+        },
+        {
+          "condition": "KOEO (3-wire Hall)",
+          "parameter": "Supply Voltage",
+          "expected_value": "4.75–5.25",
+          "unit": "V"
+        }
+      ],
+      "dtc_details": {
+        "obd2_code": "P0335",
+        "manufacturer_code": null,
+        "description": "Crankshaft Position Sensor \"A\" Circuit Malfunction",
+        "severity": "critical",
+        "possible_causes": [
+          "Open or shorted CKP sensor winding / failed Hall IC",
+          "Damaged or bent reluctor wheel teeth (excessive air gap > 1.5 mm)",
+          "Chafed shielded twisted-pair wiring harness near exhaust manifold",
+          "Failed ECM VR conditioning input stage or missing 5V reference"
+        ],
+        "required_tools": [
+          "Digital Storage Oscilloscope (2-channel)",
+          "True-RMS Digital Multimeter",
+          "Backprobe pin kit"
+        ],
+        "repair_verification_procedure": [
+          "Capture CKP + CMP sync waveform at idle and 2500 RPM confirming zero dropouts.",
+          "Clear DTC P0335 and verify zero pending faults over 3 warm-up crank cycles."
+        ],
+        "related_components": [
+          "Crankshaft Position Sensor",
+          "Reluctor Tone Ring",
+          "ECM Input Stage"
+        ]
+      },
+      "diagnostic_procedure": [
+        "Verify live RPM signal on scan tool while cranking; 0 RPM confirms missing CKP signal.",
+        "Capture CKP waveform directly at ECM connector pins while cranking to isolate sensor vs harness.",
+        "Inspect sensor face for metallic debris and verify air gap is within 0.5–1.2 mm."
+      ],
+      "failure_symptoms": [
+        "Engine cranks normally with no injector pulse and no ignition spark",
+        "Sudden engine stall when hot (thermal open winding)"
+      ],
+      "source": {
+        "source_name": "OBD-Codes / SAE J2012 Technical Reference",
+        "source_url": "https://www.obd-codes.com/p0335",
+        "document_title": "P0335 Crankshaft Position Sensor A Circuit Diagnostic Guide",
+        "publication_date": "2025-01-10",
+        "license": "Public Generic Diagnostic Reference",
+        "extracted_at": "2026-11-28T08:00:00Z",
+        "source_tier": "generic_guidance"
+      },
+      "data_quality": {
+        "verification_status": "verified",
+        "confidence_score": 0.93,
+        "conflict_flags": [],
+        "notes": "Universal P0335 isolation workflow."
+      }
+    },
+    {
+      "schema_version": "1.0.0",
+      "record_id": "proc-universal-5v-ref-isolation",
+      "record_type": "diagnostic_procedure",
+      "category": "circuit_fault_isolation",
+      "vehicle": {
+        "manufacturer": "Generic Automotive",
+        "brand": "Generic Automotive",
+        "model": "Universal 5V Sensor Reference Bus Fault Isolation",
+        "year_start": 2005,
+        "year_end": 2026,
+        "engine_code": null,
+        "engine_displacement": null,
+        "fuel_type": null
+      },
+      "component": {
+        "name": "ECM 5V LDO Regulator & Shared Sensor Reference Rail",
+        "manufacturer": null,
+        "part_number": null,
+        "component_type": "5V Sensor Reference Bus"
+      },
+      "technical_specifications": {
+        "operating_voltage": "5.0 V ± 0.15 V DC",
+        "reference_voltage": "5.0 V DC regulated",
+        "resistance": "> 10 kΩ to chassis ground (ignition OFF, ECM disconnected)",
+        "signal_voltage": null,
+        "frequency": null,
+        "duty_cycle": null,
+        "waveform_type": "Flat DC Rail (< 20 mVpp ripple)",
+        "measurement_conditions": "KOEO with DMM negative clamped directly to battery negative post",
+        "ground_voltage_drop_limit": "0.05 V max on sensor return ground",
+        "normalized_units": {
+          "operating_voltage": {
+            "value": 5,
+            "unit": "V",
+            "original": "5.0 V ± 0.15 V DC",
+            "quantity": "voltage",
+            "si_value": 5,
+            "si_unit": "V",
+            "imperial_value": null,
+            "imperial_unit": null,
+            "formatted_si": "5 V",
+            "formatted_imperial": null
+          },
+          "reference_voltage": {
+            "value": 5,
+            "unit": "V",
+            "original": "5.0 V DC regulated",
+            "quantity": "voltage",
+            "si_value": 5,
+            "si_unit": "V",
+            "imperial_value": null,
+            "imperial_unit": null,
+            "formatted_si": "5 V",
+            "formatted_imperial": null
+          },
+          "resistance": {
+            "value": 10000,
+            "unit": "Ω",
+            "original": "> 10 kΩ to chassis ground (ignition OFF, ECM disconnected)",
+            "quantity": "resistance",
+            "si_value": 10000,
+            "si_unit": "Ω",
+            "imperial_value": 10,
+            "imperial_unit": "kΩ",
+            "formatted_si": "10,000 Ω",
+            "formatted_imperial": "10 kΩ"
+          },
+          "ground_voltage_drop_limit": {
+            "value": 0.05,
+            "unit": "V",
+            "original": "0.05 V max on sensor return ground",
+            "quantity": "voltage",
+            "si_value": 0.05,
+            "si_unit": "V",
+            "imperial_value": 50,
+            "imperial_unit": "mV",
+            "formatted_si": "0.05 V",
+            "formatted_imperial": "50 mV"
+          }
+        }
+      },
+      "pin_configuration": [],
+      "expected_measurements": [
+        {
+          "condition": "KOEO Healthy Rail",
+          "parameter": "5V Reference Bus",
+          "expected_value": "4.85–5.15",
+          "unit": "V"
+        },
+        {
+          "condition": "Shorted Sensor",
+          "parameter": "Collapsed 5V Rail",
+          "expected_value": "< 1.2",
+          "unit": "V"
+        }
+      ],
+      "procedure_metadata": {
+        "test_method": "circuit_fault_isolation",
+        "required_instruments": [
+          "True-RMS Digital Multimeter",
+          "Wiring Diagram / Harness Topology",
+          "Test Leads"
+        ],
+        "safety_precautions": [
+          "Never apply 12 V test lamp or battery power to a 5 V reference wire — instant ECM LDO destruction.",
+          "Use high-impedance (>= 10 MΩ) DMM only."
+        ],
+        "pass_criteria": "5V reference rail restores to 4.95–5.05 V immediately when the shorted sensor is unplugged.",
+        "fail_criteria": "5V rail stays below 4.5 V even with all branch sensors and harness disconnected (internal ECM LDO fault)."
+      },
+      "diagnostic_procedure": [
+        "Confirm multiple shared-rail sensors (MAP, TPS, APP, FRP, A/C pressure) simultaneously read near 0 V.",
+        "Connect DMM to an accessible 5V reference pin (KOEO) and observe collapsed voltage (< 1.5 V).",
+        "Unplug shared 5V sensors one at a time while watching the DMM; the sensor whose removal restores 5.0 V is internally shorted.",
+        "If 5V remains pulled down with all sensors unplugged, disconnect the ECM connector and check harness continuity to ground."
+      ],
+      "failure_symptoms": [
+        "Engine enters limp mode or fails to start with 3+ simultaneous sensor low-voltage DTCs",
+        "ECM 5V regulator enters current-limit foldback"
+      ],
+      "source": {
+        "source_name": "RAMTi Automotive Bench Engineering Standard",
+        "source_url": "https://www.picoauto.com/library/",
+        "document_title": "Universal 5V Sensor Reference Bus Short-to-Ground Isolation Procedure",
+        "publication_date": "2026-01-15",
+        "license": "Open Engineering Lab Standard",
+        "extracted_at": "2026-11-28T08:00:00Z",
+        "source_tier": "oem_verified"
+      },
+      "data_quality": {
+        "verification_status": "verified",
+        "confidence_score": 0.97,
+        "conflict_flags": [],
+        "notes": "Standard safe isolation protocol for shared 5V LDO rails."
+      }
+    }
+  ],
+  "jobs": [
+    {
+      "job_id": "job-1796023728874-o14a",
+      "url": "https://startmycar.com/",
+      "domain": "startmycar.com",
+      "target_record_type": "all_categories",
+      "extract_mode": "all_categories",
+      "source_tier": "aftermarket_reference",
+      "status": "running",
+      "http_status": 200,
+      "robots_allowed": true,
+      "crawl_delay_sec": 3,
+      "created_record_ids": [
+        "osc-generic-platform-startmycar-wave-y5vp9"
+      ],
+      "quarantined_count": 0,
+      "error_message": null,
+      "created_at": "2026-11-30T07:28:48.874Z",
+      "updated_at": "2026-11-30T07:29:01.908Z"
+    }
+  ],
+  "oem_registry": [
+    {
+      "domain": "nhtsa.gov",
+      "label": "NHTSA Technical Service Bulletins & Manufacturer Communications",
+      "manufacturer_family": "Multi-OEM Public Government",
+      "source_tier": "oem_verified",
+      "allowed_path_prefixes": [
+        "/"
+      ],
+      "requests_per_second": 0.5,
+      "crawl_delay_sec": 2,
+      "enabled": true,
+      "notes": "U.S. Government public domain safety & TSB technical documentation.",
+      "updated_by": "system_seed",
+      "updated_at": "2026-11-28T08:00:00Z"
+    },
+    {
+      "domain": "picoauto.com",
+      "label": "PicoScope Automotive Guided Tests & Reference Waveforms",
+      "manufacturer_family": "Automotive Oscilloscope Reference",
+      "source_tier": "aftermarket_reference",
+      "allowed_path_prefixes": [
+        "/library"
+      ],
+      "requests_per_second": 0.25,
+      "crawl_delay_sec": 4,
+      "enabled": true,
+      "notes": "Public automotive oscilloscope guided tests and reference captures.",
+      "updated_by": "system_seed",
+      "updated_at": "2026-11-28T08:00:00Z"
+    },
+    {
+      "domain": "charm.li",
+      "label": "Operation CHARM Public Service & Wiring Archive",
+      "manufacturer_family": "Multi-OEM Archive",
+      "source_tier": "oem_verified",
+      "allowed_path_prefixes": [
+        "/"
+      ],
+      "requests_per_second": 0.33,
+      "crawl_delay_sec": 3,
+      "enabled": true,
+      "notes": "Open factory service manual archive for pinouts, specs, and procedures.",
+      "updated_by": "system_seed",
+      "updated_at": "2026-11-28T08:00:00Z"
+    },
+    {
+      "domain": "obd-codes.com",
+      "label": "OBD-II Generic & Enhanced Trouble Code Reference",
+      "manufacturer_family": "SAE J2012 Generic OBD-II",
+      "source_tier": "generic_guidance",
+      "allowed_path_prefixes": [
+        "/"
+      ],
+      "requests_per_second": 0.5,
+      "crawl_delay_sec": 2,
+      "enabled": true,
+      "notes": "Generic SAE P/B/C/U diagnostic trouble code reference.",
+      "updated_by": "system_seed",
+      "updated_at": "2026-11-28T08:00:00Z"
+    },
+    {
+      "domain": "startmycar.com",
+      "label": "StartMyCar Public Fuse Box & Relay Layout Directory",
+      "manufacturer_family": "Multi-OEM PDU & Fuse Directory",
+      "source_tier": "aftermarket_reference",
+      "allowed_path_prefixes": [
+        "/"
+      ],
+      "requests_per_second": 0.33,
+      "crawl_delay_sec": 3,
+      "enabled": true,
+      "notes": "Vehicle fuse box, relay terminal, and power distribution layouts.",
+      "updated_by": "system_seed",
+      "updated_at": "2026-11-28T08:00:00Z"
+    },
+    {
+      "domain": "techinfo.toyota.com",
+      "label": "Toyota TIS Technical Information Portal",
+      "manufacturer_family": "Toyota / Lexus / Scion",
+      "source_tier": "oem_verified",
+      "allowed_path_prefixes": [
+        "/"
+      ],
+      "requests_per_second": 0.2,
+      "crawl_delay_sec": 5,
+      "enabled": true,
+      "notes": "Authorized Toyota/Denso OEM technical documentation domain.",
+      "updated_by": "system_seed",
+      "updated_at": "2026-11-28T08:00:00Z"
+    }
+  ],
+  "quarantine": [
+    {
+      "quarantine_id": "quar-pending-toyota-maf-01",
+      "source_url": "https://charm.li/Toyota/2014/Corolla%20L4-1.8L%20(2ZR-FE)/MAF-Sensor",
+      "record_type": "sensor_specification",
+      "status": "pending",
+      "violations": [
+        {
+          "field_path": "technical_specifications.signal_voltage",
+          "value": "TBD",
+          "reason": "Rejected placeholder token \"TBD\" — genuine OEM/bench data or null required."
+        }
+      ],
+      "schema_errors": [],
+      "payload": {
+        "schema_version": "1.0.0",
+        "record_id": "sen-toyota-corolla-2zrfe-maf-2014",
+        "record_type": "sensor_specification",
+        "category": "airflow_sensor",
+        "vehicle": {
+          "manufacturer": "Toyota Motor Corporation",
+          "brand": "Toyota",
+          "model": "Corolla",
+          "generation": "E170",
+          "year_start": 2014,
+          "year_end": 2019,
+          "engine_code": "2ZR-FE",
+          "engine_displacement": "1.8L",
+          "fuel_type": "Gasoline",
+          "ecu_manufacturer": "Denso",
+          "ecu_model": "89661-02K70"
+        },
+        "component": {
+          "name": "Mass Air Flow (MAF) & Intake Air Temp Sensor",
+          "manufacturer": "Denso",
+          "part_number": "22204-0V010",
+          "component_type": "Hot-Wire MAF",
+          "total_pins": 5
+        },
+        "technical_specifications": {
+          "operating_voltage": "11.0 to 14.5 V DC (Pin 1 +B)",
+          "reference_voltage": "5.0 V DC (IAT pull-up)",
+          "resistance": "2.21 to 2.69 kΩ at 20 °C (IAT pins 4-5)",
+          "signal_voltage": "TBD",
+          "frequency": null,
+          "duty_cycle": null,
+          "waveform_type": "Analog Voltage (0.8–1.4 V idle, 3.8–4.4 V WOT)",
+          "measurement_conditions": "Warm idle 700 RPM, A/C off, sea level"
+        },
+        "pin_configuration": [
+          {
+            "pin_number": "1",
+            "terminal_id": "+B",
+            "function": "12V Heater Power Supply",
+            "expected_voltage_koeo": "12.0–14.2 V"
+          },
+          {
+            "pin_number": "2",
+            "terminal_id": "E2G",
+            "function": "MAF Ground",
+            "expected_voltage_koeo": "< 0.05 V"
+          },
+          {
+            "pin_number": "3",
+            "terminal_id": "VG",
+            "function": "MAF Signal Output to ECM",
+            "expected_voltage_idle": "0.9–1.3 V"
+          }
+        ],
+        "expected_measurements": [
+          {
+            "condition": "Warm Idle (700 RPM)",
+            "parameter": "MAF Mass Flow",
+            "expected_value": "1.8–2.4",
+            "unit": "g/s"
+          }
+        ],
+        "diagnostic_procedure": [
+          "Inspect MAF hot-wire element for oil or dust contamination before electrical testing.",
+          "Backprobe VG (Pin 3) at warm idle and snap throttle to confirm smooth voltage climb without flat spots."
+        ],
+        "failure_symptoms": [
+          "DTC P0101 / P0171 lean fuel trim",
+          "Hesitation on acceleration"
+        ],
+        "source": {
+          "source_name": "Operation CHARM / Toyota E170 Archive",
+          "source_url": "https://charm.li/Toyota/2014/Corolla%20L4-1.8L%20(2ZR-FE)/MAF-Sensor",
+          "document_title": "2ZR-FE Hot-Wire MAF / IAT Sensor Specification",
+          "publication_date": "2019-06-01",
+          "license": "Public Service Archive Reference",
+          "extracted_at": "2026-11-28T08:00:00Z",
+          "source_tier": "oem_verified"
+        },
+        "data_quality": {
+          "verification_status": "unverified",
+          "confidence_score": 0.72,
+          "conflict_flags": [],
+          "notes": "Replace \"TBD\" in technical_specifications.signal_voltage (e.g. \"0.9 to 1.3 V at warm idle\") to promote."
+        }
+      },
+      "created_at": "2026-11-28T08:00:00Z",
+      "resolved_at": null,
+      "resolved_by": null,
+      "promoted_record_id": null
+    }
+  ],
+  "conflicts": [
+    {
+      "conflict_id": "conf-2zrfe-ect-res-01",
+      "existing_record_id": "sen-honda-civic-r18a1-ect-2012",
+      "incoming_record_id": "sen-honda-civic-r18a1-ect-2012",
+      "field_path": "technical_specifications.resistance",
+      "existing_value": "2.1 to 2.9 kΩ at 20 °C / 0.28 to 0.36 kΩ at 80 °C",
+      "incoming_value": "2.0 to 3.0 kΩ at 20 °C (aftermarket sensor tolerance)",
+      "existing_source": "Operation CHARM OEM Service Archive",
+      "incoming_source": "Aftermarket Replacement Spec Sheet",
+      "status": "resolved_use_incoming",
+      "created_at": "2026-11-28T08:00:00Z",
+      "resolved_at": "2026-11-30T07:27:23.688Z"
+    }
+  ]
+}

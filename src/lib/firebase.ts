@@ -17,16 +17,7 @@ import {
   type Firestore,
 } from 'firebase/firestore';
 
-const optionalFirebaseConfigs =
-  typeof import.meta !== 'undefined' && typeof import.meta.glob === 'function'
-    ? (import.meta.glob('../../firebase-applet-config.json', {
-        eager: true,
-        import: 'default',
-      }) as Record<string, FirebaseAppletConfigShape>)
-    : {};
-
-const firebaseAppletConfig: FirebaseAppletConfigShape =
-  Object.values(optionalFirebaseConfigs)[0] || {};
+import firebaseAppletConfig from '../../firebase-applet-config.json';
 
 interface FirebaseAppletConfigShape {
   projectId?: string;

@@ -132,6 +132,7 @@ export interface NavigationDrawerProps {
   onOpenAdminBillingModal?: () => void;
   isAdminUnlocked?: boolean;
   onOpenHelpDrawer?: () => void;
+  onOpenScraperPlugins?: () => void;
 }
 
 const ICON_TONE_CLASSES: Record<NonNullable<DrawerActionItem['tone']>, string> = {
@@ -258,6 +259,7 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
   onOpenBatchPinTest,
   batchSelectedPinCount,
   onOpenCredentials,
+  onOpenScraperPlugins,
   bilingualLang = 'TL',
   onChangeBilingualLang,
   onOpenAcademyCurriculum,
@@ -396,6 +398,22 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
         tone: 'emerald',
         onClick: onOpenGroundedSearch,
       },
+      ...(onOpenScraperPlugins
+        ? [
+            {
+              id: 'ecu-scraper-plugins',
+              label: 'ECU Scraper Master Plugins',
+              description:
+                '7-category OEM extractor, bulk CSV URL queue, robots.txt guard, quarantine & ZIP export',
+              icon: Database,
+              ramtiIcon: 'file_manager' as RamtiModuleIconName,
+              metaText: 'CSV/ZIP',
+              tone: 'emerald' as const,
+              showChevron: true,
+              onClick: onOpenScraperPlugins,
+            },
+          ]
+        : []),
     ],
     [
       batchSelectedPinCount,
@@ -407,6 +425,7 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
       onOpenLookupDrawer,
       onOpenOfflineBot,
       onOpenPhysicalFaultModal,
+      onOpenScraperPlugins,
       onOpenVoiceMacroLibrary,
     ],
   );

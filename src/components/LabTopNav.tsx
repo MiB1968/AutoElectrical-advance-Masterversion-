@@ -89,6 +89,7 @@ export interface LabTopNavProps {
   onOpenAdminBillingModal?: () => void;
   isAdminUnlocked?: boolean;
   onOpenHelpDrawer?: () => void;
+  onOpenScraperPlugins?: () => void;
 }
 
 interface NavigationItem extends DrawerNavTabItem {
@@ -158,6 +159,7 @@ export const LabTopNav: React.FC<LabTopNavProps> = ({
   isLookupDrawerOpen = false,
   onOpenBatchPinTest,
   batchSelectedPinCount,
+  onOpenScraperPlugins,
   bilingualLang,
   onChangeBilingualLang,
   onOpenAcademyCurriculum,
@@ -601,6 +603,7 @@ export const LabTopNav: React.FC<LabTopNavProps> = ({
         onOpenAdminBillingModal={onOpenAdminBillingModal}
         isAdminUnlocked={isAdminUnlocked}
         onOpenHelpDrawer={onOpenHelpDrawer}
+        onOpenScraperPlugins={onOpenScraperPlugins}
       />
 
       {/* Official Credentials & Governance Modal */}

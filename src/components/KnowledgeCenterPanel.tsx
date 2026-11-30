@@ -3,7 +3,7 @@
  * Copyright (c) 2026 RMATi- Ruben Modern Auto-motive-electrical Technology innovations
  */
 
-import React, { useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import {
   Search,
   BookOpen,
@@ -16,6 +16,7 @@ import {
   Download,
   Upload,
   Clock,
+  Globe,
 } from 'lucide-react';
 import {
   loadAutomotiveKnowledgeCatalog,
@@ -29,15 +30,27 @@ import { SystemCategoryId } from '../types/automotiveKnowledge';
 import { playCockpitTabDetent, playRotaryEncoderTick } from '../utils/audioFeedback';
 import { resolveLatestOemKnowledgeTimestamp } from '../utils/oemCountingMonitor';
 import { OemCountingMonitor } from './OemCountingMonitor';
+import { EcuScraperPluginStudio } from './scraper/EcuScraperPluginStudio';
+
+export type KnowledgeCenterView = 'DIRECTORY' | 'SCRAPER_PLUGINS';
 
 interface KnowledgeCenterPanelProps {
   onSelectVehicleContext?: (make: string, model: string) => void;
+  initialView?: KnowledgeCenterView;
+  viewNonce?: number;
 }
 
 export const KnowledgeCenterPanel: React.FC<KnowledgeCenterPanelProps> = ({
   onSelectVehicleContext,
+  initialView = 'DIRECTORY',
+  viewNonce = 0,
 }) => {
+  const [activeView, setActiveView] = useState<KnowledgeCenterView>(initialView);
   const [catalog, setCatalog] = useState(() => loadAutomotiveKnowledgeCatalog());
+
+  useEffect(() => {
+    setActiveView(initialView);
+  }, [initialView, viewNonce]);
   const lastUpdatedMeta = useMemo(
     () => resolveLatestOemKnowledgeTimestamp({ catalogGeneratedAt: catalog.generatedAt }),
     [catalog.generatedAt]
@@ -130,48 +143,102 @@ export const KnowledgeCenterPanel: React.FC<KnowledgeCenterPanelProps> = ({
   };
 
   return (
-    <div className="flex flex-col h-full w-full bg-[#050A14] text-[#EAF3FF] overflow-y-auto p-4 sm:p-6 lg:p-8">
-      {/* Header Banner */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-[#203653]">
-        <div>
-          <div className="flex items-center gap-2 text-[#19C8F5] text-xs font-mono uppercase tracking-widest mb-1">
-            <BookOpen className="h-4 w-4" />
-            <span>Automotive Knowledge Index & Repair Reference Engine</span>
+    <div className="flex flex-col h-full w-full bg-[#050A14] text-[#EAF3FF] overflow-y-auto p-3.5 sm:p-5 lg:p-6">
+      {/* Compact Header Banner + Studio Switcher */}
+      <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3 pb-4 mb-4 border-b border-[#203653]">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2 text-[#19C8F5] text-[11px] font-mono uppercase tracking-widest mb-0.5">
+            <BookOpen className="h-3.5 w-3.5 shrink-0" />
+            <span>Automotive Knowledge Index & ECU Scraper Master Plugins</span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+          <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-white">
             OEM Metadata & Service Knowledge Center
           </h1>
-          <p className="text-sm text-[#91A4BD] mt-1 max-w-2xl">
-            Search indexed service manuals, Dual-OEM fuse/relay layouts, and {catalog.manufacturers.length} deduplicated OEM manufacturer directories with verified provenance.
+          <p className="text-xs sm:text-sm text-[#91A4BD] mt-0.5 max-w-2xl">
+            {activeView === 'SCRAPER_PLUGINS'
+              ? '7-category automotive extractor, bulk CSV URL queue, OEM allowlist governance, anti-placeholder quarantine, and hierarchical ZIP export.'
+              : `Search indexed service manuals, Dual-OEM fuse/relay layouts, and ${catalog.manufacturers.length} deduplicated OEM manufacturer directories with verified provenance.`}
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 shrink-0">
-          <button
-            type="button"
-            onClick={() => {
-              playCockpitTabDetent();
-              handleExport();
-            }}
-            className="flex min-h-[38px] items-center gap-2 px-3.5 py-2 text-xs font-semibold rounded-lg bg-[#0A1220] border border-[#203653] text-[#19C8F5] hover:bg-[#121E33] transition cursor-pointer whitespace-nowrap"
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <div
+            role="tablist"
+            aria-label="Knowledge Center Studio Mode"
+            className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-[#1E3350] bg-[#08111F] p-1"
           >
-            <Download className="h-3.5 w-3.5" />
-            <span>Export JSON</span>
-          </button>
+            <button
+              type="button"
+              role="tab"
+              data-testid="knowledge-view-directory"
+              aria-selected={activeView === 'DIRECTORY'}
+              onClick={() => {
+                playCockpitTabDetent();
+                setActiveView('DIRECTORY');
+              }}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-mono text-xs font-semibold transition cursor-pointer ${
+                activeView === 'DIRECTORY'
+                  ? 'bg-[#0F2642] text-[#7EE2FF] border border-[#19C8F5]/60'
+                  : 'text-[#91A4BD] hover:text-[#EAF3FF] border border-transparent'
+              }`}
+            >
+              <BookOpen className="h-3.5 w-3.5" />
+              <span>OEM Directory</span>
+            </button>
 
-          <label className="flex min-h-[38px] items-center gap-2 px-3.5 py-2 text-xs font-semibold rounded-lg bg-[#0A1220] border border-[#203653] text-[#20D889] hover:bg-[#121E33] transition cursor-pointer whitespace-nowrap">
-            <Upload className="h-3.5 w-3.5" />
-            <span>Import JSON / CSV</span>
-            <input type="file" accept=".json,.csv" onChange={handleImportFile} className="hidden" />
-          </label>
+            <button
+              type="button"
+              role="tab"
+              data-testid="knowledge-view-scraper-plugins"
+              aria-selected={activeView === 'SCRAPER_PLUGINS'}
+              onClick={() => {
+                playCockpitTabDetent();
+                setActiveView('SCRAPER_PLUGINS');
+              }}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-mono text-xs font-semibold transition cursor-pointer ${
+                activeView === 'SCRAPER_PLUGINS'
+                  ? 'bg-[#0F2642] text-[#7EE2FF] border border-[#19C8F5]/60'
+                  : 'text-[#91A4BD] hover:text-[#EAF3FF] border border-transparent'
+              }`}
+            >
+              <Globe className="h-3.5 w-3.5 text-[#20D889]" />
+              <span>ECU Scraper Master Plugins</span>
+            </button>
+          </div>
+
+          {activeView === 'DIRECTORY' && (
+            <>
+              <button
+                type="button"
+                onClick={() => {
+                  playCockpitTabDetent();
+                  handleExport();
+                }}
+                className="flex min-h-[36px] items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-[#0A1220] border border-[#203653] text-[#19C8F5] hover:bg-[#121E33] transition cursor-pointer whitespace-nowrap"
+              >
+                <Download className="h-3.5 w-3.5" />
+                <span>Export JSON</span>
+              </button>
+
+              <label className="flex min-h-[36px] items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-[#0A1220] border border-[#203653] text-[#20D889] hover:bg-[#121E33] transition cursor-pointer whitespace-nowrap">
+                <Upload className="h-3.5 w-3.5" />
+                <span>Import JSON / CSV</span>
+                <input type="file" accept=".json,.csv" onChange={handleImportFile} className="hidden" />
+              </label>
+            </>
+          )}
         </div>
       </div>
 
-      {importExportStatus && (
-        <div className="my-4 p-3 rounded-lg bg-[#0A1220] border border-[#19C8F5]/30 text-xs text-[#19C8F5] font-mono">
-          {importExportStatus}
-        </div>
-      )}
+      {activeView === 'SCRAPER_PLUGINS' ? (
+        <EcuScraperPluginStudio onSelectVehicleContext={onSelectVehicleContext} />
+      ) : (
+        <>
+          {importExportStatus && (
+            <div className="my-4 p-3 rounded-lg bg-[#0A1220] border border-[#19C8F5]/30 text-xs text-[#19C8F5] font-mono">
+              {importExportStatus}
+            </div>
+          )}
 
       {/* Live OEM Information Counting Monitor & Dual-OEM Correlation Table */}
       <OemCountingMonitor
@@ -464,6 +531,8 @@ export const KnowledgeCenterPanel: React.FC<KnowledgeCenterPanelProps> = ({
           )}
         </div>
       </footer>
+        </>
+      )}
     </div>
   );
 };

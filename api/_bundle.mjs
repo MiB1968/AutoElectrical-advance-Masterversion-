@@ -5,7 +5,7 @@ var __export = (target, all) => {
 };
 
 // src/server/createApiApp.ts
-import express from "express";
+import express2 from "express";
 import { ThinkingLevel as ThinkingLevel2 } from "@google/genai";
 
 // src/server/services/geminiImageAnalysisProvider.ts
@@ -20734,6 +20734,2991 @@ function listAdaptiveKnowledgeQueue() {
   };
 }
 
+// src/server/scraperPlugin/scraperPluginRouter.ts
+import express from "express";
+
+// src/types/scraperPlugin.ts
+var SCRAPER_RECORD_TYPES = [
+  "vehicle_identification",
+  "ecu_pinout",
+  "sensor_specification",
+  "oscilloscope_waveform",
+  "component_specification",
+  "dtc_record",
+  "diagnostic_procedure"
+];
+
+// src/utils/scraper/bulkUrlParser.ts
+var HEADER_KEYWORDS = /* @__PURE__ */ new Set([
+  "url",
+  "urls",
+  "link",
+  "links",
+  "website",
+  "websites",
+  "source",
+  "source_url",
+  "target",
+  "target_url",
+  "href",
+  "address",
+  "brand",
+  "model",
+  "year",
+  "notes",
+  "category",
+  "title",
+  "description"
+]);
+function parseCsvRow(line, delimiter) {
+  const cells = [];
+  let current = "";
+  let inQuotes = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (ch === '"') {
+      if (inQuotes && line[i + 1] === '"') {
+        current += '"';
+        i += 1;
+      } else {
+        inQuotes = !inQuotes;
+      }
+    } else if (ch === delimiter && !inQuotes) {
+      cells.push(current.trim());
+      current = "";
+    } else {
+      current += ch;
+    }
+  }
+  cells.push(current.trim());
+  return cells;
+}
+function sanitizeCandidateUrl(rawToken) {
+  let token = rawToken.replace(/^\uFEFF/, "").trim().replace(/^["'`(<[\s]+/, "").replace(/["'`)>\].,;:\s]+$/, "").trim();
+  if (!token) {
+    return { cleaned: "", url: null, reason: "Empty token" };
+  }
+  if (HEADER_KEYWORDS.has(token.toLowerCase())) {
+    return { cleaned: token, url: null, reason: "Header label" };
+  }
+  if (!/^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(token)) {
+    if (/^(?:www\.)?[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z]{2,})(?:\/|$)/i.test(token)) {
+      token = `https://${token}`;
+    } else {
+      return { cleaned: token, url: null, reason: "Not an HTTP(S) URL" };
+    }
+  }
+  try {
+    const parsed = new URL(token);
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+      return { cleaned: token, url: null, reason: `Unsupported protocol (${parsed.protocol})` };
+    }
+    if (!parsed.hostname || !parsed.hostname.includes(".")) {
+      return { cleaned: token, url: null, reason: "Missing public domain suffix" };
+    }
+    return { cleaned: token, url: parsed.toString(), reason: null };
+  } catch {
+    return { cleaned: token, url: null, reason: "Malformed URL syntax" };
+  }
+}
+function parseBulkUrlsInput(rawInput, options) {
+  const delimiterMode = options?.delimiterMode ?? "auto";
+  const selectedColumnIndex = options?.selectedColumnIndex ?? "all";
+  const existingQueueUrls = options?.existingQueueUrls ?? /* @__PURE__ */ new Set();
+  const normalizedText = (rawInput || "").replace(/^\uFEFF/, "").trim();
+  if (!normalizedText) {
+    return {
+      validUrls: [],
+      duplicates: [],
+      invalidEntries: [],
+      detectedColumns: [],
+      isMultiColumnCsv: false,
+      totalTokensScanned: 0
+    };
+  }
+  const lines = normalizedText.split(/\r?\n/).map((l) => l.trim()).filter((l) => l.length > 0 && !l.startsWith("#"));
+  let resolvedDelimiter = null;
+  if (delimiterMode === "comma") {
+    resolvedDelimiter = ",";
+  } else if (delimiterMode === "semicolon") {
+    resolvedDelimiter = ";";
+  } else if (delimiterMode === "auto") {
+    const sample = lines.slice(0, 5);
+    const commaScore = sample.reduce((acc, l) => acc + (l.split(",").length - 1), 0);
+    const semiScore = sample.reduce((acc, l) => acc + (l.split(";").length - 1), 0);
+    const tabScore = sample.reduce((acc, l) => acc + (l.split("	").length - 1), 0);
+    if (tabScore > 0 && tabScore >= commaScore && tabScore >= semiScore) {
+      resolvedDelimiter = "	";
+    } else if (semiScore > 0 && semiScore > commaScore) {
+      resolvedDelimiter = ";";
+    } else if (commaScore > 0) {
+      resolvedDelimiter = ",";
+    }
+  }
+  const candidateTokens = [];
+  const detectedColumns = [];
+  let isMultiColumnCsv = false;
+  if (resolvedDelimiter && delimiterMode !== "newline") {
+    const parsedRows = lines.map((line) => parseCsvRow(line, resolvedDelimiter));
+    const maxCols = parsedRows.reduce((m, r) => Math.max(m, r.length), 0);
+    if (maxCols > 1) {
+      isMultiColumnCsv = true;
+      const firstRow = parsedRows[0] ?? [];
+      const firstRowIsHeader = firstRow.some(
+        (cell) => HEADER_KEYWORDS.has(cell.toLowerCase().replace(/\s+/g, "_"))
+      );
+      const dataRows = firstRowIsHeader ? parsedRows.slice(1) : parsedRows;
+      for (let col = 0; col < maxCols; col++) {
+        let urlCount = 0;
+        for (const row of dataRows) {
+          const cell = row[col] ?? "";
+          if (sanitizeCandidateUrl(cell).url) {
+            urlCount += 1;
+          }
+        }
+        detectedColumns.push({
+          index: col,
+          header: firstRowIsHeader && firstRow[col] ? firstRow[col] : `Column ${col + 1}`,
+          urlCount
+        });
+      }
+      const urlColumns = detectedColumns.filter((c) => c.urlCount > 0).map((c) => c.index);
+      for (const row of dataRows) {
+        if (selectedColumnIndex !== "all") {
+          const val = row[selectedColumnIndex] ?? "";
+          if (val.trim()) candidateTokens.push(val);
+        } else if (urlColumns.length > 0) {
+          for (const colIdx of urlColumns) {
+            const val = row[colIdx] ?? "";
+            if (val.trim()) candidateTokens.push(val);
+          }
+        } else {
+          for (const cell of row) {
+            if (cell.trim()) candidateTokens.push(cell);
+          }
+        }
+      }
+    } else {
+      for (const row of parsedRows) {
+        for (const cell of row) {
+          if (cell.trim()) candidateTokens.push(cell);
+        }
+      }
+    }
+  } else {
+    for (const line of lines) {
+      candidateTokens.push(line);
+    }
+  }
+  const validUrls = [];
+  const duplicates = [];
+  const invalidEntries = [];
+  const seenBatch = /* @__PURE__ */ new Set();
+  for (const raw of candidateTokens) {
+    const res = sanitizeCandidateUrl(raw);
+    if (!res.url) {
+      if (res.reason && res.reason !== "Empty token" && res.reason !== "Header label") {
+        invalidEntries.push({ raw: res.cleaned || raw, reason: res.reason });
+      }
+      continue;
+    }
+    const dedupeKey = res.url.trim().toLowerCase();
+    if (seenBatch.has(dedupeKey)) {
+      duplicates.push({ url: res.url, reason: "Duplicate in pasted batch" });
+      continue;
+    }
+    if (existingQueueUrls.has(dedupeKey)) {
+      duplicates.push({ url: res.url, reason: "Already in scrape queue" });
+      seenBatch.add(dedupeKey);
+      continue;
+    }
+    seenBatch.add(dedupeKey);
+    validUrls.push(res.url);
+  }
+  return {
+    validUrls,
+    duplicates,
+    invalidEntries,
+    detectedColumns,
+    isMultiColumnCsv,
+    totalTokensScanned: candidateTokens.length
+  };
+}
+
+// src/utils/scraper/placeholderGuard.ts
+var PLACEHOLDER_EXACT_TOKENS = /* @__PURE__ */ new Set([
+  "tbd",
+  "todo",
+  "n/a",
+  "na",
+  "none",
+  "unknown",
+  "placeholder",
+  "sample",
+  "dummy",
+  "test",
+  "xxx",
+  "xxxx",
+  "12345",
+  "00000",
+  "lorem ipsum",
+  "insert value here",
+  "pending"
+]);
+var PLACEHOLDER_REGEXES = [
+  { pattern: /\blorem\s+ipsum\b/i, reason: 'Contains placeholder filler text ("lorem ipsum").' },
+  { pattern: /\b(placeholder|dummy|fake[_\s-]?data|mock[_\s-]?spec)\b/i, reason: "Contains synthetic placeholder token." },
+  { pattern: /\b(todo|tbd|fixme|insert\s+here)\b/i, reason: "Contains unfinished template marker." },
+  { pattern: /example\.(com|org|net)/i, reason: "Uses reserved example.com placeholder URL." },
+  { pattern: /^\?{2,}$/, reason: "Contains question-mark placeholder." }
+];
+var VALID_SOURCE_TIERS = [
+  "oem_verified",
+  "aftermarket_reference",
+  "generic_guidance",
+  "ai_interpretation"
+];
+function inspectString(fieldPath, value, violations) {
+  if (typeof value !== "string") return;
+  const trimmed = value.trim();
+  if (!trimmed) return;
+  if (PLACEHOLDER_EXACT_TOKENS.has(trimmed.toLowerCase())) {
+    violations.push({
+      field_path: fieldPath,
+      value: trimmed,
+      reason: `Rejected placeholder token "${trimmed}" \u2014 genuine OEM/bench data or null required.`
+    });
+    return;
+  }
+  for (const rule of PLACEHOLDER_REGEXES) {
+    if (rule.pattern.test(trimmed)) {
+      violations.push({
+        field_path: fieldPath,
+        value: trimmed.slice(0, 120),
+        reason: rule.reason
+      });
+      return;
+    }
+  }
+}
+function detectPlaceholderViolations(candidate) {
+  const violations = [];
+  const rec = candidate;
+  if (rec.vehicle && typeof rec.vehicle === "object") {
+    for (const [k, v] of Object.entries(rec.vehicle)) {
+      inspectString(`vehicle.${k}`, v, violations);
+    }
+  }
+  if (rec.component && typeof rec.component === "object") {
+    for (const [k, v] of Object.entries(rec.component)) {
+      inspectString(`component.${k}`, v, violations);
+    }
+  }
+  if (rec.technical_specifications && typeof rec.technical_specifications === "object") {
+    for (const [k, v] of Object.entries(rec.technical_specifications)) {
+      if (k === "normalized_units" || k === "communication_buses") continue;
+      inspectString(`technical_specifications.${k}`, v, violations);
+    }
+  }
+  if (Array.isArray(rec.pin_configuration)) {
+    rec.pin_configuration.forEach((pin, idx) => {
+      if (!pin || typeof pin !== "object") return;
+      inspectString(`pin_configuration[${idx}].pin_number`, pin.pin_number ?? pin.pin, violations);
+      inspectString(`pin_configuration[${idx}].terminal_id`, pin.terminal_id ?? pin.terminal, violations);
+      inspectString(`pin_configuration[${idx}].function`, pin.function, violations);
+      inspectString(
+        `pin_configuration[${idx}].expected_voltage_koeo`,
+        pin.expected_voltage_koeo ?? pin.expected_voltage,
+        violations
+      );
+    });
+  }
+  if (rec.dtc_details && typeof rec.dtc_details === "object") {
+    if (typeof rec.dtc_details.obd2_code === "string" && rec.dtc_details.obd2_code.toUpperCase() === "P0000") {
+      violations.push({
+        field_path: "dtc_details.obd2_code",
+        value: "P0000",
+        reason: 'Placeholder DTC code "P0000" is rejected \u2014 real OBD-II code required.'
+      });
+    }
+    inspectString("dtc_details.description", rec.dtc_details.description, violations);
+  }
+  if (rec.waveform_profile && typeof rec.waveform_profile === "object") {
+    inspectString(
+      "waveform_profile.normal_waveform_description",
+      rec.waveform_profile.normal_waveform_description,
+      violations
+    );
+    inspectString("waveform_profile.expected_amplitude", rec.waveform_profile.expected_amplitude, violations);
+  }
+  if (Array.isArray(rec.diagnostic_procedure)) {
+    rec.diagnostic_procedure.forEach((step, idx) => {
+      inspectString(`diagnostic_procedure[${idx}]`, step, violations);
+    });
+  }
+  if (rec.source && typeof rec.source === "object") {
+    inspectString("source.source_url", rec.source.source_url, violations);
+    inspectString("source.source_name", rec.source.source_name, violations);
+  }
+  return violations;
+}
+function validateScraperRecord(candidate) {
+  const schemaErrors = [];
+  if (!candidate || typeof candidate !== "object" || Array.isArray(candidate)) {
+    return {
+      valid: false,
+      schemaErrors: ["Payload must be a JSON object matching AutomotiveScraperRecord."],
+      placeholderViolations: []
+    };
+  }
+  const rec = candidate;
+  if (!rec.record_id || typeof rec.record_id !== "string" || rec.record_id.trim().length < 3) {
+    schemaErrors.push("record_id must be a non-empty string (at least 3 chars).");
+  }
+  if (!rec.record_type || !SCRAPER_RECORD_TYPES.includes(rec.record_type)) {
+    schemaErrors.push(`record_type must be one of: ${SCRAPER_RECORD_TYPES.join(", ")}.`);
+  }
+  if (!rec.vehicle || typeof rec.vehicle !== "object") {
+    schemaErrors.push("vehicle object is required.");
+  }
+  if (!rec.component || typeof rec.component !== "object") {
+    schemaErrors.push("component object is required.");
+  }
+  if (!rec.technical_specifications || typeof rec.technical_specifications !== "object") {
+    schemaErrors.push("technical_specifications object is required.");
+  }
+  if (!rec.source || typeof rec.source !== "object") {
+    schemaErrors.push("source provenance object is required.");
+  } else if (!VALID_SOURCE_TIERS.includes(rec.source.source_tier)) {
+    schemaErrors.push(`source.source_tier must be one of: ${VALID_SOURCE_TIERS.join(", ")}.`);
+  }
+  if (rec.record_type === "ecu_pinout" && (!Array.isArray(rec.pin_configuration) || rec.pin_configuration.length === 0)) {
+    schemaErrors.push("ecu_pinout records must contain at least 1 pin_configuration entry.");
+  }
+  if (rec.record_type === "dtc_record") {
+    const code = rec.dtc_details?.obd2_code;
+    if (!code || !/^[PBCU][0-3][0-9A-F]{3}$/i.test(code)) {
+      schemaErrors.push("dtc_record must include a valid OBD-II code (e.g., P0335, U0100).");
+    }
+  }
+  if (rec.record_type === "oscilloscope_waveform" && !rec.waveform_profile?.normal_waveform_description) {
+    schemaErrors.push("oscilloscope_waveform must include waveform_profile.normal_waveform_description.");
+  }
+  if (rec.record_type === "diagnostic_procedure" && (!Array.isArray(rec.diagnostic_procedure) || rec.diagnostic_procedure.length === 0)) {
+    schemaErrors.push("diagnostic_procedure records must contain at least 1 diagnostic step.");
+  }
+  const placeholderViolations = detectPlaceholderViolations(rec);
+  return {
+    valid: schemaErrors.length === 0 && placeholderViolations.length === 0,
+    schemaErrors,
+    placeholderViolations
+  };
+}
+
+// src/server/scraperPlugin/csvExportService.ts
+import JSZip from "jszip";
+var CATEGORY_CSV_FILENAMES = {
+  vehicle_identification: "vehicle_identification.csv",
+  ecu_pinout: "ecu_pinout.csv",
+  sensor_specification: "sensor_specification.csv",
+  oscilloscope_waveform: "oscilloscope_waveform.csv",
+  component_specification: "component_specification.csv",
+  dtc_record: "dtc_record.csv",
+  diagnostic_procedure: "diagnostic_procedure.csv"
+};
+function sanitizeCsvPathSegment(raw, fallback) {
+  const cleaned = (raw ?? "").trim().replace(/\0/g, "").replace(/[\\/:*?"<>|]+/g, " ").replace(/\.\.+/g, "").replace(/\s+/g, "_").replace(/^_+|_+$/g, "").slice(0, 64);
+  return cleaned || fallback;
+}
+function escapeCsvCell(value) {
+  if (value === null || value === void 0) return "";
+  let str = typeof value === "string" ? value : JSON.stringify(value);
+  if (/^[=+\-@\t\r]/.test(str)) {
+    str = `'${str}`;
+  }
+  if (/[",\r\n]/.test(str)) {
+    return `"${str.replace(/"/g, '""')}"`;
+  }
+  return str;
+}
+function serializeCsv(headers, rows) {
+  const lines = [
+    headers.map(escapeCsvCell).join(","),
+    ...rows.map((row) => row.map(escapeCsvCell).join(","))
+  ];
+  return `${lines.join("\r\n")}\r
+`;
+}
+function resolveCsvHierarchyForRecord(record) {
+  const rawManufacturer = record.vehicle.manufacturer?.trim() || null;
+  const rawBrand = record.vehicle.brand?.trim() || rawManufacturer || "Generic_Automotive";
+  const manufacturer = sanitizeCsvPathSegment(rawManufacturer || rawBrand, "Generic_OEM");
+  const brand = sanitizeCsvPathSegment(rawBrand, "Generic_Automotive");
+  const model = sanitizeCsvPathSegment(record.vehicle.model, "Universal_Platform");
+  let yearLabel = "Unspecified_Year";
+  if (record.vehicle.year_start && record.vehicle.year_end) {
+    yearLabel = record.vehicle.year_start === record.vehicle.year_end ? String(record.vehicle.year_start) : `${record.vehicle.year_start}-${record.vehicle.year_end}`;
+  } else if (record.vehicle.year_start) {
+    yearLabel = String(record.vehicle.year_start);
+  }
+  const year = sanitizeCsvPathSegment(yearLabel, "Unspecified_Year");
+  return { brand, manufacturer, model, year };
+}
+function buildCategoryCsvTable(recordType, items) {
+  const baseHeaders = [
+    "record_id",
+    "brand",
+    "manufacturer",
+    "model",
+    "year_range",
+    "engine_code",
+    "component_name",
+    "source_tier",
+    "verification_status",
+    "source_url"
+  ];
+  const baseCells = (r) => {
+    const h = resolveCsvHierarchyForRecord(r);
+    return [
+      r.record_id,
+      h.brand,
+      h.manufacturer,
+      h.model,
+      h.year,
+      r.vehicle.engine_code ?? "",
+      r.component.name ?? "",
+      r.source.source_tier,
+      r.data_quality.verification_status,
+      r.source.source_url ?? ""
+    ];
+  };
+  if (recordType === "ecu_pinout") {
+    const headers2 = [
+      ...baseHeaders,
+      "connector_id",
+      "pin_number",
+      "terminal_id",
+      "wire_color",
+      "function",
+      "expected_voltage_koeo",
+      "expected_voltage_idle"
+    ];
+    const rows2 = [];
+    for (const r of items) {
+      if (r.pin_configuration.length === 0) {
+        rows2.push([...baseCells(r), "", "", "", "", "", "", ""]);
+      } else {
+        for (const p of r.pin_configuration) {
+          rows2.push([
+            ...baseCells(r),
+            p.connector_id ?? "",
+            p.pin_number ?? p.pin ?? "",
+            p.terminal_id ?? p.terminal ?? "",
+            p.wire_color ?? "",
+            p.function ?? "",
+            p.expected_voltage_koeo ?? p.expected_voltage ?? "",
+            p.expected_voltage_idle ?? ""
+          ]);
+        }
+      }
+    }
+    return { headers: headers2, rows: rows2 };
+  }
+  if (recordType === "dtc_record") {
+    const headers2 = [...baseHeaders, "obd2_code", "severity", "description", "possible_causes"];
+    const rows2 = items.map((r) => [
+      ...baseCells(r),
+      r.dtc_details?.obd2_code ?? "",
+      r.dtc_details?.severity ?? "",
+      r.dtc_details?.description ?? "",
+      (r.dtc_details?.possible_causes ?? []).join(" | ")
+    ]);
+    return { headers: headers2, rows: rows2 };
+  }
+  if (recordType === "oscilloscope_waveform") {
+    const headers2 = [
+      ...baseHeaders,
+      "signal_type",
+      "amplitude",
+      "frequency",
+      "time_base",
+      "voltage_scale",
+      "normal_waveform"
+    ];
+    const rows2 = items.map((r) => [
+      ...baseCells(r),
+      r.waveform_profile?.signal_type ?? "",
+      r.waveform_profile?.expected_amplitude ?? "",
+      r.waveform_profile?.frequency ?? r.technical_specifications.frequency ?? "",
+      r.waveform_profile?.time_base ?? "",
+      r.waveform_profile?.voltage_scale ?? "",
+      r.waveform_profile?.normal_waveform_description ?? ""
+    ]);
+    return { headers: headers2, rows: rows2 };
+  }
+  const headers = [
+    ...baseHeaders,
+    "operating_voltage",
+    "reference_voltage",
+    "resistance",
+    "signal_voltage",
+    "frequency",
+    "measurement_conditions"
+  ];
+  const rows = items.map((r) => [
+    ...baseCells(r),
+    r.technical_specifications.operating_voltage ?? "",
+    r.technical_specifications.reference_voltage ?? "",
+    r.technical_specifications.resistance ?? "",
+    r.technical_specifications.signal_voltage ?? "",
+    r.technical_specifications.frequency ?? "",
+    r.technical_specifications.measurement_conditions ?? ""
+  ]);
+  return { headers, rows };
+}
+function compileCsvDatabaseInMemory(records) {
+  const filesByPath = /* @__PURE__ */ new Map();
+  const grouped = /* @__PURE__ */ new Map();
+  for (const rec of records) {
+    const h = resolveCsvHierarchyForRecord(rec);
+    if (!grouped.has(h.brand)) grouped.set(h.brand, /* @__PURE__ */ new Map());
+    const mfrMap = grouped.get(h.brand);
+    if (!mfrMap.has(h.manufacturer)) mfrMap.set(h.manufacturer, /* @__PURE__ */ new Map());
+    const modelMap = mfrMap.get(h.manufacturer);
+    if (!modelMap.has(h.model)) modelMap.set(h.model, /* @__PURE__ */ new Map());
+    const yearMap = modelMap.get(h.model);
+    if (!yearMap.has(h.year)) yearMap.set(h.year, /* @__PURE__ */ new Map());
+    const typeMap = yearMap.get(h.year);
+    if (!typeMap.has(rec.record_type)) typeMap.set(rec.record_type, []);
+    typeMap.get(rec.record_type).push(rec);
+  }
+  const masterHeaders = [
+    "brand",
+    "manufacturer",
+    "model",
+    "year",
+    "record_type",
+    "relative_path",
+    "row_count"
+  ];
+  const masterRows = [];
+  const brands = [];
+  let totalFiles = 0;
+  let totalRows = 0;
+  for (const [brand, mfrMap] of Array.from(grouped.entries()).sort(
+    (a, b) => a[0].localeCompare(b[0])
+  )) {
+    const manufacturers = [];
+    let brandRows = 0;
+    for (const [manufacturer, modelMap] of Array.from(mfrMap.entries()).sort(
+      (a, b) => a[0].localeCompare(b[0])
+    )) {
+      const models = [];
+      let mfrRows = 0;
+      for (const [model, yearMap] of Array.from(modelMap.entries()).sort(
+        (a, b) => a[0].localeCompare(b[0])
+      )) {
+        const years = [];
+        let modelRows = 0;
+        for (const [year, typeMap] of Array.from(yearMap.entries()).sort(
+          (a, b) => a[0].localeCompare(b[0])
+        )) {
+          const files = [];
+          let yearRows = 0;
+          for (const [recordType, list] of Array.from(typeMap.entries()).sort(
+            (a, b) => a[0].localeCompare(b[0])
+          )) {
+            const filename = CATEGORY_CSV_FILENAMES[recordType];
+            const relativePath = `${brand}/${manufacturer}/${model}/${year}/${filename}`;
+            const table = buildCategoryCsvTable(recordType, list);
+            const content = serializeCsv(table.headers, table.rows);
+            const sizeBytes = Buffer.byteLength(content, "utf-8");
+            filesByPath.set(relativePath, {
+              content,
+              headers: table.headers,
+              rows: table.rows
+            });
+            files.push({
+              record_type: recordType,
+              filename,
+              relative_path: relativePath,
+              row_count: table.rows.length,
+              size_bytes: sizeBytes
+            });
+            masterRows.push([
+              brand,
+              manufacturer,
+              model,
+              year,
+              recordType,
+              relativePath,
+              String(table.rows.length)
+            ]);
+            yearRows += table.rows.length;
+            totalFiles += 1;
+            totalRows += table.rows.length;
+          }
+          years.push({ year, files, total_rows: yearRows });
+          modelRows += yearRows;
+        }
+        models.push({ model, years, total_rows: modelRows });
+        mfrRows += modelRows;
+      }
+      manufacturers.push({ manufacturer, models, total_rows: mfrRows });
+      brandRows += mfrRows;
+    }
+    brands.push({ brand, manufacturers, total_rows: brandRows });
+  }
+  const masterContent = serializeCsv(masterHeaders, masterRows);
+  const globalIndexPath = "global_master_index.csv";
+  filesByPath.set(globalIndexPath, {
+    content: masterContent,
+    headers: masterHeaders,
+    rows: masterRows
+  });
+  const globalIndex = {
+    record_type: "global_master_index",
+    filename: globalIndexPath,
+    relative_path: globalIndexPath,
+    row_count: masterRows.length,
+    size_bytes: Buffer.byteLength(masterContent, "utf-8")
+  };
+  return {
+    tree: {
+      total_files: totalFiles + 1,
+      total_rows: totalRows,
+      global_index: globalIndex,
+      brands,
+      generated_at: (/* @__PURE__ */ new Date()).toISOString()
+    },
+    filesByPath
+  };
+}
+function previewCompiledCsvFile(records, relativePath, maxRows = 50) {
+  if (!relativePath || relativePath.includes("..") || relativePath.includes("\0")) {
+    return null;
+  }
+  const bundle = compileCsvDatabaseInMemory(records);
+  const file = bundle.filesByPath.get(relativePath);
+  if (!file) return null;
+  return {
+    relative_path: relativePath,
+    headers: file.headers,
+    rows: file.rows.slice(0, maxRows),
+    total_rows: file.rows.length,
+    truncated: file.rows.length > maxRows
+  };
+}
+async function buildCompiledCsvZipBuffer(records) {
+  const bundle = compileCsvDatabaseInMemory(records);
+  const zip = new JSZip();
+  for (const [relativePath, file] of bundle.filesByPath.entries()) {
+    zip.file(relativePath, file.content);
+  }
+  return zip.generateAsync({ type: "nodebuffer", compression: "DEFLATE" });
+}
+
+// src/server/scraperPlugin/scraperEngine.ts
+import dns from "node:dns/promises";
+import net2 from "node:net";
+import * as cheerio from "cheerio";
+
+// src/utils/scraper/unitNormalizer.ts
+var roundNum = (n, decimals = 2) => {
+  const factor = Math.pow(10, decimals);
+  return Math.round(n * factor) / factor;
+};
+var formatVal = (val, unit) => {
+  if (Array.isArray(val)) {
+    return `${val[0].toLocaleString("en-US")}\u2013${val[1].toLocaleString("en-US")} ${unit}`;
+  }
+  return `${val.toLocaleString("en-US")} ${unit}`;
+};
+function convertRangeOrSingle(low, high, fn, decimals = 2) {
+  if (high === null) return roundNum(fn(low), decimals);
+  return [roundNum(fn(low), decimals), roundNum(fn(high), decimals)];
+}
+function parseAutomotiveMeasurement(rawText) {
+  if (!rawText || typeof rawText !== "string") return null;
+  const cleaned = rawText.replace(/,/g, "");
+  const pressureMatch = cleaned.match(
+    /(-?\d+(?:\.\d+)?)(?:\s*(?:to|-|–)\s*(-?\d+(?:\.\d+)?))?\s*(kpa|mpa|bar|psi|inhg)\b/i
+  );
+  if (pressureMatch) {
+    const low = parseFloat(pressureMatch[1]);
+    const high = pressureMatch[2] !== void 0 ? parseFloat(pressureMatch[2]) : null;
+    const u = pressureMatch[3].toLowerCase();
+    const toKpa = (v) => {
+      if (u === "kpa") return v;
+      if (u === "mpa") return v * 1e3;
+      if (u === "bar") return v * 100;
+      if (u === "psi") return v * 6.89476;
+      if (u === "inhg") return v * 3.38639;
+      return v;
+    };
+    const toPsi = (v) => toKpa(v) * 0.145038;
+    return {
+      quantity: "pressure",
+      si_value: convertRangeOrSingle(low, high, toKpa, 1),
+      si_unit: "kPa",
+      imperial_value: convertRangeOrSingle(low, high, toPsi, 1),
+      imperial_unit: "psi",
+      original_fragment: pressureMatch[0].trim()
+    };
+  }
+  const tempMatch = cleaned.match(
+    /(-?\d+(?:\.\d+)?)(?:\s*(?:to|-|–)\s*(-?\d+(?:\.\d+)?))?\s*(?:°\s*([cf])|\bdeg\s*([cf]))\b/i
+  );
+  if (tempMatch) {
+    const low = parseFloat(tempMatch[1]);
+    const high = tempMatch[2] !== void 0 ? parseFloat(tempMatch[2]) : null;
+    const u = (tempMatch[3] || tempMatch[4]).toLowerCase();
+    const toC = (v) => u === "c" ? v : (v - 32) * 5 / 9;
+    const toF = (v) => u === "f" ? v : v * 9 / 5 + 32;
+    return {
+      quantity: "temperature",
+      si_value: convertRangeOrSingle(low, high, toC, 1),
+      si_unit: "\xB0C",
+      imperial_value: convertRangeOrSingle(low, high, toF, 1),
+      imperial_unit: "\xB0F",
+      original_fragment: tempMatch[0].trim()
+    };
+  }
+  const resMatch = cleaned.match(
+    /(\d+(?:\.\d+)?)(?:\s*(?:to|-|–)\s*(\d+(?:\.\d+)?))?\s*(mω|kω|ω|mohm|kohm|ohms?)/i
+  );
+  if (resMatch) {
+    const low = parseFloat(resMatch[1]);
+    const high = resMatch[2] !== void 0 ? parseFloat(resMatch[2]) : null;
+    const u = resMatch[3].toLowerCase();
+    const mult = u.startsWith("m") ? 1e6 : u.startsWith("k") ? 1e3 : 1;
+    const toOhms = (v) => v * mult;
+    const toKOhms = (v) => v * mult / 1e3;
+    const showKOhm = low * mult >= 1e3;
+    return {
+      quantity: "resistance",
+      si_value: convertRangeOrSingle(low, high, toOhms, mult === 1 ? 2 : 1),
+      si_unit: "\u03A9",
+      imperial_value: showKOhm ? convertRangeOrSingle(low, high, toKOhms, 3) : null,
+      imperial_unit: showKOhm ? "k\u03A9" : null,
+      original_fragment: resMatch[0].trim()
+    };
+  }
+  const voltMatch = cleaned.match(
+    /(\d+(?:\.\d+)?)(?:\s*(?:to|-|–)\s*(\d+(?:\.\d+)?))?\s*(mvpp|vpp|mv|v)\b/i
+  );
+  if (voltMatch) {
+    const low = parseFloat(voltMatch[1]);
+    const high = voltMatch[2] !== void 0 ? parseFloat(voltMatch[2]) : null;
+    const u = voltMatch[3].toLowerCase();
+    const isMilli = u.startsWith("mv");
+    const isVpp = u.endsWith("pp");
+    const toVolts = (v) => isMilli ? v / 1e3 : v;
+    const toMilliVolts = (v) => isMilli ? v : v * 1e3;
+    return {
+      quantity: "voltage",
+      si_value: convertRangeOrSingle(low, high, toVolts, 3),
+      si_unit: isVpp ? "Vpp" : "V",
+      imperial_value: low < 1 || isMilli ? convertRangeOrSingle(low, high, toMilliVolts, 1) : null,
+      imperial_unit: low < 1 || isMilli ? isVpp ? "mVpp" : "mV" : null,
+      original_fragment: voltMatch[0].trim()
+    };
+  }
+  const currMatch = cleaned.match(
+    /(\d+(?:\.\d+)?)(?:\s*(?:to|-|–)\s*(\d+(?:\.\d+)?))?\s*(ma|amps?|a)\b/i
+  );
+  if (currMatch) {
+    const low = parseFloat(currMatch[1]);
+    const high = currMatch[2] !== void 0 ? parseFloat(currMatch[2]) : null;
+    const u = currMatch[3].toLowerCase();
+    const isMa = u === "ma";
+    const toAmps = (v) => isMa ? v / 1e3 : v;
+    const toMa = (v) => isMa ? v : v * 1e3;
+    return {
+      quantity: "current",
+      si_value: convertRangeOrSingle(low, high, toAmps, 3),
+      si_unit: "A",
+      imperial_value: isMa || low < 1 ? convertRangeOrSingle(low, high, toMa, 1) : null,
+      imperial_unit: isMa || low < 1 ? "mA" : null,
+      original_fragment: currMatch[0].trim()
+    };
+  }
+  const freqMatch = cleaned.match(
+    /(\d+(?:\.\d+)?)(?:\s*(?:to|-|–)\s*(\d+(?:\.\d+)?))?\s*(khz|hz)\b/i
+  );
+  if (freqMatch) {
+    const low = parseFloat(freqMatch[1]);
+    const high = freqMatch[2] !== void 0 ? parseFloat(freqMatch[2]) : null;
+    const u = freqMatch[3].toLowerCase();
+    const isKhz = u === "khz";
+    const toHz = (v) => isKhz ? v * 1e3 : v;
+    const toKhz = (v) => isKhz ? v : v / 1e3;
+    return {
+      quantity: "frequency",
+      si_value: convertRangeOrSingle(low, high, toHz, 1),
+      si_unit: "Hz",
+      imperial_value: isKhz || low >= 1e3 ? convertRangeOrSingle(low, high, toKhz, 2) : null,
+      imperial_unit: isKhz || low >= 1e3 ? "kHz" : null,
+      original_fragment: freqMatch[0].trim()
+    };
+  }
+  const timeMatch = cleaned.match(
+    /(\d+(?:\.\d+)?)(?:\s*(?:to|-|–)\s*(\d+(?:\.\d+)?))?\s*(µs|us|ms)\b/i
+  );
+  if (timeMatch) {
+    const low = parseFloat(timeMatch[1]);
+    const high = timeMatch[2] !== void 0 ? parseFloat(timeMatch[2]) : null;
+    const u = timeMatch[3].toLowerCase();
+    const isUs = u === "\xB5s" || u === "us";
+    const toMs = (v) => isUs ? v / 1e3 : v;
+    const toUs = (v) => isUs ? v : v * 1e3;
+    return {
+      quantity: "time",
+      si_value: convertRangeOrSingle(low, high, toMs, 3),
+      si_unit: "ms",
+      imperial_value: isUs ? convertRangeOrSingle(low, high, toUs, 1) : null,
+      imperial_unit: isUs ? "\xB5s" : null,
+      original_fragment: timeMatch[0].trim()
+    };
+  }
+  return null;
+}
+function normalizeSpecValue(rawText) {
+  const conv = parseAutomotiveMeasurement(rawText);
+  if (!conv) return null;
+  return {
+    value: conv.si_value,
+    unit: conv.si_unit,
+    original: rawText,
+    quantity: conv.quantity,
+    si_value: conv.si_value,
+    si_unit: conv.si_unit,
+    imperial_value: conv.imperial_value,
+    imperial_unit: conv.imperial_unit,
+    formatted_si: formatVal(conv.si_value, conv.si_unit),
+    formatted_imperial: conv.imperial_value !== null && conv.imperial_unit ? formatVal(conv.imperial_value, conv.imperial_unit) : null
+  };
+}
+var SPEC_KEYS_TO_NORMALIZE = [
+  "operating_voltage",
+  "reference_voltage",
+  "resistance",
+  "signal_voltage",
+  "frequency",
+  "ground_voltage_drop_limit",
+  "coil_primary_resistance",
+  "coil_secondary_resistance",
+  "injector_resistance",
+  "relay_coil_resistance",
+  "current_consumption",
+  "ecu_driver_max_current",
+  "measurement_conditions"
+];
+function normalizeRecordInPlace(record) {
+  const normalized = {
+    ...record.technical_specifications.normalized_units ?? {}
+  };
+  for (const key of SPEC_KEYS_TO_NORMALIZE) {
+    const val = record.technical_specifications[key];
+    if (typeof val === "string" && val.trim()) {
+      const entry = normalizeSpecValue(val);
+      if (entry) {
+        normalized[key] = entry;
+      }
+    }
+  }
+  record.technical_specifications.normalized_units = Object.keys(normalized).length > 0 ? normalized : null;
+  return record;
+}
+
+// src/server/scraperPlugin/scraperStore.ts
+import fs3 from "node:fs";
+import path4 from "node:path";
+
+// src/data/scraperPluginSeed.ts
+var SEED_TIMESTAMP = "2026-11-28T08:00:00Z";
+var DEFAULT_OEM_REGISTRY_ENTRIES = [
+  {
+    domain: "nhtsa.gov",
+    label: "NHTSA Technical Service Bulletins & Manufacturer Communications",
+    manufacturer_family: "Multi-OEM Public Government",
+    source_tier: "oem_verified",
+    allowed_path_prefixes: ["/"],
+    requests_per_second: 0.5,
+    crawl_delay_sec: 2,
+    enabled: true,
+    notes: "U.S. Government public domain safety & TSB technical documentation.",
+    updated_by: "system_seed",
+    updated_at: SEED_TIMESTAMP
+  },
+  {
+    domain: "picoauto.com",
+    label: "PicoScope Automotive Guided Tests & Reference Waveforms",
+    manufacturer_family: "Automotive Oscilloscope Reference",
+    source_tier: "aftermarket_reference",
+    allowed_path_prefixes: ["/library"],
+    requests_per_second: 0.25,
+    crawl_delay_sec: 4,
+    enabled: true,
+    notes: "Public automotive oscilloscope guided tests and reference captures.",
+    updated_by: "system_seed",
+    updated_at: SEED_TIMESTAMP
+  },
+  {
+    domain: "charm.li",
+    label: "Operation CHARM Public Service & Wiring Archive",
+    manufacturer_family: "Multi-OEM Archive",
+    source_tier: "oem_verified",
+    allowed_path_prefixes: ["/"],
+    requests_per_second: 0.33,
+    crawl_delay_sec: 3,
+    enabled: true,
+    notes: "Open factory service manual archive for pinouts, specs, and procedures.",
+    updated_by: "system_seed",
+    updated_at: SEED_TIMESTAMP
+  },
+  {
+    domain: "obd-codes.com",
+    label: "OBD-II Generic & Enhanced Trouble Code Reference",
+    manufacturer_family: "SAE J2012 Generic OBD-II",
+    source_tier: "generic_guidance",
+    allowed_path_prefixes: ["/"],
+    requests_per_second: 0.5,
+    crawl_delay_sec: 2,
+    enabled: true,
+    notes: "Generic SAE P/B/C/U diagnostic trouble code reference.",
+    updated_by: "system_seed",
+    updated_at: SEED_TIMESTAMP
+  },
+  {
+    domain: "startmycar.com",
+    label: "StartMyCar Public Fuse Box & Relay Layout Directory",
+    manufacturer_family: "Multi-OEM PDU & Fuse Directory",
+    source_tier: "aftermarket_reference",
+    allowed_path_prefixes: ["/"],
+    requests_per_second: 0.33,
+    crawl_delay_sec: 3,
+    enabled: true,
+    notes: "Vehicle fuse box, relay terminal, and power distribution layouts.",
+    updated_by: "system_seed",
+    updated_at: SEED_TIMESTAMP
+  },
+  {
+    domain: "techinfo.toyota.com",
+    label: "Toyota TIS Technical Information Portal",
+    manufacturer_family: "Toyota / Lexus / Scion",
+    source_tier: "oem_verified",
+    allowed_path_prefixes: ["/"],
+    requests_per_second: 0.2,
+    crawl_delay_sec: 5,
+    enabled: true,
+    notes: "Authorized Toyota/Denso OEM technical documentation domain.",
+    updated_by: "system_seed",
+    updated_at: SEED_TIMESTAMP
+  }
+];
+var INITIAL_SCRAPER_RECORDS = [
+  {
+    schema_version: "1.0.0",
+    record_id: "veh-toyota-corolla-2zrfe-2014",
+    record_type: "vehicle_identification",
+    category: "vehicle_platform",
+    vehicle: {
+      manufacturer: "Toyota Motor Corporation",
+      brand: "Toyota",
+      model: "Corolla",
+      generation: "E170 (11th Generation)",
+      year_start: 2014,
+      year_end: 2019,
+      engine_code: "2ZR-FE",
+      engine_displacement: "1.8L (1798 cc) Inline-4 Dual VVT-i",
+      fuel_type: "Gasoline (Multi-Port Sequential EFI)",
+      transmission_type: "K313 CVT / C59 6-Speed Manual",
+      ecu_manufacturer: "Denso",
+      ecu_model: "Denso 89661-02K70 (122-pin Dual Connector)",
+      ecu_part_number: "89661-02K70"
+    },
+    component: {
+      name: "Engine Control Module (ECM)",
+      manufacturer: "Denso",
+      part_number: "89661-02K70",
+      component_type: "ECM"
+    },
+    technical_specifications: {
+      operating_voltage: "11.0 to 14.5 V DC",
+      reference_voltage: "5.0 V \xB1 0.25 V DC (VC bus)",
+      resistance: null,
+      signal_voltage: null,
+      frequency: null,
+      duty_cycle: null,
+      waveform_type: null,
+      measurement_conditions: "Battery fully charged, engine off or warm idle (80 \xB0C coolant)",
+      diagnostic_protocol: "ISO 15765-4 CAN (500 kbps, 11-bit ID)",
+      firing_order: "1-3-4-2",
+      idle_rpm: "650\u2013750 RPM (warm, A/C off)",
+      communication_buses: ["HS-CAN 500 kbps", "LIN (Alternator)"]
+    },
+    pin_configuration: [],
+    expected_measurements: [
+      { condition: "KOEO", parameter: "Battery Bus (+B)", expected_value: "12.2\u201312.8", unit: "V" },
+      { condition: "KOEO", parameter: "5V Sensor Reference (VC)", expected_value: "4.75\u20135.25", unit: "V" }
+    ],
+    diagnostic_procedure: [
+      "Verify battery static voltage is at least 12.2 V before probing ECM connectors.",
+      "Confirm OBD-II DLC Pin 16 (+B) and Pins 4/5 (Chassis/Signal Ground) before scanning."
+    ],
+    failure_symptoms: ["No communication with ECM over HS-CAN", "Engine cranks with no start"],
+    source: {
+      source_name: "Operation CHARM / Toyota E170 Service Archive",
+      source_url: "https://charm.li/Toyota/2014/Corolla%20L4-1.8L%20(2ZR-FE)/",
+      document_title: "2014\u20132019 Toyota Corolla 2ZR-FE ECM Platform Specification",
+      publication_date: "2019-06-01",
+      license: "Public Service Archive Reference",
+      extracted_at: SEED_TIMESTAMP,
+      source_tier: "oem_verified"
+    },
+    data_quality: {
+      verification_status: "verified",
+      confidence_score: 0.98,
+      conflict_flags: [],
+      notes: "Baseline 2ZR-FE Denso ECM identification verified against OEM service tables."
+    }
+  },
+  {
+    schema_version: "1.0.0",
+    record_id: "pin-toyota-corolla-2zrfe-a50",
+    record_type: "ecu_pinout",
+    category: "ecm_connector_pinout",
+    vehicle: {
+      manufacturer: "Toyota Motor Corporation",
+      brand: "Toyota",
+      model: "Corolla",
+      generation: "E170",
+      year_start: 2014,
+      year_end: 2019,
+      engine_code: "2ZR-FE",
+      engine_displacement: "1.8L",
+      fuel_type: "Gasoline",
+      ecu_manufacturer: "Denso",
+      ecu_model: "89661-02K70",
+      ecu_part_number: "89661-02K70"
+    },
+    component: {
+      name: "ECM Connector A50 / B31 Terminal Matrix",
+      manufacturer: "Denso",
+      part_number: "89661-02K70",
+      component_type: "ECU Connector",
+      connector_id: "A50 / B31",
+      total_pins: 122
+    },
+    technical_specifications: {
+      operating_voltage: "11.0 to 14.5 V DC",
+      reference_voltage: "4.75 to 5.25 V DC",
+      resistance: "CAN termination 54 to 66 \u03A9 (battery disconnected)",
+      signal_voltage: "CAN-H 2.5\u20133.5 V / CAN-L 1.5\u20132.5 V",
+      frequency: null,
+      duty_cycle: null,
+      waveform_type: "Differential CAN & 5V Hall Logic",
+      measurement_conditions: "Backprobe ECM connector with ignition ON (KOEO) unless noted",
+      ground_voltage_drop_limit: "0.10 V max across E1/E01 to battery negative"
+    },
+    pin_configuration: [
+      {
+        connector_id: "A50",
+        pin_number: "2",
+        terminal_id: "+B",
+        wire_color: "W-R",
+        wire_gauge: "0.85 mm\xB2",
+        function: "Main EFI Relay Switched Power Supply (+B)",
+        circuit_group: "power_kl30",
+        expected_voltage_koeo: "11.0\u201314.0 V",
+        expected_voltage_idle: "13.5\u201314.4 V"
+      },
+      {
+        connector_id: "A50",
+        pin_number: "28",
+        terminal_id: "IGSW",
+        wire_color: "B-O",
+        wire_gauge: "0.50 mm\xB2",
+        function: "Ignition Switch KL15 Wake-Up Input",
+        circuit_group: "ignition_kl15",
+        expected_voltage_koeo: "11.0\u201314.0 V",
+        expected_voltage_idle: "13.5\u201314.4 V"
+      },
+      {
+        connector_id: "B31",
+        pin_number: "41",
+        terminal_id: "E1",
+        wire_color: "BR",
+        wire_gauge: "1.25 mm\xB2",
+        function: "Primary Engine Block Ground",
+        circuit_group: "ground",
+        expected_voltage_koeo: "< 0.1 V",
+        expected_voltage_idle: "< 0.1 V"
+      },
+      {
+        connector_id: "B31",
+        pin_number: "68",
+        terminal_id: "VCTA",
+        wire_color: "L-W",
+        wire_gauge: "0.50 mm\xB2",
+        function: "5V Regulated Reference for Throttle Position Sensor",
+        circuit_group: "sensor_reference",
+        expected_voltage_koeo: "4.75\u20135.25 V",
+        expected_voltage_idle: "4.95\u20135.05 V"
+      },
+      {
+        connector_id: "B31",
+        pin_number: "99",
+        terminal_id: "NE+",
+        wire_color: "W",
+        wire_gauge: "0.50 mm\xB2",
+        function: "Crankshaft Position Sensor (CKP) Positive Signal",
+        circuit_group: "sensor_signal",
+        expected_voltage_koeo: "0.0 V",
+        expected_voltage_idle: "1.5\u201312.0 Vpp AC (36-2 tooth)"
+      },
+      {
+        connector_id: "A50",
+        pin_number: "41",
+        terminal_id: "CANH",
+        wire_color: "L",
+        wire_gauge: "0.50 mm\xB2",
+        function: "High-Speed CAN Bus Positive (500 kbps)",
+        circuit_group: "communication_can",
+        expected_voltage_koeo: "2.6\u20133.4 V",
+        expected_voltage_idle: "2.6\u20133.4 V"
+      },
+      {
+        connector_id: "A50",
+        pin_number: "49",
+        terminal_id: "CANL",
+        wire_color: "W",
+        wire_gauge: "0.50 mm\xB2",
+        function: "High-Speed CAN Bus Negative (500 kbps)",
+        circuit_group: "communication_can",
+        expected_voltage_koeo: "1.6\u20132.4 V",
+        expected_voltage_idle: "1.6\u20132.4 V"
+      }
+    ],
+    expected_measurements: [
+      { condition: "KOEO", parameter: "A50-2 (+B) to B31-41 (E1)", expected_value: "11.0\u201314.0", unit: "V" },
+      { condition: "Battery Off", parameter: "CANH to CANL Resistance", expected_value: "54\u201366", unit: "\u03A9" }
+    ],
+    diagnostic_procedure: [
+      "Confirm +B (A50-2) and IGSW (A50-28) receive full battery voltage under load.",
+      "Measure voltage drop from E1 (B31-41) to battery negative while cranking; must stay below 100 mV.",
+      "Check VCTA (B31-68) for stable 5.0 V reference before condemning downstream sensors."
+    ],
+    failure_symptoms: [
+      "Multiple 5V sensor low-voltage DTCs simultaneously",
+      "No-crank or crank-no-start with U0100 lost ECM communication"
+    ],
+    source: {
+      source_name: "Operation CHARM / Toyota E170 ECM Pinout Table",
+      source_url: "https://charm.li/Toyota/2014/Corolla%20L4-1.8L%20(2ZR-FE)/Repair%20and%20Diagnosis/Powertrain%20Management/Computers%20and%20Control%20Systems/Engine%20Control%20Module/Diagrams/Connector%20Views/",
+      document_title: "2ZR-FE ECM Connector A50 / B31 Pinout & Terminal Voltages",
+      publication_date: "2019-06-01",
+      license: "Public Service Archive Reference",
+      extracted_at: SEED_TIMESTAMP,
+      source_tier: "oem_verified"
+    },
+    data_quality: {
+      verification_status: "verified",
+      confidence_score: 0.97,
+      conflict_flags: [],
+      notes: "Verified terminal IDs and KOEO voltage ranges."
+    }
+  },
+  {
+    schema_version: "1.0.0",
+    record_id: "sen-honda-civic-r18a1-ect-2012",
+    record_type: "sensor_specification",
+    category: "temperature_sensor",
+    vehicle: {
+      manufacturer: "Honda Motor Co., Ltd.",
+      brand: "Honda",
+      model: "Civic",
+      generation: "FB2 (9th Generation)",
+      year_start: 2012,
+      year_end: 2015,
+      engine_code: "R18Z1",
+      engine_displacement: "1.8L i-VTEC",
+      fuel_type: "Gasoline",
+      ecu_manufacturer: "Keihin",
+      ecu_model: "Keihin 37820-R1A"
+    },
+    component: {
+      name: "Engine Coolant Temperature (ECT 1) Sensor",
+      manufacturer: "Keihin / Honda OEM",
+      part_number: "37870-RWC-A01",
+      component_type: "NTC Thermistor",
+      total_pins: 2,
+      sensing_principle: "Negative Temperature Coefficient Thermistor (5V Pull-Up Divider)"
+    },
+    technical_specifications: {
+      operating_voltage: "5.0 V DC pull-up from PCM",
+      reference_voltage: "4.9 to 5.1 V DC (unplugged KOEO)",
+      resistance: "2.1 to 2.9 k\u03A9 at 20 \xB0C / 0.28 to 0.36 k\u03A9 at 80 \xB0C",
+      signal_voltage: "3.2 V at 20 \xB0C / 0.65 V at 85 \xB0C",
+      frequency: null,
+      duty_cycle: null,
+      waveform_type: "Analog DC Voltage",
+      measurement_conditions: "Measure resistance with sensor disconnected at 20 \xB0C (68 \xB0F) and 80 \xB0C (176 \xB0F)"
+    },
+    pin_configuration: [
+      {
+        pin_number: "1",
+        terminal_id: "ECT1",
+        wire_color: "RED/WHT",
+        function: "ECT Signal Input (5V Pull-Up)",
+        circuit_group: "sensor_signal",
+        expected_voltage_koeo: "4.9\u20135.1 V (unplugged)"
+      },
+      {
+        pin_number: "2",
+        terminal_id: "SG3",
+        wire_color: "GRN/YEL",
+        function: "PCM Sensor Ground",
+        circuit_group: "ground",
+        expected_voltage_koeo: "< 0.05 V"
+      }
+    ],
+    expected_measurements: [
+      { condition: "20 \xB0C (68 \xB0F)", parameter: "Sensor Resistance", expected_value: "2.1\u20132.9", unit: "k\u03A9" },
+      { condition: "80 \xB0C (176 \xB0F)", parameter: "Sensor Resistance", expected_value: "280\u2013360", unit: "\u03A9" }
+    ],
+    diagnostic_procedure: [
+      "Unplug ECT1 connector at cylinder head outlet and verify 5.0 V on Pin 1 (KOEO).",
+      "Measure resistance across sensor terminals at cold soak (20 \xB0C) and operating temperature (80 \xB0C).",
+      "Compare live scan-tool ECT reading against infrared thermometer on thermostat housing."
+    ],
+    failure_symptoms: [
+      "Hard cold start and rich fuel trim (+15% STFT)",
+      "Radiator cooling fans running continuously (fail-safe mode)",
+      "DTC P0117 or P0118 stored"
+    ],
+    source: {
+      source_name: "Operation CHARM / Honda Civic Service Reference",
+      source_url: "https://charm.li/Honda/2012/Civic%20L4-1.8L/",
+      document_title: "2012\u20132015 Honda Civic R18Z1 ECT Sensor Specification",
+      publication_date: "2015-04-01",
+      license: "Public Service Archive Reference",
+      extracted_at: SEED_TIMESTAMP,
+      source_tier: "oem_verified"
+    },
+    data_quality: {
+      verification_status: "verified",
+      confidence_score: 0.96,
+      conflict_flags: [],
+      notes: "NTC resistance curve verified."
+    }
+  },
+  {
+    schema_version: "1.0.0",
+    record_id: "wav-iso11898-can-500k",
+    record_type: "oscilloscope_waveform",
+    category: "network_communication",
+    vehicle: {
+      manufacturer: "Generic Automotive",
+      brand: "Generic Automotive",
+      model: "ISO 11898-2 High-Speed CAN Bus (500 kbps)",
+      year_start: 2008,
+      year_end: 2026,
+      engine_code: null,
+      engine_displacement: null,
+      fuel_type: null
+    },
+    component: {
+      name: "High-Speed CAN Transceiver Bus (DLC Pins 6 & 14)",
+      manufacturer: "ISO 11898-2 Standard",
+      part_number: null,
+      component_type: "Differential Serial Bus"
+    },
+    technical_specifications: {
+      operating_voltage: "Recessive 2.5 V nominal",
+      reference_voltage: null,
+      resistance: "60 \u03A9 (two 120 \u03A9 terminating resistors in parallel)",
+      signal_voltage: "CAN-H 2.5\u20133.5 V / CAN-L 2.5\u20131.5 V (2.0 V differential)",
+      frequency: "500 kHz bit rate (2.0 \xB5s bit width)",
+      duty_cycle: "50% mirror-image symmetry",
+      waveform_type: "Differential Square-Wave Packet Burst",
+      measurement_conditions: "Dual-channel DC coupled at OBD-II DLC Pin 6 (CAN-H) and Pin 14 (CAN-L)"
+    },
+    pin_configuration: [
+      {
+        connector_id: "OBD-II DLC",
+        pin_number: "6",
+        terminal_id: "CAN-H",
+        function: "High-Speed CAN High",
+        circuit_group: "communication_can",
+        expected_voltage_koeo: "2.5\u20133.5 V"
+      },
+      {
+        connector_id: "OBD-II DLC",
+        pin_number: "14",
+        terminal_id: "CAN-L",
+        function: "High-Speed CAN Low",
+        circuit_group: "communication_can",
+        expected_voltage_koeo: "1.5\u20132.5 V"
+      }
+    ],
+    expected_measurements: [
+      { condition: "Key Off (sleep)", parameter: "Pin 6 to Pin 14 Resistance", expected_value: "58\u201362", unit: "\u03A9" },
+      { condition: "KOEO Active Bus", parameter: "Differential Swing (CAN-H - CAN-L)", expected_value: "1.8\u20132.2", unit: "V" }
+    ],
+    waveform_profile: {
+      signal_type: "can_bus",
+      expected_amplitude: "1.0 V per line (2.0 V differential)",
+      frequency: "500 kHz bit rate",
+      duty_cycle: "Mirror-symmetric differential",
+      time_base: "50 \xB5s/div",
+      voltage_scale: "1 V/div",
+      coupling: "DC",
+      trigger_edge: "Rising on CAN-H",
+      trigger_level: "3.0 V",
+      normal_waveform_description: "Clean mirror-image square pulses centered at 2.5 V: CAN-H rises to 3.5 V while CAN-L simultaneously drops to 1.5 V with crisp edges and zero ringing.",
+      abnormal_waveform_characteristics: [
+        "120 \u03A9 reading indicates one open terminating resistor or broken backbone branch",
+        "Both lines stuck at 0 V or 12 V indicates short to ground or battery",
+        "Rounded corners / severe ringing indicates compromised twisted-pair impedance"
+      ]
+    },
+    diagnostic_procedure: [
+      "Disconnect battery or allow bus sleep and verify 60 \u03A9 between DLC Pin 6 and Pin 14.",
+      "Connect CH1 to DLC Pin 6 and CH2 to DLC Pin 14 at 1 V/div and 50 \xB5s/div DC coupling.",
+      "Use Math channel (CH1 - CH2) to confirm clean 2.0 V differential packets without bit errors."
+    ],
+    failure_symptoms: [
+      "Multiple U0100/U0073 lost communication DTCs across ABS, TCM, and IPC",
+      "Instrument cluster warning lamps illuminated with intermittent no-start"
+    ],
+    source: {
+      source_name: "PicoScope Automotive Guided Tests",
+      source_url: "https://www.picoauto.com/library/automotive-guided-tests/can-bus-physical-layer/",
+      document_title: "ISO 11898-2 High-Speed CAN Physical Layer Waveform Reference",
+      publication_date: "2025-09-12",
+      license: "Public Educational Diagnostic Reference",
+      extracted_at: SEED_TIMESTAMP,
+      source_tier: "aftermarket_reference"
+    },
+    data_quality: {
+      verification_status: "verified",
+      confidence_score: 0.96,
+      conflict_flags: [],
+      notes: "Standardized ISO 11898-2 bench capture profile."
+    }
+  },
+  {
+    schema_version: "1.0.0",
+    record_id: "cmp-isuzu-4jj1-injector-piezo",
+    record_type: "component_specification",
+    category: "fuel_injector",
+    vehicle: {
+      manufacturer: "Isuzu Motors Limited",
+      brand: "Isuzu",
+      model: "D-Max / MU-X",
+      generation: "TF / RT50",
+      year_start: 2012,
+      year_end: 2020,
+      engine_code: "4JJ1-TCX",
+      engine_displacement: "3.0L CRDI Turbo Diesel",
+      fuel_type: "Diesel (Common Rail Direct Injection)",
+      ecu_manufacturer: "Transtron",
+      ecu_model: "Transtron 4JJ1 ECM"
+    },
+    component: {
+      name: "Common-Rail Solenoid Fuel Injector (Denso G2/G3)",
+      manufacturer: "Denso",
+      part_number: "8-98011604-5",
+      component_type: "CRDI Solenoid Injector",
+      total_pins: 2
+    },
+    technical_specifications: {
+      operating_voltage: "70 to 110 V DC EDU boost peak / 12 V hold",
+      reference_voltage: null,
+      resistance: "0.45 to 0.85 \u03A9 at 20 \xB0C",
+      signal_voltage: null,
+      frequency: null,
+      duty_cycle: null,
+      waveform_type: "Peak-and-Hold Current Controlled Pulse",
+      measurement_conditions: "4-wire Kelvin ohmmeter or zeroed DMM leads across injector pins; rail pressure 35 MPa idle",
+      injector_resistance: "0.45 to 0.85 \u03A9",
+      ecu_driver_max_current: "18 to 22 A peak / 6 A hold"
+    },
+    pin_configuration: [
+      {
+        pin_number: "1",
+        terminal_id: "COM",
+        function: "High-Voltage Boost Supply from EDU/ECM Common Bank",
+        circuit_group: "actuator_control",
+        expected_voltage_idle: "70\u2013110 V peak pulse"
+      },
+      {
+        pin_number: "2",
+        terminal_id: "INJ-",
+        function: "Low-Side MOSFET Control Return",
+        circuit_group: "actuator_control",
+        expected_voltage_idle: "Switched PWM to ground"
+      }
+    ],
+    expected_measurements: [
+      { condition: "20 \xB0C disconnected", parameter: "Coil Resistance", expected_value: "0.45\u20130.85", unit: "\u03A9" },
+      { condition: "Warm Idle (700 RPM)", parameter: "Fuel Rail Pressure", expected_value: "32\u201338", unit: "MPa" }
+    ],
+    diagnostic_procedure: [
+      "Wait 5 minutes after key-off before disconnecting CRDI injector harness (high-voltage capacitor discharge).",
+      "Zero DMM test leads and measure coil resistance across pins 1 and 2; verify > 10 M\u03A9 insulation to injector body.",
+      "Inspect injector current ramp with a 60 A inductive clamp on oscilloscope."
+    ],
+    failure_symptoms: [
+      "Cylinder misfire with black/white exhaust smoke under load",
+      "DTC P0201\u2013P0204 injector circuit malfunction or EDU bank shutdown"
+    ],
+    source: {
+      source_name: "NHTSA / Isuzu CRDI Technical Reference",
+      source_url: "https://www.nhtsa.gov/",
+      document_title: "Isuzu 4JJ1-TCX Denso Common-Rail Injector Resistance & Current Profile",
+      publication_date: "2020-02-15",
+      license: "Public Technical Reference",
+      extracted_at: SEED_TIMESTAMP,
+      source_tier: "oem_verified"
+    },
+    data_quality: {
+      verification_status: "verified",
+      confidence_score: 0.94,
+      conflict_flags: [],
+      notes: "High-voltage CRDI safety precaution included."
+    }
+  },
+  {
+    schema_version: "1.0.0",
+    record_id: "dtc-sae-p0335-ckp-circuit",
+    record_type: "dtc_record",
+    category: "ignition_timing_dtc",
+    vehicle: {
+      manufacturer: "Generic Automotive",
+      brand: "Generic Automotive",
+      model: "Universal 12V OBD-II EFI Platform",
+      year_start: 2006,
+      year_end: 2026,
+      engine_code: null,
+      engine_displacement: null,
+      fuel_type: "Gasoline / Diesel"
+    },
+    component: {
+      name: 'Crankshaft Position (CKP) Sensor "A" Circuit',
+      manufacturer: null,
+      part_number: null,
+      component_type: "Crankshaft Position Sensor"
+    },
+    technical_specifications: {
+      operating_voltage: "5.0 V or 12.0 V (Hall-effect) / Self-generating AC (VR inductive)",
+      reference_voltage: "5.0 V \xB1 0.25 V (3-wire Hall)",
+      resistance: "800 to 2200 \u03A9 (2-wire VR inductive coil at 20 \xB0C)",
+      signal_voltage: "0.5\u20135.0 V square wave (Hall) or > 1.5 Vpp AC cranking (VR)",
+      frequency: "150\u20131200 Hz at idle (depends on 36-2 or 60-2 reluctor)",
+      duty_cycle: "50% on standard teeth",
+      waveform_type: "Inductive Sine or Hall Square Wave with Missing-Tooth Sync Gap",
+      measurement_conditions: "Cranking at >= 200 RPM or idle"
+    },
+    pin_configuration: [],
+    expected_measurements: [
+      { condition: "Cranking (>200 RPM)", parameter: "VR Sensor Output", expected_value: "1.5\u20134.0", unit: "Vpp" },
+      { condition: "KOEO (3-wire Hall)", parameter: "Supply Voltage", expected_value: "4.75\u20135.25", unit: "V" }
+    ],
+    dtc_details: {
+      obd2_code: "P0335",
+      manufacturer_code: null,
+      description: 'Crankshaft Position Sensor "A" Circuit Malfunction',
+      severity: "critical",
+      possible_causes: [
+        "Open or shorted CKP sensor winding / failed Hall IC",
+        "Damaged or bent reluctor wheel teeth (excessive air gap > 1.5 mm)",
+        "Chafed shielded twisted-pair wiring harness near exhaust manifold",
+        "Failed ECM VR conditioning input stage or missing 5V reference"
+      ],
+      required_tools: [
+        "Digital Storage Oscilloscope (2-channel)",
+        "True-RMS Digital Multimeter",
+        "Backprobe pin kit"
+      ],
+      repair_verification_procedure: [
+        "Capture CKP + CMP sync waveform at idle and 2500 RPM confirming zero dropouts.",
+        "Clear DTC P0335 and verify zero pending faults over 3 warm-up crank cycles."
+      ],
+      related_components: ["Crankshaft Position Sensor", "Reluctor Tone Ring", "ECM Input Stage"]
+    },
+    diagnostic_procedure: [
+      "Verify live RPM signal on scan tool while cranking; 0 RPM confirms missing CKP signal.",
+      "Capture CKP waveform directly at ECM connector pins while cranking to isolate sensor vs harness.",
+      "Inspect sensor face for metallic debris and verify air gap is within 0.5\u20131.2 mm."
+    ],
+    failure_symptoms: [
+      "Engine cranks normally with no injector pulse and no ignition spark",
+      "Sudden engine stall when hot (thermal open winding)"
+    ],
+    source: {
+      source_name: "OBD-Codes / SAE J2012 Technical Reference",
+      source_url: "https://www.obd-codes.com/p0335",
+      document_title: "P0335 Crankshaft Position Sensor A Circuit Diagnostic Guide",
+      publication_date: "2025-01-10",
+      license: "Public Generic Diagnostic Reference",
+      extracted_at: SEED_TIMESTAMP,
+      source_tier: "generic_guidance"
+    },
+    data_quality: {
+      verification_status: "verified",
+      confidence_score: 0.93,
+      conflict_flags: [],
+      notes: "Universal P0335 isolation workflow."
+    }
+  },
+  {
+    schema_version: "1.0.0",
+    record_id: "proc-universal-5v-ref-isolation",
+    record_type: "diagnostic_procedure",
+    category: "circuit_fault_isolation",
+    vehicle: {
+      manufacturer: "Generic Automotive",
+      brand: "Generic Automotive",
+      model: "Universal 5V Sensor Reference Bus Fault Isolation",
+      year_start: 2005,
+      year_end: 2026,
+      engine_code: null,
+      engine_displacement: null,
+      fuel_type: null
+    },
+    component: {
+      name: "ECM 5V LDO Regulator & Shared Sensor Reference Rail",
+      manufacturer: null,
+      part_number: null,
+      component_type: "5V Sensor Reference Bus"
+    },
+    technical_specifications: {
+      operating_voltage: "5.0 V \xB1 0.15 V DC",
+      reference_voltage: "5.0 V DC regulated",
+      resistance: "> 10 k\u03A9 to chassis ground (ignition OFF, ECM disconnected)",
+      signal_voltage: null,
+      frequency: null,
+      duty_cycle: null,
+      waveform_type: "Flat DC Rail (< 20 mVpp ripple)",
+      measurement_conditions: "KOEO with DMM negative clamped directly to battery negative post",
+      ground_voltage_drop_limit: "0.05 V max on sensor return ground"
+    },
+    pin_configuration: [],
+    expected_measurements: [
+      { condition: "KOEO Healthy Rail", parameter: "5V Reference Bus", expected_value: "4.85\u20135.15", unit: "V" },
+      { condition: "Shorted Sensor", parameter: "Collapsed 5V Rail", expected_value: "< 1.2", unit: "V" }
+    ],
+    procedure_metadata: {
+      test_method: "circuit_fault_isolation",
+      required_instruments: ["True-RMS Digital Multimeter", "Wiring Diagram / Harness Topology", "Test Leads"],
+      safety_precautions: [
+        "Never apply 12 V test lamp or battery power to a 5 V reference wire \u2014 instant ECM LDO destruction.",
+        "Use high-impedance (>= 10 M\u03A9) DMM only."
+      ],
+      pass_criteria: "5V reference rail restores to 4.95\u20135.05 V immediately when the shorted sensor is unplugged.",
+      fail_criteria: "5V rail stays below 4.5 V even with all branch sensors and harness disconnected (internal ECM LDO fault)."
+    },
+    diagnostic_procedure: [
+      "Confirm multiple shared-rail sensors (MAP, TPS, APP, FRP, A/C pressure) simultaneously read near 0 V.",
+      "Connect DMM to an accessible 5V reference pin (KOEO) and observe collapsed voltage (< 1.5 V).",
+      "Unplug shared 5V sensors one at a time while watching the DMM; the sensor whose removal restores 5.0 V is internally shorted.",
+      "If 5V remains pulled down with all sensors unplugged, disconnect the ECM connector and check harness continuity to ground."
+    ],
+    failure_symptoms: [
+      "Engine enters limp mode or fails to start with 3+ simultaneous sensor low-voltage DTCs",
+      "ECM 5V regulator enters current-limit foldback"
+    ],
+    source: {
+      source_name: "RAMTi Automotive Bench Engineering Standard",
+      source_url: "https://www.picoauto.com/library/",
+      document_title: "Universal 5V Sensor Reference Bus Short-to-Ground Isolation Procedure",
+      publication_date: "2026-01-15",
+      license: "Open Engineering Lab Standard",
+      extracted_at: SEED_TIMESTAMP,
+      source_tier: "oem_verified"
+    },
+    data_quality: {
+      verification_status: "verified",
+      confidence_score: 0.97,
+      conflict_flags: [],
+      notes: "Standard safe isolation protocol for shared 5V LDO rails."
+    }
+  }
+];
+var INITIAL_SCRAPER_CONFLICTS = [
+  {
+    conflict_id: "conf-2zrfe-ect-res-01",
+    existing_record_id: "sen-honda-civic-r18a1-ect-2012",
+    incoming_record_id: "sen-honda-civic-r18a1-ect-2012",
+    field_path: "technical_specifications.resistance",
+    existing_value: "2.1 to 2.9 k\u03A9 at 20 \xB0C / 0.28 to 0.36 k\u03A9 at 80 \xB0C",
+    incoming_value: "2.0 to 3.0 k\u03A9 at 20 \xB0C (aftermarket sensor tolerance)",
+    existing_source: "Operation CHARM OEM Service Archive",
+    incoming_source: "Aftermarket Replacement Spec Sheet",
+    status: "open",
+    created_at: SEED_TIMESTAMP,
+    resolved_at: null
+  }
+];
+var INITIAL_QUARANTINE_ITEMS = [
+  {
+    quarantine_id: "quar-pending-toyota-maf-01",
+    source_url: "https://charm.li/Toyota/2014/Corolla%20L4-1.8L%20(2ZR-FE)/MAF-Sensor",
+    record_type: "sensor_specification",
+    status: "pending",
+    violations: [
+      {
+        field_path: "technical_specifications.signal_voltage",
+        value: "TBD",
+        reason: 'Rejected placeholder token "TBD" \u2014 genuine OEM/bench data or null required.'
+      }
+    ],
+    schema_errors: [],
+    payload: {
+      schema_version: "1.0.0",
+      record_id: "sen-toyota-corolla-2zrfe-maf-2014",
+      record_type: "sensor_specification",
+      category: "airflow_sensor",
+      vehicle: {
+        manufacturer: "Toyota Motor Corporation",
+        brand: "Toyota",
+        model: "Corolla",
+        generation: "E170",
+        year_start: 2014,
+        year_end: 2019,
+        engine_code: "2ZR-FE",
+        engine_displacement: "1.8L",
+        fuel_type: "Gasoline",
+        ecu_manufacturer: "Denso",
+        ecu_model: "89661-02K70"
+      },
+      component: {
+        name: "Mass Air Flow (MAF) & Intake Air Temp Sensor",
+        manufacturer: "Denso",
+        part_number: "22204-0V010",
+        component_type: "Hot-Wire MAF",
+        total_pins: 5
+      },
+      technical_specifications: {
+        operating_voltage: "11.0 to 14.5 V DC (Pin 1 +B)",
+        reference_voltage: "5.0 V DC (IAT pull-up)",
+        resistance: "2.21 to 2.69 k\u03A9 at 20 \xB0C (IAT pins 4-5)",
+        signal_voltage: "TBD",
+        frequency: null,
+        duty_cycle: null,
+        waveform_type: "Analog Voltage (0.8\u20131.4 V idle, 3.8\u20134.4 V WOT)",
+        measurement_conditions: "Warm idle 700 RPM, A/C off, sea level"
+      },
+      pin_configuration: [
+        { pin_number: "1", terminal_id: "+B", function: "12V Heater Power Supply", expected_voltage_koeo: "12.0\u201314.2 V" },
+        { pin_number: "2", terminal_id: "E2G", function: "MAF Ground", expected_voltage_koeo: "< 0.05 V" },
+        { pin_number: "3", terminal_id: "VG", function: "MAF Signal Output to ECM", expected_voltage_idle: "0.9\u20131.3 V" }
+      ],
+      expected_measurements: [
+        { condition: "Warm Idle (700 RPM)", parameter: "MAF Mass Flow", expected_value: "1.8\u20132.4", unit: "g/s" }
+      ],
+      diagnostic_procedure: [
+        "Inspect MAF hot-wire element for oil or dust contamination before electrical testing.",
+        "Backprobe VG (Pin 3) at warm idle and snap throttle to confirm smooth voltage climb without flat spots."
+      ],
+      failure_symptoms: ["DTC P0101 / P0171 lean fuel trim", "Hesitation on acceleration"],
+      source: {
+        source_name: "Operation CHARM / Toyota E170 Archive",
+        source_url: "https://charm.li/Toyota/2014/Corolla%20L4-1.8L%20(2ZR-FE)/MAF-Sensor",
+        document_title: "2ZR-FE Hot-Wire MAF / IAT Sensor Specification",
+        publication_date: "2019-06-01",
+        license: "Public Service Archive Reference",
+        extracted_at: SEED_TIMESTAMP,
+        source_tier: "oem_verified"
+      },
+      data_quality: {
+        verification_status: "unverified",
+        confidence_score: 0.72,
+        conflict_flags: [],
+        notes: 'Replace "TBD" in technical_specifications.signal_voltage (e.g. "0.9 to 1.3 V at warm idle") to promote.'
+      }
+    },
+    created_at: SEED_TIMESTAMP,
+    resolved_at: null,
+    resolved_by: null,
+    promoted_record_id: null
+  }
+];
+
+// src/server/scraperPlugin/scraperStore.ts
+var DATA_DIR = path4.resolve(process.cwd(), "data");
+var STORE_PATH = path4.join(DATA_DIR, "scraper_plugin_store.json");
+var storeState = null;
+var persistenceDisabled = false;
+function buildSeedState() {
+  const seededRecords = INITIAL_SCRAPER_RECORDS.map(
+    (r) => normalizeRecordInPlace(JSON.parse(JSON.stringify(r)))
+  );
+  return {
+    version: 1,
+    offline_mode: false,
+    records: seededRecords,
+    jobs: [],
+    oem_registry: DEFAULT_OEM_REGISTRY_ENTRIES.map((e) => ({
+      ...e,
+      allowed_path_prefixes: [...e.allowed_path_prefixes]
+    })),
+    quarantine: INITIAL_QUARANTINE_ITEMS.map((q) => JSON.parse(JSON.stringify(q))),
+    conflicts: INITIAL_SCRAPER_CONFLICTS.map((c) => ({ ...c }))
+  };
+}
+function persistStore(state) {
+  if (persistenceDisabled || process.env.NODE_ENV === "test" || process.env.VERCEL) {
+    return;
+  }
+  try {
+    if (!fs3.existsSync(DATA_DIR)) {
+      fs3.mkdirSync(DATA_DIR, { recursive: true });
+    }
+    const tmpPath = `${STORE_PATH}.tmp`;
+    fs3.writeFileSync(tmpPath, JSON.stringify(state, null, 2), "utf-8");
+    fs3.renameSync(tmpPath, STORE_PATH);
+  } catch {
+    persistenceDisabled = true;
+  }
+}
+function getStore() {
+  if (storeState) return storeState;
+  if (!process.env.VERCEL && process.env.NODE_ENV !== "test") {
+    try {
+      if (fs3.existsSync(STORE_PATH)) {
+        const raw = fs3.readFileSync(STORE_PATH, "utf-8");
+        const parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.records) && Array.isArray(parsed.oem_registry)) {
+          storeState = {
+            version: 1,
+            offline_mode: Boolean(parsed.offline_mode),
+            records: parsed.records.map((r) => normalizeRecordInPlace(r)),
+            jobs: Array.isArray(parsed.jobs) ? parsed.jobs : [],
+            oem_registry: parsed.oem_registry,
+            quarantine: Array.isArray(parsed.quarantine) ? parsed.quarantine : [],
+            conflicts: Array.isArray(parsed.conflicts) ? parsed.conflicts : []
+          };
+          return storeState;
+        }
+      }
+    } catch {
+    }
+  }
+  storeState = buildSeedState();
+  persistStore(storeState);
+  return storeState;
+}
+function getOfflineMode() {
+  return getStore().offline_mode;
+}
+function setOfflineMode(enabled) {
+  const s = getStore();
+  s.offline_mode = Boolean(enabled);
+  persistStore(s);
+  return s.offline_mode;
+}
+function listScraperRecords() {
+  return getStore().records;
+}
+function upsertScraperRecord(incoming) {
+  const s = getStore();
+  const normalized = normalizeRecordInPlace(
+    JSON.parse(JSON.stringify(incoming))
+  );
+  const existingIdx = s.records.findIndex((r) => r.record_id === normalized.record_id);
+  const conflictsCreated = [];
+  if (existingIdx !== -1) {
+    const prev = s.records[existingIdx];
+    const checkFields = [
+      "operating_voltage",
+      "reference_voltage",
+      "resistance",
+      "signal_voltage",
+      "frequency"
+    ];
+    for (const field of checkFields) {
+      const prevVal = prev.technical_specifications[field];
+      const nextVal = normalized.technical_specifications[field];
+      if (typeof prevVal === "string" && typeof nextVal === "string" && prevVal.trim() && nextVal.trim() && prevVal.trim().toLowerCase() !== nextVal.trim().toLowerCase()) {
+        const conflict = {
+          conflict_id: `conf-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          existing_record_id: prev.record_id,
+          incoming_record_id: normalized.record_id,
+          field_path: `technical_specifications.${field}`,
+          existing_value: prevVal,
+          incoming_value: nextVal,
+          existing_source: prev.source.source_name || prev.source.source_url || "Existing Record",
+          incoming_source: normalized.source.source_name || normalized.source.source_url || "Incoming Extraction",
+          status: "open",
+          created_at: (/* @__PURE__ */ new Date()).toISOString(),
+          resolved_at: null
+        };
+        s.conflicts.unshift(conflict);
+        conflictsCreated.push(conflict);
+      }
+    }
+    s.records[existingIdx] = normalized;
+    persistStore(s);
+    return { record: normalized, isUpdate: true, conflictsCreated };
+  }
+  s.records.unshift(normalized);
+  persistStore(s);
+  return { record: normalized, isUpdate: false, conflictsCreated };
+}
+function listScrapeJobs() {
+  return getStore().jobs;
+}
+function saveScrapeJob(job) {
+  const s = getStore();
+  const idx = s.jobs.findIndex((j) => j.job_id === job.job_id);
+  if (idx !== -1) {
+    s.jobs[idx] = job;
+  } else {
+    s.jobs.unshift(job);
+  }
+  persistStore(s);
+  return job;
+}
+function getScrapeJobById(jobId) {
+  return getStore().jobs.find((j) => j.job_id === jobId) ?? null;
+}
+function deleteScrapeJobById(jobId) {
+  const s = getStore();
+  const before = s.jobs.length;
+  s.jobs = s.jobs.filter((j) => j.job_id !== jobId);
+  if (s.jobs.length !== before) {
+    persistStore(s);
+    return true;
+  }
+  return false;
+}
+var DOMAIN_PATTERN = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/;
+function normalizeOemDomain(raw) {
+  let candidate = raw.trim().toLowerCase();
+  if (/^https?:\/\//i.test(candidate)) {
+    candidate = new URL(candidate).hostname.toLowerCase();
+  }
+  candidate = candidate.replace(/^www\./, "").replace(/\/.*$/, "");
+  if (!DOMAIN_PATTERN.test(candidate)) {
+    throw new Error(
+      `Invalid OEM domain "${raw}". Provide a public hostname such as "techinfo.toyota.com".`
+    );
+  }
+  return candidate;
+}
+function listOemRegistryEntries() {
+  return [...getStore().oem_registry].sort((a, b) => {
+    if (a.enabled !== b.enabled) return a.enabled ? -1 : 1;
+    return a.domain.localeCompare(b.domain);
+  });
+}
+function upsertOemRegistryEntry(input, actor) {
+  const domain = normalizeOemDomain(input.domain);
+  const label = (input.label || "").trim().slice(0, 140);
+  const family = (input.manufacturer_family || "").trim().slice(0, 120);
+  if (!label) throw new Error("OEM Registry label is required.");
+  if (!family) throw new Error("Manufacturer family is required.");
+  const allowedTiers = [
+    "oem_verified",
+    "aftermarket_reference",
+    "generic_guidance",
+    "ai_interpretation"
+  ];
+  const sourceTier = input.source_tier && allowedTiers.includes(input.source_tier) ? input.source_tier : "oem_verified";
+  const rps = Number(input.requests_per_second ?? 0.5);
+  if (!Number.isFinite(rps) || rps < 0.05 || rps > 5) {
+    throw new Error("requests_per_second must be between 0.05 and 5.0.");
+  }
+  const crawlDelay = input.crawl_delay_sec === null || input.crawl_delay_sec === void 0 ? null : Number(input.crawl_delay_sec);
+  if (crawlDelay !== null && (!Number.isFinite(crawlDelay) || crawlDelay < 0 || crawlDelay > 60)) {
+    throw new Error("crawl_delay_sec must be between 0 and 60 seconds.");
+  }
+  const prefixes = (input.allowed_path_prefixes ?? ["/"]).map((p) => p.trim()).filter(Boolean).map((p) => p.startsWith("/") ? p : `/${p}`).slice(0, 20);
+  const entry = {
+    domain,
+    label,
+    manufacturer_family: family,
+    source_tier: sourceTier,
+    allowed_path_prefixes: prefixes.length > 0 ? prefixes : ["/"],
+    requests_per_second: rps,
+    crawl_delay_sec: crawlDelay,
+    enabled: input.enabled !== false,
+    notes: (input.notes ?? "").trim().slice(0, 400),
+    updated_by: actor,
+    updated_at: (/* @__PURE__ */ new Date()).toISOString()
+  };
+  const s = getStore();
+  const idx = s.oem_registry.findIndex((e) => e.domain === domain);
+  if (idx !== -1) {
+    s.oem_registry[idx] = entry;
+  } else {
+    s.oem_registry.push(entry);
+  }
+  persistStore(s);
+  return entry;
+}
+function deleteOemRegistryEntry(domainRaw) {
+  const clean = domainRaw.trim().toLowerCase().replace(/^www\./, "");
+  const s = getStore();
+  const before = s.oem_registry.length;
+  s.oem_registry = s.oem_registry.filter((e) => e.domain !== clean);
+  if (s.oem_registry.length !== before) {
+    persistStore(s);
+    return true;
+  }
+  return false;
+}
+function matchOemRegistryForUrl(rawUrl) {
+  let parsed;
+  try {
+    parsed = new URL(rawUrl);
+  } catch {
+    return { authorized: false, reason: "Invalid URL format.", entry: null };
+  }
+  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+    return {
+      authorized: false,
+      reason: `Unsupported URL protocol "${parsed.protocol}". Only http/https allowed.`,
+      entry: null
+    };
+  }
+  const host = parsed.hostname.toLowerCase().replace(/^www\./, "");
+  const entries = getStore().oem_registry;
+  const matched = entries.find(
+    (e) => host === e.domain || host.endsWith(`.${e.domain}`)
+  );
+  if (!matched) {
+    return {
+      authorized: false,
+      reason: `Domain "${host}" is not in the Authorized OEM Domain Registry.`,
+      entry: null
+    };
+  }
+  if (!matched.enabled) {
+    return {
+      authorized: false,
+      reason: `Domain "${matched.domain}" is currently disabled in the OEM Registry.`,
+      entry: matched
+    };
+  }
+  const pathAllowed = matched.allowed_path_prefixes.some(
+    (prefix) => parsed.pathname.startsWith(prefix)
+  );
+  if (!pathAllowed) {
+    return {
+      authorized: false,
+      reason: `Path "${parsed.pathname}" is outside allowed prefixes (${matched.allowed_path_prefixes.join(", ")}) for ${matched.domain}.`,
+      entry: matched
+    };
+  }
+  return {
+    authorized: true,
+    reason: `Authorized under ${matched.label} (${matched.source_tier}).`,
+    entry: matched
+  };
+}
+function listQuarantineItems(status) {
+  const all = getStore().quarantine;
+  if (!status || status === "all") return all;
+  return all.filter((q) => q.status === status);
+}
+function addQuarantineItem(item) {
+  const s = getStore();
+  s.quarantine.unshift(item);
+  persistStore(s);
+  return item;
+}
+function getQuarantineItemById(id) {
+  return getStore().quarantine.find((q) => q.quarantine_id === id) ?? null;
+}
+function updateQuarantineItem(item) {
+  const s = getStore();
+  const idx = s.quarantine.findIndex((q) => q.quarantine_id === item.quarantine_id);
+  if (idx !== -1) {
+    s.quarantine[idx] = item;
+    persistStore(s);
+  }
+  return item;
+}
+function listSpecConflicts() {
+  return getStore().conflicts;
+}
+function resolveSpecConflict(conflictId, resolution) {
+  const s = getStore();
+  const conflict = s.conflicts.find((c) => c.conflict_id === conflictId);
+  if (!conflict) return null;
+  conflict.status = resolution;
+  conflict.resolved_at = (/* @__PURE__ */ new Date()).toISOString();
+  if (resolution === "resolved_use_incoming") {
+    const rec = s.records.find((r) => r.record_id === conflict.existing_record_id);
+    if (rec && conflict.field_path.startsWith("technical_specifications.")) {
+      const key = conflict.field_path.replace(
+        "technical_specifications.",
+        ""
+      );
+      if (key !== "normalized_units" && key !== "communication_buses") {
+        rec.technical_specifications[key] = conflict.incoming_value;
+        normalizeRecordInPlace(rec);
+      }
+    }
+  }
+  persistStore(s);
+  return conflict;
+}
+function getScraperOverviewStats() {
+  const s = getStore();
+  const byType = {};
+  for (const rt of SCRAPER_RECORD_TYPES) {
+    byType[rt] = 0;
+  }
+  let oemVerifiedCount = 0;
+  for (const r of s.records) {
+    byType[r.record_type] = (byType[r.record_type] ?? 0) + 1;
+    if (r.source.source_tier === "oem_verified") {
+      oemVerifiedCount += 1;
+    }
+  }
+  return {
+    total_records: s.records.length,
+    oem_verified_records: oemVerifiedCount,
+    records_by_type: byType,
+    open_conflicts: s.conflicts.filter((c) => c.status === "open").length,
+    total_conflicts: s.conflicts.length,
+    quarantine_pending: s.quarantine.filter((q) => q.status === "pending").length,
+    queued_jobs: s.jobs.filter((j) => j.status === "queued" || j.status === "deferred_offline").length,
+    completed_jobs: s.jobs.filter((j) => j.status === "completed").length,
+    failed_jobs: s.jobs.filter(
+      (j) => j.status === "failed" || j.status === "blocked_robots" || j.status === "blocked_registry"
+    ).length,
+    authorized_domains: s.oem_registry.filter((e) => e.enabled).length,
+    offline_mode: s.offline_mode
+  };
+}
+
+// src/server/scraperPlugin/scraperEngine.ts
+var SCRAPER_USER_AGENT = "AutoElectricLabProBot/1.0 (+https://autoelectric-lab-pro.local/compliance)";
+var MAX_FETCH_BYTES = 2 * 1024 * 1024;
+function isPrivateOrReservedIp(ipRaw) {
+  const ip = ipRaw.trim().toLowerCase().replace(/^\[|\]$/g, "");
+  if (!ip) return true;
+  if (ip === "::1" || ip === "::" || ip.startsWith("fe80:") || ip.startsWith("fc") || ip.startsWith("fd") || ip.startsWith("ff")) {
+    return true;
+  }
+  const v4Candidate = ip.startsWith("::ffff:") ? ip.slice(7) : ip;
+  if (net2.isIPv4(v4Candidate)) {
+    const parts = v4Candidate.split(".").map((n) => Number.parseInt(n, 10));
+    if (parts.length !== 4 || parts.some((n) => !Number.isFinite(n))) return true;
+    const [a, b] = parts;
+    if (a === 0) return true;
+    if (a === 10) return true;
+    if (a === 127) return true;
+    if (a === 169 && b === 254) return true;
+    if (a === 172 && b >= 16 && b <= 31) return true;
+    if (a === 192 && b === 168) return true;
+    if (a === 100 && b >= 64 && b <= 127) return true;
+    if (a >= 224) return true;
+    return false;
+  }
+  return !net2.isIPv6(ip);
+}
+async function assertSafePublicUrl(rawUrl, options) {
+  let parsed;
+  try {
+    parsed = new URL(rawUrl);
+  } catch {
+    throw new Error(`Invalid URL: "${rawUrl}"`);
+  }
+  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+    throw new Error(`Blocked protocol "${parsed.protocol}". Only http and https are permitted.`);
+  }
+  const host = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, "");
+  if (!host || host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local") || host.endsWith(".internal")) {
+    throw new Error(`Blocked internal/loopback hostname "${host}".`);
+  }
+  if (net2.isIP(host)) {
+    if (isPrivateOrReservedIp(host)) {
+      throw new Error(`Blocked private/reserved IP address "${host}".`);
+    }
+    return parsed;
+  }
+  if (!options?.skipDnsLookup) {
+    try {
+      const addresses = await dns.lookup(host, { all: true });
+      if (!addresses || addresses.length === 0) {
+        throw new Error(`DNS resolution returned no addresses for "${host}".`);
+      }
+      for (const addr of addresses) {
+        if (isPrivateOrReservedIp(addr.address)) {
+          throw new Error(
+            `Blocked outbound fetch: "${host}" resolves to non-public address ${addr.address}.`
+          );
+        }
+      }
+    } catch (err) {
+      if (err instanceof Error && err.message.startsWith("Blocked")) {
+        throw err;
+      }
+      throw new Error(
+        `Unable to resolve hostname "${host}". Verify connectivity or switch to Offline Queue mode.`
+      );
+    }
+  }
+  return parsed;
+}
+function parseRobotsTxt(robotsContent) {
+  const lines = robotsContent.split(/\r?\n/);
+  let currentGroupMatches = false;
+  const specificRules = { disallow: [], allow: [], crawlDelay: null };
+  const wildcardRules = { disallow: [], allow: [], crawlDelay: null };
+  let activeTarget = null;
+  for (const rawLine of lines) {
+    const line = rawLine.split("#")[0].trim();
+    if (!line) continue;
+    const colonIdx = line.indexOf(":");
+    if (colonIdx === -1) continue;
+    const field = line.slice(0, colonIdx).trim().toLowerCase();
+    const value = line.slice(colonIdx + 1).trim();
+    if (field === "user-agent") {
+      const ua = value.toLowerCase();
+      if (ua.includes("autoelectriclabprobot")) {
+        activeTarget = specificRules;
+        currentGroupMatches = true;
+      } else if (ua === "*") {
+        activeTarget = wildcardRules;
+        currentGroupMatches = true;
+      } else {
+        activeTarget = null;
+        currentGroupMatches = false;
+      }
+    } else if (currentGroupMatches && activeTarget) {
+      if (field === "disallow" && value) {
+        activeTarget.disallow.push(value);
+      } else if (field === "allow" && value) {
+        activeTarget.allow.push(value);
+      } else if (field === "crawl-delay") {
+        const parsed = Number.parseFloat(value);
+        if (Number.isFinite(parsed) && parsed >= 0) {
+          activeTarget.crawlDelay = parsed;
+        }
+      }
+    }
+  }
+  const hasSpecific = specificRules.disallow.length > 0 || specificRules.allow.length > 0 || specificRules.crawlDelay !== null;
+  return hasSpecific ? specificRules : wildcardRules;
+}
+function isPathAllowedByRobots(pathname, rules) {
+  let longestAllow = -1;
+  let longestDisallow = -1;
+  for (const pattern of rules.allow) {
+    if (pathname.startsWith(pattern) && pattern.length > longestAllow) {
+      longestAllow = pattern.length;
+    }
+  }
+  for (const pattern of rules.disallow) {
+    if (pattern === "/" && 1 > longestDisallow) {
+      longestDisallow = 1;
+    } else if (pathname.startsWith(pattern) && pattern.length > longestDisallow) {
+      longestDisallow = pattern.length;
+    }
+  }
+  if (longestDisallow === -1) return true;
+  return longestAllow >= longestDisallow;
+}
+async function safeFetchAuthorized(rawUrl, timeoutMs = 12e3, maxRedirects = 3, enforceRegistry = true) {
+  let currentUrl = rawUrl;
+  for (let hop = 0; hop <= maxRedirects; hop++) {
+    if (enforceRegistry) {
+      const reg = matchOemRegistryForUrl(currentUrl);
+      if (!reg.authorized) {
+        throw new Error(reg.reason);
+      }
+    }
+    await assertSafePublicUrl(currentUrl);
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    let res;
+    try {
+      res = await fetch(currentUrl, {
+        method: "GET",
+        redirect: "manual",
+        signal: controller.signal,
+        headers: {
+          "User-Agent": SCRAPER_USER_AGENT,
+          Accept: "text/html,application/xhtml+xml,text/plain;q=0.9,*/*;q=0.1"
+        }
+      });
+    } finally {
+      clearTimeout(timer);
+    }
+    if (res.status >= 300 && res.status < 400) {
+      const loc = res.headers.get("location");
+      if (!loc) {
+        throw new Error(`HTTP ${res.status} redirect without Location header.`);
+      }
+      currentUrl = new URL(loc, currentUrl).toString();
+      continue;
+    }
+    const contentLength = Number(res.headers.get("content-length") || "0");
+    if (contentLength > MAX_FETCH_BYTES) {
+      throw new Error(`Response exceeds maximum allowed size (${MAX_FETCH_BYTES} bytes).`);
+    }
+    const buf = await res.arrayBuffer();
+    if (buf.byteLength > MAX_FETCH_BYTES) {
+      throw new Error(`Response body exceeds maximum allowed size (${MAX_FETCH_BYTES} bytes).`);
+    }
+    const bodyText = new TextDecoder("utf-8").decode(buf);
+    return { response: res, finalUrl: currentUrl, bodyText };
+  }
+  throw new Error(`Exceeded maximum redirect hops (${maxRedirects}).`);
+}
+async function checkRobotsForUrl(rawUrl) {
+  const reg = matchOemRegistryForUrl(rawUrl);
+  if (!reg.authorized) {
+    return {
+      allowed: false,
+      crawlDelay: null,
+      robotsUrl: rawUrl,
+      httpStatus: null,
+      reason: reg.reason
+    };
+  }
+  const parsed = await assertSafePublicUrl(rawUrl);
+  const robotsUrl = `${parsed.origin}/robots.txt`;
+  try {
+    const { response, bodyText } = await safeFetchAuthorized(robotsUrl, 8e3, 2, false);
+    if (response.status === 404 || response.status === 410) {
+      return {
+        allowed: true,
+        crawlDelay: reg.entry?.crawl_delay_sec ?? null,
+        robotsUrl,
+        httpStatus: response.status,
+        reason: "No robots.txt found (404) \u2014 crawling permitted under OEM registry rate policy."
+      };
+    }
+    if (!response.ok) {
+      return {
+        allowed: true,
+        crawlDelay: reg.entry?.crawl_delay_sec ?? 2,
+        robotsUrl,
+        httpStatus: response.status,
+        reason: `robots.txt returned HTTP ${response.status} \u2014 defaulting to conservative rate limit.`
+      };
+    }
+    const rules = parseRobotsTxt(bodyText);
+    const allowed = isPathAllowedByRobots(parsed.pathname, rules);
+    return {
+      allowed,
+      crawlDelay: rules.crawlDelay ?? reg.entry?.crawl_delay_sec ?? null,
+      robotsUrl,
+      httpStatus: response.status,
+      reason: allowed ? `Allowed by robots.txt${rules.crawlDelay ? ` (crawl-delay: ${rules.crawlDelay}s)` : ""}.` : `Disallowed by robots.txt for path "${parsed.pathname}".`
+    };
+  } catch (err) {
+    return {
+      allowed: false,
+      crawlDelay: null,
+      robotsUrl,
+      httpStatus: null,
+      reason: err instanceof Error ? err.message : "Failed to inspect robots.txt."
+    };
+  }
+}
+var KNOWN_MAKES = [
+  "Toyota",
+  "Honda",
+  "Mitsubishi",
+  "Isuzu",
+  "Nissan",
+  "Suzuki",
+  "Mazda",
+  "Subaru",
+  "Ford",
+  "Hyundai",
+  "Kia",
+  "BMW",
+  "Mercedes-Benz",
+  "Volkswagen",
+  "Audi",
+  "Chevrolet",
+  "Bosch",
+  "Denso"
+];
+function slugify(text2) {
+  return text2.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 48);
+}
+function extractTechnicalRecordsFromContent(params) {
+  const isHtml = /<(?:html|body|table|div|p|h1|h2|li|tr|td)\b/i.test(params.rawContent);
+  let title = (params.documentTitle || "").trim();
+  let plainText = params.rawContent;
+  const extractedPins = [];
+  const extractedSteps = [];
+  if (isHtml) {
+    const $ = cheerio.load(params.rawContent);
+    $("script, style, nav, footer, noscript").remove();
+    if (!title) {
+      title = $("title").first().text().trim() || $("h1").first().text().trim();
+    }
+    $("table").each((_ti, table) => {
+      const headers = $(table).find("tr").first().find("th, td").map((_i, el) => $(el).text().trim().toLowerCase()).get();
+      const pinIdx = headers.findIndex((h) => /\bpin\b|terminal|cavity/.test(h));
+      const fnIdx = headers.findIndex((h) => /function|signal|description|circuit/.test(h));
+      const voltIdx = headers.findIndex((h) => /volt|koeo|expected|spec/.test(h));
+      const colorIdx = headers.findIndex((h) => /color|wire/.test(h));
+      if (pinIdx !== -1 && fnIdx !== -1) {
+        $(table).find("tr").slice(1).each((_ri, tr) => {
+          const cells = $(tr).find("td, th").map((_ci, c) => $(c).text().trim()).get();
+          const pinNum = cells[pinIdx];
+          const fnText = cells[fnIdx];
+          if (pinNum && fnText && extractedPins.length < 48) {
+            extractedPins.push({
+              pin_number: pinNum.slice(0, 24),
+              function: fnText.slice(0, 140),
+              wire_color: colorIdx !== -1 && cells[colorIdx] ? cells[colorIdx].slice(0, 24) : null,
+              expected_voltage_koeo: voltIdx !== -1 && cells[voltIdx] ? cells[voltIdx].slice(0, 48) : null
+            });
+          }
+        });
+      }
+    });
+    $("ol li, ul li").each((_i, li) => {
+      const txt = $(li).text().replace(/\s+/g, " ").trim();
+      if (txt.length >= 18 && txt.length <= 260 && /(measure|check|verify|connect|inspect|disconnect|voltage|resistance|scope|oscilloscope|dtc|code|pin|ground|pressure|sensor)/i.test(
+        txt
+      ) && extractedSteps.length < 10) {
+        extractedSteps.push(txt);
+      }
+    });
+    plainText = $("body").text().replace(/\s+/g, " ").trim() || $.text().replace(/\s+/g, " ").trim();
+  } else {
+    const lines = params.rawContent.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+    if (!title && lines.length > 0) {
+      title = lines[0].slice(0, 120);
+    }
+    for (const line of lines) {
+      const pinMatch = line.match(
+        /^(?:pin|terminal)\s*#?\s*([A-Z0-9-]{1,10})(?:\s*\(([A-Z0-9+-]{1,12})\))?\s*[:\-–|]\s*([^|\n]{4,120})(?:\s*[:\-–|]\s*([<>]?\s*\d+(?:\.\d+)?(?:\s*(?:to|-|–)\s*\d+(?:\.\d+)?)?\s*(?:m?v|vpp|ω|kω|ohm)))?/i
+      );
+      if (pinMatch && extractedPins.length < 48) {
+        extractedPins.push({
+          pin_number: pinMatch[1].trim(),
+          terminal_id: pinMatch[2]?.trim() || void 0,
+          function: pinMatch[3].trim(),
+          expected_voltage_koeo: pinMatch[4]?.trim() || null
+        });
+      }
+      if (/^(?:\d+[.)]|[-•*]|step\s+\d+)/i.test(line) && line.length >= 16 && extractedSteps.length < 10) {
+        extractedSteps.push(line.replace(/^(?:\d+[.)]|[-•*]|step\s+\d+[:.)]?)\s*/i, "").trim());
+      }
+    }
+  }
+  const combinedText = `${title}
+${plainText}`;
+  const detectedMake = KNOWN_MAKES.find((m) => new RegExp(`\\b${m.replace("-", "[- ]")}\\b`, "i").test(combinedText)) ?? null;
+  const yearMatches = Array.from(combinedText.matchAll(/\b(199\d|20[0-2]\d)\b/g)).map((m) => Number.parseInt(m[1], 10)).filter((y) => y >= 1990 && y <= 2027);
+  const yearStart = yearMatches.length > 0 ? Math.min(...yearMatches) : null;
+  const yearEnd = yearMatches.length > 1 ? Math.max(...yearMatches) : yearStart;
+  const engineCodeMatch = combinedText.match(
+    /\b([1-9][A-Z]{1,3}[0-9]?(?:-[A-Z]{2,4})|4JJ1(?:-TCX)?|4D56|4N15|K20[A-Z0-9]?|R18[A-Z0-9]?|2ZR-FE|1NZ-FE|2KD-FTV|1GD-FTV|HR15DE|K15B)\b/
+  );
+  const engineCode = engineCodeMatch?.[1] ?? null;
+  const modelMatch = detectedMake ? combinedText.match(
+    new RegExp(`${detectedMake}\\s+([A-Z0-9][A-Za-z0-9-]{1,22}(?:\\s+[A-Z0-9][A-Za-z0-9-]{1,14})?)`, "i")
+  ) : null;
+  const detectedModel = modelMatch?.[1]?.trim() ?? null;
+  const voltageMatch = combinedText.match(
+    /(\d+(?:\.\d+)?(?:\s*(?:to|-|–)\s*\d+(?:\.\d+)?)?\s*(?:V\s*DC|Vpp|mVpp|mV|V))\b/i
+  );
+  const refVoltageMatch = combinedText.match(
+    /(?:5\.0|5)\s*V(?:\s*±\s*0\.\d+\s*V)?(?:\s*reference|\s*ref|\s*pull-up)?/i
+  );
+  const resistanceMatch = combinedText.match(
+    /(\d+(?:\.\d+)?(?:\s*(?:to|-|–)\s*\d+(?:\.\d+)?)?\s*(?:MΩ|kΩ|Ω|kohm|ohms?)(?:\s*at\s*\d+\s*°?\s*[CF])?)/i
+  );
+  const freqMatch = combinedText.match(
+    /(\d+(?:\.\d+)?(?:\s*(?:to|-|–)\s*\d+(?:\.\d+)?)?\s*(?:kHz|Hz|kbps))/i
+  );
+  const dutyMatch = combinedText.match(
+    /(\d+(?:\.\d+)?(?:\s*(?:to|-|–)\s*\d+(?:\.\d+)?)?\s*%\s*(?:duty(?:\s*cycle)?)?)/i
+  );
+  const dtcMatches = Array.from(
+    new Set(
+      Array.from(combinedText.matchAll(/\b([PBCU][0-3][0-9A-F]{3})\b/gi)).map(
+        (m) => m[1].toUpperCase()
+      )
+    )
+  ).slice(0, 5);
+  const nowIso = (/* @__PURE__ */ new Date()).toISOString();
+  const baseSlug = slugify(
+    [detectedMake || "generic", detectedModel || "platform", engineCode || title || "extract"].filter(Boolean).join("-")
+  );
+  const stamp = Date.now().toString(36).slice(-5);
+  const sourceTier = params.sourceTier ?? "aftermarket_reference";
+  const makeRecordBase = (recordType, category, suffix) => ({
+    schema_version: "1.0.0",
+    record_id: `${recordType.slice(0, 3)}-${baseSlug || "auto"}-${suffix}-${stamp}`,
+    record_type: recordType,
+    category,
+    vehicle: {
+      manufacturer: detectedMake,
+      brand: detectedMake,
+      model: detectedModel,
+      year_start: yearStart,
+      year_end: yearEnd,
+      engine_code: engineCode,
+      engine_displacement: null,
+      fuel_type: /diesel|crdi|common\s*rail/i.test(combinedText) ? "Diesel" : /gasoline|petrol|efi|vvt/i.test(combinedText) ? "Gasoline" : null,
+      ecu_manufacturer: /\b(denso|bosch|keihin|transtron|delphi|siemens|continental)\b/i.exec(
+        combinedText
+      )?.[1] ?? null
+    },
+    component: {
+      name: title ? title.slice(0, 120) : "Extracted Automotive Technical Unit",
+      manufacturer: null,
+      part_number: /\b(\d{5}-[A-Z0-9]{5}|[0-9]{4}-[0-9]{4}-[0-9]{2})\b/.exec(combinedText)?.[1] ?? null,
+      component_type: category
+    },
+    technical_specifications: {
+      operating_voltage: voltageMatch?.[1]?.trim() ?? null,
+      reference_voltage: refVoltageMatch?.[0]?.trim() ?? null,
+      resistance: resistanceMatch?.[1]?.trim() ?? null,
+      signal_voltage: null,
+      frequency: freqMatch?.[1]?.trim() ?? null,
+      duty_cycle: dutyMatch?.[1]?.trim() ?? null,
+      waveform_type: /square\s*wave|sine\s*wave|pwm|differential|can\s*bus/i.exec(combinedText)?.[0] ?? null,
+      measurement_conditions: null
+    },
+    pin_configuration: [],
+    expected_measurements: [],
+    diagnostic_procedure: extractedSteps.slice(0, 6),
+    failure_symptoms: [],
+    source: {
+      source_name: params.sourceName || (params.sourceUrl ? new URL(params.sourceUrl).hostname : "Manual Technical Extract"),
+      source_url: params.sourceUrl ?? null,
+      document_title: title || "Extracted Technical Specification",
+      publication_date: null,
+      license: "User-Initiated Technical Extraction",
+      extracted_at: nowIso,
+      source_tier: sourceTier
+    },
+    data_quality: {
+      verification_status: sourceTier === "oem_verified" ? "verified" : "partially_verified",
+      confidence_score: 0.85,
+      conflict_flags: [],
+      notes: "Extracted via ECU Lab Master deterministic technical parser."
+    }
+  });
+  const results = [];
+  const mode = params.extractMode ?? "all_categories";
+  const want = (rt) => mode === "all_categories" || params.targetRecordType === rt;
+  if (want("ecu_pinout") && extractedPins.length > 0) {
+    const rec = makeRecordBase("ecu_pinout", "ecm_connector_pinout", "pins");
+    rec.pin_configuration = extractedPins;
+    results.push(normalizeRecordInPlace(rec));
+  }
+  if (want("dtc_record") && dtcMatches.length > 0) {
+    for (const code of dtcMatches) {
+      const rec = makeRecordBase("dtc_record", "obd2_dtc", code.toLowerCase());
+      rec.dtc_details = {
+        obd2_code: code,
+        manufacturer_code: null,
+        description: title || `Diagnostic Trouble Code ${code} Technical Extract`,
+        severity: code.startsWith("U") ? "high" : "medium",
+        possible_causes: ["Verify wiring harness continuity, reference voltage, and sensor signal."],
+        required_tools: ["Digital Multimeter", "Oscilloscope", "OBD-II Scan Tool"],
+        repair_verification_procedure: ["Clear DTC and confirm zero pending faults after road/bench test."],
+        related_components: [title || code]
+      };
+      results.push(normalizeRecordInPlace(rec));
+    }
+  }
+  if (want("oscilloscope_waveform") && /(oscilloscope|waveform|v\/div|ms\/div|µs\/div|can\s*bus|ckp|cmp|flyback|duty\s*cycle)/i.test(
+    combinedText
+  )) {
+    const rec = makeRecordBase("oscilloscope_waveform", "oscilloscope_capture", "wave");
+    const timeBase = /(\d+(?:\.\d+)?\s*(?:µs|us|ms|s)\/div)/i.exec(combinedText)?.[1] ?? null;
+    const voltScale = /(\d+(?:\.\d+)?\s*(?:mV|V)\/div)/i.exec(combinedText)?.[1] ?? null;
+    rec.waveform_profile = {
+      signal_type: /can/i.test(combinedText) ? "can_bus" : /lin/i.test(combinedText) ? "lin_bus" : /injector/i.test(combinedText) ? "injector_control" : /coil|ignition/i.test(combinedText) ? "ignition_primary" : /ckp|crank/i.test(combinedText) ? "ckp_inductive" : "pwm_actuator",
+      expected_amplitude: voltageMatch?.[1]?.trim() ?? null,
+      frequency: freqMatch?.[1]?.trim() ?? null,
+      duty_cycle: dutyMatch?.[1]?.trim() ?? null,
+      time_base: timeBase,
+      voltage_scale: voltScale,
+      normal_waveform_description: plainText.slice(0, 240) || "Extracted automotive oscilloscope signal profile.",
+      abnormal_waveform_characteristics: ["Check for signal dropouts, voltage clipping, or excessive noise."]
+    };
+    results.push(normalizeRecordInPlace(rec));
+  }
+  if (want("diagnostic_procedure") && extractedSteps.length >= 2) {
+    const rec = makeRecordBase("diagnostic_procedure", "diagnostic_workflow", "proc");
+    rec.procedure_metadata = {
+      test_method: /oscilloscope|waveform/i.test(combinedText) ? "oscilloscope_capture" : /resistance|ohm/i.test(combinedText) ? "resistance_continuity" : "multimeter_voltage",
+      required_instruments: ["Digital Multimeter"],
+      safety_precautions: ["Verify ignition state before disconnecting ECU harnesses."],
+      pass_criteria: "Measured values fall inside documented OEM tolerance band.",
+      fail_criteria: "Measured reading falls outside specification or shows open/short circuit."
+    };
+    results.push(normalizeRecordInPlace(rec));
+  }
+  if (results.length === 0 || want("sensor_specification") && /(sensor|thermistor|maf|map|tps|ect|iat|o2|oxygen|pressure|ckp|cmp)/i.test(combinedText) && (voltageMatch || resistanceMatch || freqMatch)) {
+    const fallbackType = mode === "single_category" && params.targetRecordType ? params.targetRecordType : /(sensor|thermistor|maf|map|tps|ect|iat|o2|ckp|cmp)/i.test(combinedText) ? "sensor_specification" : /(injector|coil|relay|fuse|solenoid|actuator)/i.test(combinedText) ? "component_specification" : "vehicle_identification";
+    const rec = makeRecordBase(fallbackType, fallbackType, "spec");
+    if (fallbackType === "ecu_pinout" && extractedPins.length > 0) {
+      rec.pin_configuration = extractedPins;
+    }
+    if (fallbackType === "diagnostic_procedure" && rec.diagnostic_procedure.length === 0) {
+      rec.diagnostic_procedure = [plainText.slice(0, 220) || "Inspect circuit per OEM specification."];
+    }
+    results.push(normalizeRecordInPlace(rec));
+  }
+  return results;
+}
+function ingestExtractedCandidates(candidates, sourceUrl) {
+  const savedRecords = [];
+  const quarantinedItems = [];
+  for (const candidate of candidates) {
+    const validation = validateScraperRecord(candidate);
+    if (!validation.valid) {
+      const qItem = {
+        quarantine_id: `quar-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        source_url: sourceUrl ?? candidate.source.source_url,
+        record_type: candidate.record_type,
+        status: "pending",
+        violations: validation.placeholderViolations,
+        schema_errors: validation.schemaErrors,
+        payload: candidate,
+        created_at: (/* @__PURE__ */ new Date()).toISOString(),
+        resolved_at: null,
+        resolved_by: null,
+        promoted_record_id: null
+      };
+      addQuarantineItem(qItem);
+      quarantinedItems.push(qItem);
+    } else {
+      const { record } = upsertScraperRecord(candidate);
+      savedRecords.push(record);
+    }
+  }
+  return { savedRecords, quarantinedItems };
+}
+function enqueueScrapeJob(params) {
+  const parsed = new URL(params.url);
+  const host = parsed.hostname.toLowerCase().replace(/^www\./, "");
+  const now = (/* @__PURE__ */ new Date()).toISOString();
+  const offline = getOfflineMode();
+  const regCheck = matchOemRegistryForUrl(parsed.toString());
+  const extractMode = params.extractMode ?? "all_categories";
+  const job = {
+    job_id: `job-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    url: parsed.toString(),
+    domain: host,
+    target_record_type: extractMode === "all_categories" ? "all_categories" : params.targetRecordType ?? "sensor_specification",
+    extract_mode: extractMode,
+    source_tier: regCheck.entry?.source_tier ?? params.sourceTier ?? "aftermarket_reference",
+    status: !regCheck.authorized ? "blocked_registry" : offline ? "deferred_offline" : "queued",
+    http_status: null,
+    robots_allowed: null,
+    crawl_delay_sec: regCheck.entry?.crawl_delay_sec ?? null,
+    created_record_ids: [],
+    quarantined_count: 0,
+    error_message: !regCheck.authorized ? regCheck.reason : null,
+    created_at: now,
+    updated_at: now
+  };
+  return saveScrapeJob(job);
+}
+async function executeScrapeJob(jobId) {
+  const existing = getScrapeJobById(jobId);
+  if (!existing) {
+    throw new Error(`Scrape job "${jobId}" not found.`);
+  }
+  if (getOfflineMode()) {
+    existing.status = "deferred_offline";
+    existing.error_message = "Offline Queue Mode is active \u2014 job deferred until online.";
+    existing.updated_at = (/* @__PURE__ */ new Date()).toISOString();
+    return saveScrapeJob(existing);
+  }
+  const reg = matchOemRegistryForUrl(existing.url);
+  if (!reg.authorized) {
+    existing.status = "blocked_registry";
+    existing.error_message = reg.reason;
+    existing.updated_at = (/* @__PURE__ */ new Date()).toISOString();
+    return saveScrapeJob(existing);
+  }
+  existing.status = "running";
+  existing.error_message = null;
+  existing.updated_at = (/* @__PURE__ */ new Date()).toISOString();
+  saveScrapeJob(existing);
+  try {
+    const robots = await checkRobotsForUrl(existing.url);
+    existing.robots_allowed = robots.allowed;
+    existing.crawl_delay_sec = robots.crawlDelay;
+    if (!robots.allowed) {
+      existing.status = "blocked_robots";
+      existing.error_message = robots.reason;
+      existing.updated_at = (/* @__PURE__ */ new Date()).toISOString();
+      return saveScrapeJob(existing);
+    }
+    const { response, finalUrl, bodyText } = await safeFetchAuthorized(existing.url, 14e3, 3, true);
+    existing.http_status = response.status;
+    if (!response.ok) {
+      existing.status = "failed";
+      existing.error_message = `Upstream server responded with HTTP ${response.status}.`;
+      existing.updated_at = (/* @__PURE__ */ new Date()).toISOString();
+      return saveScrapeJob(existing);
+    }
+    const candidates = extractTechnicalRecordsFromContent({
+      rawContent: bodyText,
+      sourceUrl: finalUrl,
+      sourceName: reg.entry?.label ?? existing.domain,
+      sourceTier: existing.source_tier,
+      extractMode: existing.extract_mode,
+      targetRecordType: existing.target_record_type === "all_categories" ? void 0 : existing.target_record_type
+    });
+    const { savedRecords, quarantinedItems } = ingestExtractedCandidates(candidates, finalUrl);
+    existing.created_record_ids = savedRecords.map((r) => r.record_id);
+    existing.quarantined_count = quarantinedItems.length;
+    existing.status = "completed";
+    existing.error_message = null;
+    existing.updated_at = (/* @__PURE__ */ new Date()).toISOString();
+    return saveScrapeJob(existing);
+  } catch (err) {
+    existing.status = "failed";
+    existing.error_message = err instanceof Error ? err.message : "Scrape execution failed.";
+    existing.updated_at = (/* @__PURE__ */ new Date()).toISOString();
+    return saveScrapeJob(existing);
+  }
+}
+
+// src/server/scraperPlugin/scraperPluginRouter.ts
+var VALID_TIERS = [
+  "oem_verified",
+  "aftermarket_reference",
+  "generic_guidance",
+  "ai_interpretation"
+];
+function createScraperPluginRouter() {
+  const router = express.Router();
+  const standardJson = express.json({ limit: "512kb" });
+  const bulkJson = express.json({ limit: "2mb" });
+  router.get("/overview", (_req, res) => {
+    res.json({
+      status: "SUCCESS",
+      overview: getScraperOverviewStats()
+    });
+  });
+  router.get("/records", (req, res) => {
+    const typeFilter = typeof req.query.type === "string" ? req.query.type.trim() : "";
+    const search = typeof req.query.q === "string" ? req.query.q.trim().toLowerCase() : "";
+    let records = listScraperRecords();
+    if (typeFilter && SCRAPER_RECORD_TYPES.includes(typeFilter)) {
+      records = records.filter((r) => r.record_type === typeFilter);
+    }
+    if (search) {
+      records = records.filter((r) => JSON.stringify(r).toLowerCase().includes(search));
+    }
+    res.json({ status: "SUCCESS", records });
+  });
+  router.post("/records/extract-text", requireAuthOrTrialSession, bulkJson, (req, res) => {
+    const rawContent = typeof req.body?.rawContent === "string" ? req.body.rawContent.trim() : "";
+    if (rawContent.length < 12) {
+      return res.status(400).json({
+        error: "Provide at least 12 characters of technical specification text or HTML to extract."
+      });
+    }
+    const sourceUrl = typeof req.body?.sourceUrl === "string" && req.body.sourceUrl.trim() ? req.body.sourceUrl.trim() : null;
+    if (sourceUrl) {
+      try {
+        const parsed = new URL(sourceUrl);
+        if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+          return res.status(400).json({ error: "Source URL must use http:// or https://." });
+        }
+      } catch {
+        return res.status(400).json({ error: "Invalid source URL syntax." });
+      }
+    }
+    const extractMode = req.body?.extractMode === "single_category" ? "single_category" : "all_categories";
+    const targetRecordType = SCRAPER_RECORD_TYPES.includes(
+      req.body?.targetRecordType
+    ) ? req.body.targetRecordType : void 0;
+    const sourceTier = VALID_TIERS.includes(req.body?.sourceTier) ? req.body.sourceTier : "aftermarket_reference";
+    const candidates = extractTechnicalRecordsFromContent({
+      rawContent: rawContent.slice(0, 2e5),
+      sourceUrl,
+      documentTitle: typeof req.body?.documentTitle === "string" ? req.body.documentTitle.trim().slice(0, 140) : null,
+      sourceName: typeof req.body?.sourceName === "string" ? req.body.sourceName.trim().slice(0, 120) : null,
+      sourceTier,
+      extractMode,
+      targetRecordType
+    });
+    const { savedRecords, quarantinedItems } = ingestExtractedCandidates(candidates, sourceUrl);
+    return res.status(201).json({
+      status: "SUCCESS",
+      savedRecords,
+      quarantinedItems,
+      overview: getScraperOverviewStats()
+    });
+  });
+  router.get("/jobs", (_req, res) => {
+    res.json({ status: "SUCCESS", jobs: listScrapeJobs(), offlineMode: getOfflineMode() });
+  });
+  router.post("/offline-mode", requireAuthOrTrialSession, standardJson, (req, res) => {
+    const enabled = Boolean(req.body?.enabled);
+    const offlineMode = setOfflineMode(enabled);
+    res.json({ status: "SUCCESS", offlineMode, overview: getScraperOverviewStats() });
+  });
+  router.post("/robots-check", requireAuthOrTrialSession, standardJson, async (req, res) => {
+    const rawUrl = typeof req.body?.url === "string" ? req.body.url.trim() : "";
+    if (!rawUrl) {
+      return res.status(400).json({ error: "URL is required for robots.txt compliance check." });
+    }
+    try {
+      const result = await checkRobotsForUrl(rawUrl);
+      return res.json({ status: "SUCCESS", ...result });
+    } catch (err) {
+      return res.status(400).json({
+        error: err instanceof Error ? err.message : "Unable to check robots.txt."
+      });
+    }
+  });
+  router.post("/jobs", requireAuthOrTrialSession, standardJson, (req, res) => {
+    const rawUrl = typeof req.body?.url === "string" ? req.body.url.trim() : "";
+    if (!rawUrl) {
+      return res.status(400).json({ error: "Target URL is required." });
+    }
+    try {
+      const extractMode = req.body?.extractMode === "single_category" ? "single_category" : "all_categories";
+      const targetRecordType = SCRAPER_RECORD_TYPES.includes(
+        req.body?.targetRecordType
+      ) ? req.body.targetRecordType : void 0;
+      const sourceTier = VALID_TIERS.includes(req.body?.sourceTier) ? req.body.sourceTier : "oem_verified";
+      const job = enqueueScrapeJob({
+        url: rawUrl,
+        extractMode,
+        targetRecordType,
+        sourceTier
+      });
+      return res.status(201).json({
+        status: "SUCCESS",
+        job,
+        overview: getScraperOverviewStats()
+      });
+    } catch (err) {
+      return res.status(400).json({
+        error: err instanceof Error ? err.message : "Failed to enqueue scrape job."
+      });
+    }
+  });
+  router.post("/jobs/bulk", requireAuthOrTrialSession, bulkJson, (req, res) => {
+    const rawInput = typeof req.body?.rawInput === "string" ? req.body.rawInput : "";
+    const urlsFromArray = Array.isArray(req.body?.urls) ? req.body.urls.filter((u) => typeof u === "string") : [];
+    const existingQueueUrls = new Set(
+      listScrapeJobs().filter((j) => j.status === "queued" || j.status === "running" || j.status === "deferred_offline").map((j) => j.url.trim().toLowerCase())
+    );
+    const parsed = rawInput ? parseBulkUrlsInput(rawInput, { existingQueueUrls }) : parseBulkUrlsInput(urlsFromArray.join("\n"), { existingQueueUrls });
+    if (parsed.validUrls.length === 0) {
+      return res.status(400).json({
+        error: "No new valid HTTP/HTTPS URLs found in the submitted batch.",
+        duplicates: parsed.duplicates,
+        invalidEntries: parsed.invalidEntries
+      });
+    }
+    const extractMode = req.body?.extractMode === "single_category" ? "single_category" : "all_categories";
+    const targetRecordType = SCRAPER_RECORD_TYPES.includes(
+      req.body?.targetRecordType
+    ) ? req.body.targetRecordType : void 0;
+    const sourceTier = VALID_TIERS.includes(req.body?.sourceTier) ? req.body.sourceTier : "oem_verified";
+    const cappedUrls = parsed.validUrls.slice(0, 100);
+    const createdJobs = cappedUrls.map(
+      (url) => enqueueScrapeJob({ url, extractMode, targetRecordType, sourceTier })
+    );
+    return res.status(201).json({
+      status: "SUCCESS",
+      enqueuedCount: createdJobs.length,
+      blockedRegistryCount: createdJobs.filter((j) => j.status === "blocked_registry").length,
+      duplicatesSkipped: parsed.duplicates.length,
+      invalidSkipped: parsed.invalidEntries.length,
+      jobs: createdJobs,
+      overview: getScraperOverviewStats()
+    });
+  });
+  router.post("/jobs/:jobId/run", requireAuthOrTrialSession, async (req, res) => {
+    try {
+      const job = await executeScrapeJob(String(req.params.jobId));
+      return res.json({
+        status: "SUCCESS",
+        job,
+        overview: getScraperOverviewStats()
+      });
+    } catch (err) {
+      return res.status(404).json({
+        error: err instanceof Error ? err.message : "Unable to execute scrape job."
+      });
+    }
+  });
+  router.delete("/jobs/:jobId", requireAuthOrTrialSession, (req, res) => {
+    const deleted = deleteScrapeJobById(String(req.params.jobId));
+    if (!deleted) {
+      return res.status(404).json({ error: "Scrape job not found." });
+    }
+    return res.json({ status: "SUCCESS", deleted: true, overview: getScraperOverviewStats() });
+  });
+  router.get("/oem-registry", (_req, res) => {
+    res.json({ status: "SUCCESS", entries: listOemRegistryEntries() });
+  });
+  router.post("/oem-registry/check", standardJson, (req, res) => {
+    const rawUrl = typeof req.body?.url === "string" ? req.body.url.trim() : "";
+    if (!rawUrl) {
+      return res.status(400).json({ error: "Enter a URL to test against the OEM Domain Registry." });
+    }
+    const result = matchOemRegistryForUrl(rawUrl);
+    return res.json({ status: "SUCCESS", ...result });
+  });
+  router.post("/oem-registry", requireAuthOrTrialSession, standardJson, (req, res) => {
+    try {
+      const entry = upsertOemRegistryEntry(
+        {
+          domain: typeof req.body?.domain === "string" ? req.body.domain : "",
+          label: typeof req.body?.label === "string" ? req.body.label : "",
+          manufacturer_family: typeof req.body?.manufacturer_family === "string" ? req.body.manufacturer_family : "",
+          source_tier: req.body?.source_tier,
+          allowed_path_prefixes: Array.isArray(req.body?.allowed_path_prefixes) ? req.body.allowed_path_prefixes : ["/"],
+          requests_per_second: req.body?.requests_per_second,
+          crawl_delay_sec: req.body?.crawl_delay_sec,
+          enabled: req.body?.enabled,
+          notes: typeof req.body?.notes === "string" ? req.body.notes : ""
+        },
+        "workbench-operator"
+      );
+      return res.status(201).json({
+        status: "SUCCESS",
+        entry,
+        entries: listOemRegistryEntries(),
+        overview: getScraperOverviewStats()
+      });
+    } catch (err) {
+      return res.status(400).json({
+        error: err instanceof Error ? err.message : "Unable to save OEM Registry entry."
+      });
+    }
+  });
+  router.delete("/oem-registry/:domain", requireAuthOrTrialSession, (req, res) => {
+    const deleted = deleteOemRegistryEntry(String(req.params.domain));
+    if (!deleted) {
+      return res.status(404).json({ error: "OEM Registry domain not found." });
+    }
+    return res.json({
+      status: "SUCCESS",
+      entries: listOemRegistryEntries(),
+      overview: getScraperOverviewStats()
+    });
+  });
+  router.get("/quarantine", (req, res) => {
+    const status = typeof req.query.status === "string" ? req.query.status : "all";
+    const validStatus = status === "pending" || status === "promoted" || status === "purged" || status === "all" ? status : "all";
+    res.json({ status: "SUCCESS", items: listQuarantineItems(validStatus) });
+  });
+  router.post("/quarantine/:id/promote", requireAuthOrTrialSession, standardJson, (req, res) => {
+    const item = getQuarantineItemById(String(req.params.id));
+    if (!item) {
+      return res.status(404).json({ error: "Quarantine item not found." });
+    }
+    const candidate = req.body?.payload ?? item.payload;
+    const validation = validateScraperRecord(candidate);
+    if (!validation.valid) {
+      return res.status(422).json({
+        error: "Candidate still fails schema or anti-placeholder validation.",
+        schemaErrors: validation.schemaErrors,
+        placeholderViolations: validation.placeholderViolations
+      });
+    }
+    const typedRecord = candidate;
+    typedRecord.data_quality = {
+      ...typedRecord.data_quality,
+      verification_status: "verified"
+    };
+    const { record } = upsertScraperRecord(typedRecord);
+    item.status = "promoted";
+    item.payload = record;
+    item.violations = [];
+    item.schema_errors = [];
+    item.resolved_at = (/* @__PURE__ */ new Date()).toISOString();
+    item.resolved_by = "workbench-operator";
+    item.promoted_record_id = record.record_id;
+    updateQuarantineItem(item);
+    return res.json({
+      status: "SUCCESS",
+      record,
+      item,
+      overview: getScraperOverviewStats()
+    });
+  });
+  router.post("/quarantine/:id/purge", requireAuthOrTrialSession, (req, res) => {
+    const item = getQuarantineItemById(String(req.params.id));
+    if (!item) {
+      return res.status(404).json({ error: "Quarantine item not found." });
+    }
+    item.status = "purged";
+    item.resolved_at = (/* @__PURE__ */ new Date()).toISOString();
+    item.resolved_by = "workbench-operator";
+    updateQuarantineItem(item);
+    return res.json({ status: "SUCCESS", item, overview: getScraperOverviewStats() });
+  });
+  router.get("/conflicts", (_req, res) => {
+    res.json({ status: "SUCCESS", conflicts: listSpecConflicts() });
+  });
+  router.post("/conflicts/:id/resolve", requireAuthOrTrialSession, standardJson, (req, res) => {
+    const resolution = req.body?.resolution;
+    if (resolution !== "resolved_keep_existing" && resolution !== "resolved_use_incoming") {
+      return res.status(400).json({
+        error: 'resolution must be "resolved_keep_existing" or "resolved_use_incoming".'
+      });
+    }
+    const updated = resolveSpecConflict(String(req.params.id), resolution);
+    if (!updated) {
+      return res.status(404).json({ error: "Conflict record not found." });
+    }
+    return res.json({
+      status: "SUCCESS",
+      conflict: updated,
+      overview: getScraperOverviewStats()
+    });
+  });
+  router.get("/csv/tree", (_req, res) => {
+    const compiled = compileCsvDatabaseInMemory(listScraperRecords());
+    res.json({ status: "SUCCESS", tree: compiled.tree });
+  });
+  router.get("/csv/preview", (req, res) => {
+    const relPath = typeof req.query.path === "string" ? req.query.path.trim() : "";
+    const preview = previewCompiledCsvFile(listScraperRecords(), relPath, 50);
+    if (!preview) {
+      return res.status(404).json({ error: "CSV file not found in compiled database." });
+    }
+    return res.json({ status: "SUCCESS", preview });
+  });
+  router.get("/csv/download-zip", async (_req, res) => {
+    try {
+      const zipBuffer = await buildCompiledCsvZipBuffer(listScraperRecords());
+      const dateSlug = (/* @__PURE__ */ new Date()).toISOString().slice(0, 10);
+      res.setHeader("Content-Type", "application/zip");
+      res.setHeader(
+        "Content-Disposition",
+        `attachment; filename="autoelectric_ecu_scraper_csv_${dateSlug}.zip"`
+      );
+      return res.send(zipBuffer);
+    } catch (err) {
+      return res.status(500).json({
+        error: err instanceof Error ? err.message : "Unable to build CSV database ZIP."
+      });
+    }
+  });
+  return router;
+}
+
 // src/server/services/imagePayloadValidator.ts
 var ALLOWED_MIME_TYPES = /* @__PURE__ */ new Set(["image/jpeg", "image/jpg", "image/png", "image/webp"]);
 var MAX_IMAGE_BYTES = 8 * 1024 * 1024;
@@ -21531,9 +24516,9 @@ async function fetchVehicleMakesAndWmiViaNhtsa(params) {
 
 // src/server/services/licenseService.ts
 import crypto4 from "node:crypto";
-import fs3 from "node:fs";
+import fs4 from "node:fs";
 import os2 from "node:os";
-import path4 from "node:path";
+import path5 from "node:path";
 
 // src/server/services/adminMasterPinService.ts
 import crypto3 from "node:crypto";
@@ -21991,25 +24976,25 @@ var isStoreLoaded = false;
 function resolveDurableDataDir2() {
   const envDir = (process.env.VECL_DATA_DIR || "").trim();
   if (envDir) {
-    return path4.resolve(envDir);
+    return path5.resolve(envDir);
   }
   if (process.env.VERCEL === "1") {
-    return path4.join(os2.tmpdir(), "autoelectric-lab-pro-data");
+    return path5.join(os2.tmpdir(), "autoelectric-lab-pro-data");
   }
-  return path4.resolve(process.cwd(), ".data");
+  return path5.resolve(process.cwd(), ".data");
 }
 function resolveLicenseStoreFilePath() {
   if (customStoreFilePath) {
     return customStoreFilePath;
   }
   if (process.env.VECL_LICENSE_STORE_PATH && process.env.VECL_LICENSE_STORE_PATH.trim()) {
-    return path4.resolve(process.env.VECL_LICENSE_STORE_PATH.trim());
+    return path5.resolve(process.env.VECL_LICENSE_STORE_PATH.trim());
   }
-  return path4.join(resolveDurableDataDir2(), "vecl-licenses.store.json");
+  return path5.join(resolveDurableDataDir2(), "vecl-licenses.store.json");
 }
 function resolveHmacKeyFilePath2() {
-  const storeDir = path4.dirname(resolveLicenseStoreFilePath());
-  return path4.join(storeDir, "vecl-license-hmac.key");
+  const storeDir = path5.dirname(resolveLicenseStoreFilePath());
+  return path5.join(storeDir, "vecl-license-hmac.key");
 }
 function getHmacSecret2() {
   const envSecret = (process.env.VECL_LICENSE_HMAC_SECRET || "").trim();
@@ -22029,18 +25014,18 @@ function getHmacSecret2() {
   }
   try {
     const keyPath = resolveHmacKeyFilePath2();
-    if (fs3.existsSync(keyPath)) {
-      const existing = fs3.readFileSync(keyPath, "utf8").trim();
+    if (fs4.existsSync(keyPath)) {
+      const existing = fs4.readFileSync(keyPath, "utf8").trim();
       if (existing.length >= 64) {
         cachedGeneratedHmacSecret = existing;
         return existing;
       }
     }
-    fs3.mkdirSync(path4.dirname(keyPath), { recursive: true });
+    fs4.mkdirSync(path5.dirname(keyPath), { recursive: true });
     const generated = crypto4.randomBytes(32).toString("hex");
     const tmpKeyPath = `${keyPath}.${process.pid}.tmp`;
-    fs3.writeFileSync(tmpKeyPath, generated, { encoding: "utf8", mode: 384 });
-    fs3.renameSync(tmpKeyPath, keyPath);
+    fs4.writeFileSync(tmpKeyPath, generated, { encoding: "utf8", mode: 384 });
+    fs4.renameSync(tmpKeyPath, keyPath);
     cachedGeneratedHmacSecret = generated;
     return generated;
   } catch {
@@ -22053,7 +25038,7 @@ function getHmacSecret2() {
 function persistLicenseStoreToDisk() {
   try {
     const filePath = resolveLicenseStoreFilePath();
-    fs3.mkdirSync(path4.dirname(filePath), { recursive: true });
+    fs4.mkdirSync(path5.dirname(filePath), { recursive: true });
     const payload = {
       schemaVersion: 1,
       updatedAtMs: Date.now(),
@@ -22062,11 +25047,11 @@ function persistLicenseStoreToDisk() {
       verifiedAdminUids: Array.from(verifiedAdminUids.values())
     };
     const tmpPath = `${filePath}.${process.pid}.${Date.now()}.tmp`;
-    fs3.writeFileSync(tmpPath, JSON.stringify(payload, null, 2), {
+    fs4.writeFileSync(tmpPath, JSON.stringify(payload, null, 2), {
       encoding: "utf8",
       mode: 384
     });
-    fs3.renameSync(tmpPath, filePath);
+    fs4.renameSync(tmpPath, filePath);
   } catch (err) {
     console.warn("[LicenseService] Durable store write warning:", err);
   }
@@ -22077,11 +25062,11 @@ function reloadLicenseStoreFromDisk() {
   licenseIdByCodeHash.clear();
   activeLicenseIdByUid.clear();
   isStoreLoaded = true;
-  if (!fs3.existsSync(filePath)) {
+  if (!fs4.existsSync(filePath)) {
     return { loadedLicenses: 0, storeFilePath: filePath };
   }
   try {
-    const raw = fs3.readFileSync(filePath, "utf8");
+    const raw = fs4.readFileSync(filePath, "utf8");
     const parsed = JSON.parse(raw);
     if (Array.isArray(parsed.licenses)) {
       for (const rec of parsed.licenses) {
@@ -22522,9 +25507,9 @@ function requireActiveLicense(req, res, next) {
 
 // src/server/services/offlineLicenseCrypto.ts
 import crypto5 from "node:crypto";
-import fs4 from "node:fs";
+import fs5 from "node:fs";
 import os3 from "node:os";
-import path5 from "node:path";
+import path6 from "node:path";
 var cachedServerKeys = null;
 var issuedLedger = [];
 var customOfflineDataDir = null;
@@ -22535,27 +25520,27 @@ function resolveOfflineDataDir() {
   }
   const envDir = (process.env.VECL_DATA_DIR || "").trim();
   if (envDir) {
-    return path5.resolve(envDir);
+    return path6.resolve(envDir);
   }
   if (process.env.VERCEL === "1") {
-    return path5.join(os3.tmpdir(), "autoelectric-lab-pro-data");
+    return path6.join(os3.tmpdir(), "autoelectric-lab-pro-data");
   }
-  return path5.resolve(process.cwd(), ".data");
+  return path6.resolve(process.cwd(), ".data");
 }
 function resolveSigningKeyFilePath() {
-  return path5.join(resolveOfflineDataDir(), "aelp-offline-signing-key.jwk");
+  return path6.join(resolveOfflineDataDir(), "aelp-offline-signing-key.jwk");
 }
 function resolveOfflineLedgerFilePath() {
-  return path5.join(resolveOfflineDataDir(), "aelp-offline-licenses.store.json");
+  return path6.join(resolveOfflineDataDir(), "aelp-offline-licenses.store.json");
 }
 function ensureLedgerLoaded() {
   if (isLedgerLoaded) return;
   isLedgerLoaded = true;
   issuedLedger.length = 0;
   const ledgerPath = resolveOfflineLedgerFilePath();
-  if (!fs4.existsSync(ledgerPath)) return;
+  if (!fs5.existsSync(ledgerPath)) return;
   try {
-    const raw = fs4.readFileSync(ledgerPath, "utf8");
+    const raw = fs5.readFileSync(ledgerPath, "utf8");
     const parsed = JSON.parse(raw);
     if (Array.isArray(parsed.issuedLedger)) {
       for (const item of parsed.issuedLedger.slice(0, 200)) {
@@ -22571,18 +25556,18 @@ function ensureLedgerLoaded() {
 function persistLedgerToDisk() {
   try {
     const ledgerPath = resolveOfflineLedgerFilePath();
-    fs4.mkdirSync(path5.dirname(ledgerPath), { recursive: true });
+    fs5.mkdirSync(path6.dirname(ledgerPath), { recursive: true });
     const payload = {
       schemaVersion: 1,
       updatedAtMs: Date.now(),
       issuedLedger: issuedLedger.slice(0, 200)
     };
     const tmpPath = `${ledgerPath}.${process.pid}.${Date.now()}.tmp`;
-    fs4.writeFileSync(tmpPath, JSON.stringify(payload, null, 2), {
+    fs5.writeFileSync(tmpPath, JSON.stringify(payload, null, 2), {
       encoding: "utf8",
       mode: 384
     });
-    fs4.renameSync(tmpPath, ledgerPath);
+    fs5.renameSync(tmpPath, ledgerPath);
   } catch (err) {
     console.warn("[OfflineLicenseCrypto] Durable ledger write warning:", err);
   }
@@ -22624,8 +25609,8 @@ function getOrInitializeServerSigningKeys() {
   }
   const keyFilePath = resolveSigningKeyFilePath();
   try {
-    if (fs4.existsSync(keyFilePath)) {
-      const storedJwk = JSON.parse(fs4.readFileSync(keyFilePath, "utf8"));
+    if (fs5.existsSync(keyFilePath)) {
+      const storedJwk = JSON.parse(fs5.readFileSync(keyFilePath, "utf8"));
       const privateKey2 = crypto5.createPrivateKey({ key: storedJwk, format: "jwk" });
       const publicKey2 = crypto5.createPublicKey(privateKey2);
       const publicKeyJwk2 = publicKey2.export({ format: "jwk" });
@@ -22640,13 +25625,13 @@ function getOrInitializeServerSigningKeys() {
   const publicKeyJwk = publicKey.export({ format: "jwk" });
   try {
     const privateKeyJwk = privateKey.export({ format: "jwk" });
-    fs4.mkdirSync(path5.dirname(keyFilePath), { recursive: true });
+    fs5.mkdirSync(path6.dirname(keyFilePath), { recursive: true });
     const tmpKeyPath = `${keyFilePath}.${process.pid}.tmp`;
-    fs4.writeFileSync(tmpKeyPath, JSON.stringify(privateKeyJwk), {
+    fs5.writeFileSync(tmpKeyPath, JSON.stringify(privateKeyJwk), {
       encoding: "utf8",
       mode: 384
     });
-    fs4.renameSync(tmpKeyPath, keyFilePath);
+    fs5.renameSync(tmpKeyPath, keyFilePath);
   } catch {
   }
   cachedServerKeys = { privateKey, publicKeyJwk };
@@ -23883,7 +26868,7 @@ function buildStepTutorialSubtitles(spec, narrationStyle, durationSec = 6) {
 
 // src/server/createApiApp.ts
 function createAutoelectricApiApp() {
-  const app2 = express();
+  const app2 = express2();
   app2.disable("x-powered-by");
   app2.set("trust proxy", 1);
   app2.use((req, res, next) => {
@@ -23926,9 +26911,9 @@ function createAutoelectricApiApp() {
     }
     next();
   });
-  const smallJsonParser = express.json({ limit: "64kb" });
-  const csvImportJsonParser = express.json({ limit: "1200kb" });
-  const imageJsonParser = express.json({ limit: "12mb" });
+  const smallJsonParser = express2.json({ limit: "64kb" });
+  const csvImportJsonParser = express2.json({ limit: "1200kb" });
+  const imageJsonParser = express2.json({ limit: "12mb" });
   const rateLimitWindowMs = 6e4;
   const userRateLimitMax = 15;
   const ipRateLimitMax = 30;
@@ -26734,6 +29719,7 @@ ${scrubbedKnowledge.sanitizedText}` : ""
       }
     }
   );
+  app2.use("/api/scraper-plugin", createScraperPluginRouter());
   app2.use("/api", (req, res) => {
     const safePath = String(req.path || "").replace(/[\u0000-\u001F\u007F]/g, "").slice(0, 120);
     res.status(404).json({

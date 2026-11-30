@@ -564,6 +564,13 @@ function AuthorizedBenchLabWorkspace({
 
   // Navigation & Layout State
   const [activeTab, setActiveTab] = useState<LabTab>('BENCH_LAB');
+  const [knowledgeSection, setKnowledgeSection] = useState<'DIRECTORY' | 'SCRAPER_PLUGINS'>('DIRECTORY');
+  const [knowledgeSectionNonce, setKnowledgeSectionNonce] = useState(0);
+  const handleOpenScraperPlugins = useCallback(() => {
+    setKnowledgeSection('SCRAPER_PLUGINS');
+    setKnowledgeSectionNonce((n) => n + 1);
+    setActiveTab('KNOWLEDGE_CENTER');
+  }, []);
   const [rackFilter, setRackFilter] = useState<RackFilter>('ALL');
   const [mobileBenchPane, setMobileBenchPane] = useState<MobileBenchPane>('INSTRUMENTS');
   const [simulationSpeed, setSimulationSpeed] = useState<number>(1.0);
@@ -1679,6 +1686,7 @@ function AuthorizedBenchLabWorkspace({
         onOpenAdminBillingModal={() => setShowAdminBillingModal(true)}
         isAdminUnlocked={isAdminUnlocked}
         onOpenHelpDrawer={() => setShowHelpDrawer(true)}
+        onOpenScraperPlugins={handleOpenScraperPlugins}
       />
 
       <BenchLaboratoryStatusBar
@@ -1716,6 +1724,7 @@ function AuthorizedBenchLabWorkspace({
           setUnifiedAiSubTab('DIAGNOSTIC');
           setShowUnifiedAiDrawer(true);
         }}
+        onOpenScraperPlugins={handleOpenScraperPlugins}
       />
 
       <CircuitAudioAlertBar
@@ -1770,6 +1779,8 @@ function AuthorizedBenchLabWorkspace({
       <LabWorkspaceLayout
         activeTab={activeTab}
         onNavigateTab={setActiveTab}
+        knowledgeSection={knowledgeSection}
+        knowledgeSectionNonce={knowledgeSectionNonce}
         rackFilter={rackFilter}
         onChangeRackFilter={setRackFilter}
         mobileBenchPane={mobileBenchPane}

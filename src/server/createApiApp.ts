@@ -59,6 +59,7 @@ import {
   listAdaptiveKnowledgeQueue,
   rejectOrSupersedeAdaptiveItem,
 } from '../services/ai/adaptiveKnowledgeEngine';
+import { createScraperPluginRouter } from './scraperPlugin/scraperPluginRouter';
 import { validateImagePayload } from './services/imagePayloadValidator';
 import {
   buildNhtsaProvenance,
@@ -3488,6 +3489,8 @@ Execute Google Search Grounding to retrieve ${
       }
     }
   );
+
+  app.use('/api/scraper-plugin', createScraperPluginRouter());
 
   app.use('/api', (req, res) => {
     const safePath = String(req.path || '').replace(/[\u0000-\u001F\u007F]/g, '').slice(0, 120);

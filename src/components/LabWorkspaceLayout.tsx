@@ -235,6 +235,8 @@ export interface LabNavigationProps {
     action: BenchVoiceSimulationAction;
     nonce: number;
   } | null;
+  knowledgeSection?: "DIRECTORY" | "SCRAPER_PLUGINS";
+  knowledgeSectionNonce?: number;
 }
 export interface LabSimulationProps {
   simulationSpeed: number;
@@ -2893,6 +2895,8 @@ function WorkspaceContent(props: LabWorkspaceLayoutProps) {
             {module(
               "Automotive Knowledge Center",
               <KnowledgeCenterPanel
+                initialView={props.knowledgeSection ?? "DIRECTORY"}
+                viewNonce={props.knowledgeSectionNonce ?? 0}
                 onSelectVehicleContext={(make, model) => {
                   if (onSelectVehicleEcu) {
                     onSelectVehicleEcu(make.toLowerCase(), model, null);
