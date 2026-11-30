@@ -104,18 +104,18 @@ function getSpeechRecognitionCtor(): SpeechRecognitionCtor | null {
 
 function getTierBadgeStyle(tier: AiTierId, isOfflineFallback: boolean): string {
   if (tier === 'OFFLINE_AI' || isOfflineFallback) {
-    return 'border-amber-500/60 bg-amber-950/60 text-amber-200';
+    return 'border-[#D2A052]/60 bg-[#D2A052]/12 text-[#E4BA75]';
   }
   if (tier === 'CARBON') {
-    return 'border-emerald-500/60 bg-emerald-950/60 text-emerald-200';
+    return 'border-[#4D9A78]/60 bg-[#4D9A78]/12 text-[#7BC4A3]';
   }
   if (tier === 'HYDROGEN') {
-    return 'border-cyan-500/60 bg-cyan-950/60 text-cyan-200';
+    return 'border-[#6D9FC4]/60 bg-[#6D9FC4]/15 text-[#96BEDD]';
   }
   if (tier === 'ARGON') {
-    return 'border-sky-500/60 bg-sky-950/60 text-sky-200';
+    return 'border-[#B8C1CA]/55 bg-[#263440] text-[#B8C1CA]';
   }
-  return 'border-indigo-500/60 bg-indigo-950/60 text-indigo-200';
+  return 'border-[#B58A58]/60 bg-[#B58A58]/15 text-[#F0F0ED]';
 }
 
 function areTelemetryPropsEqual(prev: BenchTelemetry, next: BenchTelemetry): boolean {
@@ -479,10 +479,10 @@ const UnifiedAiAssistantDrawerComponent: React.FC<UnifiedAiAssistantDrawerProps>
             animate="open"
             exit="closed"
             variants={edgeScrimVariants}
-            className="pointer-events-none fixed inset-y-0 right-0 z-40 w-[min(100vw,520px)] bg-gradient-to-l from-[#02050B]/55 via-[#02050B]/20 to-transparent"
+            className="pointer-events-none fixed inset-y-0 right-0 z-40 w-[min(100vw,520px)] bg-gradient-to-l from-black/55 via-black/20 to-transparent"
           />
 
-          {/* Right-Sliding Frosted-Glass AI Assistant Drawer (AutoElectric Lab Pro Palette) */}
+          {/* Right-Sliding Frosted-Glass AI Assistant Drawer (Executive Engineering Edition) */}
           <motion.aside
             key="unified-ai-drawer-panel"
             data-testid="unified-ai-assistant-drawer"
@@ -497,41 +497,41 @@ const UnifiedAiAssistantDrawerComponent: React.FC<UnifiedAiAssistantDrawerProps>
             animate="open"
             exit="closed"
             variants={panelVariants}
-            className="hud-drawer-surface fixed inset-y-0 right-0 z-50 w-full max-w-[440px] h-[100dvh] bg-[#060C16]/88 backdrop-blur-[30px] border-l border-[#19C8F5]/35 shadow-[-14px_0_44px_rgba(2,6,14,0.75)] flex flex-col text-slate-100 will-change-transform"
+            className="hud-drawer-surface fixed inset-y-0 right-0 z-50 w-full max-w-[440px] h-[100dvh] bg-[#111820]/94 backdrop-blur-[30px] border-l border-[#384550] shadow-[-14px_0_44px_rgba(0,0,0,0.75)] flex flex-col text-[#F0F0ED] will-change-transform"
           >
-            {/* Electric Cyan Top Glass Reflection Edge */}
+            {/* Platinum & Champagne Top Reflection Edge */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 top-0 z-20 h-[1.5px] bg-gradient-to-r from-transparent via-[#19C8F5]/85 to-[#1677FF]/45"
+              className="pointer-events-none absolute inset-x-0 top-0 z-20 h-[1.5px] bg-gradient-to-r from-transparent via-[#B58A58]/70 to-[#B8C1CA]/35"
             />
-            {/* Subtle Left Glass Rim Highlight */}
+            {/* Subtle Left Rim Highlight */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-y-0 left-0 z-20 w-px bg-gradient-to-b from-[#19C8F5]/60 via-[#19C8F5]/20 to-transparent"
+              className="pointer-events-none absolute inset-y-0 left-0 z-20 w-px bg-gradient-to-b from-[#B58A58]/50 via-[#384550]/40 to-transparent"
             />
 
       {/* Unified Header */}
-      <div className="px-3.5 py-2.5 border-b border-[#203653]/85 bg-[#0A1220]/82 backdrop-blur-md space-y-2 shrink-0">
+      <div className="px-3.5 py-2.5 border-b border-[#384550] bg-[#18222C]/92 backdrop-blur-md space-y-2 shrink-0">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
-            <div className="w-8 h-8 rounded-lg border border-cyan-500/50 bg-cyan-950/60 flex items-center justify-center shrink-0">
+            <div className="w-8 h-8 rounded-lg border border-[#B58A58]/60 bg-[#202B35] flex items-center justify-center shrink-0">
               {activeSubTab === 'VOICE' ? (
-                <Headphones className="w-4 h-4 text-cyan-300" />
+                <Headphones className="w-4 h-4 text-[#B58A58]" />
               ) : activeSubTab === 'KNOWLEDGE_DB' ? (
-                <Database className="w-4 h-4 text-cyan-300" />
+                <Database className="w-4 h-4 text-[#B58A58]" />
               ) : (
-                <Bot className="w-4 h-4 text-cyan-300" />
+                <Bot className="w-4 h-4 text-[#B58A58]" />
               )}
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <h2 className="font-hud text-[13px] font-bold tracking-wide text-slate-100 truncate">
+                <h2 className="font-hud text-[13px] font-bold tracking-wide text-[#F0F0ED] truncate">
                   {lang === 'TL' ? 'AutoElectric AI Coach' : 'AutoElectric AI Coach'}
                 </h2>
                 {/* Visual Indicator: Real-time bench data actively streaming to AI */}
                 <div
                   data-testid="drawer-telemetry-streaming-indicator"
-                  className="inline-flex items-center gap-1.5 px-1.5 py-0.5 rounded border border-cyan-500/40 bg-cyan-950/60 font-mono text-[9.5px] text-cyan-300 shrink-0"
+                  className="inline-flex items-center gap-1.5 px-1.5 py-0.5 rounded border border-[#4D9A78]/55 bg-[#4D9A78]/12 font-mono text-[9.5px] text-[#7BC4A3] shrink-0"
                   title={
                     lang === 'TL'
                       ? 'Live Telemetry: Patuloy na nagsi-stream mula sa bench circuit solver'
@@ -539,15 +539,15 @@ const UnifiedAiAssistantDrawerComponent: React.FC<UnifiedAiAssistantDrawerProps>
                   }
                 >
                   <span className="relative flex h-2 w-2">
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                    <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400"></span>
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#4D9A78] opacity-75"></span>
+                    <span className="relative inline-flex rounded-full h-2 w-2 bg-[#4D9A78]"></span>
                   </span>
-                  <span className="uppercase tracking-wider font-semibold text-[9px] text-emerald-300">
+                  <span className="uppercase tracking-wider font-semibold text-[9px] text-[#7BC4A3]">
                     Live Stream
                   </span>
                 </div>
               </div>
-              <div className="flex items-center gap-1.5 font-mono text-[10px] text-slate-400 truncate">
+              <div className="flex items-center gap-1.5 font-mono text-[10px] text-[#8795A2] truncate">
                 <span>{lang === 'TL' ? 'Buong System DB' : 'Full System DB'}</span>
                 <span aria-hidden="true">·</span>
                 <span className="truncate">{activeTab.replace(/_/g, ' ')}</span>
@@ -558,19 +558,19 @@ const UnifiedAiAssistantDrawerComponent: React.FC<UnifiedAiAssistantDrawerProps>
           <div className="flex items-center gap-1.5 shrink-0">
             {/* Shared TL / EN Toggle */}
             <div
-              className="inline-flex items-center rounded border border-slate-700/90 bg-slate-900/90 p-0.5"
+              className="inline-flex items-center rounded border border-[#384550] bg-[#111820] p-0.5"
               role="group"
               aria-label="Assistant language toggle"
             >
-              <Globe className="w-3 h-3 text-cyan-400 mx-1 hidden sm:block" />
+              <Globe className="w-3 h-3 text-[#B8C1CA] mx-1 hidden sm:block" />
               <button
                 type="button"
                 onClick={() => handleToggleLang('TL')}
                 aria-pressed={lang === 'TL'}
                 className={`px-1.5 py-0.5 rounded-[2px] font-mono text-[10.5px] font-semibold cursor-pointer ${
                   lang === 'TL'
-                    ? 'bg-cyan-500/25 text-cyan-200 border border-cyan-400/50'
-                    : 'text-slate-400 hover:text-slate-200'
+                    ? 'bg-[#263440] text-[#F0F0ED] border border-[#B58A58]/70'
+                    : 'text-[#AEB9C4] hover:text-[#F0F0ED]'
                 }`}
               >
                 TL
@@ -581,8 +581,8 @@ const UnifiedAiAssistantDrawerComponent: React.FC<UnifiedAiAssistantDrawerProps>
                 aria-pressed={lang === 'EN'}
                 className={`px-1.5 py-0.5 rounded-[2px] font-mono text-[10.5px] font-semibold cursor-pointer ${
                   lang === 'EN'
-                    ? 'bg-cyan-500/25 text-cyan-200 border border-cyan-400/50'
-                    : 'text-slate-400 hover:text-slate-200'
+                    ? 'bg-[#263440] text-[#F0F0ED] border border-[#B58A58]/70'
+                    : 'text-[#AEB9C4] hover:text-[#F0F0ED]'
                 }`}
               >
                 EN
@@ -592,7 +592,7 @@ const UnifiedAiAssistantDrawerComponent: React.FC<UnifiedAiAssistantDrawerProps>
             <button
               type="button"
               onClick={onClose}
-              className="p-1.5 rounded border border-slate-700 bg-slate-900 hover:bg-slate-800 text-slate-300 cursor-pointer"
+              className="p-1.5 rounded border border-[#384550] bg-[#202B35] hover:bg-[#303D48] text-[#AEB9C4] hover:text-[#F0F0ED] cursor-pointer"
               aria-label="Close AI Assistant Drawer"
             >
               <X className="w-4 h-4" />
@@ -603,7 +603,7 @@ const UnifiedAiAssistantDrawerComponent: React.FC<UnifiedAiAssistantDrawerProps>
         {/* Sub-tab Switcher + Live AI Tier Status + Quick Speech Mic */}
         <div className="flex items-center justify-between gap-2 flex-wrap">
           <div
-            className="inline-flex items-center rounded-md border border-slate-700/80 bg-slate-950/90 p-0.5"
+            className="inline-flex items-center rounded-md border border-[#384550] bg-[#111820] p-0.5"
             role="tablist"
             aria-label="AI Assistant Mode"
           >
@@ -614,8 +614,8 @@ const UnifiedAiAssistantDrawerComponent: React.FC<UnifiedAiAssistantDrawerProps>
               onClick={() => onChangeSubTab('VOICE')}
               className={`px-2 py-1 rounded text-[11px] font-mono font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap transition-colors ${
                 activeSubTab === 'VOICE'
-                  ? 'bg-cyan-500/20 text-cyan-200 border border-cyan-500/50'
-                  : 'text-slate-400 hover:text-slate-200 border border-transparent'
+                  ? 'bg-[#263440] text-[#F0F0ED] border border-[#B58A58]/70'
+                  : 'text-[#AEB9C4] hover:text-[#F0F0ED] border border-transparent'
               }`}
             >
               <Headphones className="w-3.5 h-3.5" />
@@ -628,8 +628,8 @@ const UnifiedAiAssistantDrawerComponent: React.FC<UnifiedAiAssistantDrawerProps>
               onClick={() => onChangeSubTab('DIAGNOSTIC')}
               className={`px-2 py-1 rounded text-[11px] font-mono font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap transition-colors ${
                 activeSubTab === 'DIAGNOSTIC'
-                  ? 'bg-cyan-500/20 text-cyan-200 border border-cyan-500/50'
-                  : 'text-slate-400 hover:text-slate-200 border border-transparent'
+                  ? 'bg-[#263440] text-[#F0F0ED] border border-[#B58A58]/70'
+                  : 'text-[#AEB9C4] hover:text-[#F0F0ED] border border-transparent'
               }`}
             >
               <Bot className="w-3.5 h-3.5" />
@@ -643,13 +643,13 @@ const UnifiedAiAssistantDrawerComponent: React.FC<UnifiedAiAssistantDrawerProps>
               data-testid="drawer-tab-knowledge-db"
               className={`px-2 py-1 rounded text-[11px] font-mono font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap transition-colors ${
                 activeSubTab === 'KNOWLEDGE_DB'
-                  ? 'bg-cyan-500/20 text-cyan-200 border border-cyan-500/50'
-                  : 'text-slate-400 hover:text-slate-200 border border-transparent'
+                  ? 'bg-[#263440] text-[#F0F0ED] border border-[#B58A58]/70'
+                  : 'text-[#AEB9C4] hover:text-[#F0F0ED] border border-transparent'
               }`}
             >
               <Database className="w-3.5 h-3.5" />
               <span>Knowledge DB</span>
-              <span className="tabular-nums text-[10px] text-slate-300">{knowledgeCount}</span>
+              <span className="tabular-nums text-[10px] text-[#AEB9C4]">{knowledgeCount}</span>
             </button>
           </div>
 
@@ -694,8 +694,8 @@ const UnifiedAiAssistantDrawerComponent: React.FC<UnifiedAiAssistantDrawerProps>
                 aria-label={isQuickMicListening ? 'Stop Quick Voice Mic' : 'Start Quick Voice Mic'}
                 className={`p-1.5 rounded border font-mono text-[10px] cursor-pointer ${
                   isQuickMicListening
-                    ? 'border-rose-500/80 bg-rose-950/70 text-rose-200 animate-pulse'
-                    : 'border-slate-700 bg-slate-900 text-slate-300 hover:border-cyan-500/60 hover:text-cyan-200'
+                    ? 'border-[#CF6464]/80 bg-[#CF6464]/15 text-[#E59292] animate-pulse'
+                    : 'border-[#384550] bg-[#202B35] text-[#AEB9C4] hover:border-[#B58A58]/70 hover:text-[#F0F0ED]'
                 }`}
               >
                 {isQuickMicListening ? (
@@ -709,7 +709,7 @@ const UnifiedAiAssistantDrawerComponent: React.FC<UnifiedAiAssistantDrawerProps>
         </div>
 
         {quickMicNotice && (
-          <div className="font-mono text-[10.5px] text-amber-300 bg-amber-950/40 border border-amber-500/40 rounded px-2 py-1">
+          <div className="font-mono text-[10.5px] text-[#E4BA75] bg-[#D2A052]/12 border border-[#D2A052]/55 rounded px-2 py-1">
             {quickMicNotice}
           </div>
         )}
@@ -717,15 +717,15 @@ const UnifiedAiAssistantDrawerComponent: React.FC<UnifiedAiAssistantDrawerProps>
         {(vehicleContextLabel || ecuContextLabel || activeModuleId) && (
           <div
             data-testid="ai-drawer-vehicle-ecu-context"
-            className="flex flex-wrap items-center justify-between gap-1.5 rounded-md border border-[#19C8F5]/30 bg-[#050C18]/80 px-2.5 py-1 font-mono text-[9.5px] text-[#CFE0F5]"
+            className="flex flex-wrap items-center justify-between gap-1.5 rounded-md border border-[#384550] bg-[#111820] px-2.5 py-1 font-mono text-[9.5px] text-[#AEB9C4]"
           >
             <span className="truncate">
-              <strong className="text-[#19C8F5]">Context:</strong>{' '}
+              <strong className="text-[#B58A58]">Context:</strong>{' '}
               {vehicleContextLabel || 'Universal Bench'}
               {ecuContextLabel ? ` · ${ecuContextLabel}` : ''}
             </span>
             {activeModuleId && (
-              <span className="shrink-0 rounded border border-emerald-500/40 bg-emerald-950/50 px-1.5 py-0.5 text-[9px] font-bold text-emerald-300">
+              <span className="shrink-0 rounded border border-[#4D9A78]/55 bg-[#4D9A78]/12 px-1.5 py-0.5 text-[9px] font-bold text-[#7BC4A3]">
                 {activeModuleId.toUpperCase()}
               </span>
             )}
@@ -736,19 +736,19 @@ const UnifiedAiAssistantDrawerComponent: React.FC<UnifiedAiAssistantDrawerProps>
       {/* Live Simulated Bench Telemetry Context Strip (keyed per sub-tab for 180ms cascade) */}
       <div
         key={activeSubTab}
-        className="ai-drawer-cascade-item ai-drawer-stagger-0 px-3.5 py-2 border-b border-slate-800/80 bg-slate-950/85 shrink-0 space-y-1"
+        className="ai-drawer-cascade-item ai-drawer-stagger-0 px-3.5 py-2 border-b border-[#303D48] bg-[#18222C] shrink-0 space-y-1"
       >
         <div className="flex items-center justify-between gap-2 font-mono text-[10px]">
-          <span className="inline-flex items-center gap-1.5 uppercase tracking-wider text-cyan-300 font-semibold">
+          <span className="inline-flex items-center gap-1.5 uppercase tracking-wider text-[#B8C1CA] font-semibold">
             <span className="relative flex h-2 w-2 shrink-0">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400"></span>
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#4D9A78] opacity-75"></span>
+              <span className="relative inline-flex rounded-full h-2 w-2 bg-[#4D9A78]"></span>
             </span>
-            <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+            <ShieldCheck className="w-3.5 h-3.5 text-[#4D9A78] shrink-0" />
             Simulated Bench Telemetry (Live)
           </span>
           {telemetry.isOcpTripped ? (
-            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[2px] border border-rose-500/70 bg-rose-950/80 font-bold text-rose-200">
+            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[2px] border border-[#CF6464]/70 bg-[#CF6464]/15 font-bold text-[#E59292]">
               <AlertTriangle className="w-3 h-3" />
               OCP TRIP
             </span>
@@ -756,13 +756,13 @@ const UnifiedAiAssistantDrawerComponent: React.FC<UnifiedAiAssistantDrawerProps>
             telemetry.solverStatus === 'NON_FINITE' ? (
             <span
               data-testid="drawer-solver-warning-badge"
-              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[2px] border border-amber-500/70 bg-amber-950/80 font-bold text-amber-200"
+              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[2px] border border-[#D2A052]/70 bg-[#D2A052]/15 font-bold text-[#E4BA75]"
             >
               <AlertTriangle className="w-3 h-3" />
               {telemetry.solverStatus}
             </span>
           ) : (
-            <span className="text-slate-400 tabular-nums">
+            <span className="text-[#AEB9C4] tabular-nums">
               {telemetry.psuEnabled ? `${telemetry.psuVoltageSetting.toFixed(1)}V` : 'PSU OFF'} ·{' '}
               {telemetry.activeDtcs.length} DTC
             </span>
@@ -770,7 +770,7 @@ const UnifiedAiAssistantDrawerComponent: React.FC<UnifiedAiAssistantDrawerProps>
         </div>
         <p
           data-testid="drawer-live-telemetry-summary"
-          className="font-mono text-[10.5px] text-slate-300 break-words leading-snug"
+          className="font-mono text-[10.5px] text-[#AEB9C4] break-words leading-snug"
         >
           {benchSummaryText}
         </p>

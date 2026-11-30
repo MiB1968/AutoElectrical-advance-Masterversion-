@@ -1207,20 +1207,20 @@ export const FloatingLabNavigator: React.FC<FloatingLabNavigatorProps> = ({
               role="alertdialog"
               aria-label="Pending bench command confirmation"
               data-testid="voice-pending-confirmation-bar"
-              className="pointer-events-auto w-full sm:w-[392px] hud-panel border-[#ffb020]/80 bg-[#171105]/95 rounded-xl px-3.5 py-2.5 shadow-2xl text-[11px]"
+              className="pointer-events-auto w-full sm:w-[392px] hud-panel border-[#D2A052]/75 bg-[#18222C] rounded-xl px-3.5 py-2.5 shadow-2xl text-[11px]"
             >
               <div className="flex items-center justify-between gap-2 mb-1">
-                <span className="font-mono font-bold text-[#ffb020] flex items-center gap-1.5">
-                  <AlertTriangle className="w-3.5 h-3.5 text-[#ffb020] shrink-0" />
+                <span className="font-mono font-bold text-[#E4BA75] flex items-center gap-1.5">
+                  <AlertTriangle className="w-3.5 h-3.5 text-[#D2A052] shrink-0" />
                   {voiceState.language === 'EN'
                     ? 'Confirm State-Changing Action'
                     : 'Kumpirmahin ang Bench Command'}
                 </span>
-                <span className="font-mono text-[9.5px] text-[#91a4bd]">
+                <span className="font-mono text-[9.5px] text-[#8795A2]">
                   {voiceState.language === 'EN' ? 'Say "Confirm" / "Cancel"' : 'Sabihin: "Oo" / "Cancel"'}
                 </span>
               </div>
-              <p className="text-[#eaf3ff] font-mono text-[10.5px] leading-snug mb-2">
+              <p className="text-[#F0F0ED] font-mono text-[10.5px] leading-snug mb-2">
                 {voiceState.pendingAction.actionSummary}
               </p>
               <div className="flex items-center justify-end gap-2">
@@ -1228,7 +1228,7 @@ export const FloatingLabNavigator: React.FC<FloatingLabNavigatorProps> = ({
                   type="button"
                   data-testid="voice-cancel-action-btn"
                   onClick={handleCancelPendingAction}
-                  className="hw-btn px-2.5 py-1 rounded-lg border-[#ff4d62]/60 text-[#ff8594] font-mono text-[10px] inline-flex items-center gap-1 cursor-pointer"
+                  className="hw-btn px-2.5 py-1 rounded-lg border-[#CF6464]/60 text-[#E59292] font-mono text-[10px] inline-flex items-center gap-1 cursor-pointer"
                 >
                   <X className="w-3 h-3" />
                   <span>{voiceState.language === 'EN' ? 'Cancel' : 'Kansela'}</span>
@@ -1250,23 +1250,23 @@ export const FloatingLabNavigator: React.FC<FloatingLabNavigatorProps> = ({
             <div
               role="status"
               aria-live="polite"
-              className="pointer-events-auto w-full sm:w-[392px] hud-panel border-[#ff4d62]/70 rounded-xl px-3.5 py-2.5 shadow-2xl text-[11px]"
+              className="pointer-events-auto w-full sm:w-[392px] hud-panel border-[#CF6464]/70 rounded-xl px-3.5 py-2.5 shadow-2xl text-[11px]"
             >
               <div className="flex items-center justify-between gap-2 mb-1">
-                <span className="font-mono font-bold text-[#ff8594] flex items-center gap-1.5">
-                  <span className="w-2 h-2 rounded-full bg-[#ff4d62] animate-ping" />
+                <span className="font-mono font-bold text-[#E59292] flex items-center gap-1.5">
+                  <span className="w-2 h-2 rounded-full bg-[#CF6464] animate-ping" />
                   Listening ({voiceState.language === 'TL' ? 'Taglish / fil-PH' : 'English / en-US'})
                   {voiceState.continuousMode ? ' · Continuous' : ''}...
                 </span>
                 <button
                   type="button"
                   onClick={() => offlineVoiceAssistant.stopListening()}
-                  className="hw-btn px-2 py-1 rounded-lg border-[#ff4d62]/55 text-[9.5px] font-mono text-[#ff8594] cursor-pointer"
+                  className="hw-btn px-2 py-1 rounded-lg border-[#CF6464]/55 text-[9.5px] font-mono text-[#E59292] cursor-pointer"
                 >
                   Stop Mic
                 </button>
               </div>
-              <p className="text-[#eaf3ff] font-mono text-[10.5px] leading-snug">
+              <p className="text-[#F0F0ED] font-mono text-[10.5px] leading-snug">
                 {voiceState.interimTranscript
                   ? `"${voiceState.interimTranscript}"`
                   : voiceState.language === 'TL'
@@ -1279,22 +1279,22 @@ export const FloatingLabNavigator: React.FC<FloatingLabNavigatorProps> = ({
           {voiceState.error && (
             <div
               role="alert"
-              className="pointer-events-auto w-full sm:w-[392px] hud-panel border-[#ffb020]/60 rounded-xl px-3.5 py-2.5 shadow-2xl text-[11px]"
+              className="pointer-events-auto w-full sm:w-[392px] hud-panel border-[#D2A052]/60 rounded-xl px-3.5 py-2.5 shadow-2xl text-[11px]"
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="font-mono font-bold text-[#ffb020] text-[10.5px]">
+                <span className="font-mono font-bold text-[#E4BA75] text-[10.5px]">
                   Voice Input Notice
                 </span>
                 <button
                   type="button"
                   onClick={() => offlineVoiceAssistant.clearError()}
-                  className="text-[#91a4bd] hover:text-white font-mono text-xs px-1.5 py-0.5 cursor-pointer"
+                  className="text-[#8795A2] hover:text-[#F0F0ED] font-mono text-xs px-1.5 py-0.5 cursor-pointer"
                   aria-label="Dismiss voice notice"
                 >
                   ×
                 </button>
               </div>
-              <p className="text-[#eaf3ff] font-sans text-[10.5px] leading-snug mt-0.5">{voiceState.error}</p>
+              <p className="text-[#F0F0ED] font-sans text-[10.5px] leading-snug mt-0.5">{voiceState.error}</p>
             </div>
           )}
 
@@ -1305,20 +1305,20 @@ export const FloatingLabNavigator: React.FC<FloatingLabNavigatorProps> = ({
               data-testid="floating-voice-result-card"
               className={`pointer-events-auto w-full sm:w-[392px] hud-panel rounded-xl px-3.5 py-2.5 shadow-2xl text-[11px] ${
                 voiceResult.isSafetyAlert
-                  ? 'border-[#ff4d62]/80 bg-[#1e0b10]/95'
-                  : 'border-[#20d889]/55'
+                  ? 'border-[#CF6464]/75 bg-[#18222C]'
+                  : 'border-[#4D9A78]/55'
               }`}
             >
               <div className="flex items-center justify-between gap-2 mb-1">
                 <span
                   className={`font-mono font-bold flex items-center gap-1.5 truncate ${
-                    voiceResult.isSafetyAlert ? 'text-[#ff8594]' : 'text-[#20d889]'
+                    voiceResult.isSafetyAlert ? 'text-[#E59292]' : 'text-[#7BC4A3]'
                   }`}
                 >
                   {voiceResult.isSafetyAlert ? (
-                    <ShieldAlert className="w-3.5 h-3.5 text-[#ff4d62] shrink-0" />
+                    <ShieldAlert className="w-3.5 h-3.5 text-[#CF6464] shrink-0" />
                   ) : (
-                    <Volume2 className="w-3.5 h-3.5 text-[#20d889] shrink-0" />
+                    <Volume2 className="w-3.5 h-3.5 text-[#4D9A78] shrink-0" />
                   )}
                   {voiceResult.title}
                 </span>
@@ -1326,7 +1326,7 @@ export const FloatingLabNavigator: React.FC<FloatingLabNavigatorProps> = ({
                   {voiceResult.provenance && (
                     <span
                       data-testid="voice-provenance-badge"
-                      className="px-1.5 py-0.5 rounded bg-[#0b1829] border border-[#203653] font-mono text-[8.5px] text-[#19c8f5]"
+                      className="px-1.5 py-0.5 rounded bg-[#202B35] border border-[#384550] font-mono text-[8.5px] text-[#96BEDD]"
                     >
                       {voiceResult.provenance}
                     </span>
@@ -1335,7 +1335,7 @@ export const FloatingLabNavigator: React.FC<FloatingLabNavigatorProps> = ({
                     <button
                       type="button"
                       onClick={() => offlineVoiceAssistant.stopSpeaking()}
-                      className="hw-btn px-2 py-0.5 rounded-lg border-[#ff4d62]/55 text-[9.5px] font-mono text-[#ff8594] cursor-pointer"
+                      className="hw-btn px-2 py-0.5 rounded-lg border-[#CF6464]/55 text-[9.5px] font-mono text-[#E59292] cursor-pointer"
                       title="Stop Speaking"
                     >
                       Stop
@@ -1344,37 +1344,37 @@ export const FloatingLabNavigator: React.FC<FloatingLabNavigatorProps> = ({
                   <button
                     type="button"
                     onClick={() => setVoiceResult(null)}
-                    className="text-[#91a4bd] hover:text-white font-mono text-xs px-1.5 py-0.5 cursor-pointer"
+                    className="text-[#8795A2] hover:text-[#F0F0ED] font-mono text-xs px-1.5 py-0.5 cursor-pointer"
                     aria-label="Dismiss voice result"
                   >
                     ×
                   </button>
                 </div>
               </div>
-              <p className="text-[#eaf3ff] font-sans leading-snug line-clamp-3">{voiceResult.detail}</p>
+              <p className="text-[#F0F0ED] font-sans leading-snug line-clamp-3">{voiceResult.detail}</p>
               {voiceResult.structuredDiagnostic && (
                 <div
                   data-testid="voice-structured-diagnostic-card"
-                  className="mt-2 pt-2 border-t border-[#203653]/80 space-y-1 text-[10px] font-mono text-[#d4e3f6]"
+                  className="mt-2 pt-2 border-t border-[#303D48] space-y-1 text-[10px] font-mono text-[#AEB9C4]"
                 >
                   <div>
-                    <span className="text-[#19c8f5] font-bold">Finding: </span>
+                    <span className="text-[#96BEDD] font-bold">Finding: </span>
                     <span>{voiceResult.structuredDiagnostic.finding}</span>
                   </div>
                   <div>
-                    <span className="text-[#20d889] font-bold">Check: </span>
+                    <span className="text-[#7BC4A3] font-bold">Check: </span>
                     <span>{voiceResult.structuredDiagnostic.check}</span>
                   </div>
                   <div>
-                    <span className="text-[#ffb020] font-bold">Expected: </span>
+                    <span className="text-[#E4BA75] font-bold">Expected: </span>
                     <span>{voiceResult.structuredDiagnostic.expectedResult}</span>
                   </div>
                   <div>
-                    <span className="text-[#ff8594] font-bold">Safety: </span>
+                    <span className="text-[#E59292] font-bold">Safety: </span>
                     <span>{voiceResult.structuredDiagnostic.safety}</span>
                   </div>
                   <div>
-                    <span className="text-[#a5b4fc] font-bold">Next step: </span>
+                    <span className="text-[#B8C1CA] font-bold">Next step: </span>
                     <span>{voiceResult.structuredDiagnostic.nextStep}</span>
                   </div>
                 </div>
@@ -1385,13 +1385,13 @@ export const FloatingLabNavigator: React.FC<FloatingLabNavigatorProps> = ({
           {isExpanded && (
             <div
               aria-label="Quick Navigator Drawer"
-              className="pointer-events-auto w-full sm:w-[408px] hud-panel border-[#203653] rounded-xl p-3 shadow-2xl space-y-3 text-[11px]"
+              className="pointer-events-auto w-full sm:w-[408px] hud-panel border-[#384550] rounded-xl p-3 shadow-2xl space-y-3 text-[11px]"
             >
               {/* Container Move Mode & Quick Reorder */}
               <div className="space-y-2">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono font-bold text-[10px] uppercase tracking-wider text-[#eaf3ff] flex items-center gap-1.5">
-                    <Move className="w-3.5 h-3.5 text-[#19c8f5]" />
+                  <span className="font-mono font-bold text-[10px] uppercase tracking-wider text-[#F0F0ED] flex items-center gap-1.5">
+                    <Move className="w-3.5 h-3.5 text-[#B58A58]" />
                     Bench Containers
                   </span>
                   <div className="flex items-center gap-1">
@@ -1400,7 +1400,7 @@ export const FloatingLabNavigator: React.FC<FloatingLabNavigatorProps> = ({
                       onClick={onToggleContainerMoveMode}
                       aria-pressed={isContainerMoveMode}
                       className={`hw-btn px-2.5 py-1 rounded-lg font-mono text-[10px] cursor-pointer ${
-                        isContainerMoveMode ? 'hw-btn-amber font-bold' : 'text-[#d4e3f6]'
+                        isContainerMoveMode ? 'hw-btn-amber font-bold' : 'text-[#AEB9C4]'
                       }`}
                     >
                       {isContainerMoveMode ? 'Done Moving' : 'Move Mode'}
@@ -1408,7 +1408,7 @@ export const FloatingLabNavigator: React.FC<FloatingLabNavigatorProps> = ({
                     <button
                       type="button"
                       onClick={onResetPaneOrder}
-                      className="hw-btn p-1.5 rounded-lg text-[#91a4bd] hover:text-white cursor-pointer"
+                      className="hw-btn p-1.5 rounded-lg text-[#8795A2] hover:text-[#F0F0ED] cursor-pointer"
                       title="Reset Container Order"
                       aria-label="Reset container order"
                     >
@@ -1417,7 +1417,7 @@ export const FloatingLabNavigator: React.FC<FloatingLabNavigatorProps> = ({
                     <button
                       type="button"
                       onClick={() => setIsExpanded(false)}
-                      className="hw-btn px-2 py-1 rounded-lg text-[#91a4bd] hover:text-white font-mono text-[11px] cursor-pointer"
+                      className="hw-btn px-2 py-1 rounded-lg text-[#8795A2] hover:text-[#F0F0ED] font-mono text-[11px] cursor-pointer"
                       aria-label="Close navigator drawer"
                     >
                       ×
@@ -1433,8 +1433,8 @@ export const FloatingLabNavigator: React.FC<FloatingLabNavigatorProps> = ({
                         key={pane}
                         className={`rounded-lg border p-1.5 flex flex-col gap-1 transition-colors ${
                           isSelected
-                            ? 'bg-[#122645] border-[#19c8f5]/75'
-                            : 'bg-[#081120] border-[#203653]'
+                            ? 'bg-[#263440] border-[#B58A58]'
+                            : 'bg-[#18222C] border-[#384550]'
                         }`}
                       >
                         <button
@@ -1444,7 +1444,7 @@ export const FloatingLabNavigator: React.FC<FloatingLabNavigatorProps> = ({
                             onSelectMobilePane(pane);
                           }}
                           className={`text-[10.5px] font-mono font-semibold truncate text-center py-0.5 cursor-pointer ${
-                            isSelected ? 'text-[#19c8f5]' : 'text-[#d4e3f6] hover:text-white'
+                            isSelected ? 'text-[#B58A58]' : 'text-[#AEB9C4] hover:text-[#F0F0ED]'
                           }`}
                         >
                           {PANE_LABELS[pane]}
@@ -1455,7 +1455,7 @@ export const FloatingLabNavigator: React.FC<FloatingLabNavigatorProps> = ({
                               type="button"
                               disabled={idx === 0}
                               onClick={() => onMovePane(pane, 'prev')}
-                              className="hw-btn flex-1 py-0.5 rounded-md disabled:opacity-30 text-[#ffb020] font-mono text-[10px] cursor-pointer"
+                              className="hw-btn flex-1 py-0.5 rounded-md disabled:opacity-30 text-[#B58A58] font-mono text-[10px] cursor-pointer"
                               aria-label={`Move ${PANE_LABELS[pane]} earlier`}
                             >
                               ←
@@ -1464,7 +1464,7 @@ export const FloatingLabNavigator: React.FC<FloatingLabNavigatorProps> = ({
                               type="button"
                               disabled={idx === paneOrder.length - 1}
                               onClick={() => onMovePane(pane, 'next')}
-                              className="hw-btn flex-1 py-0.5 rounded-md disabled:opacity-30 text-[#ffb020] font-mono text-[10px] cursor-pointer"
+                              className="hw-btn flex-1 py-0.5 rounded-md disabled:opacity-30 text-[#B58A58] font-mono text-[10px] cursor-pointer"
                               aria-label={`Move ${PANE_LABELS[pane]} later`}
                             >
                               →
@@ -1495,8 +1495,8 @@ export const FloatingLabNavigator: React.FC<FloatingLabNavigatorProps> = ({
                       onClick={() => onNavigateTab(mod.tab)}
                       className={`hw-btn px-2 py-0.5 rounded-md font-mono text-[9.5px] cursor-pointer ${
                         activeTab === mod.tab
-                          ? 'border-[#19c8f5] text-[#19c8f5] font-bold'
-                          : 'text-[#91a4bd] hover:text-white'
+                          ? 'border-[#B58A58] text-[#B58A58] font-bold'
+                          : 'text-[#8795A2] hover:text-[#F0F0ED]'
                       }`}
                     >
                       {mod.label}
@@ -1506,16 +1506,16 @@ export const FloatingLabNavigator: React.FC<FloatingLabNavigatorProps> = ({
               </div>
 
               {/* Offline AI Voice Quick Actions & Command Input */}
-              <div className="border-t border-[#203653]/80 pt-2.5 space-y-2">
+              <div className="border-t border-[#303D48] pt-2.5 space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-1.5">
                   <div className="flex items-center gap-1.5">
-                    <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#20d889] flex items-center gap-1.5">
-                      <Bot className="w-3.5 h-3.5" />
+                    <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#7BC4A3] flex items-center gap-1.5">
+                      <Bot className="w-3.5 h-3.5 text-[#4D9A78]" />
                       Unified Voice AI
                     </span>
                     <span
                       title="Local diagnostic brain works 100% offline. Browser Web Speech mic depends on browser/OS speech engine."
-                      className="px-1.5 py-0.5 rounded bg-[#081326] border border-[#203653] font-mono text-[8.5px] text-[#91a4bd]"
+                      className="px-1.5 py-0.5 rounded bg-[#18222C] border border-[#384550] font-mono text-[8.5px] text-[#8795A2]"
                     >
                       Offline Brain · {voiceState.hasSpeechRecognition ? 'Web Speech Mic' : 'Text Mode'}
                     </span>
@@ -1525,7 +1525,7 @@ export const FloatingLabNavigator: React.FC<FloatingLabNavigatorProps> = ({
                       type="button"
                       onClick={handleToggleLanguage}
                       title="Switch shared voice recognition & diagnostic reply language (Taglish TL / English EN)"
-                      className="hw-btn px-2 py-1 rounded-lg font-mono text-[9.5px] text-[#19c8f5] inline-flex items-center gap-1 cursor-pointer"
+                      className="hw-btn px-2 py-1 rounded-lg font-mono text-[9.5px] text-[#96BEDD] inline-flex items-center gap-1 cursor-pointer"
                     >
                       <Globe className="w-3 h-3" />
                       <span>{voiceState.language === 'TL' ? 'TL Taglish' : 'EN English'}</span>
@@ -1538,7 +1538,7 @@ export const FloatingLabNavigator: React.FC<FloatingLabNavigatorProps> = ({
                           onOpenVoiceMacroLibrary();
                         }}
                         title="Open Voice Macro Library & Live Action Recorder"
-                        className="hw-btn px-2 py-1 rounded-lg font-mono text-[9.5px] text-[#20d889] inline-flex items-center gap-1 cursor-pointer"
+                        className="hw-btn px-2 py-1 rounded-lg font-mono text-[9.5px] text-[#7BC4A3] inline-flex items-center gap-1 cursor-pointer"
                       >
                         <Layers className="w-3 h-3" aria-hidden="true" />
                         <span>Library</span>
@@ -1549,7 +1549,7 @@ export const FloatingLabNavigator: React.FC<FloatingLabNavigatorProps> = ({
                         type="button"
                         onClick={onOpenVoiceMacros}
                         title="Create or run custom sequential voice macros"
-                        className="hw-btn px-2 py-1 rounded-lg font-mono text-[9.5px] text-[#ffb020] inline-flex items-center gap-1 cursor-pointer"
+                        className="hw-btn px-2 py-1 rounded-lg font-mono text-[9.5px] text-[#E4BA75] inline-flex items-center gap-1 cursor-pointer"
                       >
                         <Layers className="w-3 h-3" aria-hidden="true" />
                         <span>Macros</span>
@@ -1561,7 +1561,7 @@ export const FloatingLabNavigator: React.FC<FloatingLabNavigatorProps> = ({
                       aria-pressed={voiceState.continuousMode}
                       title="Keep microphone active across multiple voice commands"
                       className={`hw-btn px-2 py-1 rounded-lg font-mono text-[9.5px] cursor-pointer ${
-                        voiceState.continuousMode ? 'hw-btn-amber font-bold' : 'text-[#91a4bd]'
+                        voiceState.continuousMode ? 'hw-btn-amber font-bold' : 'text-[#8795A2]'
                       }`}
                     >
                       {voiceState.continuousMode ? 'Hands-Free' : 'Single Cmd'}
@@ -1571,7 +1571,7 @@ export const FloatingLabNavigator: React.FC<FloatingLabNavigatorProps> = ({
                       onClick={handleStartListening}
                       className={`hw-btn px-2.5 py-1 rounded-lg font-mono text-[10px] flex items-center gap-1 cursor-pointer ${
                         voiceState.isListening
-                          ? 'bg-[#2a1019] border-[#ff4d62] text-[#ff8594]'
+                          ? 'bg-[#CF6464]/15 border-[#CF6464] text-[#E59292]'
                           : 'hw-btn-green'
                       }`}
                     >
@@ -1608,7 +1608,7 @@ export const FloatingLabNavigator: React.FC<FloatingLabNavigatorProps> = ({
                         if (!voiceNavEnabled) setVoiceNavEnabled(true);
                         executeVoiceOrTextQuery(chip.cmd, 'QUICK_CHIP');
                       }}
-                      className="hw-btn px-2 py-1 rounded-lg text-[10px] font-mono text-[#d4e3f6] hover:text-white cursor-pointer"
+                      className="hw-btn px-2 py-1 rounded-lg text-[10px] font-mono text-[#AEB9C4] hover:text-[#F0F0ED] cursor-pointer"
                     >
                       {chip.label}
                     </button>
@@ -1626,7 +1626,7 @@ export const FloatingLabNavigator: React.FC<FloatingLabNavigatorProps> = ({
                         : 'Say or type: "How do I test the TPS?"'
                     }
                     aria-label="Offline voice command input"
-                    className="flex-1 min-w-0 min-h-[36px] bg-[#050a12] border border-[#203653] focus:border-[#19c8f5] rounded-lg px-2.5 py-1 text-[11px] text-[#eaf3ff] placeholder:text-[#6f87a6] focus:outline-none"
+                    className="flex-1 min-w-0 min-h-[36px] bg-[#18222C] border border-[#384550] focus:border-[#B58A58] rounded-lg px-2.5 py-1 text-[11px] text-[#F0F0ED] placeholder:text-[#8795A2] focus:outline-none"
                   />
                   <button
                     type="submit"
@@ -1643,7 +1643,7 @@ export const FloatingLabNavigator: React.FC<FloatingLabNavigatorProps> = ({
       )}
 
       {/* Non-Floating Docked Hardware Console Bar — Single-Row Cockpit Command Rail */}
-      <div className="hud-panel rounded-xl border-[#203653] px-2 lg:px-2.5 py-1 flex flex-nowrap items-center justify-between gap-1.5 overflow-x-auto scrollbar-none">
+      <div className="hud-panel rounded-xl border-[#384550] px-2 lg:px-2.5 py-1 flex flex-nowrap items-center justify-between gap-1.5 overflow-x-auto scrollbar-none">
         <div className="flex items-center gap-1.5 flex-nowrap shrink-0">
           <button
             type="button"
@@ -1656,7 +1656,7 @@ export const FloatingLabNavigator: React.FC<FloatingLabNavigatorProps> = ({
             aria-expanded={isExpanded}
             title="Open quick bench container & voice drawer"
             className={`hw-btn min-h-[36px] lg:min-h-[30px] flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded-lg text-[10px] font-mono font-bold uppercase tracking-wider whitespace-nowrap shrink-0 cursor-pointer ${
-              isExpanded || isContainerMoveMode ? 'hw-btn-blue' : 'text-[#eaf3ff]'
+              isExpanded || isContainerMoveMode ? 'hw-btn-blue' : 'text-[#F0F0ED]'
             }`}
           >
             <LabDrawerIcon name="mini-slider" size={24} className="w-3.5 h-3.5 shrink-0" />
@@ -1674,14 +1674,14 @@ export const FloatingLabNavigator: React.FC<FloatingLabNavigatorProps> = ({
               aria-expanded={isPinScopeOpen}
               aria-label="Toggle pin oscilloscope inspector"
               className={`hw-btn min-h-[36px] lg:min-h-[30px] flex items-center gap-1.5 px-2 sm:px-2.5 py-1 rounded-lg text-[10px] font-mono font-bold uppercase tracking-wider whitespace-nowrap shrink-0 cursor-pointer ${
-                isPinScopeOpen ? 'hw-btn-green' : 'text-[#eaf3ff]'
+                isPinScopeOpen ? 'hw-btn-green' : 'text-[#F0F0ED]'
               }`}
             >
               <LabDrawerIcon name="active-drawer" size={24} className="w-3.5 h-3.5 shrink-0" />
               <span className="sm:hidden">Scope</span>
               <span className="hidden sm:inline">Pin Scope</span>
               {pinScopeSummary && (
-                <span className="hidden md:inline text-[#19c8f5] tabular-nums">{pinScopeSummary}</span>
+                <span className="hidden md:inline text-[#B58A58] tabular-nums">{pinScopeSummary}</span>
               )}
             </button>
           )}
@@ -1695,11 +1695,11 @@ export const FloatingLabNavigator: React.FC<FloatingLabNavigatorProps> = ({
               onNavigateTab('BENCH_LAB');
               onSelectMobilePane(nextPane);
             }}
-            className="hw-btn flex xl:hidden min-h-[36px] lg:min-h-[30px] items-center gap-1 px-2 sm:px-2.5 py-1 rounded-lg text-[10px] font-mono text-[#eaf3ff] whitespace-nowrap shrink-0 cursor-pointer"
+            className="hw-btn flex xl:hidden min-h-[36px] lg:min-h-[30px] items-center gap-1 px-2 sm:px-2.5 py-1 rounded-lg text-[10px] font-mono text-[#F0F0ED] whitespace-nowrap shrink-0 cursor-pointer"
             title="Switch next bench container"
             aria-label="Next bench container"
           >
-            <ArrowLeftRight className="w-3.5 h-3.5 text-[#19c8f5] shrink-0" />
+            <ArrowLeftRight className="w-3.5 h-3.5 text-[#B58A58] shrink-0" />
             <span className="sm:hidden">
               {mobileBenchPane === 'INSTRUMENTS' ? 'Rack' : mobileBenchPane === 'CANVAS' ? 'Map' : 'Guide'}
             </span>
@@ -1716,7 +1716,7 @@ export const FloatingLabNavigator: React.FC<FloatingLabNavigatorProps> = ({
               handleToggleLanguage();
             }}
             title="Toggle shared voice language between Taglish (TL) and English (EN)"
-            className="hw-btn min-h-[36px] lg:min-h-[30px] flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-mono font-bold text-[#19c8f5] whitespace-nowrap shrink-0 cursor-pointer"
+            className="hw-btn min-h-[36px] lg:min-h-[30px] flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-mono font-bold text-[#96BEDD] whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Globe className="w-3 h-3 shrink-0" />
             <span>{voiceState.language}</span>
@@ -1731,11 +1731,11 @@ export const FloatingLabNavigator: React.FC<FloatingLabNavigatorProps> = ({
               aria-pressed={onOpenAiCoach ? isAiCoachOpen : voiceNavEnabled}
               onClick={onOpenAiCoach ?? handleToggleVoiceNav}
               className={`hw-btn min-h-[36px] lg:min-h-[30px] flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10px] font-mono font-bold uppercase tracking-wider whitespace-nowrap shrink-0 cursor-pointer ${
-                (onOpenAiCoach ? isAiCoachOpen : voiceNavEnabled) ? 'hw-btn-green' : 'text-[#d4e3f6]'
+                (onOpenAiCoach ? isAiCoachOpen : voiceNavEnabled) ? 'hw-btn-green' : 'text-[#AEB9C4]'
               }`}
               title="Open Unified AI Coach (Natural Taglish Voice Coach & Diagnostic Assistant)"
             >
-              <Headphones className="w-3.5 h-3.5 shrink-0 text-[#19c8f5]" />
+              <Headphones className="w-3.5 h-3.5 shrink-0 text-[#B58A58]" />
               <span>AI Coach</span>
             </button>
           )}
@@ -1750,7 +1750,7 @@ export const FloatingLabNavigator: React.FC<FloatingLabNavigatorProps> = ({
               aria-pressed={isVoiceLogOpen}
               aria-label="Toggle voice command log sidebar"
               className={`hw-btn min-h-[36px] lg:min-h-[30px] flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded-lg text-[10px] font-mono font-semibold whitespace-nowrap shrink-0 cursor-pointer ${
-                isVoiceLogOpen ? 'hw-btn-blue' : 'text-[#d4e3f6]'
+                isVoiceLogOpen ? 'hw-btn-blue' : 'text-[#AEB9C4]'
               }`}
             >
               <LabDrawerIcon name="slide-out" size={24} className="w-3.5 h-3.5 shrink-0" />

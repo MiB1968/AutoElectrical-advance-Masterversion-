@@ -225,19 +225,19 @@ export const ConnectionHealthWidget: React.FC = () => {
 
   const statusDotClass =
     overallTone === 'HEALTHY'
-      ? 'bg-[#20d889] shadow-[0_0_8px_rgba(32,216,137,0.75)]'
+      ? 'bg-[#4D9A78]'
       : overallTone === 'PARTIAL'
-        ? 'bg-[#ffb020] shadow-[0_0_8px_rgba(255,176,32,0.7)]'
+        ? 'bg-[#D2A052]'
         : overallTone === 'DEGRADED'
-          ? 'bg-[#ff4d62] shadow-[0_0_8px_rgba(255,77,98,0.75)]'
-          : 'bg-[#19c8f5]';
+          ? 'bg-[#CF6464]'
+          : 'bg-[#6D9FC4]';
 
   const pulseRingClass =
     overallTone === 'DEGRADED'
-      ? 'bg-[#ff4d62]/60'
+      ? 'bg-[#CF6464]/55'
       : overallTone === 'PARTIAL'
-        ? 'bg-[#ffb020]/55'
-        : 'bg-[#20d889]/60';
+        ? 'bg-[#D2A052]/55'
+        : 'bg-[#4D9A78]/55';
 
   const authShort = !snapshot
     ? '...'
@@ -280,7 +280,7 @@ export const ConnectionHealthWidget: React.FC = () => {
         aria-expanded={isExpanded}
         title="Inspect Firebase project, custom Firestore database, auth status, and Fix Guide"
         className={`hw-btn flex items-center gap-1.5 px-2 py-1 rounded-md text-[10px] font-mono transition cursor-pointer whitespace-nowrap ${
-          isExpanded ? 'hw-btn-blue' : 'text-[#d9e8fa]'
+          isExpanded ? 'border-[#B58A58]/70 bg-[#263440] text-[#F0F0ED]' : 'text-[#AEB9C4]'
         }`}
       >
         <span
@@ -304,7 +304,7 @@ export const ConnectionHealthWidget: React.FC = () => {
 
         <Database
           className={`w-3 h-3 shrink-0 transition-colors ${
-            isRealtimeDbActivity ? 'text-[#20d889] animate-pulse' : 'text-[#19c8f5]'
+            isRealtimeDbActivity ? 'text-[#4D9A78] animate-pulse' : 'text-[#B8C1CA]'
           }`}
           aria-hidden="true"
         />
@@ -313,49 +313,49 @@ export const ConnectionHealthWidget: React.FC = () => {
           <strong
             className={
               authShort === 'OK'
-                ? 'text-[#20d889]'
+                ? 'text-[#4D9A78]'
                 : authShort === 'FIX'
-                  ? 'text-[#ff4d62]'
+                  ? 'text-[#CF6464]'
                   : authShort === 'GUEST'
-                    ? 'text-[#ffb020]'
-                    : 'text-[#19c8f5]'
+                    ? 'text-[#D2A052]'
+                    : 'text-[#6D9FC4]'
             }
           >
             {authShort}
           </strong>
         </span>
-        <span className="text-[#203653] hidden sm:inline">·</span>
+        <span className="text-[#384550] hidden sm:inline">·</span>
         <span className="tabular-nums hidden sm:inline">
           PG:{' '}
           <strong
             className={
               snapshot?.cloudSqlPostgres.status === 'CONNECTED'
-                ? 'text-[#20d889]'
+                ? 'text-[#4D9A78]'
                 : snapshot?.cloudSqlPostgres.status === 'UNREACHABLE'
-                  ? 'text-[#ff4d62]'
-                  : 'text-[#ffb020]'
+                  ? 'text-[#CF6464]'
+                  : 'text-[#D2A052]'
             }
           >
             {pgShort}
           </strong>
         </span>
-        <span className="text-[#203653] hidden xl:inline">·</span>
+        <span className="text-[#384550] hidden xl:inline">·</span>
         <span className="tabular-nums hidden xl:inline">
           FS:{' '}
           <strong
             className={
               snapshot?.firestore.status === 'CONNECTED'
-                ? 'text-[#20d889]'
-                : 'text-[#ffb020]'
+                ? 'text-[#4D9A78]'
+                : 'text-[#D2A052]'
             }
           >
             {fsShort}
           </strong>
         </span>
         {isExpanded ? (
-          <ChevronDown className="w-3 h-3 text-[#91a4bd]" aria-hidden="true" />
+          <ChevronDown className="w-3 h-3 text-[#8795A2]" aria-hidden="true" />
         ) : (
-          <ChevronUp className="w-3 h-3 text-[#91a4bd]" aria-hidden="true" />
+          <ChevronUp className="w-3 h-3 text-[#8795A2]" aria-hidden="true" />
         )}
       </button>
 
@@ -379,8 +379,8 @@ export const ConnectionHealthWidget: React.FC = () => {
             aria-describedby="cloudsql-error-details-tooltip"
             className={`hw-btn px-1.5 py-1 rounded-md text-[10px] font-mono inline-flex items-center gap-1 whitespace-nowrap cursor-pointer transition-colors ${
               errorDetails.severity === 'CRITICAL'
-                ? 'border-[#ff4d62]/70 bg-rose-950/75 text-rose-200 hover:bg-rose-900/80'
-                : 'border-[#ffb020]/55 bg-amber-950/50 text-[#ffb020] hover:bg-amber-900/60'
+                ? 'border-[#CF6464]/65 bg-[#CF6464]/15 text-[#E59292] hover:bg-[#CF6464]/25'
+                : 'border-[#D2A052]/60 bg-[#D2A052]/12 text-[#E4BA75] hover:bg-[#D2A052]/20'
             }`}
           >
             <Info className="w-3 h-3 shrink-0" aria-hidden="true" />
@@ -392,25 +392,25 @@ export const ConnectionHealthWidget: React.FC = () => {
               id="cloudsql-error-details-tooltip"
               data-testid="cloudsql-error-details-tooltip"
               role="tooltip"
-              className="fixed sm:absolute bottom-14 sm:bottom-full left-2 right-2 sm:left-auto sm:right-0 mb-0 sm:mb-2 sm:w-80 rounded-lg border border-[#ff4d62]/60 bg-[#08101f]/98 p-3 shadow-2xl z-50 text-[10.5px] font-mono text-[#eaf3ff] space-y-1.5"
+              className="fixed sm:absolute bottom-14 sm:bottom-full left-2 right-2 sm:left-auto sm:right-0 mb-0 sm:mb-2 sm:w-80 rounded-lg border border-[#CF6464]/55 bg-[#18222C] p-3 shadow-2xl z-50 text-[10.5px] font-mono text-[#F0F0ED] space-y-1.5"
             >
-              <div className="flex items-center justify-between gap-2 border-b border-[#203653] pb-1.5">
-                <span className="font-hud text-[11px] font-bold text-rose-300 flex items-center gap-1.5">
-                  <AlertTriangle className="w-3.5 h-3.5 text-[#ff4d62] shrink-0" />
+              <div className="flex items-center justify-between gap-2 border-b border-[#303D48] pb-1.5">
+                <span className="font-hud text-[11px] font-bold text-[#E59292] flex items-center gap-1.5">
+                  <AlertTriangle className="w-3.5 h-3.5 text-[#CF6464] shrink-0" />
                   <span>{errorDetails.headline}</span>
                 </span>
-                <span className="text-[9.5px] font-bold text-rose-200 uppercase">
+                <span className="text-[9.5px] font-bold text-[#E59292] uppercase">
                   {errorDetails.errorCode}
                 </span>
               </div>
-              <p className="text-slate-200 break-words leading-relaxed">
+              <p className="text-[#AEB9C4] break-words leading-relaxed">
                 {errorDetails.formattedMessage}
               </p>
-              <div className="text-[10px] text-[#19c8f5]">{errorDetails.probeSummary}</div>
-              <p className="text-[10px] font-sans text-slate-400 leading-snug pt-1 border-t border-[#203653]/80">
+              <div className="text-[10px] text-[#96BEDD]">{errorDetails.probeSummary}</div>
+              <p className="text-[10px] font-sans text-[#8795A2] leading-snug pt-1 border-t border-[#303D48]">
                 {errorDetails.remediationHint}
               </p>
-              <div className="text-[9.5px] text-slate-500 text-right tabular-nums">
+              <div className="text-[9.5px] text-[#8795A2] text-right tabular-nums">
                 Checked: {errorDetails.checkedAtLabel}
               </div>
             </div>
@@ -424,13 +424,13 @@ export const ConnectionHealthWidget: React.FC = () => {
           role="region"
           data-testid="connection-health-popover"
           aria-label="Firebase Status, Database Connection Health & Fix Guide"
-          className="fixed sm:absolute bottom-14 sm:bottom-full left-2 right-2 sm:left-auto sm:right-0 mb-0 sm:mb-2 sm:w-[440px] max-h-[78dvh] overflow-y-auto bg-[#0a1220] border border-[#203653] rounded-xl p-3 shadow-2xl z-50 text-[11px] font-mono text-[#eaf3ff]"
+          className="fixed sm:absolute bottom-14 sm:bottom-full left-2 right-2 sm:left-auto sm:right-0 mb-0 sm:mb-2 sm:w-[440px] max-h-[78dvh] overflow-y-auto bg-[#18222C] border border-[#384550] rounded-xl p-3 shadow-2xl z-50 text-[11px] font-mono text-[#F0F0ED]"
         >
           {/* Header */}
-          <div className="flex items-center justify-between border-b border-[#203653] pb-2 mb-2.5 gap-2">
+          <div className="flex items-center justify-between border-b border-[#303D48] pb-2 mb-2.5 gap-2">
             <div className="flex items-center gap-1.5 min-w-0">
-              <ShieldCheck className="w-3.5 h-3.5 text-[#19c8f5] shrink-0" aria-hidden="true" />
-              <span className="font-hud text-xs font-bold tracking-wider text-[#eaf3ff] uppercase truncate">
+              <ShieldCheck className="w-3.5 h-3.5 text-[#B58A58] shrink-0" aria-hidden="true" />
+              <span className="font-hud text-xs font-bold tracking-wider text-[#F0F0ED] uppercase truncate">
                 Firebase Status &amp; Fix Guide
               </span>
             </div>
@@ -439,7 +439,7 @@ export const ConnectionHealthWidget: React.FC = () => {
               data-testid="firebase-reping-btn"
               onClick={() => void runProbe()}
               disabled={isChecking}
-              className="hw-btn px-2 py-0.5 rounded-md text-[10px] text-[#19c8f5] hover:text-white flex items-center gap-1 transition cursor-pointer disabled:opacity-50 shrink-0"
+              className="hw-btn px-2 py-0.5 rounded-md text-[10px] text-[#96BEDD] hover:text-[#F0F0ED] flex items-center gap-1 transition cursor-pointer disabled:opacity-50 shrink-0"
               title="Run live Firebase Auth and database ping check now"
             >
               <RefreshCw
@@ -454,15 +454,15 @@ export const ConnectionHealthWidget: React.FC = () => {
             {/* Active Firebase Target Metadata Block */}
             <div
               data-testid="firebase-active-target"
-              className="rounded-lg border border-[#203653] bg-[#050a14] p-2.5 space-y-1.5"
+              className="rounded-lg border border-[#384550] bg-[#111820] p-2.5 space-y-1.5"
             >
-              <div className="flex items-center justify-between gap-2 border-b border-[#203653]/70 pb-1">
-                <span className="text-[10px] uppercase tracking-wider text-[#8fa7c7] font-semibold">
+              <div className="flex items-center justify-between gap-2 border-b border-[#303D48] pb-1">
+                <span className="text-[10px] uppercase tracking-wider text-[#8795A2] font-semibold">
                   Active Firebase Target
                 </span>
                 <span
                   className={`inline-flex items-center gap-1 text-[10px] font-bold ${
-                    firebaseTarget.configured ? 'text-[#20d889]' : 'text-[#ff4d62]'
+                    firebaseTarget.configured ? 'text-[#4D9A78]' : 'text-[#CF6464]'
                   }`}
                 >
                   {firebaseTarget.configured ? (
@@ -478,57 +478,57 @@ export const ConnectionHealthWidget: React.FC = () => {
               </div>
 
               <dl className="grid grid-cols-[88px_1fr] gap-y-1 gap-x-2 text-[10px] tabular-nums">
-                <dt className="text-[#8fa7c7]">Project ID</dt>
+                <dt className="text-[#8795A2]">Project ID</dt>
                 <dd
                   data-testid="firebase-target-project-id"
-                  className="text-[#eaf3ff] font-semibold truncate"
+                  className="text-[#F0F0ED] font-semibold truncate"
                   title={firebaseTarget.projectId}
                 >
                   {firebaseTarget.projectId || 'Not set'}
                 </dd>
 
-                <dt className="text-[#8fa7c7]">Firestore DB</dt>
+                <dt className="text-[#8795A2]">Firestore DB</dt>
                 <dd
                   data-testid="firebase-target-database-id"
-                  className="text-[#19c8f5] font-semibold truncate"
+                  className="text-[#96BEDD] font-semibold truncate"
                   title={firebaseTarget.firestoreDatabaseId}
                 >
                   {firebaseTarget.firestoreDatabaseId || '(default)'}
                 </dd>
 
-                <dt className="text-[#8fa7c7]">Auth Domain</dt>
+                <dt className="text-[#8795A2]">Auth Domain</dt>
                 <dd
-                  className="text-slate-300 truncate"
+                  className="text-[#AEB9C4] truncate"
                   title={firebaseTarget.authDomain}
                 >
                   {firebaseTarget.authDomain || 'Not set'}
                 </dd>
 
-                <dt className="text-[#8fa7c7]">Preview Host</dt>
+                <dt className="text-[#8795A2]">Preview Host</dt>
                 <dd
                   data-testid="firebase-target-hostname"
-                  className="text-slate-200 truncate"
+                  className="text-[#F0F0ED] truncate"
                   title={firebaseTarget.currentHostname}
                 >
                   {firebaseTarget.currentHostname}
                 </dd>
               </dl>
 
-              <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-[#203653]/70">
+              <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-[#303D48]">
                 <button
                   type="button"
                   data-testid="copy-firebase-hostname-btn"
                   onClick={() => void handleCopyHostname()}
-                  className="hw-btn px-2 py-0.5 rounded-md text-[10px] text-slate-200 hover:text-white inline-flex items-center gap-1 cursor-pointer transition-colors"
+                  className="hw-btn px-2 py-0.5 rounded-md text-[10px] text-[#AEB9C4] hover:text-[#F0F0ED] inline-flex items-center gap-1 cursor-pointer transition-colors"
                 >
                   {copiedHostname ? (
                     <>
-                      <Check className="w-3 h-3 text-[#20d889]" aria-hidden="true" />
-                      <span className="text-[#20d889]">Copied Hostname</span>
+                      <Check className="w-3 h-3 text-[#4D9A78]" aria-hidden="true" />
+                      <span className="text-[#7BC4A3]">Copied Hostname</span>
                     </>
                   ) : (
                     <>
-                      <Copy className="w-3 h-3 text-[#19c8f5]" aria-hidden="true" />
+                      <Copy className="w-3 h-3 text-[#B8C1CA]" aria-hidden="true" />
                       <span>Copy Hostname</span>
                     </>
                   )}
@@ -540,7 +540,7 @@ export const ConnectionHealthWidget: React.FC = () => {
                     target="_blank"
                     rel="noopener noreferrer"
                     data-testid="open-authorized-domains-link"
-                    className="hw-btn px-2 py-0.5 rounded-md text-[10px] text-[#19c8f5] hover:text-white inline-flex items-center gap-1 transition-colors"
+                    className="hw-btn px-2 py-0.5 rounded-md text-[10px] text-[#96BEDD] hover:text-[#F0F0ED] inline-flex items-center gap-1 transition-colors"
                   >
                     <ExternalLink className="w-3 h-3" aria-hidden="true" />
                     <span>Authorized Domains</span>
@@ -552,7 +552,7 @@ export const ConnectionHealthWidget: React.FC = () => {
                     href={firebaseTarget.consoleFirestoreUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="hw-btn px-2 py-0.5 rounded-md text-[10px] text-slate-300 hover:text-white inline-flex items-center gap-1 transition-colors"
+                    className="hw-btn px-2 py-0.5 rounded-md text-[10px] text-[#AEB9C4] hover:text-[#F0F0ED] inline-flex items-center gap-1 transition-colors"
                   >
                     <ExternalLink className="w-3 h-3" aria-hidden="true" />
                     <span>Firestore Console</span>
@@ -562,47 +562,47 @@ export const ConnectionHealthWidget: React.FC = () => {
             </div>
 
             {/* 1. Firebase Authentication Card */}
-            <div className="rounded-lg border border-[#203653] bg-[#050a14] p-2.5 space-y-1.5">
+            <div className="rounded-lg border border-[#384550] bg-[#111820] p-2.5 space-y-1.5">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[10px] uppercase tracking-wider text-[#8fa7c7] font-semibold">
+                <span className="text-[10px] uppercase tracking-wider text-[#8795A2] font-semibold">
                   1. Firebase Authentication
                 </span>
                 {hasCriticalAuthError ? (
-                  <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[#ff4d62]">
+                  <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[#CF6464]">
                     <XCircle className="w-3 h-3" aria-hidden="true" /> ACTION REQUIRED
                   </span>
                 ) : snapshot?.firebaseAuth.signedIn && snapshot.firebaseAuth.serverTokenVerified ? (
-                  <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[#20d889]">
+                  <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[#4D9A78]">
                     <CheckCircle2 className="w-3 h-3" aria-hidden="true" /> VERIFIED
                   </span>
                 ) : snapshot?.firebaseAuth.signedIn ? (
-                  <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[#19c8f5]">
+                  <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[#6D9FC4]">
                     <CheckCircle2 className="w-3 h-3" aria-hidden="true" /> SIGNED IN
                   </span>
                 ) : (
-                  <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[#ffb020]">
+                  <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[#D2A052]">
                     <AlertTriangle className="w-3 h-3" aria-hidden="true" /> GUEST LOCAL
                   </span>
                 )}
               </div>
 
-              <div className="grid grid-cols-2 gap-1 text-[10px] text-slate-300">
+              <div className="grid grid-cols-2 gap-1 text-[10px] text-[#AEB9C4]">
                 <div>
                   SDK Config:{' '}
-                  <strong className={snapshot?.firebaseAuth.configured ? 'text-[#20d889]' : 'text-[#ff4d62]'}>
+                  <strong className={snapshot?.firebaseAuth.configured ? 'text-[#4D9A78]' : 'text-[#CF6464]'}>
                     {snapshot?.firebaseAuth.configured ? 'Loaded' : 'Missing'}
                   </strong>
                 </div>
                 <div>
                   Server Token:{' '}
-                  <strong className={snapshot?.firebaseAuth.serverTokenVerified ? 'text-[#20d889]' : 'text-[#ffb020]'}>
+                  <strong className={snapshot?.firebaseAuth.serverTokenVerified ? 'text-[#4D9A78]' : 'text-[#D2A052]'}>
                     {snapshot?.firebaseAuth.serverTokenVerified ? 'RS256 Valid' : 'Guest / Local'}
                   </strong>
                 </div>
                 {snapshot?.firebaseAuth.uidMasked && (
-                  <div className="col-span-2 truncate text-slate-300">
+                  <div className="col-span-2 truncate text-[#AEB9C4]">
                     Account:{' '}
-                    <strong className="text-slate-100">
+                    <strong className="text-[#F0F0ED]">
                       {snapshot.firebaseAuth.email || snapshot.firebaseAuth.uidMasked}
                     </strong>{' '}
                     ({snapshot.firebaseAuth.emailVerified ? 'email verified' : 'unverified'})
@@ -610,7 +610,7 @@ export const ConnectionHealthWidget: React.FC = () => {
                 )}
               </div>
 
-              <p className="text-[10px] font-sans text-slate-400 leading-snug">
+              <p className="text-[10px] font-sans text-[#8795A2] leading-snug">
                 {authErrorDetails?.message || snapshot?.firebaseAuth.detail || 'Checking Firebase Auth status...'}
               </p>
 
@@ -619,7 +619,7 @@ export const ConnectionHealthWidget: React.FC = () => {
                   type="button"
                   onClick={() => void signInWithGoogle()}
                   disabled={isSigningIn}
-                  className="mt-1 hw-btn hw-btn-blue px-2.5 py-1 rounded-md text-[10px] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                  className="mt-1 hw-btn border-[#6D9FC4]/60 bg-[#202B35] hover:bg-[#263440] text-[#96BEDD] px-2.5 py-1 rounded-md text-[10px] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                 >
                   <LogIn className="w-3 h-3" aria-hidden="true" />
                   <span>{isSigningIn ? 'Signing in...' : 'Sign in with Google to Verify'}</span>
@@ -628,81 +628,81 @@ export const ConnectionHealthWidget: React.FC = () => {
             </div>
 
             {/* 2. Active Cloud Firestore Read Ping Card */}
-            <div className="rounded-lg border border-[#203653] bg-[#050a14] p-2.5 space-y-1.5">
+            <div className="rounded-lg border border-[#384550] bg-[#111820] p-2.5 space-y-1.5">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[10px] uppercase tracking-wider text-[#8fa7c7] font-semibold">
+                <span className="text-[10px] uppercase tracking-wider text-[#8795A2] font-semibold">
                   2. Cloud Firestore Target &amp; Rules
                 </span>
                 {snapshot?.firestore.status === 'CONNECTED' ? (
-                  <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[#20d889] tabular-nums">
+                  <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[#4D9A78] tabular-nums">
                     <CheckCircle2 className="w-3 h-3" aria-hidden="true" /> CONNECTED ({snapshot.firestore.latencyMs}ms)
                   </span>
                 ) : snapshot?.firestore.status === 'UNREACHABLE' ? (
-                  <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[#ff4d62]">
+                  <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[#CF6464]">
                     <XCircle className="w-3 h-3" aria-hidden="true" /> BLOCKED
                   </span>
                 ) : (
-                  <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[#ffb020]">
+                  <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[#D2A052]">
                     <AlertTriangle className="w-3 h-3" aria-hidden="true" /> {snapshot?.firestore.status || 'CHECKING'}
                   </span>
                 )}
               </div>
 
-              <div className="text-[10px] text-slate-300 truncate">
+              <div className="text-[10px] text-[#AEB9C4] truncate">
                 Rules Gate:{' '}
-                <strong className="text-slate-100">
+                <strong className="text-[#F0F0ED]">
                   {snapshot?.firestore.profileReadVerified
                     ? 'Verified Owner Read OK'
                     : 'Verified Email + Owner Scoped'}
                 </strong>
               </div>
 
-              <p className="text-[10px] font-sans text-slate-400 leading-snug">
+              <p className="text-[10px] font-sans text-[#8795A2] leading-snug">
                 {snapshot?.firestore.detail || 'Running Firestore getDocFromServer check...'}
               </p>
             </div>
 
             {/* 3. Cloud SQL PostgreSQL Ping Card */}
-            <div className="rounded-lg border border-[#203653] bg-[#050a14] p-2.5 space-y-1.5">
+            <div className="rounded-lg border border-[#384550] bg-[#111820] p-2.5 space-y-1.5">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[10px] uppercase tracking-wider text-[#8fa7c7] font-semibold">
+                <span className="text-[10px] uppercase tracking-wider text-[#8795A2] font-semibold">
                   3. Cloud SQL PostgreSQL Ping
                 </span>
                 {snapshot?.cloudSqlPostgres.status === 'CONNECTED' ? (
-                  <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[#20d889] tabular-nums">
+                  <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[#4D9A78] tabular-nums">
                     <CheckCircle2 className="w-3 h-3" aria-hidden="true" /> CONNECTED ({snapshot.cloudSqlPostgres.latencyMs}ms)
                   </span>
                 ) : snapshot?.cloudSqlPostgres.status === 'UNREACHABLE' ? (
-                  <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[#ff4d62]">
+                  <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[#CF6464]">
                     <XCircle className="w-3 h-3" aria-hidden="true" /> UNREACHABLE
                   </span>
                 ) : snapshot?.cloudSqlPostgres.status === 'AUTH_REQUIRED' ? (
-                  <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[#ffb020]">
+                  <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[#D2A052]">
                     <AlertTriangle className="w-3 h-3" aria-hidden="true" /> AUTH REQUIRED
                   </span>
                 ) : (
-                  <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[#ffb020]">
+                  <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[#D2A052]">
                     <AlertTriangle className="w-3 h-3" aria-hidden="true" /> NOT CONFIGURED
                   </span>
                 )}
               </div>
 
-              <div className="grid grid-cols-2 gap-1 text-[10px] text-slate-300">
+              <div className="grid grid-cols-2 gap-1 text-[10px] text-[#AEB9C4]">
                 <div>
                   Runtime Env:{' '}
-                  <strong className={snapshot?.cloudSqlPostgres.configured ? 'text-[#20d889]' : 'text-[#ffb020]'}>
+                  <strong className={snapshot?.cloudSqlPostgres.configured ? 'text-[#4D9A78]' : 'text-[#D2A052]'}>
                     {snapshot?.cloudSqlPostgres.configured ? 'SQL_* Set' : 'Auth Needed / Local'}
                   </strong>
                 </div>
                 <div>
                   Probe:{' '}
-                  <strong className="text-slate-200">
+                  <strong className="text-[#F0F0ED]">
                     {snapshot?.cloudSqlPostgres.probeMethod || 'NONE'}
                   </strong>
                 </div>
               </div>
 
-              <p className="text-[10px] font-sans text-slate-400 leading-snug">
+              <p className="text-[10px] font-sans text-[#8795A2] leading-snug">
                 {errorDetails.hasError
                   ? errorDetails.formattedMessage
                   : snapshot?.cloudSqlPostgres.detail || 'Running PostgreSQL server ping...'}
@@ -713,14 +713,14 @@ export const ConnectionHealthWidget: React.FC = () => {
             {fixGuideItems.length > 0 && (
               <div
                 data-testid="firebase-fix-guide"
-                className="rounded-lg border border-[#203653] bg-[#050a14] p-2.5 space-y-2"
+                className="rounded-lg border border-[#384550] bg-[#111820] p-2.5 space-y-2"
               >
-                <div className="flex items-center justify-between gap-2 border-b border-[#203653]/70 pb-1">
-                  <span className="text-[10px] uppercase tracking-wider text-[#8fa7c7] font-semibold inline-flex items-center gap-1">
-                    <Wrench className="w-3 h-3 text-[#19c8f5]" aria-hidden="true" />
+                <div className="flex items-center justify-between gap-2 border-b border-[#303D48] pb-1">
+                  <span className="text-[10px] uppercase tracking-wider text-[#8795A2] font-semibold inline-flex items-center gap-1">
+                    <Wrench className="w-3 h-3 text-[#B58A58]" aria-hidden="true" />
                     <span>Context-Aware Fix Guide</span>
                   </span>
-                  <span className="text-[9.5px] text-slate-400 tabular-nums">
+                  <span className="text-[9.5px] text-[#8795A2] tabular-nums">
                     {fixGuideItems.length} {fixGuideItems.length === 1 ? 'item' : 'items'}
                   </span>
                 </div>
@@ -731,20 +731,20 @@ export const ConnectionHealthWidget: React.FC = () => {
                       key={item.id}
                       className={`rounded-md border p-2 space-y-1 ${
                         item.severity === 'ERROR'
-                          ? 'border-[#ff4d62]/50 bg-rose-950/25'
+                          ? 'border-[#CF6464]/50 bg-[#CF6464]/10'
                           : item.severity === 'WARNING'
-                            ? 'border-[#ffb020]/45 bg-amber-950/20'
-                            : 'border-[#203653] bg-[#0a1220]'
+                            ? 'border-[#D2A052]/45 bg-[#D2A052]/10'
+                            : 'border-[#384550] bg-[#18222C]'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span
                           className={`text-[10.5px] font-semibold ${
                             item.severity === 'ERROR'
-                              ? 'text-[#ff8a98]'
+                              ? 'text-[#E59292]'
                               : item.severity === 'WARNING'
-                                ? 'text-[#ffd07a]'
-                                : 'text-[#eaf3ff]'
+                                ? 'text-[#E4BA75]'
+                                : 'text-[#F0F0ED]'
                           }`}
                         >
                           {item.title}
@@ -752,16 +752,16 @@ export const ConnectionHealthWidget: React.FC = () => {
                         <span
                           className={`text-[9px] font-bold uppercase shrink-0 ${
                             item.severity === 'ERROR'
-                              ? 'text-[#ff4d62]'
+                              ? 'text-[#CF6464]'
                               : item.severity === 'WARNING'
-                                ? 'text-[#ffb020]'
-                                : 'text-[#19c8f5]'
+                                ? 'text-[#D2A052]'
+                                : 'text-[#6D9FC4]'
                           }`}
                         >
                           {item.severity}
                         </span>
                       </div>
-                      <p className="text-[10px] font-sans text-slate-300 leading-snug">
+                      <p className="text-[10px] font-sans text-[#AEB9C4] leading-snug">
                         {item.description}
                       </p>
                       <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
@@ -769,9 +769,9 @@ export const ConnectionHealthWidget: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => void handleCopyHostname()}
-                            className="hw-btn px-2 py-0.5 rounded-md text-[10px] text-slate-200 inline-flex items-center gap-1 cursor-pointer"
+                            className="hw-btn px-2 py-0.5 rounded-md text-[10px] text-[#F0F0ED] inline-flex items-center gap-1 cursor-pointer"
                           >
-                            <Copy className="w-3 h-3 text-[#19c8f5]" aria-hidden="true" />
+                            <Copy className="w-3 h-3 text-[#B8C1CA]" aria-hidden="true" />
                             <span>{copiedHostname ? 'Copied!' : 'Copy Hostname'}</span>
                           </button>
                         )}
@@ -782,7 +782,7 @@ export const ConnectionHealthWidget: React.FC = () => {
                               href={item.actionUrl}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="hw-btn hw-btn-blue px-2 py-0.5 rounded-md text-[10px] inline-flex items-center gap-1"
+                              className="hw-btn border-[#6D9FC4]/55 bg-[#202B35] text-[#96BEDD] px-2 py-0.5 rounded-md text-[10px] inline-flex items-center gap-1"
                             >
                               <ExternalLink className="w-3 h-3" aria-hidden="true" />
                               <span>{item.actionLabel || 'Open Firebase Console'}</span>
@@ -793,7 +793,7 @@ export const ConnectionHealthWidget: React.FC = () => {
                             type="button"
                             onClick={() => void signInWithGoogle()}
                             disabled={isSigningIn}
-                            className="hw-btn hw-btn-blue px-2 py-0.5 rounded-md text-[10px] inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                            className="hw-btn border-[#6D9FC4]/55 bg-[#202B35] text-[#96BEDD] px-2 py-0.5 rounded-md text-[10px] inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
                           >
                             <LogIn className="w-3 h-3" aria-hidden="true" />
                             <span>{isSigningIn ? 'Signing in...' : item.actionLabel || 'Sign In'}</span>
@@ -804,7 +804,7 @@ export const ConnectionHealthWidget: React.FC = () => {
                             type="button"
                             onClick={() => void runProbe()}
                             disabled={isChecking}
-                            className="hw-btn px-2 py-0.5 rounded-md text-[10px] text-[#19c8f5] inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                            className="hw-btn px-2 py-0.5 rounded-md text-[10px] text-[#96BEDD] inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
                           >
                             <RefreshCw className={`w-3 h-3 ${isChecking ? 'animate-spin' : ''}`} aria-hidden="true" />
                             <span>{item.actionLabel || 'Re-Ping'}</span>
@@ -818,7 +818,7 @@ export const ConnectionHealthWidget: React.FC = () => {
             )}
           </div>
 
-          <div className="mt-2 pt-1.5 border-t border-[#203653] flex items-center justify-between text-[10px] text-slate-400">
+          <div className="mt-2 pt-1.5 border-t border-[#303D48] flex items-center justify-between text-[10px] text-[#8795A2]">
             <span>On-demand probe · zero guest 401 noise</span>
             <span className="tabular-nums">Last checked: {errorDetails.checkedAtLabel}</span>
           </div>

@@ -255,43 +255,43 @@ export const EcuScraperPluginStudio: React.FC<EcuScraperPluginStudioProps> = ({
           label="AI Scraper Tokens"
           value={formatTokenCount(metrics.aiTotalTokens)}
           sub={`In ${formatTokenCount(metrics.aiPromptTokens)} · Out ${formatTokenCount(metrics.aiOutputTokens)} · Think ${formatTokenCount(metrics.aiThoughtsTokens)}`}
-          accent="text-[#20D889]"
+          accent="text-[#4D9A78]"
           testId="scraper-metric-total-tokens"
         />
         <MetricTile
           label="Verified Records"
           value={String(metrics.totalRecords)}
           sub="7 technical categories"
-          accent="text-[#19C8F5]"
+          accent="text-[#6D9FC4]"
         />
         <MetricTile
           label="OEM Verified"
           value={String(metrics.oemVerified)}
           sub="High-confidence sources"
-          accent="text-[#20D889]"
+          accent="text-[#4D9A78]"
         />
         <MetricTile
           label="Authorized Domains"
           value={String(metrics.authorizedDomains)}
           sub="Allowlist governance"
-          accent="text-[#7EE2FF]"
+          accent="text-[#B8C1CA]"
         />
         <MetricTile
           label="Pending Quarantine"
           value={String(metrics.pendingQuarantine)}
           sub="Placeholder / schema guard"
-          accent={metrics.pendingQuarantine > 0 ? 'text-[#FFB020]' : 'text-[#20D889]'}
+          accent={metrics.pendingQuarantine > 0 ? 'text-[#D2A052]' : 'text-[#4D9A78]'}
         />
         <MetricTile
           label="Open Conflicts"
           value={String(metrics.openConflicts)}
           sub="Cross-source review"
-          accent={metrics.openConflicts > 0 ? 'text-[#FF4D62]' : 'text-[#20D889]'}
+          accent={metrics.openConflicts > 0 ? 'text-[#CF6464]' : 'text-[#4D9A78]'}
         />
       </div>
 
       {/* Sub-Navigation Bar */}
-      <div className="flex items-center justify-between gap-2 rounded-xl border border-[#1E3350] bg-[#08111F] p-2">
+      <div className="flex items-center justify-between gap-2 rounded-xl border border-[#384550] bg-[#18222C] p-2">
         <div
           role="tablist"
           aria-label="ECU Scraper Master Plugins Sections"
@@ -310,14 +310,14 @@ export const EcuScraperPluginStudio: React.FC<EcuScraperPluginStudioProps> = ({
                 onClick={() => setActiveSubTab(tab.id)}
                 className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 font-mono text-xs transition cursor-pointer whitespace-nowrap shrink-0 ${
                   isActive
-                    ? 'bg-[#0F2642] text-[#7EE2FF] border border-[#19C8F5]/60 font-semibold'
-                    : 'text-[#91A4BD] hover:text-[#EAF3FF] border border-transparent hover:border-[#1E3350]'
+                    ? 'bg-[#263440] text-[#F0F0ED] border border-[#B58A58]/70 font-semibold'
+                    : 'text-[#AEB9C4] hover:text-[#F0F0ED] border border-transparent hover:border-[#384550]'
                 }`}
               >
-                <Icon className="h-3.5 w-3.5 shrink-0" />
+                <Icon className={`h-3.5 w-3.5 shrink-0 ${isActive ? 'text-[#B58A58]' : ''}`} />
                 <span>{tab.label}</span>
                 {tab.count !== undefined && (
-                  <span className="tabular-nums text-[10.5px] text-[#7D92AE]">({tab.count})</span>
+                  <span className="tabular-nums text-[10.5px] text-[#8795A2]">({tab.count})</span>
                 )}
               </button>
             );
@@ -328,15 +328,15 @@ export const EcuScraperPluginStudio: React.FC<EcuScraperPluginStudioProps> = ({
           type="button"
           disabled={loading}
           onClick={() => void refreshAll()}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-[#223857] bg-[#050A14] px-3 py-1.5 font-mono text-[11px] text-[#CFE0F5] hover:border-[#19C8F5]/60 cursor-pointer whitespace-nowrap shrink-0"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-[#384550] bg-[#202B35] px-3 py-1.5 font-mono text-[11px] text-[#F0F0ED] hover:border-[#B58A58]/60 cursor-pointer whitespace-nowrap shrink-0"
         >
-          <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin text-[#19C8F5]' : ''}`} />
+          <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin text-[#B58A58]' : ''}`} />
           <span>Sync</span>
         </button>
       </div>
 
       {loadNotice && (
-        <div className="rounded-lg border border-[#FFB020]/45 bg-[#231908] px-3.5 py-2 font-mono text-xs text-[#FCD34D]">
+        <div className="rounded-lg border border-[#D2A052]/50 bg-[#2A2318] px-3.5 py-2 font-mono text-xs text-[#E8C98C]">
           {loadNotice}
         </div>
       )}
@@ -432,10 +432,10 @@ function MetricTile({
   testId?: string;
 }) {
   return (
-    <div data-testid={testId} className="rounded-xl border border-[#1E3350] bg-[#08111F] px-3.5 py-3">
-      <div className="font-mono text-[10px] tracking-wide text-[#7D92AE]">{label}</div>
+    <div data-testid={testId} className="rounded-xl border border-[#384550] bg-[#18222C] px-3.5 py-3">
+      <div className="font-mono text-[10px] tracking-wide text-[#8795A2]">{label}</div>
       <div className={`mt-1 font-mono text-xl font-bold tabular-nums ${accent}`}>{value}</div>
-      <div className="mt-0.5 text-[11px] text-[#8FA4C0] truncate" title={sub}>
+      <div className="mt-0.5 text-[11px] text-[#AEB9C4] truncate" title={sub}>
         {sub}
       </div>
     </div>

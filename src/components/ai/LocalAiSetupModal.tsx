@@ -441,7 +441,7 @@ export const LocalAiSetupModal: React.FC<LocalAiSetupModalProps> = ({
   return createPortal(
     <div
       data-testid="local-ai-setup-modal-backdrop"
-      className="fixed inset-0 z-[70] flex items-center justify-center bg-[#02050B]/85 p-3 sm:p-5"
+      className="fixed inset-0 z-[70] flex items-center justify-center bg-black/80 p-3 sm:p-5"
       role="presentation"
       onClick={(e) => {
         if (e.target === e.currentTarget) {
@@ -457,18 +457,18 @@ export const LocalAiSetupModal: React.FC<LocalAiSetupModalProps> = ({
         role="dialog"
         aria-modal="true"
         aria-labelledby="local-ai-setup-modal-title"
-        className="w-full max-w-[700px] max-h-[92dvh] flex flex-col rounded-xl border border-[#203653] bg-[#060B14] text-[#EAF3FF] shadow-[0_24px_64px_rgba(0,0,0,0.75)] overflow-hidden"
+        className="w-full max-w-[700px] max-h-[92dvh] flex flex-col rounded-xl border border-[#384550] bg-[#111820] text-[#F0F0ED] shadow-[0_24px_64px_rgba(0,0,0,0.75)] overflow-hidden"
       >
         {/* Header */}
-        <div className="flex items-start justify-between gap-4 px-5 py-4 border-b border-[#203653] bg-[#0A1220] shrink-0">
+        <div className="flex items-start justify-between gap-4 px-5 py-4 border-b border-[#384550] bg-[#18222C] shrink-0">
           <div className="min-w-0 space-y-1">
             <h2
               id="local-ai-setup-modal-title"
-              className="font-hud text-xl font-bold tracking-wide text-[#EAF3FF] leading-tight text-balance"
+              className="font-hud text-xl font-bold tracking-wide text-[#F0F0ED] leading-tight text-balance"
             >
               {mode === 'ONBOARDING' ? t.onboardingTitle : t.managerTitle}
             </h2>
-            <p className="font-body text-[13px] text-[#91A4BD] leading-snug max-w-[54ch]">
+            <p className="font-body text-[13px] text-[#AEB9C4] leading-snug max-w-[54ch]">
               {t.subtitle}
             </p>
           </div>
@@ -478,17 +478,17 @@ export const LocalAiSetupModal: React.FC<LocalAiSetupModalProps> = ({
             <div
               role="group"
               aria-label="Local AI setup language"
-              className="inline-flex items-center rounded-md border border-[#203653] bg-[#050A12] p-0.5"
+              className="inline-flex items-center rounded-md border border-[#384550] bg-[#111820] p-0.5"
             >
               <button
                 type="button"
                 data-testid="local-ai-modal-lang-en"
                 onClick={() => handleToggleLang('EN')}
                 aria-pressed={lang === 'EN'}
-                className={`min-h-[32px] px-2.5 rounded text-xs font-mono font-semibold whitespace-nowrap transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#19C8F5] ${
+                className={`min-h-[32px] px-2.5 rounded text-xs font-mono font-semibold whitespace-nowrap transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B58A58] ${
                   lang === 'EN'
-                    ? 'bg-[#19C8F5]/20 text-[#EAF3FF] border border-[#19C8F5]/55'
-                    : 'text-[#91A4BD] hover:text-[#EAF3FF] border border-transparent'
+                    ? 'bg-[#263440] text-[#F0F0ED] border border-[#B58A58]/75'
+                    : 'text-[#AEB9C4] hover:text-[#F0F0ED] border border-transparent'
                 }`}
               >
                 EN
@@ -498,10 +498,10 @@ export const LocalAiSetupModal: React.FC<LocalAiSetupModalProps> = ({
                 data-testid="local-ai-modal-lang-tl"
                 onClick={() => handleToggleLang('TL')}
                 aria-pressed={lang === 'TL'}
-                className={`min-h-[32px] px-2.5 rounded text-xs font-mono font-semibold whitespace-nowrap transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#19C8F5] ${
+                className={`min-h-[32px] px-2.5 rounded text-xs font-mono font-semibold whitespace-nowrap transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B58A58] ${
                   lang === 'TL'
-                    ? 'bg-[#19C8F5]/20 text-[#EAF3FF] border border-[#19C8F5]/55'
-                    : 'text-[#91A4BD] hover:text-[#EAF3FF] border border-transparent'
+                    ? 'bg-[#263440] text-[#F0F0ED] border border-[#B58A58]/75'
+                    : 'text-[#AEB9C4] hover:text-[#F0F0ED] border border-transparent'
                 }`}
               >
                 TL
@@ -518,7 +518,7 @@ export const LocalAiSetupModal: React.FC<LocalAiSetupModalProps> = ({
                 onClose();
               }}
               aria-label={t.closeBtn}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-[#203653] bg-[#0E192A] text-[#91A4BD] hover:border-[#19C8F5]/60 hover:text-white transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#19C8F5]"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-[#384550] bg-[#202B35] text-[#AEB9C4] hover:border-[#B58A58]/70 hover:text-[#F0F0ED] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B58A58]"
             >
               <X className="w-4 h-4" aria-hidden="true" />
             </button>
@@ -529,7 +529,7 @@ export const LocalAiSetupModal: React.FC<LocalAiSetupModalProps> = ({
         <div
           role="tablist"
           aria-label="Local AI modal sections"
-          className="flex flex-wrap items-center gap-1.5 px-4 sm:px-5 py-2.5 border-b border-[#203653] bg-[#070E1A] shrink-0"
+          className="flex flex-wrap items-center gap-1.5 px-4 sm:px-5 py-2.5 border-b border-[#384550] bg-[#18222C] shrink-0"
         >
           <button
             id="local-ai-tab-setup"
@@ -538,13 +538,13 @@ export const LocalAiSetupModal: React.FC<LocalAiSetupModalProps> = ({
             data-testid="local-ai-tab-setup"
             aria-selected={activeTab === 'SETUP'}
             onClick={() => setActiveTab('SETUP')}
-            className={`inline-flex items-center gap-1.5 min-h-[36px] px-2.5 sm:px-3.5 py-1.5 rounded-md font-mono text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#19C8F5] ${
+            className={`inline-flex items-center gap-1.5 min-h-[36px] px-2.5 sm:px-3.5 py-1.5 rounded-md font-mono text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B58A58] ${
               activeTab === 'SETUP'
-                ? 'bg-[#0F233B] text-[#EAF3FF] border border-[#19C8F5]/60'
-                : 'text-[#91A4BD] hover:text-[#EAF3FF] border border-transparent hover:bg-[#0B1525]'
+                ? 'bg-[#263440] text-[#F0F0ED] border border-[#B58A58]/75'
+                : 'text-[#AEB9C4] hover:text-[#F0F0ED] border border-transparent hover:bg-[#202B35]'
             }`}
           >
-            <BookOpen className="w-3.5 h-3.5 text-[#19C8F5]" aria-hidden="true" />
+            <BookOpen className="w-3.5 h-3.5 text-[#B58A58]" aria-hidden="true" />
             <span>{t.tabSetup}</span>
           </button>
 
@@ -561,16 +561,16 @@ export const LocalAiSetupModal: React.FC<LocalAiSetupModalProps> = ({
                 inspectOfflineVoiceCacheUsage().then(setVoiceCacheStats),
               ]);
             }}
-            className={`inline-flex items-center gap-1.5 min-h-[36px] px-2.5 sm:px-3.5 py-1.5 rounded-md font-mono text-xs font-semibold whitespace-nowrap shrink-0 tabular-nums transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#19C8F5] ${
+            className={`inline-flex items-center gap-1.5 min-h-[36px] px-2.5 sm:px-3.5 py-1.5 rounded-md font-mono text-xs font-semibold whitespace-nowrap shrink-0 tabular-nums transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B58A58] ${
               activeTab === 'CACHE'
-                ? 'bg-[#0F233B] text-[#EAF3FF] border border-[#19C8F5]/60'
-                : 'text-[#91A4BD] hover:text-[#EAF3FF] border border-transparent hover:bg-[#0B1525]'
+                ? 'bg-[#263440] text-[#F0F0ED] border border-[#B58A58]/75'
+                : 'text-[#AEB9C4] hover:text-[#F0F0ED] border border-transparent hover:bg-[#202B35]'
             }`}
           >
-            <HardDrive className="w-3.5 h-3.5 text-[#19C8F5]" aria-hidden="true" />
+            <HardDrive className="w-3.5 h-3.5 text-[#B8C1CA]" aria-hidden="true" />
             <span>{t.tabCache}</span>
             {(cachedCount > 0 || totalCombinedCacheBytes > 0 || voiceCacheStats.totalEntries > 0) && (
-              <span className="text-[10.5px] text-[#7BE3FF]">
+              <span className="text-[10.5px] text-[#B58A58]">
                 ·{' '}
                 {totalCombinedCacheBytes > 0
                   ? formatBytesCompact(totalCombinedCacheBytes)
@@ -591,14 +591,14 @@ export const LocalAiSetupModal: React.FC<LocalAiSetupModalProps> = ({
               {/* Section 1: Hardware & Storage Readiness Strip */}
               <section aria-label={t.hardwareAudit} className="space-y-3">
                 <div className="flex items-center justify-between gap-2">
-                  <h3 className="font-hud text-sm font-semibold tracking-wide text-[#CFE0F5]">
+                  <h3 className="font-hud text-sm font-semibold tracking-wide text-[#F0F0ED]">
                     {t.hardwareAudit}
                   </h3>
                   <button
                     type="button"
                     onClick={() => void runHardwareAudit()}
                     disabled={isAuditing}
-                    className="inline-flex items-center gap-1.5 text-xs font-mono text-[#19C8F5] hover:text-white disabled:opacity-50 cursor-pointer whitespace-nowrap"
+                    className="inline-flex items-center gap-1.5 text-xs font-mono text-[#B58A58] hover:text-[#F0F0ED] disabled:opacity-50 cursor-pointer whitespace-nowrap"
                   >
                     <RefreshCw
                       className={`w-3.5 h-3.5 ${isAuditing ? 'animate-spin' : ''}`}
@@ -608,17 +608,17 @@ export const LocalAiSetupModal: React.FC<LocalAiSetupModalProps> = ({
                   </button>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-[#203653] rounded-lg border border-[#203653] bg-[#0A1220]">
+                <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-[#303D48] rounded-lg border border-[#384550] bg-[#18222C]">
                   <div className="p-3 space-y-1">
-                    <div className="text-[11px] font-mono text-[#91A4BD]">{t.webGpuLabel}</div>
+                    <div className="text-[11px] font-mono text-[#AEB9C4]">{t.webGpuLabel}</div>
                     <div
                       data-testid="local-ai-webgpu-status"
                       className={`text-xs font-mono font-semibold ${
                         isAuditing || webGpuReady === null
-                          ? 'text-[#CFE0F5]'
+                          ? 'text-[#AEB9C4]'
                           : webGpuReady
-                            ? 'text-[#20D889]'
-                            : 'text-[#FFB020]'
+                            ? 'text-[#7BC4A3]'
+                            : 'text-[#E4BA75]'
                       }`}
                     >
                       {isAuditing || webGpuReady === null
@@ -630,10 +630,10 @@ export const LocalAiSetupModal: React.FC<LocalAiSetupModalProps> = ({
                   </div>
 
                   <div className="p-3 space-y-1 min-w-0">
-                    <div className="text-[11px] font-mono text-[#91A4BD] whitespace-nowrap">
+                    <div className="text-[11px] font-mono text-[#AEB9C4] whitespace-nowrap">
                       {t.deviceTierLabel}
                     </div>
-                    <div className="text-xs font-mono font-semibold text-[#EAF3FF] tabular-nums whitespace-nowrap truncate">
+                    <div className="text-xs font-mono font-semibold text-[#F0F0ED] tabular-nums whitespace-nowrap truncate">
                       {capability
                         ? formatPlatformLabel(
                             capability.platformClass,
@@ -644,19 +644,19 @@ export const LocalAiSetupModal: React.FC<LocalAiSetupModalProps> = ({
                   </div>
 
                   <div className="p-3 space-y-1.5 min-w-0">
-                    <div className="text-[11px] font-mono text-[#91A4BD] whitespace-nowrap">
+                    <div className="text-[11px] font-mono text-[#AEB9C4] whitespace-nowrap">
                       {t.storageLabel}
                     </div>
-                    <div className="text-xs font-mono font-semibold text-[#EAF3FF] tabular-nums whitespace-nowrap">
+                    <div className="text-xs font-mono font-semibold text-[#F0F0ED] tabular-nums whitespace-nowrap">
                       {estimatedUsageMb !== null
                         ? `${estimatedUsageMb.toLocaleString()} / ${MAX_LOCAL_MODEL_STORAGE_BUDGET_MB.toLocaleString()} MB`
                         : availableStorageMb !== null
                           ? `${availableStorageMb.toLocaleString()} MB free`
                           : t.storageUnknown}
                     </div>
-                    <div className="h-1.5 w-full rounded-full bg-[#050A12] overflow-hidden">
+                    <div className="h-1.5 w-full rounded-full bg-[#111820] overflow-hidden">
                       <div
-                        className="h-full bg-[#19C8F5] transition-transform duration-200 origin-left"
+                        className="h-full bg-[#B58A58] transition-transform duration-200 origin-left"
                         style={{ transform: `scaleX(${Math.max(0.03, storageUsagePct / 100)})` }}
                       />
                     </div>
@@ -667,21 +667,21 @@ export const LocalAiSetupModal: React.FC<LocalAiSetupModalProps> = ({
                 {!isAuditing && webGpuReady === false && (
                   <div
                     data-testid="local-ai-webgpu-fallback-guide"
-                    className="rounded-lg border border-[#FFB020]/45 bg-[#161107] p-3.5 space-y-2"
+                    className="rounded-lg border border-[#D2A052]/55 bg-[#D2A052]/10 p-3.5 space-y-2"
                   >
                     <div className="flex items-start gap-2">
                       <AlertTriangle
-                        className="w-4 h-4 text-[#FFB020] shrink-0 mt-0.5"
+                        className="w-4 h-4 text-[#D2A052] shrink-0 mt-0.5"
                         aria-hidden="true"
                       />
                       <div className="space-y-1.5 min-w-0">
-                        <h4 className="font-hud text-sm font-semibold text-[#FFD07A]">
+                        <h4 className="font-hud text-sm font-semibold text-[#E4BA75]">
                           {t.webGpuGuideTitle}
                         </h4>
-                        <p className="font-body text-xs text-[#DCE6F5] leading-relaxed">
+                        <p className="font-body text-xs text-[#F0F0ED] leading-relaxed">
                           {t.webGpuGuideBody}
                         </p>
-                        <ul className="list-disc pl-4 space-y-1 font-body text-xs text-[#91A4BD]">
+                        <ul className="list-disc pl-4 space-y-1 font-body text-xs text-[#AEB9C4]">
                           {t.webGpuGuideSteps.map((step, idx) => (
                             <li key={idx}>{step}</li>
                           ))}
@@ -696,42 +696,42 @@ export const LocalAiSetupModal: React.FC<LocalAiSetupModalProps> = ({
               <section
                 data-testid="local-ai-bilingual-setup-guide"
                 aria-label={t.guideTitle}
-                className="rounded-lg border border-[#203653] bg-[#0A1220] overflow-hidden"
+                className="rounded-lg border border-[#384550] bg-[#18222C] overflow-hidden"
               >
-                <div className="px-4 py-3.5 border-b border-[#203653] space-y-1">
-                  <h3 className="font-hud text-sm font-semibold tracking-wide text-[#EAF3FF]">
+                <div className="px-4 py-3.5 border-b border-[#303D48] space-y-1">
+                  <h3 className="font-hud text-sm font-semibold tracking-wide text-[#F0F0ED]">
                     {t.guideTitle}
                   </h3>
-                  <p className="font-body text-xs text-[#91A4BD] leading-relaxed">
+                  <p className="font-body text-xs text-[#AEB9C4] leading-relaxed">
                     {t.guideIntro}
                   </p>
                 </div>
 
                 {/* 3-Tier RAM Requirements Matrix */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-[#203653]">
+                <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-[#303D48]">
                   {t.guideTiers.map((tier, idx) => {
                     const correspondingProfile = LOCAL_MODEL_PROFILES[idx];
                     const isMatchedTier = correspondingProfile?.profileId === recommendedId;
                     return (
                       <div
                         key={tier.ram}
-                        className={`p-3 space-y-1 ${isMatchedTier ? 'bg-[#0D1C31]' : ''}`}
+                        className={`p-3 space-y-1 ${isMatchedTier ? 'bg-[#263440]' : ''}`}
                       >
                         <div className="flex items-center justify-between gap-1.5">
-                          <span className="font-mono text-xs font-bold text-[#19C8F5] tabular-nums">
+                          <span className="font-mono text-xs font-bold text-[#B58A58] tabular-nums">
                             {tier.ram}
                           </span>
                           {isMatchedTier && (
-                            <span className="font-mono text-[10px] font-semibold text-[#20D889]">
+                            <span className="font-mono text-[10px] font-semibold text-[#7BC4A3]">
                               ★ {t.recommendedTag}
                             </span>
                           )}
                         </div>
-                        <div className="font-hud text-xs font-semibold text-[#EAF3FF]">
+                        <div className="font-hud text-xs font-semibold text-[#F0F0ED]">
                           {tier.model}
                         </div>
-                        <div className="font-mono text-[10.5px] text-[#7E95B3]">{tier.device}</div>
-                        <p className="font-body text-[11.5px] text-[#91A4BD] leading-snug pt-0.5">
+                        <div className="font-mono text-[10.5px] text-[#8795A2]">{tier.device}</div>
+                        <p className="font-body text-[11.5px] text-[#AEB9C4] leading-snug pt-0.5">
                           {tier.summary}
                         </p>
                       </div>
@@ -740,19 +740,19 @@ export const LocalAiSetupModal: React.FC<LocalAiSetupModalProps> = ({
                 </div>
 
                 {/* Auto-Matched Device Capability Downloader Strip */}
-                <div className="px-4 py-3 border-t border-[#203653] bg-[#07101E] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                <div className="px-4 py-3 border-t border-[#303D48] bg-[#202B35] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                   <div className="min-w-0 space-y-0.5">
-                    <div className="font-mono text-[11px] text-[#91A4BD]">
+                    <div className="font-mono text-[11px] text-[#AEB9C4]">
                       {t.autoMatchPrefix}:{' '}
-                      <span className="text-[#EAF3FF] font-semibold whitespace-nowrap">
+                      <span className="text-[#F0F0ED] font-semibold whitespace-nowrap">
                         {recommendedProfile.shortLabel}
                       </span>{' '}
-                      <span className="tabular-nums text-[#7BE3FF] whitespace-nowrap">
+                      <span className="tabular-nums text-[#B58A58] whitespace-nowrap">
                         (~{recommendedProfile.downloadSizeMb} MB)
                       </span>
                     </div>
                     {webGpuReady === false && (
-                      <div className="font-body text-[11px] text-[#FFB020]">
+                      <div className="font-body text-[11px] text-[#E4BA75]">
                         {t.autoWebGpuLockedHint}
                       </div>
                     )}
@@ -770,9 +770,9 @@ export const LocalAiSetupModal: React.FC<LocalAiSetupModalProps> = ({
                         void triggerDownloadForProfile(recommendedProfile.profileId);
                       }
                     }}
-                    className="inline-flex items-center justify-center gap-1.5 min-h-[36px] px-3.5 py-1.5 rounded-md border border-[#19C8F5]/65 bg-[#0D2540] hover:bg-[#143459] disabled:opacity-50 text-[#EAF3FF] font-mono text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#19C8F5]"
+                    className="inline-flex items-center justify-center gap-1.5 min-h-[36px] px-3.5 py-1.5 rounded-md border border-[#B58A58]/75 bg-[#263440] hover:bg-[#303D48] disabled:opacity-50 text-[#F0F0ED] font-mono text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B58A58]"
                   >
-                    <Download className="w-3.5 h-3.5 text-[#19C8F5]" aria-hidden="true" />
+                    <Download className="w-3.5 h-3.5 text-[#B58A58]" aria-hidden="true" />
                     <span>
                       {isRecommendedAlreadyLoaded
                         ? t.autoActiveBtn
@@ -785,13 +785,13 @@ export const LocalAiSetupModal: React.FC<LocalAiSetupModalProps> = ({
               {/* Section 3: Manual Model Selector */}
               <section aria-label={t.modelSectionTitle} className="space-y-2.5">
                 <div>
-                  <h3 className="font-hud text-sm font-semibold tracking-wide text-[#CFE0F5]">
+                  <h3 className="font-hud text-sm font-semibold tracking-wide text-[#F0F0ED]">
                     {t.modelSectionTitle}
                   </h3>
-                  <p className="font-body text-xs text-[#91A4BD] mt-0.5">{t.modelSectionHint}</p>
+                  <p className="font-body text-xs text-[#AEB9C4] mt-0.5">{t.modelSectionHint}</p>
                 </div>
 
-                <div className="divide-y divide-[#203653] rounded-lg border border-[#203653] bg-[#0A1220] overflow-hidden">
+                <div className="divide-y divide-[#303D48] rounded-lg border border-[#384550] bg-[#18222C] overflow-hidden">
                   {LOCAL_MODEL_PROFILES.map((profile) => {
                     const isSelected = selectedProfile.profileId === profile.profileId;
                     const isRecommended = recommendedId === profile.profileId;
@@ -808,59 +808,59 @@ export const LocalAiSetupModal: React.FC<LocalAiSetupModalProps> = ({
                         aria-pressed={isSelected}
                         disabled={status.isLoading}
                         onClick={() => handleSelectProfile(profile.profileId)}
-                        className={`w-full text-left px-4 py-3.5 transition-colors cursor-pointer disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#19C8F5] ${
-                          isSelected ? 'bg-[#0E1E34]' : 'hover:bg-[#0D1729]'
+                        className={`w-full text-left px-4 py-3.5 transition-colors cursor-pointer disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#B58A58] ${
+                          isSelected ? 'bg-[#263440]' : 'hover:bg-[#202B35]'
                         }`}
                       >
                         <div className="flex items-start justify-between gap-3">
                           <div className="min-w-0 space-y-1">
                             <div className="flex items-center gap-2 flex-wrap">
-                              <span className="font-hud text-[15px] font-bold text-[#EAF3FF]">
+                              <span className="font-hud text-[15px] font-bold text-[#F0F0ED]">
                                 {profile.shortLabel}
                               </span>
-                              <span className="font-mono text-[11px] text-[#91A4BD] tabular-nums">
+                              <span className="font-mono text-[11px] text-[#AEB9C4] tabular-nums">
                                 ~{profile.downloadSizeMb} MB
                               </span>
-                              <span aria-hidden="true" className="text-[#4B6382]">
+                              <span aria-hidden="true" className="text-[#4A5A67]">
                                 ·
                               </span>
-                              <span className="font-mono text-[11px] text-[#91A4BD]">
+                              <span className="font-mono text-[11px] text-[#AEB9C4]">
                                 {lang === 'TL' ? profile.ramTierLabelTL : profile.ramTierLabelEN}
                               </span>
                             </div>
 
-                            <p className="font-body text-xs text-[#91A4BD] leading-relaxed">
+                            <p className="font-body text-xs text-[#AEB9C4] leading-relaxed">
                               {lang === 'TL' ? profile.notesTL : profile.notes}
                             </p>
 
                             <div className="flex items-center gap-2 flex-wrap font-mono text-[11px] pt-0.5">
-                              <span className="text-[#7E95B3]">{profile.quantization}</span>
+                              <span className="text-[#8795A2]">{profile.quantization}</span>
                               {isRecommended && (
                                 <>
-                                  <span aria-hidden="true" className="text-[#4B6382]">
+                                  <span aria-hidden="true" className="text-[#4A5A67]">
                                     ·
                                   </span>
-                                  <span className="text-[#19C8F5] font-semibold">
+                                  <span className="text-[#B58A58] font-semibold">
                                     ★ {t.recommendedTag}
                                   </span>
                                 </>
                               )}
                               {isActive && (
                                 <>
-                                  <span aria-hidden="true" className="text-[#4B6382]">
+                                  <span aria-hidden="true" className="text-[#4A5A67]">
                                     ·
                                   </span>
-                                  <span className="text-[#20D889] font-semibold">
+                                  <span className="text-[#7BC4A3] font-semibold">
                                     ● {t.activeTag}
                                   </span>
                                 </>
                               )}
                               {!isActive && isCached && (
                                 <>
-                                  <span aria-hidden="true" className="text-[#4B6382]">
+                                  <span aria-hidden="true" className="text-[#4A5A67]">
                                     ·
                                   </span>
-                                  <span className="text-[#CFE0F5]">{t.cachedTag}</span>
+                                  <span className="text-[#B8C1CA]">{t.cachedTag}</span>
                                 </>
                               )}
                             </div>
@@ -870,8 +870,8 @@ export const LocalAiSetupModal: React.FC<LocalAiSetupModalProps> = ({
                             aria-hidden="true"
                             className={`mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${
                               isSelected
-                                ? 'border-[#19C8F5] bg-[#19C8F5] text-[#050A12]'
-                                : 'border-[#334E73] bg-transparent'
+                                ? 'border-[#B58A58] bg-[#B58A58] text-[#111820]'
+                                : 'border-[#4A5A67] bg-transparent'
                             }`}
                           >
                             {isSelected && <Check className="w-3.5 h-3.5" strokeWidth={2.75} />}
@@ -883,7 +883,7 @@ export const LocalAiSetupModal: React.FC<LocalAiSetupModalProps> = ({
                 </div>
               </section>
 
-              <p className="font-body text-[11.5px] text-[#7E95B3]">{t.consentNote}</p>
+              <p className="font-body text-[11.5px] text-[#8795A2]">{t.consentNote}</p>
             </div>
           ) : (
             <LocalAiCacheManagerTab
@@ -909,19 +909,19 @@ export const LocalAiSetupModal: React.FC<LocalAiSetupModalProps> = ({
             <section
               data-testid="local-ai-download-progress"
               aria-live="polite"
-              className="rounded-lg border border-[#19C8F5]/50 bg-[#081626] p-3.5 space-y-2"
+              className="rounded-lg border border-[#6D9FC4]/55 bg-[#6D9FC4]/12 p-3.5 space-y-2"
             >
               <div className="flex items-center justify-between gap-2 font-mono text-xs">
-                <span className="text-[#CFE0F5] truncate">
+                <span className="text-[#F0F0ED] truncate">
                   {status.progressStageText || `Loading ${selectedProfile.shortLabel}...`}
                 </span>
-                <span className="font-bold text-[#19C8F5] tabular-nums shrink-0">
+                <span className="font-bold text-[#96BEDD] tabular-nums shrink-0">
                   {status.progressPercent}%
                 </span>
               </div>
-              <div className="h-2 w-full rounded-full bg-[#050A12] overflow-hidden">
+              <div className="h-2 w-full rounded-full bg-[#111820] overflow-hidden">
                 <div
-                  className="h-full bg-[#19C8F5] transition-transform duration-200 origin-left"
+                  className="h-full bg-[#6D9FC4] transition-transform duration-200 origin-left"
                   style={{
                     transform: `scaleX(${Math.max(0.03, status.progressPercent / 100)})`,
                   }}
@@ -937,8 +937,8 @@ export const LocalAiSetupModal: React.FC<LocalAiSetupModalProps> = ({
               data-testid="local-ai-action-notice"
               className={`rounded-lg border px-3.5 py-2.5 font-mono text-xs leading-relaxed ${
                 status.lastError && !actionNotice
-                  ? 'border-[#FF4D62]/50 bg-[#1B0A0F] text-[#FFB3BD]'
-                  : 'border-[#203653] bg-[#0A1220] text-[#CFE0F5]'
+                  ? 'border-[#CF6464]/60 bg-[#CF6464]/12 text-[#E59292]'
+                  : 'border-[#384550] bg-[#18222C] text-[#AEB9C4]'
               }`}
             >
               {actionNotice || status.lastError}
@@ -947,13 +947,13 @@ export const LocalAiSetupModal: React.FC<LocalAiSetupModalProps> = ({
         </div>
 
         {/* Footer Action Bar */}
-        <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-2.5 px-5 py-3.5 border-t border-[#203653] bg-[#0A1220] shrink-0">
+        <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-2.5 px-5 py-3.5 border-t border-[#384550] bg-[#18222C] shrink-0">
           {status.isLoading ? (
             <button
               type="button"
               data-testid="local-ai-minimize-btn"
               onClick={onClose}
-              className="min-h-[40px] px-4 py-2 rounded-md border border-[#203653] bg-[#0E192A] hover:border-[#19C8F5]/60 text-xs font-mono font-semibold text-[#EAF3FF] whitespace-nowrap cursor-pointer"
+              className="min-h-[40px] px-4 py-2 rounded-md border border-[#384550] bg-[#202B35] hover:border-[#B58A58]/70 text-xs font-mono font-semibold text-[#F0F0ED] whitespace-nowrap cursor-pointer"
             >
               {t.minimizeBtn}
             </button>
@@ -962,7 +962,7 @@ export const LocalAiSetupModal: React.FC<LocalAiSetupModalProps> = ({
               type="button"
               data-testid="local-ai-skip-btn"
               onClick={handleSkipOnboarding}
-              className="min-h-[40px] px-4 py-2 rounded-md border border-[#203653] bg-[#0E192A] hover:border-[#3A5A85] text-xs font-mono font-semibold text-[#CFE0F5] whitespace-nowrap cursor-pointer"
+              className="min-h-[40px] px-4 py-2 rounded-md border border-[#384550] bg-[#202B35] hover:border-[#B8C1CA]/60 text-xs font-mono font-semibold text-[#AEB9C4] hover:text-[#F0F0ED] whitespace-nowrap cursor-pointer"
             >
               {mode === 'ONBOARDING' ? t.skipBtn : t.closeBtn}
             </button>
@@ -981,7 +981,7 @@ export const LocalAiSetupModal: React.FC<LocalAiSetupModalProps> = ({
                   void triggerDownloadForProfile(selectedProfile.profileId);
                 }
               }}
-              className="inline-flex items-center justify-center gap-2 min-h-[40px] px-5 py-2 rounded-md bg-[#19C8F5] hover:bg-[#38D2FA] disabled:bg-[#19324A] disabled:text-[#7E95B3] text-[#050A12] font-mono text-xs font-bold whitespace-nowrap transition-colors cursor-pointer disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+              className="inline-flex items-center justify-center gap-2 min-h-[40px] px-5 py-2 rounded-md bg-[#B58A58] hover:bg-[#C39866] disabled:bg-[#263440] disabled:text-[#8795A2] text-[#111820] font-mono text-xs font-bold whitespace-nowrap transition-colors cursor-pointer disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F0F0ED]"
             >
               <Download className="w-3.5 h-3.5" aria-hidden="true" />
               <span>
@@ -997,9 +997,9 @@ export const LocalAiSetupModal: React.FC<LocalAiSetupModalProps> = ({
               type="button"
               data-testid="local-ai-back-to-setup-btn"
               onClick={() => setActiveTab('SETUP')}
-              className="inline-flex items-center justify-center gap-2 min-h-[40px] px-5 py-2 rounded-md border border-[#19C8F5]/60 bg-[#0D2540] hover:bg-[#143459] text-[#EAF3FF] font-mono text-xs font-bold whitespace-nowrap transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#19C8F5]"
+              className="inline-flex items-center justify-center gap-2 min-h-[40px] px-5 py-2 rounded-md border border-[#B58A58]/70 bg-[#263440] hover:bg-[#303D48] text-[#F0F0ED] font-mono text-xs font-bold whitespace-nowrap transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B58A58]"
             >
-              <BookOpen className="w-3.5 h-3.5 text-[#19C8F5]" aria-hidden="true" />
+              <BookOpen className="w-3.5 h-3.5 text-[#B58A58]" aria-hidden="true" />
               <span>{t.backToSetupBtn}</span>
             </button>
           )}

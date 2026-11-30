@@ -423,7 +423,8 @@ export function validateAndClassifyOnlineAiAnswer(
     }
   }
 
-  // 3. Positive classification based on confidence, references, and ECU provenance
+  // 3. Anti-poisoning classification: online AI answers ALWAYS enter as AWAITING_REVIEW & UNVERIFIED.
+  //    Human Admin verification + evidence is strictly required before entering trusted retrieval or cloud sync.
   const hasReferences = Array.isArray(input.references) && input.references.length > 0;
   const isUniversalTrainer =
     input.ecuApplicability?.isUniversalTrainer ??
@@ -443,10 +444,10 @@ export function validateAndClassifyOnlineAiAnswer(
   if (input.ecuProvenanceTier === 'VERIFIED_OEM' && hasReferences && input.confidence >= 0.9) {
     return {
       classification: 'VERIFIED_TECHNICAL_KNOWLEDGE',
-      reviewStatus: 'APPROVED',
-      safetyClassification: 'SAFE_REFERENCE',
+      reviewStatus: 'AWAITING_REVIEW',
+      safetyClassification: 'CAUTION_VERIFY_MANUAL',
       evidenceSource: 'VERIFIED_OEM_DOCUMENTATION',
-      evidenceStatus: 'VALID',
+      evidenceStatus: 'UNVERIFIED',
       technicalCategory,
     };
   }
@@ -454,10 +455,10 @@ export function validateAndClassifyOnlineAiAnswer(
   if (hasReferences && input.confidence >= 0.85) {
     return {
       classification: 'SOURCE_SUPPORTED_KNOWLEDGE',
-      reviewStatus: 'APPROVED',
-      safetyClassification: 'SAFE_REFERENCE',
+      reviewStatus: 'AWAITING_REVIEW',
+      safetyClassification: 'CAUTION_VERIFY_MANUAL',
       evidenceSource: 'LOCAL_TECHNICAL_KNOWLEDGE',
-      evidenceStatus: 'VALID',
+      evidenceStatus: 'UNVERIFIED',
       technicalCategory,
     };
   }
@@ -465,20 +466,20 @@ export function validateAndClassifyOnlineAiAnswer(
   if (isUniversalTrainer && input.confidence >= AUTO_CACHE_MIN_CONFIDENCE) {
     return {
       classification: 'UNIVERSAL_TRAINER_KNOWLEDGE',
-      reviewStatus: 'APPROVED',
-      safetyClassification: 'SAFE_REFERENCE',
+      reviewStatus: 'AWAITING_REVIEW',
+      safetyClassification: 'CAUTION_VERIFY_MANUAL',
       evidenceSource: 'UNIVERSAL_TRAINER_REFERENCE',
-      evidenceStatus: 'VALID',
+      evidenceStatus: 'UNVERIFIED',
       technicalCategory,
     };
   }
 
   return {
     classification: 'GENERAL_DIAGNOSTIC_GUIDANCE',
-    reviewStatus: 'APPROVED',
+    reviewStatus: 'AWAITING_REVIEW',
     safetyClassification: 'CAUTION_VERIFY_MANUAL',
     evidenceSource: 'LOCAL_TECHNICAL_KNOWLEDGE',
-    evidenceStatus: 'VALID',
+    evidenceStatus: 'UNVERIFIED',
     technicalCategory,
   };
 }
@@ -504,9 +505,86 @@ async function writeRecordToIndexedDb(entry: VerifiedKnowledgeRecord): Promise<v
   }
 }
 
+export interface KnowledgeAdminAuthContext {
+  actorId: string;
+  role: 'PIN_ADMIN' | 'FIREBASE_ADMIN' | 'ADMIN' | 'TRIAL_PIN' | 'TECHNICIAN' | 'STUDENT' | string;
+  isAdminVerified: boolean;
+}
+
+export function isAuthorizedKnowledgeAdmin(auth?: KnowledgeAdminAuthContext | null): boolean {
+  if (!auth || auth.isAdminVerified !== true) return false;
+  if (!auth.actorId || auth.actorId.trim().length === 0) return false;
+  return auth.role === 'PIN_ADMIN' || auth.role === 'FIREBASE_ADMIN' || auth.role === 'ADMIN';
+}
+
+function recordNeedsLegacyApprovalDowngrade(entry: VerifiedKnowledgeRecord): boolean {
+  const status = entry.reviewStatus;
+  // Missing status or previously APPROVED without verified Admin actor + evidence
+  const treatedAsApproved = status === 'APPROVED' || !status;
+  if (!treatedAsApproved) return false;
+  const hasHumanApprover = Boolean(entry.approvedBy && entry.approvedBy.trim().length > 0);
+  const hasValidAdminRole =
+    entry.approvedRole === 'PIN_ADMIN' ||
+    entry.approvedRole === 'FIREBASE_ADMIN' ||
+    entry.approvedRole === 'ADMIN';
+  const hasEvidence = Boolean(entry.approvalEvidence && entry.approvalEvidence.trim().length >= 5);
+  const hasValidEvidenceStatus = entry.evidenceStatus === 'VALID';
+  return !(hasHumanApprover && hasValidAdminRole && hasEvidence && hasValidEvidenceStatus);
+}
+
+/**
+ * Idempotently downgrades legacy AI-generated records that were previously auto-approved
+ * without verified human Admin credentials and verification evidence.
+ */
+export async function migrateLegacyAutoApprovedKnowledgeEntries(): Promise<{
+  migratedCount: number;
+  migratedIds: string[];
+}> {
+  hydrateMemoryFromLocalStorageMirror();
+  const entries = Array.from(memoryFallbackStore.values());
+  const migratedIds: string[] = [];
+  const nowMs = Date.now();
+
+  for (const entry of entries) {
+    if (recordNeedsLegacyApprovalDowngrade(entry)) {
+      const nextVersion = (entry.version || 1) + 1;
+      const downgraded: VerifiedKnowledgeRecord = {
+        ...entry,
+        reviewStatus: 'AWAITING_REVIEW',
+        evidenceStatus: 'UNVERIFIED',
+        syncStatus: 'LOCAL_ONLY',
+        originProvenance: 'LEGACY_UNVERIFIED',
+        legacyDowngradedAtMs: entry.legacyDowngradedAtMs ?? nowMs,
+        approvedBy: undefined,
+        approvedRole: undefined,
+        approvalEvidence: undefined,
+        version: nextVersion,
+        approvalHistory: [
+          ...(entry.approvalHistory || []),
+          {
+            version: nextVersion,
+            status: 'AWAITING_REVIEW',
+            classification: entry.classification || 'UNVERIFIED_AI_RESPONSE',
+            timestamp: nowMs,
+            note: 'Security migration: downgraded legacy auto-approved AI record to AWAITING_REVIEW until human Admin verification.',
+          },
+        ],
+      };
+      await writeRecordToIndexedDb(downgraded);
+      migratedIds.push(entry.id);
+    }
+  }
+
+  return {
+    migratedCount: migratedIds.length,
+    migratedIds,
+  };
+}
+
 /**
  * Automatically validates, classifies, versions, and persists online AI diagnostic entries locally.
- * Protects higher-authority records from silent overwrite, flags conflicts, and rejects unsafe claims.
+ * Protects higher-authority records from silent overwrite, flags conflicts, rejects unsafe claims,
+ * and strictly blocks caller-supplied auto-approval bypasses.
  */
 export async function saveVerifiedKnowledgeEntry(
   record: Omit<VerifiedKnowledgeRecord, 'id' | 'normalizedKey' | 'savedAtMs'> & {
@@ -520,13 +598,14 @@ export async function saveVerifiedKnowledgeEntry(
   record?: VerifiedKnowledgeRecord;
   classification?: KnowledgeVerificationClassification;
   conflictDetected?: boolean;
+  bypassBlocked?: boolean;
 }> {
   hydrateMemoryFromLocalStorageMirror();
 
   if (record.sourceTier === 'OFFLINE_AI') {
     return {
       saved: false,
-      reason: 'Only verified online AI responses are auto-cached into AutoLabPro_VerifiedKnowledge',
+      reason: 'Only verified online AI responses are staged into AutoLabPro_VerifiedKnowledge',
     };
   }
 
@@ -546,13 +625,28 @@ export async function saveVerifiedKnowledgeEntry(
     existingRecords: existingAll,
   });
 
-  const effectiveClassification = record.classification || validation.classification;
+  // Never let caller force APPROVED / VALID / approvedBy on AI-captured saves
+  const callerTriedBypass =
+    record.reviewStatus === 'APPROVED' ||
+    record.evidenceStatus === 'VALID' ||
+    Boolean(record.approvedBy) ||
+    Boolean(record.approvalEvidence);
+
+  // Use validated classification unless caller flagged REJECTED_INFORMATION
+  const effectiveClassification =
+    validation.classification === 'REJECTED_INFORMATION' ||
+    validation.classification === 'CONFLICTING_INFORMATION'
+      ? validation.classification
+      : record.classification === 'REJECTED_INFORMATION'
+        ? 'REJECTED_INFORMATION'
+        : validation.classification;
 
   if (effectiveClassification === 'REJECTED_INFORMATION') {
     return {
       saved: false,
       classification: 'REJECTED_INFORMATION',
       reason: validation.rejectedReason || 'Rejected unsafe or fabricated AI answer.',
+      bypassBlocked: callerTriedBypass,
     };
   }
 
@@ -561,6 +655,7 @@ export async function saveVerifiedKnowledgeEntry(
       saved: false,
       classification: 'UNVERIFIED_AI_RESPONSE',
       reason: `Confidence ${record.confidence.toFixed(2)} below auto-cache threshold ${AUTO_CACHE_MIN_CONFIDENCE.toFixed(2)}`,
+      bypassBlocked: callerTriedBypass,
     };
   }
 
@@ -568,12 +663,24 @@ export async function saveVerifiedKnowledgeEntry(
   const normalizedKey = normalizeKnowledgeKey(record.tokens, record.subject);
   const baseId = record.id || `vk-${record.lang.toLowerCase()}-${normalizedKey}`;
 
+  // Never trust caller-supplied approval/verification/sync flags
+  const {
+    reviewStatus: _ignoredReviewStatus,
+    evidenceStatus: _ignoredEvidenceStatus,
+    approvedBy: _ignoredApprovedBy,
+    approvedRole: _ignoredApprovedRole,
+    approvalEvidence: _ignoredApprovalEvidence,
+    syncStatus: _ignoredSyncStatus,
+    reviewedAtMs: _ignoredReviewedAtMs,
+    ...sanitizedRecordFields
+  } = record;
+
   // If conflicting with an existing authoritative record, store as a separate conflict-flagged entry
   // and NEVER overwrite the authoritative entry.
   if (effectiveClassification === 'CONFLICTING_INFORMATION') {
     const conflictId = `${baseId}-conflict-${nowMs}`;
     const conflictEntry: VerifiedKnowledgeRecord = {
-      ...record,
+      ...sanitizedRecordFields,
       id: conflictId,
       normalizedKey,
       savedAtMs: nowMs,
@@ -587,6 +694,8 @@ export async function saveVerifiedKnowledgeEntry(
       conflictReason: validation.conflictReason,
       version: 1,
       syncStatus: 'LOCAL_ONLY',
+      originProvenance: 'ONLINE_AI_DRAFT',
+      rejectedAutoApprovalAttempt: callerTriedBypass || undefined,
       approvalHistory: [
         {
           version: 1,
@@ -604,6 +713,7 @@ export async function saveVerifiedKnowledgeEntry(
       classification: 'CONFLICTING_INFORMATION',
       reason: validation.conflictReason || 'Conflicting technical specification flagged for review.',
       record: conflictEntry,
+      bypassBlocked: callerTriedBypass,
     };
   }
 
@@ -634,8 +744,9 @@ export async function saveVerifiedKnowledgeEntry(
       CLASSIFICATION_AUTHORITY_RANK[existingMatch.classification || 'UNIVERSAL_TRAINER_KNOWLEDGE'];
     const incomingRank = CLASSIFICATION_AUTHORITY_RANK[effectiveClassification];
 
-    // Never silently overwrite more authoritative knowledge with lower-authority AI output
-    if (incomingRank < existingRank) {
+    // Never silently overwrite human-approved or higher-authority knowledge with an unverified AI draft
+    if (existingMatch.reviewStatus === 'APPROVED' || incomingRank < existingRank) {
+      const nextVersion = (existingMatch.version || 1) + 1;
       const mergedQuestions = Array.from(
         new Set(
           [
@@ -647,14 +758,19 @@ export async function saveVerifiedKnowledgeEntry(
       );
       const preserved: VerifiedKnowledgeRecord = {
         ...existingMatch,
+        version: existingMatch.reviewStatus === 'APPROVED' ? nextVersion : existingMatch.version,
         relatedQuestions: mergedQuestions,
       };
       await writeRecordToIndexedDb(preserved);
       return {
         saved: true,
         classification: existingMatch.classification,
-        reason: `Preserved higher-authority record (${existingMatch.classification}) and linked related question.`,
+        reason:
+          existingMatch.reviewStatus === 'APPROVED'
+            ? 'Preserved human-approved record and linked related question without overwriting verified content.'
+            : `Preserved higher-authority record (${existingMatch.classification}) and linked related question.`,
         record: preserved,
+        bypassBlocked: callerTriedBypass,
       };
     }
 
@@ -671,15 +787,17 @@ export async function saveVerifiedKnowledgeEntry(
     const mergedTokens = Array.from(new Set([...existingMatch.tokens, ...record.tokens]));
     const historyEntry: KnowledgeApprovalHistoryEntry = {
       version: nextVersion,
-      status: record.reviewStatus || validation.reviewStatus,
+      status: 'AWAITING_REVIEW',
       classification: effectiveClassification,
       timestamp: nowMs,
-      note: 'Updated and merged duplicate/related technical knowledge entry',
+      note: callerTriedBypass
+        ? 'Updated unverified AI draft (caller auto-approval override stripped); awaiting human Admin verification'
+        : 'Updated and merged unverified AI draft; awaiting human Admin verification',
     };
 
     const updatedEntry: VerifiedKnowledgeRecord = {
       ...existingMatch,
-      ...record,
+      ...sanitizedRecordFields,
       id: existingMatch.id,
       normalizedKey,
       tokens: mergedTokens,
@@ -691,14 +809,19 @@ export async function saveVerifiedKnowledgeEntry(
       ecuApplicability: record.ecuApplicability || existingMatch.ecuApplicability || {
         isUniversalTrainer: true,
       },
-      evidenceSource: record.evidenceSource || validation.evidenceSource,
-      evidenceStatus: record.evidenceStatus || validation.evidenceStatus,
+      evidenceSource: validation.evidenceSource,
+      evidenceStatus: 'UNVERIFIED',
       classification: effectiveClassification,
-      reviewStatus: record.reviewStatus || validation.reviewStatus,
-      safetyClassification: record.safetyClassification || validation.safetyClassification,
+      reviewStatus: 'AWAITING_REVIEW',
+      safetyClassification: validation.safetyClassification,
       version: nextVersion,
       approvalHistory: [...(existingMatch.approvalHistory || []), historyEntry],
-      syncStatus: record.syncStatus || 'PENDING_SYNC',
+      syncStatus: 'LOCAL_ONLY',
+      originProvenance: 'ONLINE_AI_DRAFT',
+      approvedBy: undefined,
+      approvedRole: undefined,
+      approvalEvidence: undefined,
+      rejectedAutoApprovalAttempt: callerTriedBypass || existingMatch.rejectedAutoApprovalAttempt,
       hitCount: existingMatch.hitCount ?? 0,
     };
 
@@ -707,72 +830,84 @@ export async function saveVerifiedKnowledgeEntry(
       saved: true,
       classification: effectiveClassification,
       record: updatedEntry,
+      bypassBlocked: callerTriedBypass,
     };
   }
 
   const initialVersion = record.version ?? 1;
-  const initialStatus = record.reviewStatus || validation.reviewStatus;
   const entry: VerifiedKnowledgeRecord = {
-    ...record,
+    ...sanitizedRecordFields,
     id: baseId,
     normalizedKey,
     savedAtMs: nowMs,
     relatedQuestions: record.relatedQuestions || (record.originalQuestion ? [record.originalQuestion] : []),
     technicalCategory: record.technicalCategory || validation.technicalCategory,
     ecuApplicability: record.ecuApplicability || { isUniversalTrainer: true },
-    evidenceSource: record.evidenceSource || validation.evidenceSource,
-    evidenceStatus: record.evidenceStatus || validation.evidenceStatus,
+    evidenceSource: validation.evidenceSource,
+    evidenceStatus: 'UNVERIFIED',
     classification: effectiveClassification,
-    reviewStatus: initialStatus,
-    safetyClassification: record.safetyClassification || validation.safetyClassification,
+    reviewStatus: 'AWAITING_REVIEW',
+    safetyClassification: validation.safetyClassification,
     version: initialVersion,
-    approvalHistory: record.approvalHistory || [
+    approvalHistory: [
       {
         version: initialVersion,
-        status: initialStatus,
+        status: 'AWAITING_REVIEW',
         classification: effectiveClassification,
         timestamp: nowMs,
-        note: 'Auto-validated and persisted into Local-First Knowledge Database',
+        note: callerTriedBypass
+          ? 'Staged as AWAITING_REVIEW (caller-supplied approval status bypass blocked)'
+          : 'Staged as AWAITING_REVIEW into Local Knowledge Database pending Admin verification',
       },
     ],
-    syncStatus: record.syncStatus || 'PENDING_SYNC',
+    syncStatus: 'LOCAL_ONLY',
+    originProvenance: 'ONLINE_AI_DRAFT',
+    rejectedAutoApprovalAttempt: callerTriedBypass || undefined,
     hitCount: record.hitCount ?? 0,
   };
 
   await writeRecordToIndexedDb(entry);
-  return { saved: true, classification: effectiveClassification, record: entry };
+  return {
+    saved: true,
+    classification: effectiveClassification,
+    record: entry,
+    bypassBlocked: callerTriedBypass,
+  };
 }
 
 export async function getAllVerifiedKnowledgeEntries(): Promise<VerifiedKnowledgeRecord[]> {
   hydrateMemoryFromLocalStorageMirror();
 
-  if (!hasIndexedDb()) {
-    return Array.from(memoryFallbackStore.values()).sort(
-      (a, b) => b.savedAtMs - a.savedAtMs
-    );
+  if (hasIndexedDb()) {
+    try {
+      const db = await openVerifiedKnowledgeDb();
+      const rows = await new Promise<VerifiedKnowledgeRecord[]>((resolve, reject) => {
+        const tx = db.transaction(VERIFIED_KNOWLEDGE_STORE_NAME, 'readonly');
+        const store = tx.objectStore(VERIFIED_KNOWLEDGE_STORE_NAME);
+        const req = store.getAll();
+        req.onsuccess = () => resolve((req.result as VerifiedKnowledgeRecord[]) || []);
+        req.onerror = () => reject(req.error || new Error('IndexedDB read failed'));
+      });
+      db.close();
+      for (const row of rows) {
+        memoryFallbackStore.set(row.id, row);
+      }
+    } catch {
+      // Fall back to hydrated memory store
+    }
   }
 
-  try {
-    const db = await openVerifiedKnowledgeDb();
-    const rows = await new Promise<VerifiedKnowledgeRecord[]>((resolve, reject) => {
-      const tx = db.transaction(VERIFIED_KNOWLEDGE_STORE_NAME, 'readonly');
-      const store = tx.objectStore(VERIFIED_KNOWLEDGE_STORE_NAME);
-      const req = store.getAll();
-      req.onsuccess = () => resolve((req.result as VerifiedKnowledgeRecord[]) || []);
-      req.onerror = () => reject(req.error || new Error('IndexedDB read failed'));
-    });
-    db.close();
-    for (const row of rows) {
-      memoryFallbackStore.set(row.id, row);
-    }
-    return Array.from(memoryFallbackStore.values()).sort(
-      (a, b) => b.savedAtMs - a.savedAtMs
-    );
-  } catch {
-    return Array.from(memoryFallbackStore.values()).sort(
-      (a, b) => b.savedAtMs - a.savedAtMs
-    );
+  // Safely downgrade any legacy auto-approved AI entries that lack verified human Admin evidence
+  const hasLegacyPending = Array.from(memoryFallbackStore.values()).some(
+    recordNeedsLegacyApprovalDowngrade
+  );
+  if (hasLegacyPending) {
+    await migrateLegacyAutoApprovedKnowledgeEntries();
   }
+
+  return Array.from(memoryFallbackStore.values()).sort(
+    (a, b) => b.savedAtMs - a.savedAtMs
+  );
 }
 
 export interface LocalKnowledgeSearchRequest {
@@ -902,10 +1037,11 @@ export async function searchLocalFirstKnowledge(
   let bestHit: LocalKnowledgeSearchHit | null = null;
 
   for (const entry of allEntries) {
-    // 1. Never serve rejected or conflict-flagged knowledge as an answer
+    // 1. Strict Trusted Retrieval Rule: ONLY human-approved records with VALID evidence may enter trusted retrieval.
+    //    Exclude AWAITING_REVIEW, CONFLICT_FLAGGED, REJECTED, and any unverified AI draft.
     if (
-      entry.reviewStatus === 'REJECTED' ||
-      entry.reviewStatus === 'CONFLICT_FLAGGED' ||
+      entry.reviewStatus !== 'APPROVED' ||
+      entry.evidenceStatus !== 'VALID' ||
       entry.classification === 'REJECTED_INFORMATION' ||
       entry.classification === 'CONFLICTING_INFORMATION'
     ) {
@@ -1031,8 +1167,21 @@ export async function searchLocalFirstKnowledge(
 
 export async function approveKnowledgeEntry(
   id: string,
-  reviewerNote = 'Approved by technician in Knowledge Center'
+  verificationEvidence: string,
+  adminAuth?: KnowledgeAdminAuthContext
 ): Promise<VerifiedKnowledgeRecord | null> {
+  if (!isAuthorizedKnowledgeAdmin(adminAuth)) {
+    throw new Error(
+      'Forbidden: verified Admin PIN or verified Firebase Admin credentials are required to approve knowledge entries.'
+    );
+  }
+  const trimmedEvidence = (verificationEvidence || '').trim();
+  if (trimmedEvidence.length < 5) {
+    throw new Error(
+      'Verification evidence note (minimum 5 characters) is required before approving a knowledge entry.'
+    );
+  }
+
   const all = await getAllVerifiedKnowledgeEntries();
   const target = all.find((r) => r.id === id);
   if (!target) return null;
@@ -1045,11 +1194,21 @@ export async function approveKnowledgeEntry(
       ? 'SOURCE_SUPPORTED_KNOWLEDGE'
       : target.classification || 'UNIVERSAL_TRAINER_KNOWLEDGE';
 
+  const normalizedRole: VerifiedKnowledgeRecord['approvedRole'] =
+    adminAuth!.role === 'PIN_ADMIN' || adminAuth!.role === 'FIREBASE_ADMIN'
+      ? adminAuth!.role
+      : 'ADMIN';
+
   const updated: VerifiedKnowledgeRecord = {
     ...target,
     classification: nextClassification,
     reviewStatus: 'APPROVED',
     evidenceStatus: 'VALID',
+    safetyClassification: 'SAFE_REFERENCE',
+    originProvenance: 'HUMAN_VERIFIED',
+    approvedBy: adminAuth!.actorId.trim(),
+    approvedRole: normalizedRole,
+    approvalEvidence: trimmedEvidence,
     reviewedAtMs: nowMs,
     version: nextVersion,
     syncStatus: 'PENDING_SYNC',
@@ -1060,7 +1219,7 @@ export async function approveKnowledgeEntry(
         status: 'APPROVED',
         classification: nextClassification,
         timestamp: nowMs,
-        note: reviewerNote,
+        note: `Approved by ${normalizedRole} (${adminAuth!.actorId.trim()}): ${trimmedEvidence}`,
       },
     ],
   };
@@ -1071,19 +1230,31 @@ export async function approveKnowledgeEntry(
 
 export async function rejectKnowledgeEntry(
   id: string,
-  reviewerNote = 'Rejected by technician in Knowledge Center'
+  reviewerNote = 'Rejected by Admin in Knowledge Center',
+  adminAuth?: KnowledgeAdminAuthContext
 ): Promise<VerifiedKnowledgeRecord | null> {
+  if (!isAuthorizedKnowledgeAdmin(adminAuth)) {
+    throw new Error(
+      'Forbidden: verified Admin PIN or verified Firebase Admin credentials are required to reject knowledge entries.'
+    );
+  }
+
   const all = await getAllVerifiedKnowledgeEntries();
   const target = all.find((r) => r.id === id);
   if (!target) return null;
 
   const nowMs = Date.now();
   const nextVersion = (target.version || 1) + 1;
+  const cleanNote = reviewerNote.trim() || 'Rejected by Admin in Knowledge Center';
   const updated: VerifiedKnowledgeRecord = {
     ...target,
     classification: 'REJECTED_INFORMATION',
     reviewStatus: 'REJECTED',
     evidenceStatus: 'UNVERIFIED',
+    syncStatus: 'LOCAL_ONLY',
+    approvedBy: undefined,
+    approvedRole: undefined,
+    approvalEvidence: undefined,
     reviewedAtMs: nowMs,
     version: nextVersion,
     approvalHistory: [
@@ -1093,7 +1264,7 @@ export async function rejectKnowledgeEntry(
         status: 'REJECTED',
         classification: 'REJECTED_INFORMATION',
         timestamp: nowMs,
-        note: reviewerNote,
+        note: `Rejected by ${adminAuth!.role} (${adminAuth!.actorId.trim()}): ${cleanNote}`,
       },
     ],
   };
@@ -1105,14 +1276,33 @@ export async function rejectKnowledgeEntry(
 export async function synchronizeKnowledgeEntries(): Promise<{
   syncedCount: number;
   totalApproved: number;
+  skippedUnverifiedCount: number;
   lastSyncedAtMs: number;
 }> {
   const all = await getAllVerifiedKnowledgeEntries();
   let syncedCount = 0;
+  let skippedUnverifiedCount = 0;
   const nowMs = Date.now();
 
   for (const entry of all) {
-    if (entry.reviewStatus === 'APPROVED' && entry.syncStatus !== 'SYNCED_CLOUD') {
+    const eligibleForSync =
+      entry.reviewStatus === 'APPROVED' &&
+      entry.evidenceStatus === 'VALID' &&
+      Boolean(entry.approvedBy && entry.approvedBy.trim().length > 0) &&
+      Boolean(entry.approvalEvidence && entry.approvalEvidence.trim().length >= 5);
+
+    if (!eligibleForSync) {
+      skippedUnverifiedCount += 1;
+      if (entry.syncStatus === 'SYNCED_CLOUD' || entry.syncStatus === 'PENDING_SYNC') {
+        await writeRecordToIndexedDb({
+          ...entry,
+          syncStatus: 'LOCAL_ONLY',
+        });
+      }
+      continue;
+    }
+
+    if (entry.syncStatus !== 'SYNCED_CLOUD') {
       const updated: VerifiedKnowledgeRecord = {
         ...entry,
         syncStatus: 'SYNCED_CLOUD',
@@ -1122,10 +1312,18 @@ export async function synchronizeKnowledgeEntries(): Promise<{
     }
   }
 
-  const totalApproved = all.filter((e) => e.reviewStatus === 'APPROVED').length;
+  const totalApproved = all.filter(
+    (e) =>
+      e.reviewStatus === 'APPROVED' &&
+      e.evidenceStatus === 'VALID' &&
+      Boolean(e.approvedBy) &&
+      Boolean(e.approvalEvidence)
+  ).length;
+
   return {
     syncedCount,
     totalApproved,
+    skippedUnverifiedCount,
     lastSyncedAtMs: nowMs,
   };
 }
@@ -1142,8 +1340,12 @@ export async function getKnowledgeCenterStats(): Promise<{
   const all = await getAllVerifiedKnowledgeEntries();
   return {
     totalRecords: all.length,
-    approvedCount: all.filter((e) => (e.reviewStatus || 'APPROVED') === 'APPROVED').length,
-    awaitingReviewCount: all.filter((e) => e.reviewStatus === 'AWAITING_REVIEW').length,
+    approvedCount: all.filter(
+      (e) => (e.reviewStatus || 'AWAITING_REVIEW') === 'APPROVED' && e.evidenceStatus === 'VALID'
+    ).length,
+    awaitingReviewCount: all.filter(
+      (e) => (e.reviewStatus || 'AWAITING_REVIEW') === 'AWAITING_REVIEW'
+    ).length,
     conflictCount: all.filter(
       (e) =>
         e.reviewStatus === 'CONFLICT_FLAGGED' ||

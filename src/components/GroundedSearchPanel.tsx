@@ -601,8 +601,8 @@ export const GroundedSearchPanel: React.FC<GroundedSearchPanelProps> = ({
                     onClick={() => setOemSourceView('STARTMYCAR')}
                     className={`text-[10px] px-2 py-1 rounded-[2px] cursor-pointer font-bold border transition-colors ${
                       oemSourceView === 'STARTMYCAR'
-                        ? 'bg-amber-500/20 text-amber-200 border-amber-500/70'
-                        : 'bg-slate-900 text-slate-400 border-slate-700 hover:text-slate-200'
+                        ? 'bg-[#B58A58]/20 text-[#F0F0ED] border-[#B58A58]/70'
+                        : 'bg-[#18222C] text-[#AEB9C4] border-[#384550] hover:text-[#F0F0ED]'
                     }`}
                   >
                     StartMyCar View
@@ -612,8 +612,8 @@ export const GroundedSearchPanel: React.FC<GroundedSearchPanelProps> = ({
                     onClick={() => setOemSourceView('FUSEBOXINFO')}
                     className={`text-[10px] px-2 py-1 rounded-[2px] cursor-pointer font-bold border transition-colors ${
                       oemSourceView === 'FUSEBOXINFO'
-                        ? 'bg-emerald-500/20 text-emerald-200 border-emerald-500/70'
-                        : 'bg-slate-900 text-slate-400 border-slate-700 hover:text-slate-200'
+                        ? 'bg-[#4D9A78]/20 text-[#F0F0ED] border-[#4D9A78]/70'
+                        : 'bg-[#18222C] text-[#AEB9C4] border-[#384550] hover:text-[#F0F0ED]'
                     }`}
                   >
                     Fuse-Box.info OEM View
@@ -654,8 +654,8 @@ export const GroundedSearchPanel: React.FC<GroundedSearchPanelProps> = ({
                       }}
                       className={`text-[10px] px-2.5 py-1 rounded-[2px] font-medium transition-colors cursor-pointer border ${
                         fbiSelectedBoxIndex === bIdx
-                          ? 'bg-emerald-500/20 text-emerald-200 border-emerald-500/60 font-bold'
-                          : 'bg-slate-900/60 text-slate-400 border-slate-700/60 hover:text-slate-200'
+                          ? 'bg-[#4D9A78]/20 text-[#F0F0ED] border-[#4D9A78]/60 font-bold'
+                          : 'bg-[#18222C] text-[#AEB9C4] border-[#384550] hover:text-[#F0F0ED]'
                       }`}
                     >
                       {box.boxTitle} ({box.cavities.length})
@@ -716,23 +716,23 @@ export const GroundedSearchPanel: React.FC<GroundedSearchPanelProps> = ({
                           </thead>
                           <tbody className="divide-y divide-slate-800 font-mono text-[11px]">
                             {finalCavities.map((cav, cIdx) => (
-                              <tr key={cIdx} className="hover:bg-slate-800/40">
-                                <td className="py-1 px-2 font-bold text-amber-300">{cav.cavityId}</td>
-                                <td className="py-1 px-2 text-cyan-300 font-bold">{cav.circuitName || '—'}</td>
-                                <td className="py-1 px-2 text-emerald-400 font-bold">{cav.ampRatingString}</td>
-                                <td className="py-1 px-2 font-sans text-slate-200">{cav.description}</td>
+                              <tr key={cIdx} className="hover:bg-[#202B35]">
+                                <td className="py-1 px-2 font-bold text-[#D2A052]">{cav.cavityId}</td>
+                                <td className="py-1 px-2 text-[#6D9FC4] font-bold">{cav.circuitName || '—'}</td>
+                                <td className="py-1 px-2 text-[#4D9A78] font-bold">{cav.ampRatingString}</td>
+                                <td className="py-1 px-2 font-sans text-[#F0F0ED]">{cav.description}</td>
                                 <td className="py-1 px-2">
                                   <span
                                     className={`text-[9px] px-1.5 py-0.5 rounded-[2px] font-bold ${
                                       cav.circuitRole === 'ECU_POWER'
-                                        ? 'bg-blue-900/60 text-blue-300'
+                                        ? 'bg-[#6D9FC4]/20 text-[#6D9FC4]'
                                         : cav.circuitRole === 'SENSOR_VREF'
-                                        ? 'bg-amber-900/60 text-amber-300'
+                                        ? 'bg-[#D2A052]/20 text-[#D2A052]'
                                         : cav.circuitRole === 'FUEL_PUMP'
-                                        ? 'bg-emerald-900/60 text-emerald-300'
+                                        ? 'bg-[#4D9A78]/20 text-[#4D9A78]'
                                         : cav.circuitRole === 'OBD2_DLC'
-                                        ? 'bg-purple-900/60 text-purple-300'
-                                        : 'bg-slate-800 text-slate-400'
+                                        ? 'bg-[#B8C1CA]/20 text-[#B8C1CA]'
+                                        : 'bg-[#202B35] text-[#AEB9C4]'
                                     }`}
                                   >
                                     {cav.circuitRole}
@@ -793,8 +793,8 @@ export const GroundedSearchPanel: React.FC<GroundedSearchPanelProps> = ({
                       }}
                       className={`text-[10px] px-2.5 py-1 rounded-[2px] font-medium transition-colors cursor-pointer border ${
                         smcSelectedBoxIndex === bIdx
-                          ? 'bg-amber-500/20 text-amber-200 border-amber-500/60 font-bold'
-                          : 'bg-slate-900/60 text-slate-400 border-slate-700/60 hover:text-slate-200'
+                          ? 'bg-[#B58A58]/20 text-[#F0F0ED] border-[#B58A58]/60 font-bold'
+                          : 'bg-[#18222C] text-[#AEB9C4] border-[#384550] hover:text-[#F0F0ED]'
                       }`}
                     >
                       {box.boxName} ({box.fuses.length})
@@ -852,14 +852,14 @@ export const GroundedSearchPanel: React.FC<GroundedSearchPanelProps> = ({
                                 <td className="py-1 px-2">
                                   <span className={`text-[9px] px-1.5 py-0.5 rounded-[2px] font-bold ${
                                     fuse.circuitRole === 'ECU_POWER'
-                                      ? 'bg-blue-900/60 text-blue-300'
+                                      ? 'bg-[#6D9FC4]/20 text-[#6D9FC4]'
                                       : fuse.circuitRole === 'SENSOR_VREF'
-                                      ? 'bg-amber-900/60 text-amber-300'
+                                      ? 'bg-[#D2A052]/20 text-[#D2A052]'
                                       : fuse.circuitRole === 'FUEL_PUMP'
-                                      ? 'bg-emerald-900/60 text-emerald-300'
+                                      ? 'bg-[#4D9A78]/20 text-[#4D9A78]'
                                       : fuse.circuitRole === 'OBD2_DLC'
-                                      ? 'bg-purple-900/60 text-purple-300'
-                                      : 'bg-slate-800 text-slate-400'
+                                      ? 'bg-[#B8C1CA]/20 text-[#B8C1CA]'
+                                      : 'bg-[#202B35] text-[#AEB9C4]'
                                   }`}>
                                     {fuse.circuitRole}
                                   </span>

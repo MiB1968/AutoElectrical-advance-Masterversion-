@@ -213,10 +213,10 @@ export const LocalAiCacheManagerTab: React.FC<LocalAiCacheManagerTabProps> = ({
       {/* Top Heading + Refresh Action */}
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h3 className="font-hud text-sm font-semibold tracking-wide text-[#CFE0F5]">
+          <h3 className="font-hud text-sm font-semibold tracking-wide text-[#F0F0ED]">
             {t.heading}
           </h3>
-          <p className="font-body text-xs text-[#91A4BD] mt-0.5 leading-relaxed">
+          <p className="font-body text-xs text-[#AEB9C4] mt-0.5 leading-relaxed">
             {t.subheading}
           </p>
         </div>
@@ -225,7 +225,7 @@ export const LocalAiCacheManagerTab: React.FC<LocalAiCacheManagerTabProps> = ({
           data-testid="local-ai-cache-refresh-btn"
           onClick={onRefreshCache}
           disabled={isAuditing || isAnyPurgeRunning}
-          className="inline-flex items-center gap-1.5 min-h-[34px] px-2.5 py-1 rounded-md border border-[#203653] bg-[#0A1220] hover:border-[#19C8F5]/60 text-xs font-mono text-[#19C8F5] hover:text-white disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
+          className="inline-flex items-center gap-1.5 min-h-[34px] px-2.5 py-1 rounded-md border border-[#384550] bg-[#202B35] hover:border-[#B58A58] hover:bg-[#263440] text-xs font-mono text-[#B8C1CA] hover:text-[#F0F0ED] disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
         >
           <RefreshCw
             className={`w-3.5 h-3.5 ${isAuditing ? 'animate-spin' : ''}`}
@@ -236,54 +236,54 @@ export const LocalAiCacheManagerTab: React.FC<LocalAiCacheManagerTabProps> = ({
       </div>
 
       {/* 3-Column Combined Cache API + Voice Storage Telemetry Summary */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-[#203653] rounded-lg border border-[#203653] bg-[#0A1220]">
+      <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-[#303D48] rounded-lg border border-[#384550] bg-[#18222C]">
         <div className="p-3 space-y-0.5">
-          <div className="text-[11px] font-mono text-[#91A4BD] whitespace-nowrap">
+          <div className="text-[11px] font-mono text-[#AEB9C4] whitespace-nowrap">
             {t.cachedModelsLabel}
           </div>
           <div
             data-testid="local-ai-cache-count"
-            className="text-sm font-mono font-bold text-[#EAF3FF] tabular-nums"
+            className="text-sm font-mono font-bold text-[#F0F0ED] tabular-nums"
           >
             {cachedModelCount} / {LOCAL_MODEL_PROFILES.length}
           </div>
-          <div className="text-[10.5px] font-mono text-[#7E95B3] tabular-nums">
+          <div className="text-[10.5px] font-mono text-[#8795A2] tabular-nums">
             Voice: {voiceCacheStats.totalEntries}{' '}
             {voiceCacheStats.totalEntries === 1 ? t.voiceItemSingular : t.voiceItemsPlural}
           </div>
         </div>
 
         <div className="p-3 space-y-0.5">
-          <div className="text-[11px] font-mono text-[#91A4BD] whitespace-nowrap">
+          <div className="text-[11px] font-mono text-[#AEB9C4] whitespace-nowrap">
             {t.cacheApiDiskLabel}
           </div>
           <div
             data-testid="local-ai-cache-total-mb"
             className={`text-sm font-mono font-bold tabular-nums ${
-              hasStoredModels || hasStoredVoiceCache ? 'text-[#19C8F5]' : 'text-[#91A4BD]'
+              hasStoredModels || hasStoredVoiceCache ? 'text-[#B58A58]' : 'text-[#8795A2]'
             }`}
           >
             {totalCombinedBytes > 0 ? formatBytesCompact(totalCombinedBytes) : '0.0 MB'}
           </div>
-          <div className="text-[10.5px] font-mono text-[#7E95B3] tabular-nums truncate">
+          <div className="text-[10.5px] font-mono text-[#8795A2] tabular-nums truncate">
             LLM: {formatMb(totalModelCacheMb)} · Voice: {formatBytesCompact(voiceCacheStats.totalBytes)}
           </div>
         </div>
 
         <div className="p-3 space-y-1.5 min-w-0">
-          <div className="flex items-center justify-between gap-2 text-[11px] font-mono text-[#91A4BD]">
+          <div className="flex items-center justify-between gap-2 text-[11px] font-mono text-[#AEB9C4]">
             <span className="whitespace-nowrap">{t.storageBudgetLabel}</span>
-            <span className="tabular-nums text-[#CFE0F5] whitespace-nowrap">
+            <span className="tabular-nums text-[#F0F0ED] whitespace-nowrap">
               {Math.round(budgetRatio * 100)}%
             </span>
           </div>
-          <div className="h-1.5 w-full rounded-full bg-[#050A12] overflow-hidden">
+          <div className="h-1.5 w-full rounded-full bg-[#111820] overflow-hidden">
             <div
-              className="h-full bg-[#19C8F5] transition-transform duration-200 origin-left"
+              className="h-full bg-[#B58A58] transition-transform duration-200 origin-left"
               style={{ transform: `scaleX(${Math.max(0.02, budgetRatio)})` }}
             />
           </div>
-          <div className="text-[10.5px] font-mono text-[#7E95B3] tabular-nums truncate">
+          <div className="text-[10.5px] font-mono text-[#8795A2] tabular-nums truncate">
             {status.availableStorageMb !== null
               ? `${t.freeSpacePrefix}: ${status.availableStorageMb.toLocaleString()} MB`
               : t.freeSpaceUnknown}
@@ -293,11 +293,11 @@ export const LocalAiCacheManagerTab: React.FC<LocalAiCacheManagerTabProps> = ({
 
       {/* Section A: Per-Model Offline LLM Disk Usage Breakdown */}
       <section aria-label={t.listHeading} className="space-y-2.5">
-        <h4 className="font-hud text-xs font-semibold tracking-wide text-[#91A4BD]">
+        <h4 className="font-hud text-xs font-semibold tracking-wide text-[#AEB9C4]">
           {t.listHeading}
         </h4>
 
-        <div className="divide-y divide-[#203653] rounded-lg border border-[#203653] bg-[#0A1220] overflow-hidden">
+        <div className="divide-y divide-[#303D48] rounded-lg border border-[#384550] bg-[#18222C] overflow-hidden">
           {usages.map((item) => {
             const isItemCached = item.isCached || item.cachedBytes > 0;
             const isPurgingThis = isPurging && purgingProfileId === item.profileId;
@@ -315,19 +315,19 @@ export const LocalAiCacheManagerTab: React.FC<LocalAiCacheManagerTabProps> = ({
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                   <div className="min-w-0 space-y-0.5">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="font-hud text-[14.5px] font-bold text-[#EAF3FF]">
+                      <span className="font-hud text-[14.5px] font-bold text-[#F0F0ED]">
                         {item.shortLabel}
                       </span>
-                      <span aria-hidden="true" className="text-[#4B6382]">
+                      <span aria-hidden="true" className="text-[#4A5A67]">
                         ·
                       </span>
                       <span
                         className={`font-mono text-[11px] font-semibold ${
                           item.isLoadedInGpu
-                            ? 'text-[#20D889]'
+                            ? 'text-[#4D9A78]'
                             : isItemCached
-                              ? 'text-[#19C8F5]'
-                              : 'text-[#7E95B3]'
+                              ? 'text-[#6D9FC4]'
+                              : 'text-[#8795A2]'
                         }`}
                       >
                         {item.isLoadedInGpu
@@ -338,14 +338,14 @@ export const LocalAiCacheManagerTab: React.FC<LocalAiCacheManagerTabProps> = ({
                       </span>
                     </div>
 
-                    <div className="flex items-center gap-2 flex-wrap font-mono text-[11px] text-[#7E95B3]">
+                    <div className="flex items-center gap-2 flex-wrap font-mono text-[11px] text-[#8795A2]">
                       <span className="truncate max-w-[290px]">{item.modelId}</span>
                       {item.cacheEntryCount > 0 && (
                         <>
-                          <span aria-hidden="true" className="text-[#4B6382]">
+                          <span aria-hidden="true" className="text-[#4A5A67]">
                             ·
                           </span>
-                          <span className="tabular-nums text-[#91A4BD]">
+                          <span className="tabular-nums text-[#AEB9C4]">
                             {item.cacheEntryCount}{' '}
                             {item.cacheEntryCount === 1 ? t.fileUnit : t.filesUnit}
                           </span>
@@ -359,12 +359,12 @@ export const LocalAiCacheManagerTab: React.FC<LocalAiCacheManagerTabProps> = ({
                       <div
                         data-testid={`local-ai-cache-size-${item.profileId}`}
                         className={`font-mono text-xs font-bold tabular-nums ${
-                          isItemCached ? 'text-[#EAF3FF]' : 'text-[#7E95B3]'
+                          isItemCached ? 'text-[#F0F0ED]' : 'text-[#8795A2]'
                         }`}
                       >
                         {formatMb(item.cachedMb)}
                       </div>
-                      <div className="font-mono text-[10px] text-[#7E95B3] tabular-nums">
+                      <div className="font-mono text-[10px] text-[#8795A2] tabular-nums">
                         {t.estDownloadPrefix}: ~{item.estimatedDownloadMb} MB
                       </div>
                     </div>
@@ -375,9 +375,9 @@ export const LocalAiCacheManagerTab: React.FC<LocalAiCacheManagerTabProps> = ({
                         data-testid={`local-ai-cache-unload-${item.profileId}`}
                         onClick={onUnloadGpu}
                         disabled={status.isLoading || isAnyPurgeRunning}
-                        className="inline-flex items-center gap-1 min-h-[34px] px-2.5 py-1 rounded-md border border-[#203653] bg-[#0E192A] hover:border-[#19C8F5]/60 text-[11px] font-mono text-[#CFE0F5] whitespace-nowrap cursor-pointer disabled:opacity-50"
+                        className="inline-flex items-center gap-1 min-h-[34px] px-2.5 py-1 rounded-md border border-[#384550] bg-[#202B35] hover:border-[#B58A58] hover:bg-[#263440] text-[11px] font-mono text-[#F0F0ED] whitespace-nowrap cursor-pointer disabled:opacity-50"
                       >
-                        <Cpu className="w-3 h-3 text-[#19C8F5]" aria-hidden="true" />
+                        <Cpu className="w-3 h-3 text-[#B8C1CA]" aria-hidden="true" />
                         <span>{t.unloadBtn}</span>
                       </button>
                     )}
@@ -389,7 +389,7 @@ export const LocalAiCacheManagerTab: React.FC<LocalAiCacheManagerTabProps> = ({
                         onClick={() => onPurgeModel(item.profileId)}
                         disabled={status.isLoading || isAnyPurgeRunning}
                         aria-label={`${t.purgeSingleBtn} ${item.shortLabel}`}
-                        className="inline-flex items-center gap-1 min-h-[34px] px-2.5 py-1 rounded-md border border-[#FF4D62]/50 bg-[#1B0A0F] hover:border-[#FF4D62] text-[11px] font-mono font-semibold text-[#FF9EA9] hover:text-white whitespace-nowrap cursor-pointer disabled:opacity-50"
+                        className="inline-flex items-center gap-1 min-h-[34px] px-2.5 py-1 rounded-md border border-[#CF6464]/55 bg-[#CF6464]/12 hover:bg-[#CF6464]/20 hover:border-[#CF6464] text-[11px] font-mono font-semibold text-[#E59292] hover:text-[#F0F0ED] whitespace-nowrap cursor-pointer disabled:opacity-50"
                       >
                         <Trash2 className="w-3 h-3" aria-hidden="true" />
                         <span>{isPurgingThis ? t.purgingSingleBtn : t.purgeSingleBtn}</span>
@@ -399,9 +399,9 @@ export const LocalAiCacheManagerTab: React.FC<LocalAiCacheManagerTabProps> = ({
                 </div>
 
                 {isItemCached && (
-                  <div className="h-1 w-full rounded-full bg-[#050A12] overflow-hidden">
+                  <div className="h-1 w-full rounded-full bg-[#111820] overflow-hidden">
                     <div
-                      className="h-full bg-[#19C8F5]/85 transition-transform duration-200 origin-left"
+                      className="h-full bg-[#B58A58] transition-transform duration-200 origin-left"
                       style={{ transform: `scaleX(${Math.max(0.03, itemPct / 100)})` }}
                     />
                   </div>
@@ -414,9 +414,9 @@ export const LocalAiCacheManagerTab: React.FC<LocalAiCacheManagerTabProps> = ({
         {!hasStoredModels && (
           <div
             data-testid="local-ai-cache-empty-state"
-            className="rounded-lg border border-[#203653] bg-[#08101C] px-4 py-3 text-xs font-body text-[#91A4BD] space-y-0.5"
+            className="rounded-lg border border-[#384550] bg-[#18222C] px-4 py-3 text-xs font-body text-[#AEB9C4] space-y-0.5"
           >
-            <div className="font-hud text-[13px] font-semibold text-[#CFE0F5]">{t.emptyTitle}</div>
+            <div className="font-hud text-[13px] font-semibold text-[#F0F0ED]">{t.emptyTitle}</div>
             <p className="leading-relaxed">{t.emptyBody}</p>
           </div>
         )}
@@ -424,13 +424,13 @@ export const LocalAiCacheManagerTab: React.FC<LocalAiCacheManagerTabProps> = ({
         {/* One-Click Global Model Purge Bar */}
         <div
           aria-label={t.purgeAllTitle}
-          className="rounded-lg border border-[#FF4D62]/40 bg-[#140A0E] p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+          className="rounded-lg border border-[#CF6464]/45 bg-[#CF6464]/10 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
         >
           <div className="space-y-0.5 min-w-0">
-            <div className="font-hud text-[13.5px] font-semibold text-[#FFD1D7]">
+            <div className="font-hud text-[13.5px] font-semibold text-[#E59292]">
               {t.purgeAllTitle}
             </div>
-            <p className="font-body text-xs text-[#C7A9B0] leading-relaxed">{t.purgeAllDesc}</p>
+            <p className="font-body text-xs text-[#AEB9C4] leading-relaxed">{t.purgeAllDesc}</p>
           </div>
 
           <button
@@ -438,7 +438,7 @@ export const LocalAiCacheManagerTab: React.FC<LocalAiCacheManagerTabProps> = ({
             data-testid="local-ai-cache-purge-all-btn"
             onClick={onPurgeAllModels}
             disabled={status.isLoading || isAnyPurgeRunning || !hasStoredModels}
-            className="inline-flex items-center justify-center gap-1.5 min-h-[38px] px-4 py-2 rounded-md bg-[#FF4D62] hover:bg-[#FF334B] disabled:bg-[#2A171D] disabled:text-[#8E6A72] text-white font-mono text-xs font-bold whitespace-nowrap shrink-0 transition-colors cursor-pointer disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+            className="inline-flex items-center justify-center gap-1.5 min-h-[38px] px-4 py-2 rounded-md bg-[#CF6464] hover:bg-[#B85454] disabled:bg-[#202B35] disabled:text-[#8795A2] disabled:border disabled:border-[#384550] text-[#111820] font-mono text-xs font-bold whitespace-nowrap shrink-0 transition-colors cursor-pointer disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F0F0ED]"
           >
             <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
             <span>
@@ -456,17 +456,17 @@ export const LocalAiCacheManagerTab: React.FC<LocalAiCacheManagerTabProps> = ({
       <section
         data-testid="local-ai-voice-cache-section"
         aria-label={t.voiceSectionHeading}
-        className="pt-4 border-t border-[#203653] space-y-2.5"
+        className="pt-4 border-t border-[#384550] space-y-2.5"
       >
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <Volume2 className="w-4 h-4 text-[#19C8F5] shrink-0" aria-hidden="true" />
-              <h4 className="font-hud text-sm font-semibold tracking-wide text-[#CFE0F5]">
+              <Volume2 className="w-4 h-4 text-[#B8C1CA] shrink-0" aria-hidden="true" />
+              <h4 className="font-hud text-sm font-semibold tracking-wide text-[#F0F0ED]">
                 {t.voiceSectionHeading}
               </h4>
             </div>
-            <p className="font-body text-xs text-[#91A4BD] mt-0.5 leading-relaxed">
+            <p className="font-body text-xs text-[#AEB9C4] mt-0.5 leading-relaxed">
               {t.voiceSectionHint}
             </p>
           </div>
@@ -474,14 +474,14 @@ export const LocalAiCacheManagerTab: React.FC<LocalAiCacheManagerTabProps> = ({
           <div
             data-testid="voice-cache-total-size"
             className={`font-mono text-xs font-bold tabular-nums whitespace-nowrap shrink-0 pt-0.5 ${
-              hasStoredVoiceCache ? 'text-[#19C8F5]' : 'text-[#7E95B3]'
+              hasStoredVoiceCache ? 'text-[#B58A58]' : 'text-[#8795A2]'
             }`}
           >
             {formatBytesCompact(voiceCacheStats.totalBytes)}
           </div>
         </div>
 
-        <div className="divide-y divide-[#203653] rounded-lg border border-[#203653] bg-[#0A1220] overflow-hidden">
+        <div className="divide-y divide-[#303D48] rounded-lg border border-[#384550] bg-[#18222C] overflow-hidden">
           {voiceBuckets.map((bucket) => {
             const hasBucketData = bucket.entryCount > 0 || bucket.totalBytes > 0;
             const isDeletingBucket =
@@ -497,38 +497,38 @@ export const LocalAiCacheManagerTab: React.FC<LocalAiCacheManagerTabProps> = ({
               >
                 <div className="min-w-0 space-y-0.5">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="font-hud text-[14px] font-bold text-[#EAF3FF]">
+                    <span className="font-hud text-[14px] font-bold text-[#F0F0ED]">
                       {label}
                     </span>
-                    <span aria-hidden="true" className="text-[#4B6382]">
+                    <span aria-hidden="true" className="text-[#4A5A67]">
                       ·
                     </span>
                     <span
                       className={`font-mono text-[11px] font-semibold ${
-                        hasBucketData ? 'text-[#20D889]' : 'text-[#7E95B3]'
+                        hasBucketData ? 'text-[#4D9A78]' : 'text-[#8795A2]'
                       }`}
                     >
                       {hasBucketData ? t.voiceStatusStored : t.voiceStatusEmpty}
                     </span>
-                    <span aria-hidden="true" className="text-[#4B6382]">
+                    <span aria-hidden="true" className="text-[#4A5A67]">
                       ·
                     </span>
                     <span
                       data-testid={`voice-cache-count-${bucket.category}`}
-                      className="font-mono text-[11px] text-[#91A4BD] tabular-nums"
+                      className="font-mono text-[11px] text-[#AEB9C4] tabular-nums"
                     >
                       {bucket.entryCount}{' '}
                       {bucket.entryCount === 1 ? t.voiceItemSingular : t.voiceItemsPlural}
                     </span>
                   </div>
-                  <p className="font-body text-xs text-[#91A4BD] leading-snug">{desc}</p>
+                  <p className="font-body text-xs text-[#AEB9C4] leading-snug">{desc}</p>
                 </div>
 
                 <div className="flex items-center justify-between sm:justify-end gap-2.5 shrink-0">
                   <span
                     data-testid={`voice-cache-size-${bucket.category}`}
                     className={`font-mono text-xs font-bold tabular-nums whitespace-nowrap ${
-                      hasBucketData ? 'text-[#EAF3FF]' : 'text-[#7E95B3]'
+                      hasBucketData ? 'text-[#F0F0ED]' : 'text-[#8795A2]'
                     }`}
                   >
                     {formatBytesCompact(bucket.totalBytes)}
@@ -540,7 +540,7 @@ export const LocalAiCacheManagerTab: React.FC<LocalAiCacheManagerTabProps> = ({
                     onClick={() => onPurgeVoiceCache(bucket.category)}
                     disabled={isAnyPurgeRunning || !hasBucketData}
                     aria-label={`${t.deleteBtn} ${label}`}
-                    className="inline-flex items-center gap-1 min-h-[34px] px-2.5 py-1 rounded-md border border-[#FF4D62]/50 bg-[#1B0A0F] hover:border-[#FF4D62] disabled:border-[#203653] disabled:bg-[#0D1524] disabled:text-[#657995] text-[11px] font-mono font-semibold text-[#FF9EA9] hover:text-white whitespace-nowrap cursor-pointer disabled:cursor-not-allowed"
+                    className="inline-flex items-center gap-1 min-h-[34px] px-2.5 py-1 rounded-md border border-[#CF6464]/55 bg-[#CF6464]/12 hover:bg-[#CF6464]/20 hover:border-[#CF6464] disabled:border-[#384550] disabled:bg-[#202B35] disabled:text-[#8795A2] text-[11px] font-mono font-semibold text-[#E59292] hover:text-[#F0F0ED] whitespace-nowrap cursor-pointer disabled:cursor-not-allowed"
                   >
                     <Trash2 className="w-3 h-3" aria-hidden="true" />
                     <span>{isDeletingBucket ? t.deletingBtn : t.deleteBtn}</span>
@@ -554,19 +554,19 @@ export const LocalAiCacheManagerTab: React.FC<LocalAiCacheManagerTabProps> = ({
         {!hasStoredVoiceCache && (
           <div
             data-testid="voice-cache-empty-state"
-            className="rounded-lg border border-[#203653] bg-[#08101C] px-4 py-2.5 text-xs font-body text-[#91A4BD]"
+            className="rounded-lg border border-[#384550] bg-[#18222C] px-4 py-2.5 text-xs font-body text-[#AEB9C4]"
           >
             {t.voiceEmptyNote}
           </div>
         )}
 
         {/* One-Click Purge All Voice Audio & Synthesized Assets */}
-        <div className="rounded-lg border border-[#203653] bg-[#0B1424] p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="rounded-lg border border-[#384550] bg-[#202B35] p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="space-y-0.5 min-w-0">
-            <div className="font-hud text-[13.5px] font-semibold text-[#EAF3FF]">
+            <div className="font-hud text-[13.5px] font-semibold text-[#F0F0ED]">
               {t.voicePurgeAllTitle}
             </div>
-            <p className="font-body text-xs text-[#91A4BD] leading-relaxed">
+            <p className="font-body text-xs text-[#AEB9C4] leading-relaxed">
               {t.voicePurgeAllDesc}
             </p>
           </div>
@@ -576,7 +576,7 @@ export const LocalAiCacheManagerTab: React.FC<LocalAiCacheManagerTabProps> = ({
             data-testid="voice-cache-purge-all-btn"
             onClick={() => onPurgeVoiceCache('ALL')}
             disabled={isAnyPurgeRunning || !hasStoredVoiceCache}
-            className="inline-flex items-center justify-center gap-1.5 min-h-[38px] px-4 py-2 rounded-md border border-[#FF4D62]/60 bg-[#230E15] hover:bg-[#33131E] disabled:border-[#203653] disabled:bg-[#0D1524] disabled:text-[#657995] text-[#FFB3BD] hover:text-white font-mono text-xs font-bold whitespace-nowrap shrink-0 transition-colors cursor-pointer disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF4D62]"
+            className="inline-flex items-center justify-center gap-1.5 min-h-[38px] px-4 py-2 rounded-md border border-[#CF6464]/60 bg-[#CF6464]/15 hover:bg-[#CF6464]/25 disabled:border-[#384550] disabled:bg-[#18222C] disabled:text-[#8795A2] text-[#E59292] hover:text-[#F0F0ED] font-mono text-xs font-bold whitespace-nowrap shrink-0 transition-colors cursor-pointer disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#CF6464]"
           >
             <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
             <span>
@@ -596,7 +596,7 @@ export const LocalAiCacheManagerTab: React.FC<LocalAiCacheManagerTabProps> = ({
             type="button"
             data-testid="local-ai-reset-onboarding-btn"
             onClick={onResetFirstTimeGuide}
-            className="inline-flex items-center gap-1.5 text-xs font-mono text-[#91A4BD] hover:text-[#EAF3FF] whitespace-nowrap cursor-pointer"
+            className="inline-flex items-center gap-1.5 text-xs font-mono text-[#AEB9C4] hover:text-[#F0F0ED] whitespace-nowrap cursor-pointer"
           >
             <HardDrive className="w-3.5 h-3.5" aria-hidden="true" />
             <span>{t.resetGuideBtn}</span>

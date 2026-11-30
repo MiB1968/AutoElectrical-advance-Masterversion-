@@ -47,3 +47,83 @@ export const diagnosticSessionsRelations = relations(diagnosticSessions, ({ one 
     references: [users.id],
   }),
 }));
+
+export const scraperRecords = pgTable('scraper_records', {
+  recordId: text('record_id').primaryKey(),
+  recordType: text('record_type').notNull(),
+  informationCategory: text('information_category').notNull(),
+  verificationStatus: text('verification_status').notNull(),
+  sourceDomain: text('source_domain'),
+  payloadJson: text('payload_json').notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+});
+
+export const scraperHistoryRuns = pgTable('scraper_history_runs', {
+  runId: text('run_id').primaryKey(),
+  query: text('query').notNull(),
+  status: text('status').notNull(),
+  rotatedModel: text('rotated_model'),
+  payloadJson: text('payload_json').notNull(),
+  startedAt: timestamp('started_at').defaultNow().notNull(),
+});
+
+export const scraperJsonArchives = pgTable('scraper_json_archives', {
+  archiveId: text('archive_id').primaryKey(),
+  runId: text('run_id').notNull(),
+  filename: text('filename').notNull(),
+  entryJson: text('entry_json').notNull(),
+  documentJson: text('document_json'),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});
+
+export const scraperOemRegistry = pgTable('scraper_oem_registry', {
+  domain: text('domain').primaryKey(),
+  sourceTier: text('source_tier').notNull(),
+  enabled: integer('enabled').default(1).notNull(),
+  entryJson: text('entry_json').notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+});
+
+export const scraperQuarantine = pgTable('scraper_quarantine', {
+  quarantineId: text('quarantine_id').primaryKey(),
+  status: text('status').notNull(),
+  payloadJson: text('payload_json').notNull(),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});
+
+export const scraperConflicts = pgTable('scraper_conflicts', {
+  conflictId: text('conflict_id').primaryKey(),
+  status: text('status').notNull(),
+  payloadJson: text('payload_json').notNull(),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});
+
+export const scraperDuplicateFlags = pgTable('scraper_duplicate_flags', {
+  flagId: text('flag_id').primaryKey(),
+  status: text('status').notNull(),
+  similarityScore: text('similarity_score').notNull(),
+  payloadJson: text('payload_json').notNull(),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});
+
+export const scraperRuntimeState = pgTable('scraper_runtime_state', {
+  key: text('key').primaryKey(),
+  stateJson: text('state_json').notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+});
+
+export const geminiGatewayState = pgTable('gemini_gateway_state', {
+  key: text('key').primaryKey(),
+  stateJson: text('state_json').notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+});
+
+export const geminiGatewayAuditLogs = pgTable('gemini_gateway_audit_logs', {
+  auditId: text('audit_id').primaryKey(),
+  actor: text('actor').notNull(),
+  action: text('action').notNull(),
+  target: text('target').notNull(),
+  outcome: text('outcome').notNull(),
+  detail: text('detail').notNull(),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});

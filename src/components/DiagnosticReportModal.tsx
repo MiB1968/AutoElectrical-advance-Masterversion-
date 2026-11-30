@@ -286,10 +286,10 @@ export const DiagnosticReportModal: React.FC<DiagnosticReportModalProps> = ({
             <button
               type="button"
               onClick={() => setIsUniversityPdfOpen(true)}
-              className="hw-btn flex items-center gap-1.5 px-3 py-1.5 rounded-[2px] text-xs font-bold text-cyan-200 border-cyan-500/50 bg-cyan-950/40 hover:bg-cyan-900/50 transition cursor-pointer whitespace-nowrap"
+              className="hw-btn flex items-center gap-1.5 px-3 py-1.5 rounded-[2px] text-xs font-bold text-[#F0F0ED] border-[#B58A58]/50 bg-[#263440] hover:bg-[#202B35] transition cursor-pointer whitespace-nowrap"
               title="Export Cryptographically Verified University A4 PDF or Verify an Offline Sheet"
             >
-              <GraduationCap className="w-3.5 h-3.5 text-cyan-300" />
+              <GraduationCap className="w-3.5 h-3.5 text-[#B58A58]" />
               <span>University Verified PDF</span>
             </button>
 

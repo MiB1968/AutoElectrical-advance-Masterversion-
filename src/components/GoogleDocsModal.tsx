@@ -451,33 +451,33 @@ export const GoogleDocsModal: React.FC<GoogleDocsModalProps> = ({
       data-testid="google-docs-modal"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-2 sm:p-4"
     >
-      <div className="relative flex flex-col w-full max-w-5xl max-h-[92vh] bg-slate-900 border border-sky-500/30 rounded-xl shadow-2xl overflow-hidden text-slate-200">
+      <div className="relative flex flex-col w-full max-w-5xl max-h-[92vh] bg-[#111820] border border-[#384550] rounded-xl shadow-2xl overflow-hidden text-[#F0F0ED]">
         {/* Header */}
-        <div className="flex items-center justify-between px-4 sm:px-5 py-3.5 bg-slate-950 border-b border-slate-800 shrink-0">
+        <div className="flex items-center justify-between px-4 sm:px-5 py-3.5 bg-[#18222C] border-b border-[#384550] shrink-0">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="p-2 rounded-lg bg-sky-500/15 border border-sky-400/30 text-sky-400 shrink-0">
+            <div className="p-2 rounded-lg bg-[#202B35] border border-[#384550] text-[#B8C1CA] shrink-0">
               <FileText className="w-5 h-5" />
             </div>
             <div className="min-w-0">
-              <h2 className="text-sm sm:text-base font-bold text-white tracking-tight truncate">
+              <h2 className="text-sm sm:text-base font-bold text-[#F0F0ED] tracking-tight truncate">
                 Google Docs &amp; Diagnostic Report Studio
               </h2>
-              <p className="text-[11px] text-slate-400 truncate">
+              <p className="text-[11px] text-[#8795A2] truncate">
                 Publish live MNA telemetry reports to Google Docs or export Signed A4 PDF, TXT, Markdown &amp; Logs
               </p>
             </div>
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            <div className="flex items-center gap-1 rounded-lg bg-slate-900 p-1 border border-slate-800">
+            <div className="flex items-center gap-1 rounded-lg bg-[#111820] p-1 border border-[#384550]">
               <button
                 type="button"
                 data-testid="docs-mode-local-btn"
                 onClick={() => setStudioMode('LOCAL_PDF')}
                 className={`px-2.5 py-1 rounded text-[11px] font-semibold transition cursor-pointer ${
                   studioMode === 'LOCAL_PDF'
-                    ? 'bg-sky-600 text-white'
-                    : 'text-slate-400 hover:text-white'
+                    ? 'bg-[#263440] text-[#F0F0ED] border border-[#B58A58]'
+                    : 'text-[#8795A2] hover:text-[#F0F0ED]'
                 }`}
               >
                 Signed PDF &amp; Local
@@ -488,8 +488,8 @@ export const GoogleDocsModal: React.FC<GoogleDocsModalProps> = ({
                 onClick={() => setStudioMode('GOOGLE_DOCS')}
                 className={`inline-flex items-center gap-1 px-2.5 py-1 rounded text-[11px] font-semibold transition cursor-pointer ${
                   studioMode === 'GOOGLE_DOCS'
-                    ? 'bg-emerald-600 text-white'
-                    : 'text-slate-400 hover:text-white'
+                    ? 'bg-[#4D9A78]/20 text-[#7BC4A3] border border-[#4D9A78]/60'
+                    : 'text-[#8795A2] hover:text-[#F0F0ED]'
                 }`}
               >
                 <Cloud className="w-3 h-3" />
@@ -499,7 +499,7 @@ export const GoogleDocsModal: React.FC<GoogleDocsModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer"
+              className="p-1.5 rounded-lg text-[#AEB9C4] hover:text-[#F0F0ED] hover:bg-[#303D48] transition cursor-pointer"
               aria-label="Close Diagnostic Report Studio"
             >
               <X className="w-5 h-5" />
@@ -512,15 +512,15 @@ export const GoogleDocsModal: React.FC<GoogleDocsModalProps> = ({
           <div
             className={`px-5 py-2.5 text-xs flex flex-wrap items-center justify-between gap-2 border-b shrink-0 ${
               statusMessage.type === 'success'
-                ? 'bg-emerald-950/70 border-emerald-700/40 text-emerald-200'
-                : 'bg-rose-950/70 border-rose-700/40 text-rose-200'
+                ? 'bg-[#4D9A78]/12 border-[#4D9A78]/55 text-[#7BC4A3]'
+                : 'bg-[#CF6464]/12 border-[#CF6464]/55 text-[#E59292]'
             }`}
           >
             <div className="flex items-center gap-2">
               {statusMessage.type === 'success' ? (
-                <CheckCircle2 className="w-4 h-4 shrink-0" />
+                <CheckCircle2 className="w-4 h-4 shrink-0 text-[#4D9A78]" />
               ) : (
-                <AlertTriangle className="w-4 h-4 shrink-0" />
+                <AlertTriangle className="w-4 h-4 shrink-0 text-[#CF6464]" />
               )}
               <span>{statusMessage.text}</span>
               {statusMessage.linkUrl && toSafeExternalHttpUrl(statusMessage.linkUrl) && (
@@ -538,7 +538,7 @@ export const GoogleDocsModal: React.FC<GoogleDocsModalProps> = ({
             <button
               type="button"
               onClick={() => setStatusMessage(null)}
-              className="text-slate-400 hover:text-white cursor-pointer"
+              className="text-[#AEB9C4] hover:text-[#F0F0ED] cursor-pointer"
               aria-label="Dismiss notification"
             >
               <X className="w-3.5 h-3.5" />
@@ -549,13 +549,13 @@ export const GoogleDocsModal: React.FC<GoogleDocsModalProps> = ({
         {/* Body */}
         {!canUseExports ? (
           <div className="flex-1 flex flex-col items-center justify-center p-8 text-center">
-            <div className="w-16 h-16 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center mb-4">
-              <Lock className="w-8 h-8 text-amber-400" />
+            <div className="w-16 h-16 rounded-2xl bg-[#D2A052]/12 border border-[#D2A052]/55 flex items-center justify-center mb-4">
+              <Lock className="w-8 h-8 text-[#D2A052]" />
             </div>
-            <h3 className="text-lg font-bold text-white mb-2">
+            <h3 className="text-lg font-bold text-[#F0F0ED] mb-2">
               Diagnostic Report Exports Require an Active PIN
             </h3>
-            <p className="text-xs text-slate-400 max-w-md mb-5 leading-relaxed">
+            <p className="text-xs text-[#AEB9C4] max-w-md mb-5 leading-relaxed">
               Your 3–6 hour trial PIN session has expired or is not active. Enter an active 8-digit Trial PIN or Master Admin PIN to unlock diagnostic report exports.
             </p>
             <button
@@ -568,7 +568,7 @@ export const GoogleDocsModal: React.FC<GoogleDocsModalProps> = ({
                     'Enter an active 8-digit Trial PIN or Master Admin PIN to unlock diagnostic report exports.',
                 });
               }}
-              className="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold transition cursor-pointer"
+              className="px-4 py-2 rounded-lg bg-[#B58A58] hover:bg-[#C39866] text-[#111820] text-xs font-bold transition cursor-pointer"
             >
               Enter 8-Digit Trial PIN
             </button>
@@ -576,14 +576,14 @@ export const GoogleDocsModal: React.FC<GoogleDocsModalProps> = ({
         ) : studioMode === 'GOOGLE_DOCS' ? (
           needsWorkspaceAuth || !workspaceToken ? (
             <div className="flex-1 flex flex-col items-center justify-center p-8 text-center space-y-4">
-              <div className="w-14 h-14 rounded-2xl bg-sky-500/15 border border-sky-400/30 flex items-center justify-center text-sky-400">
+              <div className="w-14 h-14 rounded-2xl bg-[#202B35] border border-[#384550] flex items-center justify-center text-[#6D9FC4]">
                 <FileText className="w-7 h-7" />
               </div>
               <div className="space-y-1.5 max-w-md">
-                <h3 className="text-base font-bold text-white">
+                <h3 className="text-base font-bold text-[#F0F0ED]">
                   Connect Google Docs to Sync Bench Reports
                 </h3>
-                <p className="text-xs text-slate-400 leading-relaxed">
+                <p className="text-xs text-[#AEB9C4] leading-relaxed">
                   Sign in with Google to browse existing Google Docs, publish live ECU telemetry reports directly to Google Docs, or append new diagnostic findings with confirmation.
                 </p>
               </div>
@@ -619,25 +619,25 @@ export const GoogleDocsModal: React.FC<GoogleDocsModalProps> = ({
             {/* Metadata Fields */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-[11px] font-semibold text-slate-300 mb-1">
+                <label className="block text-[11px] font-semibold text-[#AEB9C4] mb-1">
                   Report Title / Filename
                 </label>
                 <input
                   type="text"
                   value={reportTitle}
                   onChange={(e) => setReportTitle(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white focus:outline-none focus:border-sky-500"
+                  className="w-full px-3 py-2 rounded-lg bg-[#18222C] border border-[#384550] text-xs text-[#F0F0ED] focus:outline-none focus:border-[#B58A58]"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-semibold text-slate-300 mb-1">
+                <label className="block text-[11px] font-semibold text-[#AEB9C4] mb-1">
                   ECU / Vehicle Profile Label
                 </label>
                 <input
                   type="text"
                   value={ecuProfileLabel}
                   onChange={(e) => setEcuProfileLabel(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white focus:outline-none focus:border-sky-500"
+                  className="w-full px-3 py-2 rounded-lg bg-[#18222C] border border-[#384550] text-xs text-[#F0F0ED] focus:outline-none focus:border-[#B58A58]"
                 />
               </div>
             </div>
@@ -645,7 +645,7 @@ export const GoogleDocsModal: React.FC<GoogleDocsModalProps> = ({
             {/* Client Record Metadata Fields */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               <div>
-                <label className="block text-[11px] font-semibold text-slate-300 mb-1">
+                <label className="block text-[11px] font-semibold text-[#AEB9C4] mb-1">
                   Client / Customer Name
                 </label>
                 <input
@@ -653,33 +653,33 @@ export const GoogleDocsModal: React.FC<GoogleDocsModalProps> = ({
                   value={clientName}
                   onChange={(e) => setClientName(e.target.value)}
                   placeholder="e.g. R. Santos Auto Works"
-                  className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-sky-500"
+                  className="w-full px-3 py-2 rounded-lg bg-[#18222C] border border-[#384550] text-xs text-[#F0F0ED] placeholder-[#8795A2] focus:outline-none focus:border-[#B58A58]"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-semibold text-slate-300 mb-1">
+                <label className="block text-[11px] font-semibold text-[#AEB9C4] mb-1">
                   Work Order / RO #
                 </label>
                 <input
                   type="text"
                   value={workOrderNumber}
                   onChange={(e) => setWorkOrderNumber(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white font-mono focus:outline-none focus:border-sky-500"
+                  className="w-full px-3 py-2 rounded-lg bg-[#18222C] border border-[#384550] text-xs text-[#F0F0ED] font-mono focus:outline-none focus:border-[#B58A58]"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-semibold text-slate-300 mb-1">
+                <label className="block text-[11px] font-semibold text-[#AEB9C4] mb-1">
                   Vehicle / VIN Reference
                 </label>
                 <input
                   type="text"
                   value={vehicleInfo}
                   onChange={(e) => setVehicleInfo(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white focus:outline-none focus:border-sky-500"
+                  className="w-full px-3 py-2 rounded-lg bg-[#18222C] border border-[#384550] text-xs text-[#F0F0ED] focus:outline-none focus:border-[#B58A58]"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-semibold text-slate-300 mb-1">
+                <label className="block text-[11px] font-semibold text-[#AEB9C4] mb-1">
                   Technician Name
                 </label>
                 <input
@@ -687,13 +687,13 @@ export const GoogleDocsModal: React.FC<GoogleDocsModalProps> = ({
                   value={technicianName}
                   onChange={(e) => setTechnicianName(e.target.value)}
                   placeholder="e.g. Master Tech A. Reyes"
-                  className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-sky-500"
+                  className="w-full px-3 py-2 rounded-lg bg-[#18222C] border border-[#384550] text-xs text-[#F0F0ED] placeholder-[#8795A2] focus:outline-none focus:border-[#B58A58]"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-[11px] font-semibold text-slate-300 mb-1">
+              <label className="block text-[11px] font-semibold text-[#AEB9C4] mb-1">
                 Technician Bench Notes (included in report)
               </label>
               <textarea
@@ -701,7 +701,7 @@ export const GoogleDocsModal: React.FC<GoogleDocsModalProps> = ({
                 value={techNotes}
                 onChange={(e) => setTechNotes(e.target.value)}
                 placeholder="Document observed symptoms, pin voltage checks, continuity findings, or confirmed repair actions..."
-                className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-sky-500 resize-y"
+                className="w-full px-3 py-2 rounded-lg bg-[#18222C] border border-[#384550] text-xs text-[#F0F0ED] placeholder-[#8795A2] focus:outline-none focus:border-[#B58A58] resize-y"
               />
             </div>
 
@@ -712,7 +712,7 @@ export const GoogleDocsModal: React.FC<GoogleDocsModalProps> = ({
                 data-testid="studio-print-to-pdf-btn"
                 disabled={isExportingPdf}
                 onClick={() => void handlePrintToSignedPdf()}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 disabled:opacity-55 text-slate-950 text-xs font-bold shadow-sm transition cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#B58A58] hover:bg-[#C39866] disabled:opacity-55 text-[#111820] text-xs font-bold shadow-sm transition cursor-pointer"
                 title="Generate cryptographically signed A4 client PDF with bench measurements, fault logs, and vector pinout diagram"
               >
                 <ShieldCheck className="w-4 h-4" />
@@ -731,51 +731,51 @@ export const GoogleDocsModal: React.FC<GoogleDocsModalProps> = ({
                     setStudioMode('GOOGLE_DOCS');
                   }
                 }}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#4D9A78]/18 border border-[#4D9A78]/55 hover:bg-[#4D9A78]/28 text-[#7BC4A3] text-xs font-semibold transition cursor-pointer"
               >
-                <Cloud className="w-3.5 h-3.5" />
+                <Cloud className="w-3.5 h-3.5 text-[#4D9A78]" />
                 Publish to Google Docs
               </button>
               <button
                 type="button"
                 onClick={handleDownloadTxt}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold transition cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#6D9FC4]/18 border border-[#6D9FC4]/55 hover:bg-[#6D9FC4]/28 text-[#96BEDD] text-xs font-semibold transition cursor-pointer"
               >
-                <Download className="w-3.5 h-3.5" />
+                <Download className="w-3.5 h-3.5 text-[#6D9FC4]" />
                 Download .TXT
               </button>
               <button
                 type="button"
                 onClick={handleDownloadMarkdown}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-semibold transition cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#202B35] hover:bg-[#303D48] border border-[#384550] text-[#F0F0ED] text-xs font-semibold transition cursor-pointer"
               >
-                <FileCode2 className="w-3.5 h-3.5" />
+                <FileCode2 className="w-3.5 h-3.5 text-[#B8C1CA]" />
                 Download .MD
               </button>
               <button
                 type="button"
                 onClick={() => void handleCopyReport()}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-semibold transition cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#202B35] hover:bg-[#303D48] border border-[#384550] text-[#F0F0ED] text-xs font-semibold transition cursor-pointer"
               >
-                <Copy className="w-3.5 h-3.5" />
+                <Copy className="w-3.5 h-3.5 text-[#B8C1CA]" />
                 Copy Text
               </button>
               <button
                 type="button"
                 onClick={handleBrowserPrintReport}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-semibold transition cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#202B35] hover:bg-[#303D48] border border-[#384550] text-[#F0F0ED] text-xs font-semibold transition cursor-pointer"
                 title="Open native browser print dialog"
               >
-                <Printer className="w-3.5 h-3.5" />
+                <Printer className="w-3.5 h-3.5 text-[#B8C1CA]" />
                 Browser Print
               </button>
               <button
                 type="button"
                 disabled={isSavingLog}
                 onClick={() => void handleSaveLocalDiagnosticLog()}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-indigo-600/90 hover:bg-indigo-500 disabled:opacity-50 text-white text-xs font-semibold transition cursor-pointer sm:ml-auto"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#263440] hover:bg-[#303D48] border border-[#4A5A67] disabled:opacity-50 text-[#F0F0ED] text-xs font-semibold transition cursor-pointer sm:ml-auto"
               >
-                <Save className="w-3.5 h-3.5" />
+                <Save className="w-3.5 h-3.5 text-[#B58A58]" />
                 {isSavingLog ? 'Saving...' : 'Save to Logs'}
               </button>
             </div>
@@ -784,10 +784,10 @@ export const GoogleDocsModal: React.FC<GoogleDocsModalProps> = ({
             {signedPdfResult && (
               <div
                 data-testid="studio-signed-pdf-seal"
-                className="rounded-xl border border-emerald-500/45 bg-emerald-950/30 p-3.5 flex flex-col sm:flex-row items-start sm:items-center gap-3.5"
+                className="rounded-xl border border-[#4D9A78]/55 bg-[#4D9A78]/12 p-3.5 flex flex-col sm:flex-row items-start sm:items-center gap-3.5"
               >
                 {signedPdfResult.result.qrDataUrl && (
-                  <div className="bg-white p-1.5 rounded-lg shrink-0 border border-emerald-400/50">
+                  <div className="bg-white p-1.5 rounded-lg shrink-0 border border-[#4D9A78]/60">
                     <img
                       src={signedPdfResult.result.qrDataUrl}
                       alt="Signed A4 Client Report QR Code"
@@ -797,22 +797,22 @@ export const GoogleDocsModal: React.FC<GoogleDocsModalProps> = ({
                 )}
                 <div className="min-w-0 flex-1 space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-300">
-                      <ShieldCheck className="w-4 h-4 text-emerald-400" />
+                    <span className="inline-flex items-center gap-1 text-xs font-bold text-[#7BC4A3]">
+                      <ShieldCheck className="w-4 h-4 text-[#4D9A78]" />
                       SHA-256 Signed A4 Client PDF Ready
                     </span>
-                    <span className="px-2 py-0.5 rounded bg-emerald-500/20 border border-emerald-500/50 font-mono text-[10px] font-bold text-emerald-200">
+                    <span className="px-2 py-0.5 rounded bg-[#4D9A78]/20 border border-[#4D9A78]/55 font-mono text-[10px] font-bold text-[#7BC4A3]">
                       {signedPdfResult.result.envelope.reportId}
                     </span>
                     {signedPdfResult.selfVerified && (
-                      <span className="px-2 py-0.5 rounded bg-cyan-500/20 border border-cyan-500/50 font-mono text-[10px] font-bold text-cyan-200">
+                      <span className="px-2 py-0.5 rounded bg-[#6D9FC4]/20 border border-[#6D9FC4]/55 font-mono text-[10px] font-bold text-[#96BEDD]">
                         SELF-VERIFIED GENUINE
                       </span>
                     )}
                   </div>
-                  <div className="font-mono text-[10.5px] text-slate-300 break-all">
+                  <div className="font-mono text-[10.5px] text-[#AEB9C4] break-all">
                     SHA-256:{' '}
-                    <span className="text-emerald-200">
+                    <span className="text-[#7BC4A3]">
                       {signedPdfResult.result.envelope.sha256Hash}
                     </span>
                   </div>
@@ -825,7 +825,7 @@ export const GoogleDocsModal: React.FC<GoogleDocsModalProps> = ({
                           signedPdfResult.result.envelope.sha256Hash
                         )
                       }
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-emerald-500/50 bg-emerald-950/60 hover:bg-emerald-900/60 font-mono text-[10.5px] text-emerald-200 cursor-pointer"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-[#4D9A78]/55 bg-[#202B35] hover:bg-[#303D48] font-mono text-[10.5px] text-[#7BC4A3] cursor-pointer"
                     >
                       <Copy className="w-3 h-3" />
                       Copy SHA-256 Hash
@@ -838,7 +838,7 @@ export const GoogleDocsModal: React.FC<GoogleDocsModalProps> = ({
                           signedPdfResult.result.envelope.qrToken
                         )
                       }
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-cyan-500/50 bg-cyan-950/60 hover:bg-cyan-900/60 font-mono text-[10.5px] text-cyan-200 cursor-pointer"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-[#6D9FC4]/55 bg-[#202B35] hover:bg-[#303D48] font-mono text-[10.5px] text-[#96BEDD] cursor-pointer"
                     >
                       <Copy className="w-3 h-3" />
                       Copy Verification Token
@@ -849,17 +849,17 @@ export const GoogleDocsModal: React.FC<GoogleDocsModalProps> = ({
             )}
 
             {/* Live MNA Report Preview */}
-            <div className="rounded-xl border border-slate-800 bg-slate-950/90 overflow-hidden">
-              <div className="flex items-center justify-between px-3.5 py-2 bg-slate-900/90 border-b border-slate-800">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-sky-400">
+            <div className="rounded-xl border border-[#384550] bg-[#18222C] overflow-hidden">
+              <div className="flex items-center justify-between px-3.5 py-2 bg-[#202B35] border-b border-[#384550]">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-[#B8C1CA]">
                   Live MNA Telemetry Report Preview
                 </span>
-                <span className="text-[10px] font-mono text-slate-400">
+                <span className="text-[10px] font-mono text-[#8795A2]">
                   {pins.length} pins · {wires.length} wires · {circuitSolution.activeDTCs.length}{' '}
                   DTCs
                 </span>
               </div>
-              <pre className="p-3.5 text-[11px] font-mono text-slate-300 leading-relaxed whitespace-pre-wrap overflow-x-auto max-h-72 overflow-y-auto">
+              <pre className="p-3.5 text-[11px] font-mono text-[#AEB9C4] leading-relaxed whitespace-pre-wrap overflow-x-auto max-h-72 overflow-y-auto">
                 {liveReportPreview}
               </pre>
             </div>

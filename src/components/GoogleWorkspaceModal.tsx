@@ -1314,18 +1314,18 @@ export const GoogleWorkspaceModal: React.FC<GoogleWorkspaceModalProps> = ({
       data-testid="google-workspace-modal"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-2 sm:p-4"
     >
-      <div className="relative flex flex-col w-full max-w-6xl h-[92vh] bg-slate-900 border border-sky-500/30 rounded-xl shadow-2xl overflow-hidden text-slate-200">
+      <div className="relative flex flex-col w-full max-w-6xl h-[92vh] bg-[#111820] border border-[#384550] rounded-xl shadow-2xl overflow-hidden text-[#F0F0ED]">
         {/* Header */}
-        <div className="flex items-center justify-between px-4 sm:px-5 py-3.5 bg-slate-950 border-b border-slate-800 shrink-0">
+        <div className="flex items-center justify-between px-4 sm:px-5 py-3.5 bg-[#18222C] border-b border-[#384550] shrink-0">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="p-2 rounded-lg bg-sky-500/15 border border-sky-400/30 text-sky-400 shrink-0">
+            <div className="p-2 rounded-lg bg-[#202B35] border border-[#384550] text-[#B8C1CA] shrink-0">
               <Cloud className="w-5 h-5" />
             </div>
             <div className="min-w-0">
-              <h2 className="text-sm sm:text-base font-bold text-white tracking-tight truncate">
+              <h2 className="text-sm sm:text-base font-bold text-[#F0F0ED] tracking-tight truncate">
                 Google Workspace Hub
               </h2>
-              <p className="text-[11px] text-slate-400 truncate">
+              <p className="text-[11px] text-[#8795A2] truncate">
                 Google Drive, Picker, Gmail, Docs, Tasks, Classroom &amp; Forms synced with live ECU telemetry
               </p>
             </div>
@@ -1333,19 +1333,19 @@ export const GoogleWorkspaceModal: React.FC<GoogleWorkspaceModalProps> = ({
 
           <div className="flex items-center gap-2 shrink-0">
             {workspaceToken ? (
-              <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-emerald-500/10 border border-emerald-500/30 text-[10px] font-semibold text-emerald-300">
-                <CheckCircle2 className="w-3 h-3" />
+              <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#4D9A78]/12 border border-[#4D9A78]/55 text-[10px] font-semibold text-[#7BC4A3]">
+                <CheckCircle2 className="w-3 h-3 text-[#4D9A78]" />
                 {user?.email ? `Connected: ${user.email}` : 'Workspace Connected'}
               </span>
             ) : (
-              <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-amber-500/10 border border-amber-500/30 text-[10px] font-semibold text-amber-300">
+              <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#D2A052]/12 border border-[#D2A052]/55 text-[10px] font-semibold text-[#E4BA75]">
                 Sign-In Required for Cloud
               </span>
             )}
             <button
               type="button"
               onClick={onClose}
-              className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer"
+              className="p-1.5 rounded-lg text-[#AEB9C4] hover:text-[#F0F0ED] hover:bg-[#303D48] transition cursor-pointer"
               aria-label="Close Google Workspace Hub"
             >
               <X className="w-5 h-5" />
@@ -1358,15 +1358,15 @@ export const GoogleWorkspaceModal: React.FC<GoogleWorkspaceModalProps> = ({
           <div
             className={`px-4 sm:px-5 py-2.5 text-xs flex flex-wrap items-center justify-between gap-2 border-b shrink-0 ${
               statusBanner?.type === 'success'
-                ? 'bg-emerald-950/70 border-emerald-700/40 text-emerald-200'
-                : 'bg-rose-950/70 border-rose-700/40 text-rose-200'
+                ? 'bg-[#4D9A78]/12 border-[#4D9A78]/55 text-[#7BC4A3]'
+                : 'bg-[#CF6464]/12 border-[#CF6464]/55 text-[#E59292]'
             }`}
           >
             <div className="flex items-center gap-2 min-w-0">
               {statusBanner?.type === 'success' ? (
-                <CheckCircle2 className="w-4 h-4 shrink-0" />
+                <CheckCircle2 className="w-4 h-4 shrink-0 text-[#4D9A78]" />
               ) : (
-                <AlertTriangle className="w-4 h-4 shrink-0" />
+                <AlertTriangle className="w-4 h-4 shrink-0 text-[#CF6464]" />
               )}
               <span className="break-words">{statusBanner?.text || authError}</span>
               {statusBanner?.linkUrl && toSafeExternalHttpUrl(statusBanner.linkUrl) && (
@@ -1384,7 +1384,7 @@ export const GoogleWorkspaceModal: React.FC<GoogleWorkspaceModalProps> = ({
             <button
               type="button"
               onClick={() => setStatusBanner(null)}
-              className="text-slate-400 hover:text-white cursor-pointer"
+              className="text-[#AEB9C4] hover:text-[#F0F0ED] cursor-pointer"
               aria-label="Dismiss notification"
             >
               <X className="w-3.5 h-3.5" />
@@ -1395,13 +1395,13 @@ export const GoogleWorkspaceModal: React.FC<GoogleWorkspaceModalProps> = ({
         {/* Body */}
         {!canUseExports ? (
           <div className="flex-1 flex flex-col items-center justify-center p-8 text-center">
-            <div className="w-16 h-16 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center mb-4">
-              <Lock className="w-8 h-8 text-amber-400" />
+            <div className="w-16 h-16 rounded-2xl bg-[#D2A052]/12 border border-[#D2A052]/55 flex items-center justify-center mb-4">
+              <Lock className="w-8 h-8 text-[#D2A052]" />
             </div>
-            <h3 className="text-lg font-bold text-white mb-2">
+            <h3 className="text-lg font-bold text-[#F0F0ED] mb-2">
               Workspace Hub Requires an Active PIN
             </h3>
-            <p className="text-xs text-slate-400 max-w-md mb-5 leading-relaxed">
+            <p className="text-xs text-[#AEB9C4] max-w-md mb-5 leading-relaxed">
               Enter an active 8-digit Trial PIN or Master Admin PIN to unlock Google Workspace sync and local bench exports.
             </p>
             <button
@@ -1414,7 +1414,7 @@ export const GoogleWorkspaceModal: React.FC<GoogleWorkspaceModalProps> = ({
                     'Enter an active 8-digit Trial PIN or Master Admin PIN to unlock Google Workspace exports.',
                 });
               }}
-              className="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold transition cursor-pointer"
+              className="px-4 py-2 rounded-lg bg-[#B58A58] hover:bg-[#C39866] text-[#111820] text-xs font-bold transition cursor-pointer"
             >
               Enter 8-Digit Trial PIN
             </button>
@@ -1422,7 +1422,7 @@ export const GoogleWorkspaceModal: React.FC<GoogleWorkspaceModalProps> = ({
         ) : (
           <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
             {/* Top Tabs */}
-            <div className="flex flex-wrap items-center gap-1.5 px-4 sm:px-5 py-2.5 bg-slate-950/80 border-b border-slate-800 shrink-0">
+            <div className="flex flex-wrap items-center gap-1.5 px-4 sm:px-5 py-2.5 bg-[#18222C] border-b border-[#384550] shrink-0">
               {hubTabs.map((tab) => {
                 const Icon = tab.icon;
                 const isActive = activeTab === tab.id;
@@ -1437,11 +1437,11 @@ export const GoogleWorkspaceModal: React.FC<GoogleWorkspaceModalProps> = ({
                     }}
                     className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
                       isActive
-                        ? 'bg-sky-600 text-white border border-sky-400/50'
-                        : 'bg-slate-900 text-slate-300 border border-slate-800 hover:border-slate-600 hover:text-white'
+                        ? 'bg-[#263440] text-[#F0F0ED] border border-[#B58A58]'
+                        : 'bg-[#202B35] text-[#AEB9C4] border border-[#384550] hover:border-[#4A5A67] hover:bg-[#303D48] hover:text-[#F0F0ED]'
                     }`}
                   >
-                    <Icon className="w-3.5 h-3.5" />
+                    <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-[#B58A58]' : 'text-[#B8C1CA]'}`} />
                     <span>{tab.label}</span>
                   </button>
                 );
@@ -1451,14 +1451,14 @@ export const GoogleWorkspaceModal: React.FC<GoogleWorkspaceModalProps> = ({
             {/* Cloud Auth Prompt or Active Workspace Tab */}
             {showAuthGate ? (
               <div className="flex-1 flex flex-col items-center justify-center p-6 sm:p-10 text-center space-y-4 overflow-y-auto">
-                <div className="w-14 h-14 rounded-2xl bg-sky-500/15 border border-sky-400/30 flex items-center justify-center text-sky-400">
+                <div className="w-14 h-14 rounded-2xl bg-[#202B35] border border-[#384550] flex items-center justify-center text-[#6D9FC4]">
                   <Cloud className="w-7 h-7" />
                 </div>
                 <div className="space-y-1.5 max-w-md">
-                  <h3 className="text-base font-bold text-white">
+                  <h3 className="text-base font-bold text-[#F0F0ED]">
                     Connect Google Workspace to AutoElectric Lab Pro
                   </h3>
-                  <p className="text-xs text-slate-400 leading-relaxed">
+                  <p className="text-xs text-[#AEB9C4] leading-relaxed">
                     Sign in with Google to authorize live access to Google Drive, Google Picker, Gmail, Google Docs, Google Tasks, Google Classroom, and Google Forms. Your OAuth token is kept in memory only and cleared automatically when you sign out.
                   </p>
                 </div>
@@ -1472,7 +1472,7 @@ export const GoogleWorkspaceModal: React.FC<GoogleWorkspaceModalProps> = ({
                   <button
                     type="button"
                     onClick={() => setActiveTab('LOCAL')}
-                    className="text-xs text-sky-400 hover:text-sky-300 underline cursor-pointer"
+                    className="text-xs text-[#96BEDD] hover:text-[#F0F0ED] underline cursor-pointer"
                   >
                     Or continue offline with Local Exports (.JSON, .CSV, .TXT, .MD)
                   </button>
@@ -1743,10 +1743,10 @@ export const GoogleWorkspaceModal: React.FC<GoogleWorkspaceModalProps> = ({
                         key={sub.id}
                         type="button"
                         onClick={() => setLocalSubTab(sub.id)}
-                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
+                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold transition cursor-pointer ${
                           localSubTab === sub.id
-                            ? 'bg-emerald-600 text-white'
-                            : 'bg-slate-800 text-slate-300 hover:text-white'
+                            ? 'bg-[#263440] border-[#B58A58] text-[#F0F0ED]'
+                            : 'bg-[#202B35] border-[#384550] text-[#AEB9C4] hover:bg-[#303D48] hover:text-[#F0F0ED]'
                         }`}
                       >
                         <Icon className="w-3.5 h-3.5" />
@@ -1758,18 +1758,18 @@ export const GoogleWorkspaceModal: React.FC<GoogleWorkspaceModalProps> = ({
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-[11px] font-semibold text-slate-300 mb-1">
+                    <label className="block text-[11px] font-semibold text-[#AEB9C4] mb-1">
                       Export File Title
                     </label>
                     <input
                       type="text"
                       value={exportTitle}
                       onChange={(e) => setExportTitle(e.target.value)}
-                      className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white focus:outline-none focus:border-sky-500"
+                      className="w-full px-3 py-2 rounded-lg bg-[#18222C] border border-[#384550] text-xs text-[#F0F0ED] focus:outline-none focus:border-[#B58A58]"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-semibold text-slate-300 mb-1">
+                    <label className="block text-[11px] font-semibold text-[#AEB9C4] mb-1">
                       Optional Technician Notes
                     </label>
                     <input
@@ -1777,7 +1777,7 @@ export const GoogleWorkspaceModal: React.FC<GoogleWorkspaceModalProps> = ({
                       value={techNotes}
                       onChange={(e) => setTechNotes(e.target.value)}
                       placeholder="Add bench findings or test notes..."
-                      className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-sky-500"
+                      className="w-full px-3 py-2 rounded-lg bg-[#18222C] border border-[#384550] text-xs text-[#F0F0ED] placeholder-[#8795A2] focus:outline-none focus:border-[#B58A58]"
                     />
                   </div>
                 </div>
@@ -1795,9 +1795,9 @@ export const GoogleWorkspaceModal: React.FC<GoogleWorkspaceModalProps> = ({
                             text: `Downloaded local bench snapshot "${filename}".`,
                           });
                         }}
-                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#6D9FC4]/18 border border-[#6D9FC4]/55 hover:bg-[#6D9FC4]/28 text-[#96BEDD] text-xs font-semibold cursor-pointer"
                       >
-                        <Download className="w-3.5 h-3.5" />
+                        <Download className="w-3.5 h-3.5 text-[#6D9FC4]" />
                         Download Bench Snapshot (.JSON)
                       </button>
                       <input
@@ -1810,9 +1810,9 @@ export const GoogleWorkspaceModal: React.FC<GoogleWorkspaceModalProps> = ({
                       <button
                         type="button"
                         onClick={() => fileInputRef.current?.click()}
-                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#4D9A78]/18 border border-[#4D9A78]/55 hover:bg-[#4D9A78]/28 text-[#7BC4A3] text-xs font-semibold cursor-pointer"
                       >
-                        <Upload className="w-3.5 h-3.5" />
+                        <Upload className="w-3.5 h-3.5 text-[#4D9A78]" />
                         Import Local Snapshot (.JSON)
                       </button>
                       <button
@@ -1839,7 +1839,7 @@ export const GoogleWorkspaceModal: React.FC<GoogleWorkspaceModalProps> = ({
                             setIsExportingLocalBackup(false);
                           }
                         }}
-                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-slate-950 text-xs font-bold cursor-pointer whitespace-nowrap shrink-0"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#B58A58] hover:bg-[#C39866] disabled:opacity-50 text-[#111820] text-xs font-bold cursor-pointer whitespace-nowrap shrink-0"
                       >
                         <HardDrive className="w-3.5 h-3.5" />
                         {isExportingLocalBackup
@@ -1849,20 +1849,20 @@ export const GoogleWorkspaceModal: React.FC<GoogleWorkspaceModalProps> = ({
                       <button
                         type="button"
                         onClick={() => void handleCopy(snapshotJson, 'Bench Snapshot JSON')}
-                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-semibold cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#202B35] hover:bg-[#303D48] border border-[#384550] text-[#F0F0ED] text-xs font-semibold cursor-pointer"
                       >
-                        <Copy className="w-3.5 h-3.5" />
+                        <Copy className="w-3.5 h-3.5 text-[#B8C1CA]" />
                         Copy JSON
                       </button>
                     </div>
 
                     {importedSnapshot && onLoadBenchSnapshot && (
-                      <div className="p-3.5 rounded-xl bg-emerald-950/40 border border-emerald-500/40 flex flex-wrap items-center justify-between gap-3">
+                      <div className="p-3.5 rounded-xl bg-[#4D9A78]/12 border border-[#4D9A78]/55 flex flex-wrap items-center justify-between gap-3">
                         <div className="text-xs">
-                          <div className="font-semibold text-emerald-200">
+                          <div className="font-semibold text-[#7BC4A3]">
                             Ready to Load: {importedSnapshot.title}
                           </div>
-                          <div className="text-[11px] text-emerald-300/80">
+                          <div className="text-[11px] text-[#AEB9C4]">
                             {importedSnapshot.ecuProfileLabel} · {importedSnapshot.wires.length} wires
                             · {importedSnapshot.faults.length} faults
                           </div>
@@ -1877,14 +1877,14 @@ export const GoogleWorkspaceModal: React.FC<GoogleWorkspaceModalProps> = ({
                             });
                             setImportedSnapshot(null);
                           }}
-                          className="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold cursor-pointer"
+                          className="px-3 py-1.5 rounded-lg bg-[#4D9A78] hover:bg-[#4D9A78]/90 text-[#111820] text-xs font-bold cursor-pointer"
                         >
                           Apply Snapshot to Bench
                         </button>
                       </div>
                     )}
 
-                    <pre className="p-3.5 rounded-xl border border-slate-800 bg-slate-950/90 text-[11px] font-mono text-slate-300 max-h-72 overflow-auto">
+                    <pre className="p-3.5 rounded-xl border border-[#384550] bg-[#18222C] text-[11px] font-mono text-[#AEB9C4] max-h-72 overflow-auto">
                       {snapshotJson}
                     </pre>
                   </div>
@@ -1903,21 +1903,21 @@ export const GoogleWorkspaceModal: React.FC<GoogleWorkspaceModalProps> = ({
                             text: `Downloaded live MNA pinout matrix "${filename}".`,
                           });
                         }}
-                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#4D9A78]/18 border border-[#4D9A78]/55 hover:bg-[#4D9A78]/28 text-[#7BC4A3] text-xs font-semibold cursor-pointer"
                       >
-                        <Download className="w-3.5 h-3.5" />
+                        <Download className="w-3.5 h-3.5 text-[#4D9A78]" />
                         Download Pinout Matrix (.CSV)
                       </button>
                       <button
                         type="button"
                         onClick={() => void handleCopy(pinoutMatrixCsv, 'Pinout Matrix CSV')}
-                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-semibold cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#202B35] hover:bg-[#303D48] border border-[#384550] text-[#F0F0ED] text-xs font-semibold cursor-pointer"
                       >
-                        <Copy className="w-3.5 h-3.5" />
+                        <Copy className="w-3.5 h-3.5 text-[#B8C1CA]" />
                         Copy CSV
                       </button>
                     </div>
-                    <pre className="p-3.5 rounded-xl border border-slate-800 bg-slate-950/90 text-[11px] font-mono text-slate-300 max-h-72 overflow-auto">
+                    <pre className="p-3.5 rounded-xl border border-[#384550] bg-[#18222C] text-[11px] font-mono text-[#AEB9C4] max-h-72 overflow-auto">
                       {pinoutMatrixCsv}
                     </pre>
                   </div>
@@ -1936,21 +1936,21 @@ export const GoogleWorkspaceModal: React.FC<GoogleWorkspaceModalProps> = ({
                             text: `Downloaded diagnostic report "${filename}".`,
                           });
                         }}
-                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#6D9FC4]/18 border border-[#6D9FC4]/55 hover:bg-[#6D9FC4]/28 text-[#96BEDD] text-xs font-semibold cursor-pointer"
                       >
-                        <Download className="w-3.5 h-3.5" />
+                        <Download className="w-3.5 h-3.5 text-[#6D9FC4]" />
                         Download Diagnostic Report (.TXT)
                       </button>
                       <button
                         type="button"
                         onClick={() => void handleCopy(diagnosticReportTxt, 'Diagnostic Report')}
-                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-semibold cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#202B35] hover:bg-[#303D48] border border-[#384550] text-[#F0F0ED] text-xs font-semibold cursor-pointer"
                       >
-                        <Copy className="w-3.5 h-3.5" />
+                        <Copy className="w-3.5 h-3.5 text-[#B8C1CA]" />
                         Copy Report
                       </button>
                     </div>
-                    <pre className="p-3.5 rounded-xl border border-slate-800 bg-slate-950/90 text-[11px] font-mono text-slate-300 whitespace-pre-wrap max-h-72 overflow-auto">
+                    <pre className="p-3.5 rounded-xl border border-[#384550] bg-[#18222C] text-[11px] font-mono text-[#AEB9C4] whitespace-pre-wrap max-h-72 overflow-auto">
                       {diagnosticReportTxt}
                     </pre>
                   </div>
@@ -1969,7 +1969,7 @@ export const GoogleWorkspaceModal: React.FC<GoogleWorkspaceModalProps> = ({
                             text: `Downloaded repair checklist "${filename}".`,
                           });
                         }}
-                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#B58A58] hover:bg-[#C39866] text-[#111820] text-xs font-bold cursor-pointer"
                       >
                         <Download className="w-3.5 h-3.5" />
                         Download Repair Checklist (.MD)
@@ -1977,13 +1977,13 @@ export const GoogleWorkspaceModal: React.FC<GoogleWorkspaceModalProps> = ({
                       <button
                         type="button"
                         onClick={() => void handleCopy(repairChecklistMd, 'Repair Checklist')}
-                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-semibold cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#202B35] hover:bg-[#303D48] border border-[#384550] text-[#F0F0ED] text-xs font-semibold cursor-pointer"
                       >
-                        <Copy className="w-3.5 h-3.5" />
+                        <Copy className="w-3.5 h-3.5 text-[#B8C1CA]" />
                         Copy Markdown
                       </button>
                     </div>
-                    <pre className="p-3.5 rounded-xl border border-slate-800 bg-slate-950/90 text-[11px] font-mono text-slate-300 whitespace-pre-wrap max-h-72 overflow-auto">
+                    <pre className="p-3.5 rounded-xl border border-[#384550] bg-[#18222C] text-[11px] font-mono text-[#AEB9C4] whitespace-pre-wrap max-h-72 overflow-auto">
                       {repairChecklistMd}
                     </pre>
                   </div>

@@ -65,7 +65,7 @@ export const BenchDigitalDashboardStrip: React.FC<BenchDigitalDashboardStripProp
         verdict: 'IDLE' as const,
         label: 'IDLE · NO ACTIVE TEST',
         detail: 'Enable KL30 bench supply to begin simulated electrical & signal verification.',
-        badgeClass: 'border-[#334663] bg-[#0B1220] text-[#91A4BD]',
+        badgeClass: 'border-[#384550] bg-[#18222C] text-[#AEB9C4]',
       };
     }
     if (circuitSolution.isSupplyCurrentTripped || rpmEmulator.ckpSignalLost) {
@@ -75,7 +75,7 @@ export const BenchDigitalDashboardStrip: React.FC<BenchDigitalDashboardStripProp
         detail: circuitSolution.isSupplyCurrentTripped
           ? 'Bench load exceeded current limit — inspect shorted rail or TVS diode.'
           : 'Crankshaft VR 60-2 sync pulse missing (DTC P0335).',
-        badgeClass: 'border-[#F05252]/65 bg-[#260D14] text-[#FFA8B2]',
+        badgeClass: 'border-[#CF6464]/65 bg-[#CF6464]/12 text-[#E59292]',
       };
     }
     if (activeDtcs.length > 0 || activeFaultCount > 0) {
@@ -86,14 +86,14 @@ export const BenchDigitalDashboardStrip: React.FC<BenchDigitalDashboardStripProp
           activeDtcs.length > 0
             ? `Active ECU trouble codes: ${activeDtcs.map((d) => d.code).join(', ')}`
             : `${activeFaultCount} injected circuit fault(s) active on harness.`,
-        badgeClass: 'border-[#F59E0B]/60 bg-[#261B09] text-[#FCD34D]',
+        badgeClass: 'border-[#D2A052]/60 bg-[#D2A052]/12 text-[#E4BA75]',
       };
     }
     return {
       verdict: 'PASS' as const,
       label: 'PASS · RAILS & SIGNALS NOMINAL',
       detail: 'KL30, 5.0V VREF, SGND, and simulated sensor channels within OEM tolerance.',
-      badgeClass: 'border-[#20D889]/55 bg-[#0A2319] text-[#86EFAC]',
+      badgeClass: 'border-[#4D9A78]/55 bg-[#4D9A78]/12 text-[#7BC4A3]',
     };
   }, [isEnergized, circuitSolution.isSupplyCurrentTripped, rpmEmulator.ckpSignalLost, activeDtcs, activeFaultCount]);
 
@@ -179,9 +179,9 @@ export const BenchDigitalDashboardStrip: React.FC<BenchDigitalDashboardStripProp
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 min-w-0 font-bold uppercase tracking-wider text-[10px]">
             {testResultSummary.verdict === 'PASS' ? (
-              <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#20D889]" />
+              <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#4D9A78]" />
             ) : testResultSummary.verdict === 'IDLE' ? (
-              <Zap className="h-3.5 w-3.5 shrink-0 text-[#91A4BD]" />
+              <Zap className="h-3.5 w-3.5 shrink-0 text-[#AEB9C4]" />
             ) : (
               <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
             )}
@@ -198,12 +198,12 @@ export const BenchDigitalDashboardStrip: React.FC<BenchDigitalDashboardStripProp
       <div className="aelp-alloy-subpanel rounded-lg p-2">
         <div className="flex items-center justify-between gap-1.5 mb-1.5">
           <div className="flex items-center gap-1.5 min-w-0">
-            <Activity className="h-3.5 w-3.5 text-[#19C8F5] shrink-0" />
-            <span className="text-[9.5px] font-bold uppercase tracking-wider text-[#EAF3FF] truncate">
+            <Activity className="h-3.5 w-3.5 text-[#B8C1CA] shrink-0" />
+            <span className="text-[9.5px] font-bold uppercase tracking-wider text-[#F0F0ED] truncate">
               Signal Monitor · {signalFreqHz} Hz
             </span>
           </div>
-          <div className="inline-flex rounded border border-[#203653] bg-[#050A12] overflow-hidden">
+          <div className="inline-flex rounded border border-[#384550] bg-[#111820] overflow-hidden">
             {(['CKP', 'INJ', 'CAN'] as const).map((ch) => (
               <button
                 key={ch}
@@ -211,8 +211,8 @@ export const BenchDigitalDashboardStrip: React.FC<BenchDigitalDashboardStripProp
                 onClick={() => setWaveChannel(ch)}
                 className={`px-1.5 py-0.5 text-[8.5px] font-bold uppercase cursor-pointer ${
                   waveChannel === ch
-                    ? 'bg-[#19C8F5]/20 text-[#19C8F5]'
-                    : 'text-[#8899B0] hover:text-white'
+                    ? 'bg-[#263440] text-[#B58A58]'
+                    : 'text-[#8795A2] hover:text-[#F0F0ED]'
                 }`}
               >
                 {ch}
@@ -221,20 +221,20 @@ export const BenchDigitalDashboardStrip: React.FC<BenchDigitalDashboardStripProp
           </div>
         </div>
 
-        <div className="relative h-[48px] w-full overflow-hidden rounded border border-[#1E2F47] bg-[#04070D]">
+        <div className="relative h-[48px] w-full overflow-hidden rounded border border-[#384550] bg-[#0B1117]">
           <svg viewBox="0 0 240 48" preserveAspectRatio="none" className="h-full w-full block">
-            <line x1="0" y1="24" x2="240" y2="24" stroke="#132236" strokeWidth="1" strokeDasharray="3 3" />
+            <line x1="0" y1="24" x2="240" y2="24" stroke="#1D2A36" strokeWidth="1" strokeDasharray="3 3" />
             <path
               d={miniWaveformPath}
               fill="none"
-              stroke={!isEnergized ? '#475569' : testResultSummary.verdict === 'FAULT' ? '#F05252' : '#20D889'}
+              stroke={!isEnergized ? '#475569' : testResultSummary.verdict === 'FAULT' ? '#CF6464' : '#4D9A78'}
               strokeWidth="1.25"
               strokeLinecap="round"
               strokeLinejoin="round"
             />
           </svg>
           {!isEnergized && (
-            <span className="pointer-events-none absolute inset-0 flex items-center justify-center text-[8.5px] uppercase tracking-wider text-[#64748B]">
+            <span className="pointer-events-none absolute inset-0 flex items-center justify-center text-[8.5px] uppercase tracking-wider text-[#8795A2]">
               Bench Idle · 0.00V
             </span>
           )}
@@ -245,8 +245,8 @@ export const BenchDigitalDashboardStrip: React.FC<BenchDigitalDashboardStripProp
       <div className="aelp-alloy-subpanel rounded-lg p-2">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5">
-            <ClipboardList className="h-3.5 w-3.5 text-[#19C8F5]" />
-            <span className="text-[9.5px] font-bold uppercase tracking-wider text-[#EAF3FF]">
+            <ClipboardList className="h-3.5 w-3.5 text-[#B8C1CA]" />
+            <span className="text-[9.5px] font-bold uppercase tracking-wider text-[#F0F0ED]">
               Measurement History ({history.length})
             </span>
           </div>
@@ -254,9 +254,9 @@ export const BenchDigitalDashboardStrip: React.FC<BenchDigitalDashboardStripProp
             <button
               type="button"
               onClick={handleLogMeasurementSnapshot}
-              className="inline-flex items-center gap-1 rounded border border-[#19C8F5]/45 bg-[#0D2036] px-2 py-0.5 text-[9px] font-bold text-[#EAF3FF] hover:border-[#19C8F5] cursor-pointer"
+              className="inline-flex items-center gap-1 rounded border border-[#B58A58]/55 bg-[#202B35] px-2 py-0.5 text-[9px] font-bold text-[#F0F0ED] hover:border-[#B58A58] hover:bg-[#263440] cursor-pointer"
             >
-              <Plus className="h-2.5 w-2.5 text-[#19C8F5]" />
+              <Plus className="h-2.5 w-2.5 text-[#B58A58]" />
               <span>Log Reading</span>
             </button>
             {history.length > 0 && (
@@ -264,7 +264,7 @@ export const BenchDigitalDashboardStrip: React.FC<BenchDigitalDashboardStripProp
                 type="button"
                 onClick={() => setHistory([])}
                 title="Clear measurement history"
-                className="rounded border border-[#203653] bg-[#08101C] p-1 text-[#91A4BD] hover:text-white cursor-pointer"
+                className="rounded border border-[#384550] bg-[#18222C] p-1 text-[#AEB9C4] hover:text-[#F0F0ED] cursor-pointer"
               >
                 <RotateCcw className="h-2.5 w-2.5" />
               </button>
@@ -273,7 +273,7 @@ export const BenchDigitalDashboardStrip: React.FC<BenchDigitalDashboardStripProp
         </div>
 
         {history.length === 0 ? (
-          <div className="mt-1.5 text-[9.5px] text-[#7D90AA]">
+          <div className="mt-1.5 text-[9.5px] text-[#8795A2]">
             Click <strong>Log Reading</strong> to record timestamped simulated voltage, current, frequency, and DMM test results.
           </div>
         ) : (
@@ -281,21 +281,21 @@ export const BenchDigitalDashboardStrip: React.FC<BenchDigitalDashboardStripProp
             {history.map((item) => (
               <div
                 key={item.id}
-                className="flex items-center justify-between gap-1.5 rounded border border-[#1A2940] bg-[#060B14] px-2 py-1 text-[9px]"
+                className="flex items-center justify-between gap-1.5 rounded border border-[#384550] bg-[#111820] px-2 py-1 text-[9px]"
               >
-                <span className="text-[#8899B0] shrink-0">{item.timestamp}</span>
-                <span className="text-[#EAF3FF] font-semibold truncate">
+                <span className="text-[#8795A2] shrink-0">{item.timestamp}</span>
+                <span className="text-[#F0F0ED] font-semibold truncate">
                   {item.supplyV} · {item.currentA} · {item.freqHz} · {item.note}
                 </span>
                 <span
                   className={`shrink-0 font-bold ${
                     item.verdict === 'PASS'
-                      ? 'text-[#20D889]'
+                      ? 'text-[#7BC4A3]'
                       : item.verdict === 'FAULT'
-                      ? 'text-[#F05252]'
+                      ? 'text-[#E59292]'
                       : item.verdict === 'WARN'
-                      ? 'text-[#F59E0B]'
-                      : 'text-[#91A4BD]'
+                      ? 'text-[#E4BA75]'
+                      : 'text-[#AEB9C4]'
                   }`}
                 >
                   {item.verdict}

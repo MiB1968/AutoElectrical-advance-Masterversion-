@@ -320,10 +320,10 @@ export const ScraperQueueTab: React.FC<ScraperQueueTabProps> = ({
           role="status"
           className={`rounded-lg border px-3.5 py-2.5 font-mono text-xs ${
             statusMessage.tone === 'ok'
-              ? 'border-[#20D889]/50 bg-[#072017] text-[#86EFAC]'
+              ? 'border-[#4D9A78]/55 bg-[#4D9A78]/10 text-[#7BC4A3]'
               : statusMessage.tone === 'warn'
-              ? 'border-[#FFB020]/50 bg-[#231908] text-[#FCD34D]'
-              : 'border-[#FF4D62]/50 bg-[#260D14] text-[#FFA8B2]'
+              ? 'border-[#D2A052]/55 bg-[#D2A052]/10 text-[#E4BA75]'
+              : 'border-[#CF6464]/55 bg-[#CF6464]/10 text-[#E59292]'
           }`}
         >
           {statusMessage.text}
@@ -331,30 +331,30 @@ export const ScraperQueueTab: React.FC<ScraperQueueTabProps> = ({
       )}
 
       {/* Extraction Policy & Offline Mode Bar */}
-      <div className="rounded-xl border border-[#1E3350] bg-[#08111F] p-3.5 flex flex-col lg:flex-row lg:items-end justify-between gap-3">
+      <div className="rounded-xl border border-[#384550] bg-[#18222C] p-3.5 flex flex-col lg:flex-row lg:items-end justify-between gap-3">
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 flex-1">
           <div>
-            <label className="block font-mono text-[10px] uppercase text-[#7D92AE] mb-1">
+            <label className="block font-mono text-[10px] uppercase text-[#8795A2] mb-1">
               Extraction Scope
             </label>
             <select
               value={extractMode}
               onChange={(e) => setExtractMode(e.target.value as ScraperExtractMode)}
-              className="w-full rounded-lg border border-[#223857] bg-[#050A14] px-2.5 py-1.5 text-xs text-[#EAF3FF] focus:border-[#19C8F5] focus:outline-none cursor-pointer"
+              className="w-full rounded-lg border border-[#384550] bg-[#111820] px-2.5 py-1.5 text-xs text-[#F0F0ED] focus:border-[#B58A58] focus:outline-none cursor-pointer"
             >
               <option value="all_categories">All 7 Technical Categories</option>
               <option value="single_category">Single Target Category</option>
             </select>
           </div>
           <div>
-            <label className="block font-mono text-[10px] uppercase text-[#7D92AE] mb-1">
+            <label className="block font-mono text-[10px] uppercase text-[#8795A2] mb-1">
               Target Category
             </label>
             <select
               disabled={extractMode !== 'single_category'}
               value={targetRecordType}
               onChange={(e) => setTargetRecordType(e.target.value as ScraperRecordType)}
-              className="w-full rounded-lg border border-[#223857] bg-[#050A14] px-2.5 py-1.5 text-xs text-[#EAF3FF] disabled:opacity-50 focus:border-[#19C8F5] focus:outline-none cursor-pointer"
+              className="w-full rounded-lg border border-[#384550] bg-[#111820] px-2.5 py-1.5 text-xs text-[#F0F0ED] disabled:opacity-50 focus:border-[#B58A58] focus:outline-none cursor-pointer"
             >
               {SCRAPER_RECORD_TYPES.map((rt) => (
                 <option key={rt} value={rt}>
@@ -364,13 +364,13 @@ export const ScraperQueueTab: React.FC<ScraperQueueTabProps> = ({
             </select>
           </div>
           <div>
-            <label className="block font-mono text-[10px] uppercase text-[#7D92AE] mb-1">
+            <label className="block font-mono text-[10px] uppercase text-[#8795A2] mb-1">
               Source Trust Tier
             </label>
             <select
               value={sourceTier}
               onChange={(e) => setSourceTier(e.target.value as ScraperSourceTier)}
-              className="w-full rounded-lg border border-[#223857] bg-[#050A14] px-2.5 py-1.5 text-xs text-[#EAF3FF] focus:border-[#19C8F5] focus:outline-none cursor-pointer"
+              className="w-full rounded-lg border border-[#384550] bg-[#111820] px-2.5 py-1.5 text-xs text-[#F0F0ED] focus:border-[#B58A58] focus:outline-none cursor-pointer"
             >
               <option value="oem_verified">OEM Verified</option>
               <option value="aftermarket_reference">Aftermarket Reference</option>
@@ -385,8 +385,8 @@ export const ScraperQueueTab: React.FC<ScraperQueueTabProps> = ({
           onClick={handleToggleOffline}
           className={`inline-flex items-center justify-center gap-2 rounded-lg border px-3 py-2 font-mono text-xs font-semibold transition cursor-pointer shrink-0 ${
             offlineMode
-              ? 'border-[#FFB020]/60 bg-[#231908] text-[#FCD34D]'
-              : 'border-[#223857] bg-[#050A14] text-[#9FB2CC] hover:border-[#19C8F5]/60 hover:text-[#EAF3FF]'
+              ? 'border-[#D2A052]/60 bg-[#D2A052]/10 text-[#E4BA75]'
+              : 'border-[#384550] bg-[#111820] text-[#AEB9C4] hover:border-[#B58A58]/70 hover:text-[#F0F0ED]'
           }`}
         >
           <WifiOff className="h-3.5 w-3.5" />
@@ -397,13 +397,13 @@ export const ScraperQueueTab: React.FC<ScraperQueueTabProps> = ({
       {/* Single URL + Bulk CSV Importer & Manual Extractor */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* Left: Single URL & Bulk CSV */}
-        <div className="rounded-xl border border-[#1E3350] bg-[#08111F] p-4 space-y-4">
+        <div className="rounded-xl border border-[#384550] bg-[#18222C] p-4 space-y-4">
           <div>
-            <h3 className="text-sm font-bold text-white flex items-center gap-2">
-              <ShieldCheck className="h-4 w-4 text-[#19C8F5]" />
+            <h3 className="text-sm font-bold text-[#F0F0ED] flex items-center gap-2">
+              <ShieldCheck className="h-4 w-4 text-[#B58A58]" />
               <span>Authorized URL & robots.txt Queue</span>
             </h3>
-            <p className="text-xs text-[#8FA4C0] mt-0.5">
+            <p className="text-xs text-[#AEB9C4] mt-0.5">
               Only allowlisted OEM and public technical domains are fetched after robots.txt validation.
             </p>
           </div>
@@ -415,23 +415,23 @@ export const ScraperQueueTab: React.FC<ScraperQueueTabProps> = ({
               value={singleUrl}
               onChange={(e) => setSingleUrl(e.target.value)}
               placeholder="https://charm.li/Toyota/2019/Corolla/..."
-              className="w-full rounded-lg border border-[#223857] bg-[#050A14] px-3 py-2 font-mono text-xs text-[#EAF3FF] placeholder-[#607796] focus:border-[#19C8F5] focus:outline-none"
+              className="w-full rounded-lg border border-[#384550] bg-[#111820] px-3 py-2 font-mono text-xs text-[#F0F0ED] placeholder-[#8795A2] focus:border-[#B58A58] focus:outline-none"
             />
             <div className="flex flex-wrap gap-2">
               <button
                 type="button"
                 disabled={!singleUrl.trim() || busyAction !== null}
                 onClick={handleCheckRobots}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[#223857] bg-[#050A14] px-3 py-1.5 font-mono text-xs text-[#CFE0F5] hover:border-[#19C8F5]/60 disabled:opacity-50 cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#384550] bg-[#111820] px-3 py-1.5 font-mono text-xs text-[#AEB9C4] hover:border-[#B8C1CA]/60 hover:text-[#F0F0ED] disabled:opacity-50 cursor-pointer"
               >
-                <ShieldCheck className="h-3.5 w-3.5 text-[#19C8F5]" />
+                <ShieldCheck className="h-3.5 w-3.5 text-[#B8C1CA]" />
                 <span>Check robots.txt</span>
               </button>
               <button
                 type="button"
                 disabled={!singleUrl.trim() || busyAction !== null}
                 onClick={() => handleEnqueueSingle(false)}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[#223857] bg-[#0D1E34] px-3 py-1.5 font-mono text-xs text-[#EAF3FF] hover:border-[#19C8F5] disabled:opacity-50 cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#384550] bg-[#202B35] px-3 py-1.5 font-mono text-xs text-[#F0F0ED] hover:border-[#B58A58] disabled:opacity-50 cursor-pointer"
               >
                 <Plus className="h-3.5 w-3.5" />
                 <span>Add to Queue</span>
@@ -440,14 +440,14 @@ export const ScraperQueueTab: React.FC<ScraperQueueTabProps> = ({
                 type="button"
                 disabled={!singleUrl.trim() || busyAction !== null}
                 onClick={() => handleEnqueueSingle(true)}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[#19C8F5]/60 bg-[#0E2946] px-3 py-1.5 font-mono text-xs font-semibold text-[#7EE2FF] hover:bg-[#13365B] disabled:opacity-50 cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#B58A58]/70 bg-[#263440] px-3 py-1.5 font-mono text-xs font-semibold text-[#F0F0ED] hover:bg-[#303D48] disabled:opacity-50 cursor-pointer"
               >
-                <Play className="h-3.5 w-3.5" />
+                <Play className="h-3.5 w-3.5 text-[#B58A58]" />
                 <span>Queue & Run</span>
               </button>
             </div>
             {robotsResult && (
-              <p className="font-mono text-[11px] text-[#9FB2CC] tabular-nums">
+              <p className="font-mono text-[11px] text-[#AEB9C4] tabular-nums">
                 robots.txt: {robotsResult.allowed ? 'ALLOWED' : 'BLOCKED'} · Delay{' '}
                 {robotsResult.crawlDelay ?? 0}s · {robotsResult.robotsUrl}
               </p>
@@ -455,13 +455,13 @@ export const ScraperQueueTab: React.FC<ScraperQueueTabProps> = ({
           </div>
 
           {/* Bulk CSV / Newline Importer */}
-          <div className="pt-3.5 border-t border-[#172842] space-y-2.5">
+          <div className="pt-3.5 border-t border-[#303D48] space-y-2.5">
             <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-xs font-bold text-white">
-                <FileSpreadsheet className="h-4 w-4 text-[#20D889]" />
+              <div className="flex items-center gap-2 text-xs font-bold text-[#F0F0ED]">
+                <FileSpreadsheet className="h-4 w-4 text-[#4D9A78]" />
                 <span>Bulk CSV / Multi-URL Importer</span>
               </div>
-              <label className="inline-flex items-center gap-1.5 rounded-md border border-[#223857] bg-[#050A14] px-2.5 py-1 font-mono text-[11px] text-[#20D889] hover:border-[#20D889]/60 cursor-pointer">
+              <label className="inline-flex items-center gap-1.5 rounded-md border border-[#384550] bg-[#111820] px-2.5 py-1 font-mono text-[11px] text-[#4D9A78] hover:border-[#4D9A78]/60 cursor-pointer">
                 <Upload className="h-3 w-3" />
                 <span>Load .CSV / .TXT</span>
                 <input
@@ -479,11 +479,11 @@ export const ScraperQueueTab: React.FC<ScraperQueueTabProps> = ({
               value={bulkText}
               onChange={(e) => setBulkText(e.target.value)}
               placeholder={'Paste URLs (one per line) or RFC 4180 CSV rows:\nurl,brand,model\nhttps://charm.li/Toyota/2019/Corolla,Toyota,Corolla'}
-              className="w-full rounded-lg border border-[#223857] bg-[#050A14] p-2.5 font-mono text-[11px] text-[#EAF3FF] placeholder-[#607796] focus:border-[#19C8F5] focus:outline-none"
+              className="w-full rounded-lg border border-[#384550] bg-[#111820] p-2.5 font-mono text-[11px] text-[#F0F0ED] placeholder-[#8795A2] focus:border-[#B58A58] focus:outline-none"
             />
 
             {bulkParse.isMultiColumnCsv && bulkParse.detectedColumns.length > 1 && (
-              <div className="flex items-center gap-2 font-mono text-[11px] text-[#9FB2CC]">
+              <div className="flex items-center gap-2 font-mono text-[11px] text-[#AEB9C4]">
                 <label htmlFor="bulk-url-col-select">URL Column:</label>
                 <select
                   id="bulk-url-col-select"
@@ -493,7 +493,7 @@ export const ScraperQueueTab: React.FC<ScraperQueueTabProps> = ({
                       e.target.value === 'all' ? 'all' : Number(e.target.value)
                     )
                   }
-                  className="rounded border border-[#223857] bg-[#050A14] px-2 py-1 text-[11px] text-[#EAF3FF]"
+                  className="rounded border border-[#384550] bg-[#111820] px-2 py-1 text-[11px] text-[#F0F0ED]"
                 >
                   <option value="all">All Columns (Auto-Detect URLs)</option>
                   {bulkParse.detectedColumns.map((col) => (
@@ -506,13 +506,13 @@ export const ScraperQueueTab: React.FC<ScraperQueueTabProps> = ({
             )}
 
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="font-mono text-[11px] text-[#8FA4C0] tabular-nums">
+              <p className="font-mono text-[11px] text-[#AEB9C4] tabular-nums">
                 Valid{' '}
-                <span className="text-[#20D889] font-semibold">{bulkParse.validUrls.length}</span> ·
+                <span className="text-[#4D9A78] font-semibold">{bulkParse.validUrls.length}</span> ·
                 Duplicates{' '}
-                <span className="text-[#FFB020] font-semibold">{bulkParse.duplicates.length}</span>{' '}
+                <span className="text-[#D2A052] font-semibold">{bulkParse.duplicates.length}</span>{' '}
                 · Invalid{' '}
-                <span className="text-[#FF4D62] font-semibold">
+                <span className="text-[#CF6464] font-semibold">
                   {bulkParse.invalidEntries.length}
                 </span>
               </p>
@@ -520,7 +520,7 @@ export const ScraperQueueTab: React.FC<ScraperQueueTabProps> = ({
                 type="button"
                 disabled={bulkParse.validUrls.length === 0 || busyAction !== null}
                 onClick={handleEnqueueBulk}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[#20D889]/55 bg-[#09241A] px-3 py-1.5 font-mono text-xs font-semibold text-[#86EFAC] hover:bg-[#0D3225] disabled:opacity-50 cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#4D9A78]/55 bg-[#4D9A78]/15 px-3 py-1.5 font-mono text-xs font-semibold text-[#7BC4A3] hover:bg-[#4D9A78]/25 disabled:opacity-50 cursor-pointer"
               >
                 <Plus className="h-3.5 w-3.5" />
                 <span>Queue {bulkParse.validUrls.length} Valid URL(s)</span>
@@ -530,15 +530,15 @@ export const ScraperQueueTab: React.FC<ScraperQueueTabProps> = ({
         </div>
 
         {/* Right: Offline Direct HTML / Technical Spec Extractor */}
-        <div className="rounded-xl border border-[#1E3350] bg-[#08111F] p-4 flex flex-col justify-between space-y-3">
+        <div className="rounded-xl border border-[#384550] bg-[#18222C] p-4 flex flex-col justify-between space-y-3">
           <div className="space-y-3">
             <div className="flex items-start justify-between gap-2">
               <div>
-                <h3 className="text-sm font-bold text-white flex items-center gap-2">
-                  <FileText className="h-4 w-4 text-[#19C8F5]" />
+                <h3 className="text-sm font-bold text-[#F0F0ED] flex items-center gap-2">
+                  <FileText className="h-4 w-4 text-[#B58A58]" />
                   <span>Direct HTML / Technical Spec Extractor</span>
                 </h3>
-                <p className="text-xs text-[#8FA4C0] mt-0.5">
+                <p className="text-xs text-[#AEB9C4] mt-0.5">
                   Paste raw OEM HTML pinout tables, DTC text, or sensor specs to extract, validate against placeholder rules, normalize units, and ingest offline.
                 </p>
               </div>
@@ -546,7 +546,7 @@ export const ScraperQueueTab: React.FC<ScraperQueueTabProps> = ({
                 type="button"
                 data-testid="scraper-load-sample-html-btn"
                 onClick={() => setManualContent(SAMPLE_MANUAL_HTML)}
-                className="shrink-0 rounded-md border border-[#223857] bg-[#050A14] px-2.5 py-1 font-mono text-[11px] text-[#7EE2FF] hover:border-[#19C8F5] cursor-pointer"
+                className="shrink-0 rounded-md border border-[#384550] bg-[#111820] px-2.5 py-1 font-mono text-[11px] text-[#B8C1CA] hover:border-[#B58A58] hover:text-[#F0F0ED] cursor-pointer"
               >
                 Load Sample HTML
               </button>
@@ -554,31 +554,31 @@ export const ScraperQueueTab: React.FC<ScraperQueueTabProps> = ({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <div>
-                <label className="block font-mono text-[10px] uppercase text-[#7D92AE] mb-1">
+                <label className="block font-mono text-[10px] uppercase text-[#8795A2] mb-1">
                   Source Provenance URL
                 </label>
                 <input
                   type="url"
                   value={manualSourceUrl}
                   onChange={(e) => setManualSourceUrl(e.target.value)}
-                  className="w-full rounded-lg border border-[#223857] bg-[#050A14] px-3 py-1.5 font-mono text-xs text-[#EAF3FF] focus:border-[#19C8F5] focus:outline-none"
+                  className="w-full rounded-lg border border-[#384550] bg-[#111820] px-3 py-1.5 font-mono text-xs text-[#F0F0ED] focus:border-[#B58A58] focus:outline-none"
                 />
               </div>
               <div>
-                <label className="block font-mono text-[10px] uppercase text-[#7D92AE] mb-1">
+                <label className="block font-mono text-[10px] uppercase text-[#8795A2] mb-1">
                   Document Title
                 </label>
                 <input
                   type="text"
                   value={manualTitle}
                   onChange={(e) => setManualTitle(e.target.value)}
-                  className="w-full rounded-lg border border-[#223857] bg-[#050A14] px-3 py-1.5 text-xs text-[#EAF3FF] focus:border-[#19C8F5] focus:outline-none"
+                  className="w-full rounded-lg border border-[#384550] bg-[#111820] px-3 py-1.5 text-xs text-[#F0F0ED] focus:border-[#B58A58] focus:outline-none"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block font-mono text-[10px] uppercase text-[#7D92AE] mb-1">
+              <label className="block font-mono text-[10px] uppercase text-[#8795A2] mb-1">
                 Raw HTML Pinout Table or Service Manual Excerpt
               </label>
               <textarea
@@ -586,18 +586,18 @@ export const ScraperQueueTab: React.FC<ScraperQueueTabProps> = ({
                 value={manualContent}
                 onChange={(e) => setManualContent(e.target.value)}
                 placeholder="Paste HTML <table> pinout rows, DTC codes (e.g. P0335), voltage/resistance/pressure specs..."
-                className="w-full rounded-lg border border-[#223857] bg-[#050A14] p-2.5 font-mono text-[11px] text-[#EAF3FF] placeholder-[#607796] focus:border-[#19C8F5] focus:outline-none"
+                className="w-full rounded-lg border border-[#384550] bg-[#111820] p-2.5 font-mono text-[11px] text-[#F0F0ED] placeholder-[#8795A2] focus:border-[#B58A58] focus:outline-none"
               />
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#172842]">
-            <label className="inline-flex items-center gap-2 font-mono text-[11px] text-[#CFE0F5] cursor-pointer">
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#303D48]">
+            <label className="inline-flex items-center gap-2 font-mono text-[11px] text-[#AEB9C4] cursor-pointer">
               <input
                 type="checkbox"
                 checked={useAiExtraction}
                 onChange={(e) => setUseAiExtraction(e.target.checked)}
-                className="rounded border-[#223857] bg-[#050A14] accent-[#19C8F5]"
+                className="rounded border-[#384550] bg-[#111820] accent-[#B58A58]"
               />
               <span>AI-Assisted Extraction (every token counted)</span>
             </label>
@@ -606,9 +606,9 @@ export const ScraperQueueTab: React.FC<ScraperQueueTabProps> = ({
               data-testid="scraper-extract-ingest-btn"
               disabled={!manualContent.trim() || busyAction !== null}
               onClick={handleManualExtract}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#19C8F5]/60 bg-[#0E2946] px-3.5 py-2 font-mono text-xs font-semibold text-[#7EE2FF] hover:bg-[#13365B] disabled:opacity-50 cursor-pointer shrink-0"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#B58A58]/70 bg-[#263440] px-3.5 py-2 font-mono text-xs font-semibold text-[#F0F0ED] hover:bg-[#303D48] disabled:opacity-50 cursor-pointer shrink-0"
             >
-              <Play className="h-3.5 w-3.5" />
+              <Play className="h-3.5 w-3.5 text-[#B58A58]" />
               <span>{busyAction === 'manual-extract' ? 'Extracting…' : 'Extract & Ingest'}</span>
             </button>
           </div>
@@ -616,11 +616,11 @@ export const ScraperQueueTab: React.FC<ScraperQueueTabProps> = ({
       </div>
 
       {/* Scrape Jobs Queue Table */}
-      <div className="rounded-xl border border-[#1E3350] bg-[#08111F] overflow-hidden">
-        <div className="px-4 py-2.5 border-b border-[#172842] flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] text-[#8FA4C0]">
+      <div className="rounded-xl border border-[#384550] bg-[#18222C] overflow-hidden">
+        <div className="px-4 py-2.5 border-b border-[#303D48] flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] text-[#AEB9C4]">
           <span>Scraper Job Queue</span>
           <div className="flex items-center gap-3">
-            <span className="tabular-nums text-[#EAF3FF] font-semibold">{jobs.length} jobs</span>
+            <span className="tabular-nums text-[#F0F0ED] font-semibold">{jobs.length} jobs</span>
             <button
               type="button"
               disabled={
@@ -629,7 +629,7 @@ export const ScraperQueueTab: React.FC<ScraperQueueTabProps> = ({
                 !jobs.some((j) => j.status === 'queued' || j.status === 'deferred_offline')
               }
               onClick={handleRunAllQueued}
-              className="inline-flex items-center gap-1 rounded border border-[#20D889]/50 bg-[#082218] px-2.5 py-1 text-[10.5px] font-semibold text-[#86EFAC] hover:bg-[#0D3225] disabled:opacity-40 cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center gap-1 rounded border border-[#4D9A78]/55 bg-[#4D9A78]/15 px-2.5 py-1 text-[10.5px] font-semibold text-[#7BC4A3] hover:bg-[#4D9A78]/25 disabled:opacity-40 cursor-pointer whitespace-nowrap"
             >
               <Play className="h-3 w-3" />
               <span>{busyAction === 'run-batch' ? 'Running Batch…' : 'Run All Queued'}</span>
@@ -638,7 +638,7 @@ export const ScraperQueueTab: React.FC<ScraperQueueTabProps> = ({
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left font-mono text-[11px] tabular-nums">
-            <thead className="bg-[#050A14] text-[#8FA4C0] border-b border-[#172842]">
+            <thead className="bg-[#111820] text-[#8795A2] border-b border-[#303D48]">
               <tr>
                 <th className="px-3 py-2">URL / Domain</th>
                 <th className="px-3 py-2">Scope</th>
@@ -647,27 +647,27 @@ export const ScraperQueueTab: React.FC<ScraperQueueTabProps> = ({
                 <th className="px-3 py-2 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#15253E]">
+            <tbody className="divide-y divide-[#303D48]">
               {jobs.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="px-4 py-6 text-center text-[#7D92AE]">
+                  <td colSpan={5} className="px-4 py-6 text-center text-[#8795A2]">
                     Queue is empty. Add an authorized OEM URL or import a CSV batch above.
                   </td>
                 </tr>
               ) : (
                 jobs.map((job) => (
-                  <tr key={job.job_id} className="hover:bg-[#0C192D]">
+                  <tr key={job.job_id} className="hover:bg-[#202B35]">
                     <td className="px-3 py-2 max-w-[320px]">
-                      <div className="truncate text-[#EAF3FF]" title={job.url}>
+                      <div className="truncate text-[#F0F0ED]" title={job.url}>
                         {job.url}
                       </div>
                       {job.error_message && (
-                        <div className="text-[10px] text-[#FFB020] truncate mt-0.5">
+                        <div className="text-[10px] text-[#D2A052] truncate mt-0.5">
                           {job.error_message}
                         </div>
                       )}
                     </td>
-                    <td className="px-3 py-2 text-[#9FB2CC]">
+                    <td className="px-3 py-2 text-[#AEB9C4]">
                       {job.target_record_type === 'all_categories'
                         ? 'All 7 Categories'
                         : SCRAPER_RECORD_TYPE_LABELS[job.target_record_type]}
@@ -676,20 +676,20 @@ export const ScraperQueueTab: React.FC<ScraperQueueTabProps> = ({
                       <span
                         className={
                           job.status === 'completed'
-                            ? 'text-[#20D889]'
+                            ? 'text-[#4D9A78]'
                             : job.status === 'failed' ||
                               job.status === 'blocked_robots' ||
                               job.status === 'blocked_registry'
-                            ? 'text-[#FF4D62]'
+                            ? 'text-[#CF6464]'
                             : job.status === 'running'
-                            ? 'text-[#19C8F5]'
-                            : 'text-[#FFB020]'
+                            ? 'text-[#6D9FC4]'
+                            : 'text-[#D2A052]'
                         }
                       >
                         {job.status}
                       </span>
                     </td>
-                    <td className="px-3 py-2 text-[#CFE0F5]">
+                    <td className="px-3 py-2 text-[#AEB9C4]">
                       {job.created_record_ids.length} ok · {job.quarantined_count} quar
                     </td>
                     <td className="px-3 py-2 text-right whitespace-nowrap">
@@ -697,9 +697,9 @@ export const ScraperQueueTab: React.FC<ScraperQueueTabProps> = ({
                         type="button"
                         disabled={busyAction !== null}
                         onClick={() => handleRunJob(job.job_id)}
-                        className="inline-flex items-center gap-1 rounded border border-[#19C8F5]/50 bg-[#0D233D] px-2 py-1 text-[10.5px] text-[#7EE2FF] hover:bg-[#133358] mr-1.5 cursor-pointer"
+                        className="inline-flex items-center gap-1 rounded border border-[#B58A58]/60 bg-[#263440] px-2 py-1 text-[10.5px] text-[#F0F0ED] hover:bg-[#303D48] mr-1.5 cursor-pointer"
                       >
-                        <Play className="h-3 w-3" />
+                        <Play className="h-3 w-3 text-[#B58A58]" />
                         <span>Run</span>
                       </button>
                       <button
@@ -707,7 +707,7 @@ export const ScraperQueueTab: React.FC<ScraperQueueTabProps> = ({
                         aria-label={`Delete scrape job ${job.url}`}
                         disabled={busyAction !== null}
                         onClick={() => handleDeleteJob(job.job_id)}
-                        className="inline-flex items-center rounded border border-[#2A3F5F] bg-[#050A14] p-1 text-[#91A4BD] hover:text-[#FF4D62] hover:border-[#FF4D62]/60 cursor-pointer"
+                        className="inline-flex items-center rounded border border-[#384550] bg-[#111820] p-1 text-[#8795A2] hover:text-[#CF6464] hover:border-[#CF6464]/60 cursor-pointer"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>

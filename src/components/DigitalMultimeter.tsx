@@ -210,10 +210,10 @@ export const DigitalMultimeter: React.FC<DigitalMultimeterProps> = React.memo(({
   const activeModeInfo = MODE_EXPLANATIONS[hoveredMode || multimeter.mode];
 
   return (
-    <div className="relative hud-panel-amber rounded-xl p-3 flex flex-col gap-2.5 text-[#eaf3ff] shrink-0 overflow-hidden">
+    <div className="relative hud-panel-amber rounded-xl p-3 flex flex-col gap-2.5 text-[#F0F0ED] shrink-0 overflow-hidden">
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-[1px] bg-gradient-to-r from-transparent via-[#ffb020]/45 to-transparent"
+        className="pointer-events-none absolute inset-x-0 top-0 h-[1px] bg-gradient-to-r from-transparent via-[#B58A58]/50 to-transparent"
       />
       <RackCornerScrews />
 
@@ -223,16 +223,16 @@ export const DigitalMultimeter: React.FC<DigitalMultimeterProps> = React.memo(({
           <span
             aria-hidden="true"
             className={`w-2 h-2 rounded-full shrink-0 ${
-              multimeter.isPowered ? 'bg-[#ffb020] shadow-[0_0_6px_rgba(255,176,32,0.75)]' : 'bg-[#607694]'
+              multimeter.isPowered ? 'bg-[#4D9A78] shadow-[0_0_6px_rgba(77,154,120,0.65)]' : 'bg-[#8795A2]'
             }`}
           />
-          <span className="font-hud text-xs sm:text-sm font-bold tracking-wider text-[#ffb020] uppercase truncate">
+          <span className="font-hud text-xs sm:text-sm font-bold tracking-wider text-[#B58A58] uppercase truncate">
             AUTO-DMM 88V
           </span>
           <span
             data-testid="dmm-simulated-badge"
             title="Virtual MNA software simulation — not a physical ECU measurement"
-            className="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-amber-500/15 border border-amber-400/40 text-amber-300 uppercase tracking-wider shrink-0"
+            className="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-[#D2A052]/15 border border-[#D2A052]/55 text-[#E4BA75] uppercase tracking-wider shrink-0"
           >
             SIMULATED
           </span>
@@ -245,7 +245,7 @@ export const DigitalMultimeter: React.FC<DigitalMultimeterProps> = React.memo(({
             aria-pressed={beepEnabled}
             title={beepEnabled ? 'Simulated DMM Piezo Beep: ON' : 'Simulated DMM Piezo Beep: MUTED'}
             className={`hw-btn px-2 py-0.5 text-[9.5px] font-mono font-bold rounded-lg flex items-center gap-1 cursor-pointer ${
-              beepEnabled ? 'text-[#eaf3ff] border-[#2d4b73]' : 'text-[#748aa8]'
+              beepEnabled ? 'text-[#F0F0ED] border-[#4A5A67]' : 'text-[#8795A2]'
             }`}
           >
             {beepEnabled ? <Volume2 className="w-3 h-3" /> : <VolumeX className="w-3 h-3" />}
@@ -266,10 +266,10 @@ export const DigitalMultimeter: React.FC<DigitalMultimeterProps> = React.memo(({
             }
             className={`hw-btn px-2 py-0.5 text-[9.5px] font-mono font-bold rounded-lg flex items-center gap-1 ${
               !multimeter.isPowered
-                ? 'opacity-45 cursor-not-allowed text-[#748aa8]'
+                ? 'opacity-45 cursor-not-allowed text-[#8795A2]'
                 : multimeter.holdValue
-                ? 'bg-[#ffb020] border-[#ffd47a] text-[#060b14] font-black cursor-pointer'
-                : 'text-[#d4e3f6] hover:text-[#ffb020] cursor-pointer'
+                ? 'bg-[#B58A58] border-[#C39866] text-[#111820] font-black cursor-pointer'
+                : 'text-[#AEB9C4] hover:text-[#B58A58] cursor-pointer'
             }`}
           >
             <PauseCircle className="w-3 h-3" />
@@ -286,7 +286,7 @@ export const DigitalMultimeter: React.FC<DigitalMultimeterProps> = React.memo(({
               })
             }
             className={`hw-btn px-2 py-0.5 text-[9.5px] font-mono font-bold rounded-lg cursor-pointer ${
-              multimeter.isPowered ? 'hw-btn-green' : 'text-[#748aa8]'
+              multimeter.isPowered ? 'hw-btn-green' : 'text-[#8795A2]'
             }`}
           >
             {multimeter.isPowered ? 'PWR ON' : 'PWR OFF'}
@@ -298,7 +298,7 @@ export const DigitalMultimeter: React.FC<DigitalMultimeterProps> = React.memo(({
       <div className="hw-lcd-well p-1.5 rounded-xl">
         <div
           className={`bg-[#8d9d7b] border-2 rounded-lg p-2.5 text-slate-950 flex flex-col justify-between min-h-[86px] relative transition-colors duration-150 ${
-            multimeter.holdValue ? 'border-[#ffb020]' : 'border-[#0a1220]'
+            multimeter.holdValue ? 'border-[#B58A58]' : 'border-[#111820]'
           } ${holdGlowActive ? 'animate-dmm-hold-glow' : ''}`}
         >
           {multimeter.isPowered ? (
@@ -375,8 +375,8 @@ export const DigitalMultimeter: React.FC<DigitalMultimeterProps> = React.memo(({
       </div>
 
       {displayedReading.isWarning && displayedReading.warningMessage && (
-        <div className="bg-rose-950/75 border border-rose-500/70 px-2.5 py-1.5 rounded-md flex items-start gap-2 text-[10.5px] text-rose-200 font-mono">
-          <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-rose-400" />
+        <div className="bg-[#CF6464]/15 border border-[#CF6464]/65 px-2.5 py-1.5 rounded-md flex items-start gap-2 text-[10.5px] text-[#E59292] font-mono">
+          <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-[#CF6464]" />
           <span>{displayedReading.warningMessage}</span>
         </div>
       )}
@@ -443,16 +443,16 @@ export const DigitalMultimeter: React.FC<DigitalMultimeterProps> = React.memo(({
                 onFocus={() => setHoveredMode(modeKey)}
                 onBlur={() => setHoveredMode(null)}
                 onKeyDown={handleKeyDown}
-                className={`hw-btn w-full py-1.5 px-1 text-[9.5px] font-mono font-bold rounded-md focus:outline-none focus:ring-2 focus:ring-sky-400 flex flex-col items-center justify-center gap-1 cursor-pointer ${
+                className={`hw-btn w-full py-1.5 px-1 text-[9.5px] font-mono font-bold rounded-md focus:outline-none focus:ring-2 focus:ring-[#B58A58] flex flex-col items-center justify-center gap-1 cursor-pointer ${
                   isSelected
                     ? 'hw-btn-blue font-black z-20'
-                    : 'text-slate-300 hover:text-sky-200'
+                    : 'text-[#AEB9C4] hover:text-[#F0F0ED]'
                 }`}
               >
                 <span
                   aria-hidden="true"
                   className={`w-3 h-0.5 rounded-full ${
-                    isSelected ? 'bg-amber-400' : 'bg-[#2a3c59]'
+                    isSelected ? 'bg-[#B58A58]' : 'bg-[#384550]'
                   }`}
                 />
 
@@ -474,19 +474,19 @@ export const DigitalMultimeter: React.FC<DigitalMultimeterProps> = React.memo(({
 
               <div
                 role="tooltip"
-                className={`opacity-0 group-hover/btn:opacity-100 group-focus-within/btn:opacity-100 pointer-events-none absolute bottom-full mb-2 w-56 bg-[#0E192A] border border-[#19C8F5]/55 text-[#EAF3FF] text-[10px] p-2.5 rounded-xl shadow-2xl z-50 transition-opacity duration-150 font-sans ${tooltipAlignClass}`}
+                className={`opacity-0 group-hover/btn:opacity-100 group-focus-within/btn:opacity-100 pointer-events-none absolute bottom-full mb-2 w-56 bg-[#18222C] border border-[#B58A58]/55 text-[#F0F0ED] text-[10px] p-2.5 rounded-xl shadow-2xl z-50 transition-opacity duration-150 font-sans ${tooltipAlignClass}`}
               >
-                <div className="font-mono font-bold text-[#FFB020] border-b border-[#203653] pb-1 mb-1.5 flex items-center justify-between">
+                <div className="font-mono font-bold text-[#B58A58] border-b border-[#384550] pb-1 mb-1.5 flex items-center justify-between">
                   <span>{info.title}</span>
-                  <span className="text-[9px] text-[#19C8F5] bg-[#132238] px-1.5 py-0.5 rounded border border-[#19C8F5]/40 font-mono">
+                  <span className="text-[9px] text-[#B8C1CA] bg-[#202B35] px-1.5 py-0.5 rounded border border-[#384550] font-mono">
                     {isSelected ? 'ACTIVE' : 'SELECT'}
                   </span>
                 </div>
-                <p className="text-[#91A4BD] text-[10.5px] leading-snug mb-1.5">{info.desc}</p>
-                <div className="text-[9.5px] text-[#EAF3FF] font-mono bg-[#050A12] border border-[#203653] p-1.5 rounded-lg">
-                  <strong className="text-[#FFB020]">Application:</strong> {info.usage}
+                <p className="text-[#AEB9C4] text-[10.5px] leading-snug mb-1.5">{info.desc}</p>
+                <div className="text-[9.5px] text-[#F0F0ED] font-mono bg-[#111820] border border-[#384550] p-1.5 rounded-lg">
+                  <strong className="text-[#B58A58]">Application:</strong> {info.usage}
                 </div>
-                <div className={`absolute top-full -mt-[1px] border-4 border-transparent border-t-[#19C8F5]/55 ${arrowAlignClass}`} />
+                <div className={`absolute top-full -mt-[1px] border-4 border-transparent border-t-[#B58A58]/55 ${arrowAlignClass}`} />
               </div>
             </div>
           );
@@ -496,33 +496,33 @@ export const DigitalMultimeter: React.FC<DigitalMultimeterProps> = React.memo(({
       {/* Mode Telemetry & Student Guide Note */}
       <div className="hw-lcd-well rounded-xl p-2.5 font-sans text-[10.5px] flex flex-col gap-1">
         <div className="flex items-center justify-between font-mono text-[9.5px]">
-          <span className="text-[#19c8f5] font-bold tracking-wide uppercase">
+          <span className="text-[#B58A58] font-bold tracking-wide uppercase">
             {activeModeInfo.title}
           </span>
-          <span className="text-[#7c93b2] text-[9px] font-mono">LAB GUIDE</span>
+          <span className="text-[#8795A2] text-[9px] font-mono">LAB GUIDE</span>
         </div>
-        <p className="text-[#d4e3f6] text-[10.5px] leading-snug">{activeModeInfo.desc}</p>
-        <div className="text-[9.5px] text-[#91a4bd] font-mono pt-1 border-t border-[#203653]/80 mt-0.5">
-          <strong className="text-[#eaf3ff]">Application:</strong> {activeModeInfo.usage}
+        <p className="text-[#F0F0ED] text-[10.5px] leading-snug">{activeModeInfo.desc}</p>
+        <div className="text-[9.5px] text-[#AEB9C4] font-mono pt-1 border-t border-[#384550] mt-0.5">
+          <strong className="text-[#F0F0ED]">Application:</strong> {activeModeInfo.usage}
         </div>
       </div>
 
       {/* Probe Lead Jacks */}
-      <div className="flex flex-col gap-1.5 pt-2 border-t border-[#203653]/85">
+      <div className="flex flex-col gap-1.5 pt-2 border-t border-[#384550]">
         <div className="flex items-center justify-between text-[10.5px] font-mono">
-          <span className="text-[#91a4bd] uppercase tracking-wider">Probe Leads</span>
+          <span className="text-[#AEB9C4] uppercase tracking-wider">Probe Leads</span>
           <div className="flex gap-1.5">
             <button
               type="button"
               onClick={swapProbes}
-              className="hw-btn text-[9.5px] font-mono text-[#d4e3f6] hover:text-white flex items-center gap-1 px-2 py-1 rounded-lg cursor-pointer"
+              className="hw-btn text-[9.5px] font-mono text-[#AEB9C4] hover:text-[#F0F0ED] flex items-center gap-1 px-2 py-1 rounded-lg cursor-pointer"
             >
               <ArrowLeftRight className="w-3 h-3" /> Swap
             </button>
             <button
               type="button"
               onClick={clearProbes}
-              className="hw-btn text-[9.5px] font-mono text-[#91a4bd] hover:text-[#ff8594] flex items-center gap-1 px-2 py-1 rounded-lg cursor-pointer"
+              className="hw-btn text-[9.5px] font-mono text-[#AEB9C4] hover:text-[#E59292] flex items-center gap-1 px-2 py-1 rounded-lg cursor-pointer"
             >
               <X className="w-3 h-3" /> Disconnect
             </button>
@@ -530,10 +530,10 @@ export const DigitalMultimeter: React.FC<DigitalMultimeterProps> = React.memo(({
         </div>
 
         <div className="grid grid-cols-2 gap-2 text-xs font-mono">
-          <div className="hud-subwell border-[#ff4d62]/50 p-2 rounded-xl flex flex-col gap-1.5">
+          <div className="hud-subwell border-[#CF6464]/60 p-2 rounded-xl flex flex-col gap-1.5">
             <div className="flex items-center justify-between text-[10.5px]">
-              <span className="font-bold text-[#ff8594] flex items-center gap-1">
-                <Disc className="w-3 h-3 text-[#ff4d62] fill-[#ff4d62]" /> (+) RED PROBE
+              <span className="font-bold text-[#E59292] flex items-center gap-1">
+                <Disc className="w-3 h-3 text-[#CF6464] fill-[#CF6464]" /> (+) RED PROBE
               </span>
             </div>
             <select
@@ -542,7 +542,7 @@ export const DigitalMultimeter: React.FC<DigitalMultimeterProps> = React.memo(({
                 const target = allTerminals.find(t => t.id === e.target.value);
                 if (target) attachRedProbe(target.id, target.label);
               }}
-              className="w-full min-h-[34px] bg-[#0e192a] border border-[#203653] rounded-lg px-2 py-1 text-[10px] text-[#eaf3ff] focus:outline-none focus:border-[#ff4d62] cursor-pointer"
+              className="w-full min-h-[34px] bg-[#111820] border border-[#384550] rounded-lg px-2 py-1 text-[10px] text-[#F0F0ED] focus:outline-none focus:border-[#CF6464] cursor-pointer"
             >
               <option value="">-- Choose Terminal --</option>
               {allTerminals.map(t => (
@@ -555,8 +555,8 @@ export const DigitalMultimeter: React.FC<DigitalMultimeterProps> = React.memo(({
 
           <div className="hud-subwell p-2 rounded-xl flex flex-col gap-1.5">
             <div className="flex items-center justify-between text-[10.5px]">
-              <span className="font-bold text-[#d4e3f6] flex items-center gap-1">
-                <Disc className="w-3 h-3 text-[#91a4bd] fill-[#91a4bd]" /> (-) BLACK COM
+              <span className="font-bold text-[#F0F0ED] flex items-center gap-1">
+                <Disc className="w-3 h-3 text-[#B8C1CA] fill-[#B8C1CA]" /> (-) BLACK COM
               </span>
             </div>
             <select
@@ -565,7 +565,7 @@ export const DigitalMultimeter: React.FC<DigitalMultimeterProps> = React.memo(({
                 const target = allTerminals.find(t => t.id === e.target.value);
                 if (target) attachBlackProbe(target.id, target.label);
               }}
-              className="w-full min-h-[34px] bg-[#0e192a] border border-[#203653] rounded-lg px-2 py-1 text-[10px] text-[#eaf3ff] focus:outline-none focus:border-[#19c8f5] cursor-pointer"
+              className="w-full min-h-[34px] bg-[#111820] border border-[#384550] rounded-lg px-2 py-1 text-[10px] text-[#F0F0ED] focus:outline-none focus:border-[#B58A58] cursor-pointer"
             >
               <option value="">-- Choose Terminal --</option>
               {allTerminals.map(t => (

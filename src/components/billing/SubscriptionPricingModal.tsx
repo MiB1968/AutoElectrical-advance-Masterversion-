@@ -105,25 +105,25 @@ export const SubscriptionPricingModal: React.FC<SubscriptionPricingModalProps> =
   return (
     <div
       data-testid="subscription-pricing-modal"
-      className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4"
+      className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-label="In-App E-Wallet QR Payment and Offline Subscription PIN Activation"
     >
-      <div className="w-full max-w-4xl max-h-[92dvh] rounded-xl border border-emerald-500/45 bg-[#070E1B] shadow-2xl flex flex-col overflow-hidden text-slate-100">
+      <div className="w-full max-w-4xl max-h-[92dvh] rounded-xl border border-[#384550] bg-[#111820] shadow-2xl flex flex-col overflow-hidden text-[#F0F0ED]">
         {/* Header */}
-        <div className="flex items-center justify-between px-4 py-3 border-b border-slate-800 bg-[#0B1528] shrink-0">
+        <div className="flex items-center justify-between px-4 py-3 border-b border-[#303D48] bg-[#18222C] shrink-0">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg border border-emerald-500/50 bg-emerald-950/60 flex items-center justify-center">
-              <Sparkles className="w-4 h-4 text-emerald-300" />
+            <div className="w-8 h-8 rounded-lg border border-[#B58A58]/55 bg-[#202B35] flex items-center justify-center">
+              <Sparkles className="w-4 h-4 text-[#B58A58]" />
             </div>
             <div>
-              <h2 className="font-hud text-sm sm:text-base font-bold text-slate-100">
+              <h2 className="font-hud text-sm sm:text-base font-bold text-[#F0F0ED]">
                 {lang === 'TL'
                   ? 'Upgrade sa PRO — GCash / Maya QR & Offline PIN'
                   : 'Upgrade to PRO — GCash / Maya QR & Offline PIN'}
               </h2>
-              <p className="font-mono text-[10.5px] text-slate-400">
+              <p className="font-mono text-[10.5px] text-[#8795A2]">
                 ECDSA P-256 Offline-Verifiable License · Single-Device Vault Binding · Anti-Clock Guard
               </p>
             </div>
@@ -131,7 +131,7 @@ export const SubscriptionPricingModal: React.FC<SubscriptionPricingModalProps> =
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded border border-slate-700 bg-slate-900 hover:bg-slate-800 text-slate-300 cursor-pointer"
+            className="p-1.5 rounded border border-[#384550] bg-[#202B35] hover:bg-[#263440] text-[#AEB9C4] hover:text-[#F0F0ED] cursor-pointer"
             aria-label="Close Subscription Pricing Modal"
           >
             <X className="w-4 h-4" />
@@ -150,30 +150,30 @@ export const SubscriptionPricingModal: React.FC<SubscriptionPricingModalProps> =
                   onClick={() => setSelectedPlan(plan)}
                   className={`text-left rounded-xl border p-3.5 space-y-2 transition-colors cursor-pointer ${
                     selected
-                      ? 'border-emerald-400 bg-emerald-950/35'
-                      : 'border-slate-800 bg-slate-900/70 hover:border-slate-600'
+                      ? 'border-[#B58A58] bg-[#263440]'
+                      : 'border-[#384550] bg-[#18222C] hover:border-[#B8C1CA]/50'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-hud text-xs font-bold text-slate-100">{plan.name}</span>
+                    <span className="font-hud text-xs font-bold text-[#F0F0ED]">{plan.name}</span>
                     {plan.badge && (
-                      <span className="px-1.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-500/50 font-mono text-[9px] font-bold text-emerald-200 shrink-0">
+                      <span className="px-1.5 py-0.5 rounded bg-[#B58A58]/15 border border-[#B58A58]/55 font-mono text-[9px] font-bold text-[#F0F0ED] shrink-0">
                         {plan.badge}
                       </span>
                     )}
                   </div>
                   <div>
-                    <div className="font-mono text-sm font-bold text-emerald-300 tabular-nums">
+                    <div className="font-mono text-sm font-bold text-[#7BC4A3] tabular-nums">
                       {plan.priceLabel}
                     </div>
-                    <div className="font-mono text-[10px] text-cyan-300/90 tabular-nums">
+                    <div className="font-mono text-[10px] text-[#AEB9C4] tabular-nums">
                       {plan.perMonthNote}
                     </div>
                   </div>
-                  <ul className="space-y-1 text-[11px] text-slate-300">
+                  <ul className="space-y-1 text-[11px] text-[#AEB9C4]">
                     {(lang === 'TL' ? plan.featuresTaglish : plan.featuresEnglish).map((f) => (
                       <li key={f} className="flex items-start gap-1.5">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
+                        <CheckCircle2 className="w-3.5 h-3.5 text-[#4D9A78] shrink-0 mt-0.5" />
                         <span>{f}</span>
                       </li>
                     ))}
@@ -186,13 +186,13 @@ export const SubscriptionPricingModal: React.FC<SubscriptionPricingModalProps> =
           {/* E-Wallet QR Frame + Instant PIN Activation */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {/* High-Contrast GCash / Maya QR Checkout Card */}
-            <div className="rounded-xl border border-slate-700/80 bg-slate-900/70 p-4 space-y-3">
+            <div className="rounded-xl border border-[#384550] bg-[#18222C] p-4 space-y-3">
               <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 font-hud text-xs font-bold text-cyan-200">
-                  <QrCode className="w-4 h-4 text-cyan-400" />
+                <span className="inline-flex items-center gap-1.5 font-hud text-xs font-bold text-[#F0F0ED]">
+                  <QrCode className="w-4 h-4 text-[#B8C1CA]" />
                   Official {qrConfig.providerLabel} QR Checkout
                 </span>
-                <span className="font-mono text-[10px] text-emerald-300 font-bold tabular-nums">
+                <span className="font-mono text-[10px] text-[#7BC4A3] font-bold tabular-nums">
                   {selectedPlan.name} · PHP {selectedPlan.amountPhp.toLocaleString()}
                 </span>
               </div>
@@ -223,12 +223,12 @@ export const SubscriptionPricingModal: React.FC<SubscriptionPricingModalProps> =
                 </div>
               </div>
 
-              <div className="rounded-lg border border-slate-800 bg-slate-950/90 p-2.5 font-mono text-[11px] space-y-1">
-                <div className="text-slate-400">Account Name: <strong className="text-slate-100">{qrConfig.accountName}</strong></div>
-                <div className="text-slate-400">GCash / Maya No.: <strong className="text-cyan-300">{qrConfig.accountNumber}</strong></div>
+              <div className="rounded-lg border border-[#303D48] bg-[#111820] p-2.5 font-mono text-[11px] space-y-1">
+                <div className="text-[#8795A2]">Account Name: <strong className="text-[#F0F0ED]">{qrConfig.accountName}</strong></div>
+                <div className="text-[#8795A2]">GCash / Maya No.: <strong className="text-[#B8C1CA]">{qrConfig.accountNumber}</strong></div>
               </div>
 
-              <p className="text-[11px] text-slate-300 leading-relaxed">
+              <p className="text-[11px] text-[#AEB9C4] leading-relaxed">
                 {qrConfig.instructionsTaglish}
               </p>
 
@@ -237,35 +237,35 @@ export const SubscriptionPricingModal: React.FC<SubscriptionPricingModalProps> =
                   type="button"
                   onClick={handleDownloadQrImage}
                   disabled={!qrConfig.qrImageDataUrl}
-                  className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-md border border-cyan-500/60 bg-cyan-950/60 hover:bg-cyan-900/70 disabled:opacity-45 font-mono text-[11px] font-semibold text-cyan-200 cursor-pointer"
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-md border border-[#384550] bg-[#202B35] hover:bg-[#263440] disabled:opacity-45 font-mono text-[11px] font-semibold text-[#F0F0ED] cursor-pointer"
                 >
-                  <Download className="w-3.5 h-3.5" />
+                  <Download className="w-3.5 h-3.5 text-[#B8C1CA]" />
                   <span>Save QR Code</span>
                 </button>
                 <button
                   type="button"
                   onClick={handleCopyAccountNumber}
-                  className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-md border border-emerald-500/60 bg-emerald-950/60 hover:bg-emerald-900/70 font-mono text-[11px] font-semibold text-emerald-200 cursor-pointer"
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-md border border-[#4D9A78]/55 bg-[#4D9A78]/15 hover:bg-[#4D9A78]/25 font-mono text-[11px] font-semibold text-[#7BC4A3] cursor-pointer"
                 >
                   <Copy className="w-3.5 h-3.5" />
                   <span>Copy GCash/Maya Number</span>
                 </button>
               </div>
               {copiedNotice && (
-                <div className="font-mono text-[10.5px] text-emerald-300">{copiedNotice}</div>
+                <div className="font-mono text-[10.5px] text-[#7BC4A3]">{copiedNotice}</div>
               )}
             </div>
 
             {/* Instant Offline PIN Activation Box */}
-            <div className="rounded-xl border border-slate-700/80 bg-slate-900/70 p-4 flex flex-col justify-between space-y-3">
+            <div className="rounded-xl border border-[#384550] bg-[#18222C] p-4 flex flex-col justify-between space-y-3">
               <div className="space-y-3">
                 <div className="flex items-center gap-2">
-                  <KeyRound className="w-4 h-4 text-amber-400" />
-                  <h3 className="font-hud text-xs font-bold text-slate-100">
+                  <KeyRound className="w-4 h-4 text-[#B58A58]" />
+                  <h3 className="font-hud text-xs font-bold text-[#F0F0ED]">
                     Instant Offline PIN Activation
                   </h3>
                 </div>
-                <p className="text-xs text-slate-300 leading-relaxed">
+                <p className="text-xs text-[#AEB9C4] leading-relaxed">
                   {lang === 'TL'
                     ? 'I-paste dito ang signed PRO License Key (AELP-PRO-XXXX-2026...) na galing sa Owner/Admin. Verified offline gamit ang Web Crypto ECDSA P-256.'
                     : 'Paste your signed PRO License Key (AELP-PRO-XXXX-2026...) issued by the Owner/Admin. Verified locally offline using Web Crypto ECDSA P-256.'}
@@ -277,12 +277,12 @@ export const SubscriptionPricingModal: React.FC<SubscriptionPricingModalProps> =
                     value={activationPin}
                     onChange={(e) => setActivationPin(e.target.value)}
                     placeholder="AELP-PRO-XXXX-2026.<payload>.<signature>"
-                    className="w-full rounded-lg border border-slate-700 bg-slate-950 p-2.5 font-mono text-[11px] text-slate-100 placeholder-slate-500 focus:border-emerald-400 focus:outline-none"
+                    className="w-full rounded-lg border border-[#384550] bg-[#111820] p-2.5 font-mono text-[11px] text-[#F0F0ED] placeholder:text-[#8795A2] focus:border-[#B58A58] focus:outline-none"
                   />
                   <button
                     type="submit"
                     disabled={isActivating || !activationPin.trim()}
-                    className="w-full py-2.5 rounded-md border border-emerald-500/75 bg-emerald-600/30 hover:bg-emerald-500/40 disabled:opacity-45 font-mono text-xs font-bold text-emerald-100 inline-flex items-center justify-center gap-2 cursor-pointer"
+                    className="w-full py-2.5 rounded-md border border-[#4D9A78]/65 bg-[#4D9A78]/20 hover:bg-[#4D9A78]/30 disabled:opacity-45 font-mono text-xs font-bold text-[#7BC4A3] inline-flex items-center justify-center gap-2 cursor-pointer"
                   >
                     <ShieldCheck className="w-4 h-4" />
                     <span>{isActivating ? 'Verifying ECDSA P-256 Signature...' : 'Activate PRO License Offline'}</span>
@@ -293,8 +293,8 @@ export const SubscriptionPricingModal: React.FC<SubscriptionPricingModalProps> =
                   <div
                     className={`rounded-lg border p-3 font-mono text-[11px] ${
                       activationFeedback.ok
-                        ? 'border-emerald-500/70 bg-emerald-950/50 text-emerald-200'
-                        : 'border-rose-500/70 bg-rose-950/50 text-rose-200'
+                        ? 'border-[#4D9A78]/60 bg-[#4D9A78]/12 text-[#7BC4A3]'
+                        : 'border-[#CF6464]/60 bg-[#CF6464]/12 text-[#E59292]'
                     }`}
                   >
                     {activationFeedback.message}
@@ -302,9 +302,9 @@ export const SubscriptionPricingModal: React.FC<SubscriptionPricingModalProps> =
                 )}
               </div>
 
-              <div className="rounded-lg border border-slate-800 bg-slate-950/80 p-3 font-mono text-[10px] text-slate-400 space-y-1">
-                <div className="text-slate-200 font-semibold">Offline Vault Safeguards</div>
-                <div>• Stored in IndexedDB <code className="text-cyan-300">AutoLabPro_LicenseVault</code></div>
+              <div className="rounded-lg border border-[#303D48] bg-[#111820] p-3 font-mono text-[10px] text-[#8795A2] space-y-1">
+                <div className="text-[#F0F0ED] font-semibold">Offline Vault Safeguards</div>
+                <div>• Stored in IndexedDB <code className="text-[#96BEDD]">AutoLabPro_LicenseVault</code></div>
                 <div>• Single-Device Fingerprint Binding prevents PIN sharing</div>
                 <div>• Monotonic Anti-Clock Guard flags manual system clock rollback</div>
               </div>

@@ -1475,14 +1475,14 @@ export const SchematicPcbScanner: React.FC<SchematicPcbScannerProps> = ({
       )}
 
       {/* Mobile Segmented Control Switcher */}
-      <div className="flex md:hidden items-center bg-[#060B14]/90 p-1 border-b border-[#203653] text-[11px] font-mono shrink-0 gap-1">
+      <div className="flex md:hidden items-center bg-[#18222C] p-1 border-b border-[#384550] text-[11px] font-mono shrink-0 gap-1">
         <button
           type="button"
           onClick={() => setMobileTab('CANVAS')}
           className={`flex-1 py-1.5 rounded-lg text-center font-bold flex items-center justify-center gap-1.5 transition cursor-pointer ${
             mobileTab === 'CANVAS'
-              ? 'diag-tab-active'
-              : 'diag-tab-idle text-[#91A4BD] hover:text-white'
+              ? 'bg-[#B58A58] text-[#111820]'
+              : 'text-[#AEB9C4] hover:text-[#F0F0ED]'
           }`}
         >
           <Camera className="w-3.5 h-3.5" />
@@ -1493,8 +1493,8 @@ export const SchematicPcbScanner: React.FC<SchematicPcbScannerProps> = ({
           onClick={() => setMobileTab('DRAWER')}
           className={`flex-1 py-1.5 rounded-lg text-center font-bold flex items-center justify-center gap-1.5 transition cursor-pointer ${
             mobileTab === 'DRAWER'
-              ? 'diag-tab-active'
-              : 'diag-tab-idle text-[#91A4BD] hover:text-white'
+              ? 'bg-[#B58A58] text-[#111820]'
+              : 'text-[#AEB9C4] hover:text-[#F0F0ED]'
           }`}
         >
           <Activity className="w-3.5 h-3.5" />
@@ -1506,12 +1506,12 @@ export const SchematicPcbScanner: React.FC<SchematicPcbScannerProps> = ({
       <div className="flex-1 flex flex-col md:flex-row overflow-hidden min-h-0">
         {/* Left: Interactive Canvas Panel */}
         <div
-          className={`flex-1 relative bg-[#060B14]/85 flex-col overflow-hidden min-w-0 ${
+          className={`flex-1 relative bg-[#111820] flex-col overflow-hidden min-w-0 ${
             mobileTab === 'CANVAS' ? 'flex' : 'hidden md:flex'
           }`}
         >
           {/* Single-Row Canvas Interaction Toolbar + Layers Popover Trigger + Zoom */}
-          <div className="bg-[#0E192A]/90 border-b border-[#203653] px-2 sm:px-3 py-1.5 flex items-center justify-between gap-2 shrink-0 font-mono">
+          <div className="bg-[#18222C] border-b border-[#384550] px-2 sm:px-3 py-1.5 flex items-center justify-between gap-2 shrink-0 font-mono">
             <div
               className="flex flex-nowrap items-center gap-1 overflow-x-auto scrollbar-none min-w-0"
               role="toolbar"
@@ -1523,7 +1523,7 @@ export const SchematicPcbScanner: React.FC<SchematicPcbScannerProps> = ({
                 className={`h-7 px-2 rounded-md text-[10.5px] font-bold flex items-center gap-1 transition shrink-0 whitespace-nowrap cursor-pointer ${
                   interactionMode === 'EDIT'
                     ? 'diag-tab-active'
-                    : 'hw-btn text-[#EAF3FF]/90 hover:text-white'
+                    : 'hw-btn text-[#F0F0ED]/90 hover:text-[#F0F0ED]'
                 }`}
                 title="Select, Drag & Resize Component Boxes (V)"
               >
@@ -1537,7 +1537,7 @@ export const SchematicPcbScanner: React.FC<SchematicPcbScannerProps> = ({
                 className={`h-7 px-2 rounded-md text-[10.5px] font-bold flex items-center gap-1 transition shrink-0 whitespace-nowrap cursor-pointer ${
                   interactionMode === 'PAN'
                     ? 'diag-tab-active'
-                    : 'hw-btn text-[#EAF3FF]/90 hover:text-white'
+                    : 'hw-btn text-[#F0F0ED]/90 hover:text-[#F0F0ED]'
                 }`}
                 title="Click and drag anywhere to pan across zoomed PCB (H)"
               >
@@ -1564,7 +1564,7 @@ export const SchematicPcbScanner: React.FC<SchematicPcbScannerProps> = ({
                     ? 'diag-tab-active'
                     : probeA || probeB
                     ? 'hw-btn-green'
-                    : 'hw-btn text-[#EAF3FF]/90 hover:text-white'
+                    : 'hw-btn text-[#F0F0ED]/90 hover:text-[#F0F0ED]'
                 }`}
                 title="Place Dual Probes (A/B) for Live MNA Differential Voltage, Continuity & Diode Drop Testing (P)"
               >
@@ -1580,7 +1580,7 @@ export const SchematicPcbScanner: React.FC<SchematicPcbScannerProps> = ({
                 className={`h-7 px-2 rounded-md text-[10.5px] font-bold flex items-center gap-1 transition shrink-0 whitespace-nowrap cursor-pointer ${
                   interactionMode === 'TRACE_EDIT'
                     ? 'diag-tab-active'
-                    : 'hw-btn text-[#EAF3FF]/90 hover:text-white'
+                    : 'hw-btn text-[#F0F0ED]/90 hover:text-[#F0F0ED]'
                 }`}
                 title="Drag individual copper trace vertices to align with physical PCB tracks"
               >
@@ -1608,7 +1608,7 @@ export const SchematicPcbScanner: React.FC<SchematicPcbScannerProps> = ({
                     ? 'diag-tab-active'
                     : tracePathPair[0] && tracePathPair[1]
                     ? 'hw-btn-amber'
-                    : 'hw-btn text-[#EAF3FF]/90 hover:text-white'
+                    : 'hw-btn text-[#F0F0ED]/90 hover:text-[#F0F0ED]'
                 }`}
                 title="Click 2 components, then hover any node to highlight a continuous trace path between them"
               >
@@ -1629,7 +1629,7 @@ export const SchematicPcbScanner: React.FC<SchematicPcbScannerProps> = ({
                 className={`h-7 px-2 rounded-md text-[10.5px] font-bold flex items-center gap-1 transition shrink-0 whitespace-nowrap cursor-pointer ${
                   interactionMode === 'MACRO_CROP'
                     ? 'hw-btn-amber'
-                    : 'hw-btn text-[#EAF3FF]/90 hover:text-white'
+                    : 'hw-btn text-[#F0F0ED]/90 hover:text-[#F0F0ED]'
                 }`}
                 title="Drag a zoom box over any SMD cluster to re-scan IC markings"
               >
@@ -1644,8 +1644,10 @@ export const SchematicPcbScanner: React.FC<SchematicPcbScannerProps> = ({
                 type="button"
                 onClick={() => setShowLayersPanel((prev) => !prev)}
                 aria-expanded={showLayersPanel}
-                className={`h-7 px-2 rounded-md text-[10.5px] font-bold inline-flex items-center gap-1 transition whitespace-nowrap cursor-pointer ${
-                  showLayersPanel ? 'diag-tab-active' : 'hw-btn text-[#19C8F5] hover:text-white'
+                className={`h-7 px-2 rounded-md text-[10.5px] font-bold inline-flex items-center gap-1 transition whitespace-nowrap cursor-pointer border ${
+                  showLayersPanel
+                    ? 'border-[#B58A58] bg-[#263440] text-[#F0F0ED]'
+                    : 'border-[#384550] bg-[#202B35] text-[#B8C1CA] hover:text-[#F0F0ED]'
                 }`}
                 title="Toggle PCB visual layers and optical filter"
               >
@@ -1656,18 +1658,18 @@ export const SchematicPcbScanner: React.FC<SchematicPcbScannerProps> = ({
               <button
                 type="button"
                 onClick={() => setZoomLevel((prev) => Math.max(0.38, +(prev - 0.15).toFixed(2)))}
-                className="hw-btn h-7 w-7 rounded-md inline-flex items-center justify-center text-[#EAF3FF] hover:text-white transition cursor-pointer"
+                className="hw-btn h-7 w-7 rounded-md inline-flex items-center justify-center text-[#F0F0ED] hover:text-white transition cursor-pointer"
                 title="Zoom Out"
               >
                 <ZoomOut className="w-3.5 h-3.5" />
               </button>
-              <span className="hidden sm:inline-block text-[10.5px] px-1 text-[#19C8F5] font-mono font-bold tabular-nums min-w-[38px] text-center">
+              <span className="hidden sm:inline-block text-[10.5px] px-1 text-[#B8C1CA] font-mono font-bold tabular-nums min-w-[38px] text-center">
                 {Math.round(zoomLevel * 100)}%
               </span>
               <button
                 type="button"
                 onClick={() => setZoomLevel((prev) => Math.min(2.4, +(prev + 0.15).toFixed(2)))}
-                className="hw-btn h-7 w-7 rounded-md inline-flex items-center justify-center text-[#EAF3FF] hover:text-white transition cursor-pointer"
+                className="hw-btn h-7 w-7 rounded-md inline-flex items-center justify-center text-[#F0F0ED] hover:text-white transition cursor-pointer"
                 title="Zoom In"
               >
                 <ZoomIn className="w-3.5 h-3.5" />
@@ -1675,10 +1677,10 @@ export const SchematicPcbScanner: React.FC<SchematicPcbScannerProps> = ({
               <button
                 type="button"
                 onClick={handleFitBoardToViewport}
-                className="hw-btn h-7 px-2 rounded-md text-[#EAF3FF] hover:text-white text-[10.5px] font-bold inline-flex items-center gap-1 transition cursor-pointer"
+                className="hw-btn h-7 px-2 rounded-md text-[#F0F0ED] hover:text-white text-[10.5px] font-bold inline-flex items-center gap-1 transition cursor-pointer"
                 title="Fit PCB to Viewport"
               >
-                <Maximize2 className="w-3 h-3 text-[#FFB020]" />
+                <Maximize2 className="w-3 h-3 text-[#B58A58]" />
                 <span className="hidden sm:inline">Fit</span>
               </button>
             </div>
@@ -1686,13 +1688,13 @@ export const SchematicPcbScanner: React.FC<SchematicPcbScannerProps> = ({
 
           {/* Collapsible Layers & Optical Filter Drawer Tray (Hidden by Default to Maximize PCB Board View) */}
           {showLayersPanel && (
-            <div className="bg-[#0A1220]/96 border-b border-[#203653] px-3 py-2 flex flex-wrap items-center gap-x-3.5 gap-y-2 text-[11px] font-mono text-[#EAF3FF]/90 shrink-0">
+            <div className="bg-[#18222C] border-b border-[#384550] px-3 py-2 flex flex-wrap items-center gap-x-3.5 gap-y-2 text-[11px] font-mono text-[#F0F0ED] shrink-0">
               <label className="inline-flex items-center gap-1.5 cursor-pointer select-none hover:text-white">
                 <input
                   type="checkbox"
                   checked={showPhotoTexture}
                   onChange={(e) => setShowPhotoTexture(e.target.checked)}
-                  className="accent-[#19C8F5] rounded"
+                  className="accent-[#B58A58] rounded"
                 />
                 <span>Photo</span>
               </label>
@@ -1702,7 +1704,7 @@ export const SchematicPcbScanner: React.FC<SchematicPcbScannerProps> = ({
                   type="checkbox"
                   checked={showComponents}
                   onChange={(e) => setShowComponents(e.target.checked)}
-                  className="accent-[#19C8F5] rounded"
+                  className="accent-[#B58A58] rounded"
                 />
                 <span>Parts</span>
               </label>
@@ -1712,7 +1714,7 @@ export const SchematicPcbScanner: React.FC<SchematicPcbScannerProps> = ({
                   type="checkbox"
                   checked={showNets}
                   onChange={(e) => setShowNets(e.target.checked)}
-                  className="accent-[#19C8F5] rounded"
+                  className="accent-[#B58A58] rounded"
                 />
                 <span>Traces</span>
               </label>
@@ -1722,7 +1724,7 @@ export const SchematicPcbScanner: React.FC<SchematicPcbScannerProps> = ({
                   type="checkbox"
                   checked={showPinMarkers}
                   onChange={(e) => setShowPinMarkers(e.target.checked)}
-                  className="accent-[#19C8F5] rounded"
+                  className="accent-[#B58A58] rounded"
                 />
                 <span>Pins</span>
               </label>
@@ -1732,7 +1734,7 @@ export const SchematicPcbScanner: React.FC<SchematicPcbScannerProps> = ({
                   type="checkbox"
                   checked={showVoltageLabels}
                   onChange={(e) => setShowVoltageLabels(e.target.checked)}
-                  className="accent-[#19C8F5] rounded"
+                  className="accent-[#B58A58] rounded"
                 />
                 <span>Voltages</span>
               </label>
@@ -1742,7 +1744,7 @@ export const SchematicPcbScanner: React.FC<SchematicPcbScannerProps> = ({
                   type="checkbox"
                   checked={showHotspots}
                   onChange={(e) => setShowHotspots(e.target.checked)}
-                  className="accent-[#19C8F5] rounded"
+                  className="accent-[#B58A58] rounded"
                 />
                 <span>Hotspots ({hotspots.length})</span>
               </label>
@@ -1752,7 +1754,7 @@ export const SchematicPcbScanner: React.FC<SchematicPcbScannerProps> = ({
                   type="checkbox"
                   checked={showThermalHeatmap}
                   onChange={(e) => setShowThermalHeatmap(e.target.checked)}
-                  className="accent-[#19C8F5] rounded"
+                  className="accent-[#B58A58] rounded"
                 />
                 <span>Thermal</span>
               </label>
@@ -1772,19 +1774,19 @@ export const SchematicPcbScanner: React.FC<SchematicPcbScannerProps> = ({
                       );
                     }
                   }}
-                  className="accent-[#19C8F5] rounded"
+                  className="accent-[#B58A58] rounded"
                 />
                 <span>Datasheet</span>
               </label>
 
               <div className="ml-auto flex items-center gap-2">
                 <div className="flex items-center gap-1.5">
-                  <span className="text-[#91A4BD]">Filter</span>
+                  <span className="text-[#8795A2]">Filter</span>
                   <select
                     aria-label="Optical filter"
                     value={opticalFilter}
                     onChange={(e) => setOpticalFilter(e.target.value as OpticalFilterMode)}
-                    className="bg-[#050A12] text-[#EAF3FF] border border-[#203653] rounded-md px-2 py-0.5 text-[11px] focus:outline-none focus:border-[#19C8F5]"
+                    className="bg-[#111820] text-[#F0F0ED] border border-[#384550] rounded-md px-2 py-0.5 text-[11px] focus:outline-none focus:border-[#B58A58]"
                   >
                     <option value="NORMAL">Natural</option>
                     <option value="CONTRAST">Contrast</option>
@@ -1808,32 +1810,32 @@ export const SchematicPcbScanner: React.FC<SchematicPcbScannerProps> = ({
 
           {/* Contextual Docked Bars for Dual Probe & Trace Path */}
           {(interactionMode === 'PROBE' || probeA || probeB) && (
-            <div className="bg-[#0f131a] border-b border-emerald-500/50 px-3.5 py-1.5 text-[10.5px] font-mono text-slate-200 flex flex-wrap items-center gap-2 shrink-0">
-              <div className="flex items-center gap-1 text-emerald-400 font-bold">
-                <Crosshair className="w-3.5 h-3.5 text-emerald-400" />
+            <div className="bg-[#18222C] border-b border-[#4D9A78]/50 px-3.5 py-1.5 text-[10.5px] font-mono text-[#F0F0ED] flex flex-wrap items-center gap-2 shrink-0">
+              <div className="flex items-center gap-1 text-[#7BC4A3] font-bold">
+                <Crosshair className="w-3.5 h-3.5 text-[#4D9A78]" />
                 <span>DUAL PROBE:</span>
               </div>
               <span
                 className={`px-2 py-0.5 rounded-[3px] border text-[10px] font-bold ${
                   probeA
                     ? 'bg-rose-950/80 border-rose-500/70 text-rose-200'
-                    : 'bg-[#0c0e12] border-[#2b313c] text-slate-400'
+                    : 'bg-[#111820] border-[#384550] text-[#8795A2]'
                 }`}
               >
                 A(+): {probeA ? probeA.label : 'Click node 1'}
               </span>
-              <span className="text-emerald-400 font-bold">↔</span>
+              <span className="text-[#4D9A78] font-bold">↔</span>
               <span
                 className={`px-2 py-0.5 rounded-[3px] border text-[10px] font-bold ${
                   probeB
-                    ? 'bg-[#1a202c] border-[#4b5566] text-slate-100'
-                    : 'bg-[#0c0e12] border-[#2b313c] text-slate-400'
+                    ? 'bg-[#202B35] border-[#4A5A67] text-[#F0F0ED]'
+                    : 'bg-[#111820] border-[#384550] text-[#8795A2]'
                 }`}
               >
                 B(−): {probeB ? probeB.label : 'Click node 2'}
               </span>
               {dualProbeMeasurement && (
-                <span className="px-2 py-0.5 rounded-[3px] bg-[#0c0e12] border border-amber-500/60 text-amber-300 font-bold tabular-nums">
+                <span className="px-2 py-0.5 rounded-[3px] bg-[#111820] border border-[#D2A052]/60 text-[#E4BA75] font-bold tabular-nums">
                   ΔV {dualProbeMeasurement.differentialVoltage >= 0 ? '+' : ''}
                   {dualProbeMeasurement.differentialVoltage.toFixed(3)}V ·{' '}
                   {dualProbeMeasurement.continuityLabel}
@@ -1848,7 +1850,7 @@ export const SchematicPcbScanner: React.FC<SchematicPcbScannerProps> = ({
                     setNextProbeSlot('A');
                     setStatusMessage('Cleared Dual Probes A & B.');
                   }}
-                  className="hw-btn ml-auto px-2 py-0.5 rounded-[3px] text-slate-300 hover:text-rose-200 flex items-center gap-1 text-[10px] cursor-pointer"
+                  className="hw-btn ml-auto px-2 py-0.5 rounded-[3px] text-[#AEB9C4] hover:text-[#E59292] flex items-center gap-1 text-[10px] cursor-pointer"
                   title="Clear Probe A and Probe B"
                 >
                   <X className="w-3 h-3" />
@@ -1859,31 +1861,31 @@ export const SchematicPcbScanner: React.FC<SchematicPcbScannerProps> = ({
           )}
 
           {(interactionMode === 'TRACE_PATH' || tracePathPair[0] !== null) && (
-            <div className="bg-[#0f131a] border-b border-amber-500/50 px-3.5 py-1.5 text-[10.5px] font-mono text-slate-200 flex flex-wrap items-center gap-2 shrink-0">
-              <div className="flex items-center gap-1 text-amber-300 font-bold">
-                <Route className="w-3.5 h-3.5 text-amber-400" />
+            <div className="bg-[#18222C] border-b border-[#B58A58]/55 px-3.5 py-1.5 text-[10.5px] font-mono text-[#F0F0ED] flex flex-wrap items-center gap-2 shrink-0">
+              <div className="flex items-center gap-1 text-[#B58A58] font-bold">
+                <Route className="w-3.5 h-3.5 text-[#B58A58]" />
                 <span>CONNECTIVITY:</span>
               </div>
               <span
                 className={`px-2 py-0.5 rounded-[3px] border text-[10px] font-bold ${
                   tracePathPair[0]
-                    ? 'bg-amber-950/80 border-amber-500/70 text-amber-200'
-                    : 'bg-[#0c0e12] border-[#2b313c] text-slate-400'
+                    ? 'bg-[#263440] border-[#B58A58]/70 text-[#F0F0ED]'
+                    : 'bg-[#111820] border-[#384550] text-[#8795A2]'
                 }`}
               >
                 A: {tracePathPair[0] || 'Click Comp 1'}
               </span>
-              <span className="text-amber-400 font-bold">↔</span>
+              <span className="text-[#B58A58] font-bold">↔</span>
               <span
                 className={`px-2 py-0.5 rounded-[3px] border text-[10px] font-bold ${
                   tracePathPair[1]
-                    ? 'bg-emerald-950/80 border-emerald-500/70 text-emerald-300'
-                    : 'bg-[#0c0e12] border-[#2b313c] text-slate-400'
+                    ? 'bg-[#4D9A78]/15 border-[#4D9A78]/65 text-[#7BC4A3]'
+                    : 'bg-[#111820] border-[#384550] text-[#8795A2]'
                 }`}
               >
                 B: {tracePathPair[1] || 'Click Comp 2'}
               </span>
-              <span className="text-[10px] font-sans text-slate-400">
+              <span className="text-[10px] font-sans text-[#AEB9C4]">
                 {highlightedContinuousPath
                   ? `Tracing via ${highlightedContinuousPath.hoveredNodeLabel} (${
                       highlightedContinuousPath.isNetVerified
@@ -1901,7 +1903,7 @@ export const SchematicPcbScanner: React.FC<SchematicPcbScannerProps> = ({
                     setTracePathPair([null, null]);
                     setStatusMessage('Cleared Trace Path component pair.');
                   }}
-                  className="hw-btn ml-auto px-2 py-0.5 rounded-[3px] text-slate-300 hover:text-rose-200 flex items-center gap-1 text-[10px] cursor-pointer"
+                  className="hw-btn ml-auto px-2 py-0.5 rounded-[3px] text-[#AEB9C4] hover:text-[#E59292] flex items-center gap-1 text-[10px] cursor-pointer"
                   title="Clear selected trace path components"
                 >
                   <X className="w-3 h-3" />
@@ -3450,50 +3452,50 @@ export const SchematicPcbScanner: React.FC<SchematicPcbScannerProps> = ({
 
       {/* Unified Compact Bottom Telemetry & Status Strip */}
       <footer
-        className="bg-[#060B14]/95 border-t border-[#203653] px-2.5 sm:px-3.5 py-1 flex items-center justify-between gap-2 text-[10px] font-mono text-[#91A4BD] shrink-0"
+        className="bg-[#111820] border-t border-[#384550] px-2.5 sm:px-3.5 py-1 flex items-center justify-between gap-2 text-[10px] font-mono text-[#AEB9C4] shrink-0"
         aria-live="polite"
       >
         <div className="flex items-center gap-2 min-w-0">
-          <span className="w-2 h-2 rounded-full bg-[#20D889] shadow-[0_0_6px_#20D889] shrink-0" />
+          <span className="w-2 h-2 rounded-full bg-[#4D9A78] shrink-0" />
           {activeNetObject ? (
             <div className="flex items-center gap-1.5 min-w-0 truncate">
               <span
                 className="w-2 h-2 rounded-full shrink-0"
                 style={{ backgroundColor: getNetColor(activeNetObject.name) }}
               />
-              <span className="font-bold text-[#FFB020] truncate">{activeNetObject.name}</span>
-              <span className="text-[#20D889] font-bold tabular-nums shrink-0">
+              <span className="font-bold text-[#E4BA75] truncate">{activeNetObject.name}</span>
+              <span className="text-[#7BC4A3] font-bold tabular-nums shrink-0">
                 {resolveLiveNetVoltage(
                   activeNetObject.name,
                   activeNetObject.nominalVoltage ?? 0
                 ).toFixed(2)}
                 V
               </span>
-              <span className="hidden sm:inline text-[#91A4BD] truncate">
+              <span className="hidden sm:inline text-[#8795A2] truncate">
                 ({activeNetObject.connectedComponentRefs.join(', ')})
               </span>
               <button
                 type="button"
                 onClick={() => setActiveNetId(null)}
                 aria-label="Clear active net highlight"
-                className="text-[#91A4BD] hover:text-white p-0.5 cursor-pointer shrink-0"
+                className="text-[#8795A2] hover:text-[#F0F0ED] p-0.5 cursor-pointer shrink-0"
               >
                 <X className="w-3 h-3" />
               </button>
             </div>
           ) : (
-            <span className="truncate text-[#EAF3FF]/85">
+            <span className="truncate text-[#F0F0ED]">
               {hoveredNodeTooltip
                 ? `${hoveredNodeTooltip.nodeLabel} (${hoveredNodeTooltip.detectedVoltage.toFixed(2)}V)`
                 : statusMessage}
             </span>
           )}
         </div>
-        <div className="hidden lg:flex items-center gap-2.5 shrink-0 text-[10px] text-[#91A4BD]">
+        <div className="hidden lg:flex items-center gap-2.5 shrink-0 text-[10px] text-[#8795A2]">
           <span>F fit · V edit · H pan · P probe</span>
-          <span className="text-[#203653]">|</span>
+          <span className="text-[#384550]">|</span>
           <span>
-            Engine: <strong className="text-[#19C8F5]">{analysisModel}</strong>
+            Engine: <strong className="text-[#B8C1CA]">{analysisModel}</strong>
           </span>
         </div>
       </footer>

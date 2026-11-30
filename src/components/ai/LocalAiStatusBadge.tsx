@@ -49,7 +49,7 @@ function deriveBadgePresentation(
           : `Local AI ${pct}%`,
       compactLabel: `AI ${pct}%`,
       toneClass:
-        'border-[#19C8F5]/65 bg-[#081A2C] text-[#7BE3FF] hover:border-[#19C8F5] hover:text-white',
+        'border-[#6D9FC4]/65 bg-[#6D9FC4]/15 text-[#96BEDD] hover:border-[#6D9FC4] hover:text-[#F0F0ED]',
       tooltip:
         status.progressStageText ||
         (lang === 'TL'
@@ -70,7 +70,7 @@ function deriveBadgePresentation(
         : `Local · ${modelShort}`,
       compactLabel: isStreaming ? 'Local ▸' : 'Local OK',
       toneClass:
-        'border-[#20D889]/55 bg-[#071D17] text-[#5EF0B1] hover:border-[#20D889] hover:text-white',
+        'border-[#4D9A78]/55 bg-[#4D9A78]/12 text-[#7BC4A3] hover:border-[#4D9A78] hover:text-[#F0F0ED]',
       tooltip:
         lang === 'TL'
           ? `Aktibo ang Lokal na WebGPU AI (${activeProfile?.displayName || status.activeModelId}). Pindutin para magpalit o mag-clear ng cache.`
@@ -84,7 +84,7 @@ function deriveBadgePresentation(
       label: lang === 'TL' ? 'Offline DB' : 'Offline DB',
       compactLabel: 'Local DB',
       toneClass:
-        'border-[#FFB020]/50 bg-[#1B1508] text-[#FFD07A] hover:border-[#FFB020] hover:text-white',
+        'border-[#D2A052]/55 bg-[#D2A052]/12 text-[#E4BA75] hover:border-[#D2A052] hover:text-[#F0F0ED]',
       tooltip:
         lang === 'TL'
           ? 'Walang WebGPU sa browser na ito — aktibo ang instant Offline Knowledge DB. Pindutin para sa gabay.'
@@ -98,7 +98,7 @@ function deriveBadgePresentation(
       label: lang === 'TL' ? 'Local AI Error' : 'Local AI Retry',
       compactLabel: 'AI Retry',
       toneClass:
-        'border-[#FF4D62]/55 bg-[#200B11] text-[#FF99A6] hover:border-[#FF4D62] hover:text-white',
+        'border-[#CF6464]/60 bg-[#CF6464]/12 text-[#E59292] hover:border-[#CF6464] hover:text-[#F0F0ED]',
       tooltip: status.lastError,
     };
   }
@@ -112,7 +112,7 @@ function deriveBadgePresentation(
         : 'Local AI Setup',
     compactLabel: 'Local AI',
     toneClass:
-      'border-[#203653] bg-[#0A1220] text-[#CFE0F5] hover:border-[#19C8F5]/60 hover:text-white',
+      'border-[#384550] bg-[#18222C] text-[#AEB9C4] hover:border-[#B58A58]/70 hover:text-[#F0F0ED]',
     tooltip:
       lang === 'TL'
         ? 'Buksan ang Local Llama / WebLLM Offline Setup at Cache Manager'
@@ -152,7 +152,7 @@ export const LocalAiStatusBadge: React.FC<LocalAiStatusBadgeProps> = ({
         onClick={handleClick}
         title={presentation.tooltip}
         aria-label={`${presentation.label}. ${presentation.tooltip}`}
-        className={`inline-flex items-center gap-1.5 min-h-[36px] lg:min-h-[30px] px-2 sm:px-2.5 border-l border-[#203653] font-mono text-[10px] font-semibold tabular-nums whitespace-nowrap shrink-0 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#19C8F5] ${presentation.toneClass} ${className}`}
+        className={`inline-flex items-center gap-1.5 min-h-[36px] lg:min-h-[30px] px-2 sm:px-2.5 border-l border-[#384550] font-mono text-[10px] font-semibold tabular-nums whitespace-nowrap shrink-0 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B58A58] ${presentation.toneClass} ${className}`}
       >
         <span aria-hidden="true">{presentation.glyph}</span>
         <span>{presentation.compactLabel}</span>
@@ -169,7 +169,7 @@ export const LocalAiStatusBadge: React.FC<LocalAiStatusBadgeProps> = ({
       onClick={handleClick}
       title={presentation.tooltip}
       aria-label={`${presentation.label}. ${presentation.tooltip}`}
-      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border font-mono text-[10.5px] font-semibold tabular-nums whitespace-nowrap shrink-0 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#19C8F5] ${presentation.toneClass} ${className}`}
+      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border font-mono text-[10.5px] font-semibold tabular-nums whitespace-nowrap shrink-0 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B58A58] ${presentation.toneClass} ${className}`}
     >
       <span aria-hidden="true">{presentation.glyph}</span>
       <span className="truncate max-w-[165px]">{presentation.label}</span>

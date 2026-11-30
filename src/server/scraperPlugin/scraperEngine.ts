@@ -4,6 +4,8 @@
  */
 
 import dns from 'node:dns/promises';
+import http from 'node:http';
+import https from 'node:https';
 import net from 'node:net';
 import * as cheerio from 'cheerio';
 import type {
@@ -45,29 +47,60 @@ export function isPrivateOrReservedIp(ipRaw: string): boolean {
   const ip = ipRaw.trim().toLowerCase().replace(/^\[|\]$/g, '');
   if (!ip) return true;
 
-  if (ip === '::1' || ip === '::' || ip.startsWith('fe80:') || ip.startsWith('fc') || ip.startsWith('fd') || ip.startsWith('ff')) {
-    return true;
+  // Normalize IPv4-mapped IPv6, including hexadecimal forms such as
+  // ::ffff:7f00:1 (127.0.0.1) and ::ffff:a00:1 (10.0.0.1).
+  if (ip.startsWith('::ffff:')) {
+    const suffix = ip.slice(7);
+    let mappedV4 = suffix;
+    if (!net.isIPv4(suffix)) {
+      const groups = suffix.split(':');
+      if (groups.length === 2 && groups.every((g) => /^[0-9a-f]{1,4}$/.test(g))) {
+        const hi = Number.parseInt(groups[0], 16);
+        const lo = Number.parseInt(groups[1], 16);
+        mappedV4 = [hi >> 8, hi & 255, lo >> 8, lo & 255].join('.');
+      } else {
+        return true;
+      }
+    }
+    return isPrivateOrReservedIp(mappedV4);
   }
 
-  // Handle IPv4-mapped IPv6 addresses (e.g. ::ffff:127.0.0.1)
-  const v4Candidate = ip.startsWith('::ffff:') ? ip.slice(7) : ip;
-  if (net.isIPv4(v4Candidate)) {
-    const parts = v4Candidate.split('.').map((n) => Number.parseInt(n, 10));
+  if (net.isIPv4(ip)) {
+    const parts = ip.split('.').map((n) => Number.parseInt(n, 10));
     if (parts.length !== 4 || parts.some((n) => !Number.isFinite(n))) return true;
-    const [a, b] = parts;
-    if (a === 0) return true; // 0.0.0.0/8
-    if (a === 10) return true; // 10.0.0.0/8
-    if (a === 127) return true; // 127.0.0.0/8 loopback
+    const [a, b, c] = parts;
+    // Non-global, special-purpose, documentation, benchmarking and multicast ranges.
+    if (a === 0 || a === 10 || a === 127 || a >= 224) return true;
+    if (a === 100 && b >= 64 && b <= 127) return true; // 100.64.0.0/10 CGNAT
     if (a === 169 && b === 254) return true; // 169.254.0.0/16 link-local & cloud metadata
     if (a === 172 && b >= 16 && b <= 31) return true; // 172.16.0.0/12
     if (a === 192 && b === 168) return true; // 192.168.0.0/16
-    if (a === 100 && b >= 64 && b <= 127) return true; // 100.64.0.0/10 CGNAT
-    if (a >= 224) return true; // Multicast & reserved
+    if (a === 192 && b === 0 && c === 0) return true; // 192.0.0.0/24 IETF protocol assignments
+    if (a === 192 && b === 0 && c === 2) return true; // 192.0.2.0/24 TEST-NET-1
+    if (a === 192 && b === 88 && c === 99) return true; // 192.88.99.0/24 6to4 relay anycast
+    if (a === 198 && (b === 18 || b === 19)) return true; // 198.18.0.0/15 benchmarking
+    if (a === 198 && b === 51 && c === 100) return true; // 198.51.100.0/24 TEST-NET-2
+    if (a === 203 && b === 0 && c === 113) return true; // 203.0.113.0/24 TEST-NET-3
     return false;
   }
 
-  // Reject unrecognized non-IPv6 tokens defensively
-  return !net.isIPv6(ip);
+  if (!net.isIPv6(ip)) return true;
+  // IPv6 unspecified, loopback, link-local, unique-local, multicast and documentation.
+  if (
+    ip === '::' ||
+    ip === '::1' ||
+    ip.startsWith('fe8') ||
+    ip.startsWith('fe9') ||
+    ip.startsWith('fea') ||
+    ip.startsWith('feb') ||
+    ip.startsWith('fc') ||
+    ip.startsWith('fd') ||
+    ip.startsWith('ff') ||
+    ip.startsWith('2001:db8:')
+  ) {
+    return true;
+  }
+  return false;
 }
 
 /**
@@ -202,12 +235,36 @@ export function isPathAllowedByRobots(pathname: string, rules: RobotsRules): boo
   return longestAllow >= longestDisallow;
 }
 
-async function safeFetchAuthorized(
+export type PinnedDnsLookupFn = (
+  hostname: string
+) => Promise<Array<{ address: string; family: number }>>;
+
+export interface PinnedFetchResult {
+  status: number;
+  ok: boolean;
+  headers: Record<string, string>;
+  finalUrl: string;
+  bodyText: string;
+}
+
+export async function safeFetchWithPinnedDns(
   rawUrl: string,
-  timeoutMs = 12_000,
-  maxRedirects = 3,
-  enforceRegistry = true
-): Promise<{ response: Response; finalUrl: string; bodyText: string }> {
+  options?: {
+    timeoutMs?: number;
+    maxRedirects?: number;
+    maxBytes?: number;
+    enforceRegistry?: boolean;
+    dnsLookup?: PinnedDnsLookupFn;
+    headers?: Record<string, string>;
+  }
+): Promise<PinnedFetchResult> {
+  const timeoutMs = options?.timeoutMs ?? 12_000;
+  const maxRedirects = options?.maxRedirects ?? 3;
+  const maxBytes = options?.maxBytes ?? MAX_FETCH_BYTES;
+  const enforceRegistry = options?.enforceRegistry ?? true;
+  const dnsLookup: PinnedDnsLookupFn =
+    options?.dnsLookup ?? ((host: string) => dns.lookup(host, { all: true }));
+
   let currentUrl = rawUrl;
   for (let hop = 0; hop <= maxRedirects; hop++) {
     if (enforceRegistry) {
@@ -216,49 +273,191 @@ async function safeFetchAuthorized(
         throw new Error(reg.reason);
       }
     }
-    await assertSafePublicUrl(currentUrl);
 
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
-    let res: Response;
-    try {
-      res = await fetch(currentUrl, {
-        method: 'GET',
-        redirect: 'manual',
-        signal: controller.signal,
-        headers: {
-          'User-Agent': SCRAPER_USER_AGENT,
-          Accept: 'text/html,application/xhtml+xml,text/plain;q=0.9,*/*;q=0.1',
-        },
-      });
-    } finally {
-      clearTimeout(timer);
+    const parsed = await assertSafePublicUrl(currentUrl, { skipDnsLookup: true });
+    const host = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, '');
+
+    let pinnedAddr: { address: string; family: number };
+    const ipVersion = net.isIP(host);
+    if (ipVersion) {
+      if (isPrivateOrReservedIp(host)) {
+        throw new Error(`Blocked private/reserved IP address "${host}".`);
+      }
+      pinnedAddr = { address: host, family: ipVersion };
+    } else {
+      let addresses: Array<{ address: string; family: number }>;
+      try {
+        addresses = await dnsLookup(host);
+      } catch (err) {
+        if (err instanceof Error && err.message.startsWith('Blocked')) {
+          throw err;
+        }
+        throw new Error(
+          `Unable to resolve hostname "${host}". Verify connectivity or switch to Offline Queue mode.`
+        );
+      }
+      if (!addresses || addresses.length === 0) {
+        throw new Error(`DNS resolution returned no addresses for "${host}".`);
+      }
+      for (const addr of addresses) {
+        if (isPrivateOrReservedIp(addr.address)) {
+          throw new Error(
+            `Blocked outbound fetch: "${host}" resolves to non-public address ${addr.address}.`
+          );
+        }
+      }
+      pinnedAddr = addresses[0];
     }
 
-    if (res.status >= 300 && res.status < 400) {
-      const loc = res.headers.get('location');
+    const hopResult = await new Promise<{
+      status: number;
+      headers: Record<string, string>;
+      bodyText: string;
+    }>((resolve, reject) => {
+      const transport = parsed.protocol === 'https:' ? https : http;
+      let settled = false;
+      const fail = (err: Error) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        reject(err);
+      };
+      const succeed = (val: {
+        status: number;
+        headers: Record<string, string>;
+        bodyText: string;
+      }) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        resolve(val);
+      };
+
+      const req = transport.request(
+        parsed,
+        {
+          method: 'GET',
+          headers: {
+            'User-Agent': SCRAPER_USER_AGENT,
+            Accept: 'text/html,application/xhtml+xml,text/plain;q=0.9,*/*;q=0.1',
+            ...(options?.headers || {}),
+          },
+          autoSelectFamily: false,
+          lookup: (_hostname, lookupOpts, cb) => {
+            if (lookupOpts && typeof lookupOpts === 'object' && lookupOpts.all) {
+              cb(null, [{ address: pinnedAddr.address, family: pinnedAddr.family }]);
+            } else {
+              cb(null, pinnedAddr.address, pinnedAddr.family);
+            }
+          },
+        } as http.RequestOptions,
+        (res) => {
+          const status = res.statusCode ?? 0;
+          const normalizedHeaders: Record<string, string> = {};
+          for (const [k, v] of Object.entries(res.headers)) {
+            if (typeof v === 'string') normalizedHeaders[k.toLowerCase()] = v;
+            else if (Array.isArray(v) && v.length > 0) normalizedHeaders[k.toLowerCase()] = v.join(', ');
+          }
+
+          if (status >= 300 && status < 400) {
+            res.resume();
+            succeed({ status, headers: normalizedHeaders, bodyText: '' });
+            return;
+          }
+
+          const contentLengthHeader = normalizedHeaders['content-length'];
+          const contentLength = contentLengthHeader ? Number(contentLengthHeader) : 0;
+          if (
+            contentLengthHeader &&
+            (!Number.isFinite(contentLength) || contentLength < 0 || contentLength > maxBytes)
+          ) {
+            res.destroy();
+            req.destroy();
+            fail(new Error(`Response exceeds maximum allowed size (${maxBytes} bytes).`));
+            return;
+          }
+
+          const chunks: Buffer[] = [];
+          let totalBytes = 0;
+          res.on('data', (chunk: Buffer | string) => {
+            const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+            totalBytes += buf.byteLength;
+            if (totalBytes > maxBytes) {
+              res.destroy();
+              req.destroy();
+              fail(new Error(`Response body exceeds maximum allowed size (${maxBytes} bytes).`));
+              return;
+            }
+            chunks.push(buf);
+          });
+          res.on('end', () => {
+            const bodyText = Buffer.concat(chunks, totalBytes).toString('utf8');
+            succeed({ status, headers: normalizedHeaders, bodyText });
+          });
+          res.on('error', (err) => {
+            fail(err instanceof Error ? err : new Error(String(err)));
+          });
+        }
+      );
+
+      const timer = setTimeout(() => {
+        const timeoutErr = new Error(`Outbound fetch timed out after ${timeoutMs}ms.`);
+        req.destroy(timeoutErr);
+        fail(timeoutErr);
+      }, timeoutMs);
+
+      req.on('error', (err) => {
+        fail(err instanceof Error ? err : new Error(String(err)));
+      });
+      req.end();
+    });
+
+    if (hopResult.status >= 300 && hopResult.status < 400) {
+      const loc = hopResult.headers['location'];
       if (!loc) {
-        throw new Error(`HTTP ${res.status} redirect without Location header.`);
+        throw new Error(`HTTP ${hopResult.status} redirect without Location header.`);
       }
       currentUrl = new URL(loc, currentUrl).toString();
       continue;
     }
 
-    const contentLength = Number(res.headers.get('content-length') || '0');
-    if (contentLength > MAX_FETCH_BYTES) {
-      throw new Error(`Response exceeds maximum allowed size (${MAX_FETCH_BYTES} bytes).`);
-    }
-
-    const buf = await res.arrayBuffer();
-    if (buf.byteLength > MAX_FETCH_BYTES) {
-      throw new Error(`Response body exceeds maximum allowed size (${MAX_FETCH_BYTES} bytes).`);
-    }
-
-    const bodyText = new TextDecoder('utf-8').decode(buf);
-    return { response: res, finalUrl: currentUrl, bodyText };
+    return {
+      status: hopResult.status,
+      ok: hopResult.status >= 200 && hopResult.status < 300,
+      headers: hopResult.headers,
+      finalUrl: currentUrl,
+      bodyText: hopResult.bodyText,
+    };
   }
 
   throw new Error(`Exceeded maximum redirect hops (${maxRedirects}).`);
+}
+
+async function safeFetchAuthorized(
+  rawUrl: string,
+  timeoutMs = 12_000,
+  maxRedirects = 3,
+  enforceRegistry = true
+): Promise<{
+  response: { status: number; ok: boolean; headers: Headers };
+  finalUrl: string;
+  bodyText: string;
+}> {
+  const result = await safeFetchWithPinnedDns(rawUrl, {
+    timeoutMs,
+    maxRedirects,
+    maxBytes: MAX_FETCH_BYTES,
+    enforceRegistry,
+  });
+  return {
+    response: {
+      status: result.status,
+      ok: result.ok,
+      headers: new Headers(result.headers),
+    },
+    finalUrl: result.finalUrl,
+    bodyText: result.bodyText,
+  };
 }
 
 export async function checkRobotsForUrl(rawUrl: string): Promise<{

@@ -100,45 +100,45 @@ export const BenchPowerSupply: React.FC<BenchPowerSupplyProps> = React.memo(({
   const powerWatts = powerSupply.isOutputEnabled ? effectiveVolts * actualCurrentAmps : 0;
 
   return (
-    <div className="relative hud-panel text-[#eaf3ff] rounded-xl p-3 flex flex-col gap-3 shrink-0 overflow-hidden">
+    <div className="relative hud-panel text-[#F0F0ED] rounded-xl p-3 flex flex-col gap-3 shrink-0 overflow-hidden">
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-[1px] bg-gradient-to-r from-transparent via-[#19c8f5]/40 to-transparent"
+        className="pointer-events-none absolute inset-x-0 top-0 h-[1px] bg-gradient-to-r from-transparent via-[#B58A58]/45 to-transparent"
       />
       <RackCornerScrews />
 
       {/* Rack Module Header */}
       <div className="hud-panel-header flex items-center justify-between gap-2 pb-2 px-2">
         <div className="flex items-center gap-2 min-w-0">
-          <Zap className="w-4 h-4 text-[#19c8f5] shrink-0" />
-          <span className="text-[11px] sm:text-xs font-hud font-bold tracking-wider text-[#eaf3ff] uppercase truncate">
+          <Zap className="w-4 h-4 text-[#B8C1CA] shrink-0" />
+          <span className="text-[11px] sm:text-xs font-hud font-bold tracking-wider text-[#F0F0ED] uppercase truncate">
             Bench DC Power Supply Module
           </span>
           <span
             data-testid="psu-simulated-badge"
             title="Virtual MNA software power supply — not connected to physical hardware"
-            className="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-amber-500/15 border border-amber-400/40 text-amber-300 uppercase tracking-wider shrink-0"
+            className="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-[#D2A052]/15 border border-[#D2A052]/55 text-[#E4BA75] uppercase tracking-wider shrink-0"
           >
             SIMULATED
           </span>
         </div>
         <div className="flex items-center gap-1.5 shrink-0">
           {isTripped && (
-            <span className="flex items-center gap-1 text-[9.5px] font-mono font-bold text-[#ff8594] bg-[#2a1019] border border-[#ff4d62]/70 px-1.5 py-0.5 rounded-md">
+            <span className="flex items-center gap-1 text-[9.5px] font-mono font-bold text-[#E59292] bg-[#CF6464]/15 border border-[#CF6464]/65 px-1.5 py-0.5 rounded-md">
               <AlertCircle className="w-3 h-3" /> C.C. TRIP
             </span>
           )}
           <span
             className={`text-[9.5px] font-mono font-bold px-2 py-0.5 rounded-lg border flex items-center gap-1.5 ${
               powerSupply.isOutputEnabled
-                ? 'bg-[#0b261c] border-[#20d889]/65 text-[#20d889]'
-                : 'bg-[#0a1220] border-[#203653] text-[#91a4bd]'
+                ? 'bg-[#4D9A78]/12 border-[#4D9A78]/60 text-[#7BC4A3]'
+                : 'bg-[#111820] border-[#384550] text-[#AEB9C4]'
             }`}
           >
             <span
               aria-hidden="true"
               className={`w-1.5 h-1.5 rounded-full ${
-                powerSupply.isOutputEnabled ? 'bg-[#20d889]' : 'bg-[#607694]'
+                powerSupply.isOutputEnabled ? 'bg-[#4D9A78]' : 'bg-[#8795A2]'
               }`}
             />
             <span className="sm:hidden">
@@ -152,8 +152,8 @@ export const BenchPowerSupply: React.FC<BenchPowerSupplyProps> = React.memo(({
       </div>
 
       {powerSupply.voltageSetting > 15.5 && (
-        <div className="rounded-lg border border-[#ff4d62]/70 bg-[#2a1019]/80 px-2.5 py-1.5 text-[10px] font-mono text-[#ffc2cb] flex items-center gap-2">
-          <AlertCircle className="w-3.5 h-3.5 text-[#ff4d62] shrink-0" />
+        <div className="rounded-lg border border-[#CF6464]/65 bg-[#CF6464]/12 px-2.5 py-1.5 text-[10px] font-mono text-[#E59292] flex items-center gap-2">
+          <AlertCircle className="w-3.5 h-3.5 text-[#CF6464] shrink-0" />
           <span>
             HIGH-RAIL WARNING ({powerSupply.voltageSetting.toFixed(1)}V): Simulated bench model. Verify 12V vs 24V ECU rating before energizing physical hardware.
           </span>
@@ -164,55 +164,55 @@ export const BenchPowerSupply: React.FC<BenchPowerSupplyProps> = React.memo(({
       <div className="grid grid-cols-12 gap-2 items-stretch">
         <div className="col-span-8 sm:col-span-9 hw-lcd-well rounded-xl p-2.5 grid grid-cols-3 gap-2">
           {/* Voltage Channel (Safety Amber) */}
-          <div className="flex flex-col justify-between min-w-0 border-r border-[#203653]/80 pr-1.5">
-            <span className="text-[8.5px] font-mono text-[#91a4bd] uppercase tracking-wider truncate">
+          <div className="flex flex-col justify-between min-w-0 border-r border-[#384550] pr-1.5">
+            <span className="text-[8.5px] font-mono text-[#AEB9C4] uppercase tracking-wider truncate">
               Voltage Out
             </span>
             <div
               className={`text-base xs:text-lg sm:text-xl font-mono font-bold tabular-nums leading-tight my-0.5 ${
                 isTripped && powerSupply.isOutputEnabled
-                  ? 'text-[#ff4d62]'
+                  ? 'text-[#E59292]'
                   : powerSupply.isOutputEnabled
-                  ? 'text-[#ffb020]'
-                  : 'text-[#607694]'
+                  ? 'text-[#E4BA75]'
+                  : 'text-[#8795A2]'
               }`}
             >
               {powerSupply.isOutputEnabled ? effectiveVolts.toFixed(2) : '0.00'}
               <span className="text-[10px] sm:text-[11px] ml-0.5 font-semibold">V</span>
             </div>
-            <span className="text-[9px] font-mono text-[#7c93b2] tabular-nums truncate">
+            <span className="text-[9px] font-mono text-[#8795A2] tabular-nums truncate">
               Set: {powerSupply.voltageSetting.toFixed(1)}V
             </span>
           </div>
 
           {/* Current Channel */}
-          <div className="flex flex-col justify-between min-w-0 border-r border-[#203653]/80 pr-1.5">
-            <span className="text-[8.5px] font-mono text-[#91a4bd] uppercase tracking-wider truncate">
+          <div className="flex flex-col justify-between min-w-0 border-r border-[#384550] pr-1.5">
+            <span className="text-[8.5px] font-mono text-[#AEB9C4] uppercase tracking-wider truncate">
               Current Draw
             </span>
-            <div className="text-base xs:text-lg sm:text-xl font-mono font-bold text-[#eaf3ff] tabular-nums leading-tight my-0.5">
+            <div className="text-base xs:text-lg sm:text-xl font-mono font-bold text-[#F0F0ED] tabular-nums leading-tight my-0.5">
               {powerSupply.isOutputEnabled ? actualCurrentAmps.toFixed(3) : '0.000'}
-              <span className="text-[10px] sm:text-[11px] ml-0.5 font-semibold text-[#91a4bd]">A</span>
+              <span className="text-[10px] sm:text-[11px] ml-0.5 font-semibold text-[#AEB9C4]">A</span>
             </div>
-            <span className="text-[9px] font-mono text-[#7c93b2] tabular-nums truncate">
+            <span className="text-[9px] font-mono text-[#8795A2] tabular-nums truncate">
               Lim: {powerSupply.currentLimit.toFixed(1)}A
             </span>
           </div>
 
           {/* Power Channel (Phosphor Green) */}
           <div className="flex flex-col justify-between min-w-0">
-            <span className="text-[8.5px] font-mono text-[#91a4bd] uppercase tracking-wider truncate">
+            <span className="text-[8.5px] font-mono text-[#AEB9C4] uppercase tracking-wider truncate">
               Power
             </span>
             <div
               className={`text-base xs:text-lg sm:text-xl font-mono font-bold tabular-nums leading-tight my-0.5 ${
-                powerSupply.isOutputEnabled ? 'text-[#20d889]' : 'text-[#607694]'
+                powerSupply.isOutputEnabled ? 'text-[#7BC4A3]' : 'text-[#8795A2]'
               }`}
             >
               {powerWatts.toFixed(2)}
               <span className="text-[10px] sm:text-[11px] ml-0.5 font-semibold">W</span>
             </div>
-            <span className="text-[9px] font-mono text-[#7c93b2] truncate">
+            <span className="text-[9px] font-mono text-[#8795A2] truncate">
               {powerSupply.isOutputEnabled ? (isTripped ? 'MODE C.C.' : 'MODE C.V.') : 'OFF'}
             </span>
           </div>
@@ -224,12 +224,12 @@ export const BenchPowerSupply: React.FC<BenchPowerSupplyProps> = React.memo(({
             aria-hidden="true"
             className={`w-full h-1.5 rounded-full ${
               powerSupply.isOutputEnabled
-                ? 'bg-[#20d889] shadow-[0_0_8px_rgba(32,216,137,0.65)]'
+                ? 'bg-[#4D9A78]'
                 : isPinoutSafetyBlocked
-                ? 'bg-[#ff4d62]'
+                ? 'bg-[#CF6464]'
                 : isInterlocked
-                ? 'bg-[#ffb020]'
-                : 'bg-[#203653]'
+                ? 'bg-[#D2A052]'
+                : 'bg-[#384550]'
             }`}
           />
           <button
@@ -263,10 +263,10 @@ export const BenchPowerSupply: React.FC<BenchPowerSupplyProps> = React.memo(({
               powerSupply.isOutputEnabled
                 ? 'hw-btn-green animate-bus-energized'
                 : isPinoutSafetyBlocked
-                ? 'border-[#ff4d62]/70 bg-[#2a1019]/75 text-[#ff8594] opacity-90'
+                ? 'border-[#CF6464]/65 bg-[#CF6464]/15 text-[#E59292] opacity-90'
                 : isInterlocked
-                ? 'border-[#ffb020]/60 bg-[#2a1c0a]/75 text-[#ffb020] opacity-90'
-                : 'text-[#d4e3f6]'
+                ? 'border-[#D2A052]/60 bg-[#D2A052]/15 text-[#E4BA75] opacity-90'
+                : 'text-[#F0F0ED]'
             }`}
           >
             <Power className="w-4 h-4" />
@@ -320,7 +320,7 @@ export const BenchPowerSupply: React.FC<BenchPowerSupplyProps> = React.memo(({
 
       {/* Automotive Bench Preset Push-Buttons */}
       <div className="flex flex-col gap-1">
-        <span className="text-[9.5px] font-mono text-[#91a4bd] uppercase tracking-wider">
+        <span className="text-[9.5px] font-mono text-[#AEB9C4] uppercase tracking-wider">
           Automotive Bench Presets
         </span>
         <div className="grid grid-cols-4 gap-1.5">
@@ -328,7 +328,7 @@ export const BenchPowerSupply: React.FC<BenchPowerSupplyProps> = React.memo(({
             type="button"
             onClick={() => setPreset('12V_BENCH', 12.6, 4.0)}
             className={`hw-btn px-1.5 py-1.5 text-[10px] font-mono font-bold rounded-md cursor-pointer ${
-              powerSupply.preset === '12V_BENCH' ? 'hw-btn-blue' : 'text-slate-300 hover:text-white'
+              powerSupply.preset === '12V_BENCH' ? 'hw-btn-blue' : 'text-[#AEB9C4] hover:text-[#F0F0ED]'
             }`}
           >
             12.6V BAT
@@ -337,7 +337,7 @@ export const BenchPowerSupply: React.FC<BenchPowerSupplyProps> = React.memo(({
             type="button"
             onClick={() => setPreset('14.4V_RUNNING', 14.4, 5.0)}
             className={`hw-btn px-1.5 py-1.5 text-[10px] font-mono font-bold rounded-md cursor-pointer ${
-              powerSupply.preset === '14.4V_RUNNING' ? 'hw-btn-blue' : 'text-slate-300 hover:text-white'
+              powerSupply.preset === '14.4V_RUNNING' ? 'hw-btn-blue' : 'text-[#AEB9C4] hover:text-[#F0F0ED]'
             }`}
           >
             14.4V CHG
@@ -346,7 +346,7 @@ export const BenchPowerSupply: React.FC<BenchPowerSupplyProps> = React.memo(({
             type="button"
             onClick={() => setPreset('10.2V_CRANKING', 10.2, 8.0)}
             className={`hw-btn px-1.5 py-1.5 text-[10px] font-mono font-bold rounded-md cursor-pointer ${
-              powerSupply.preset === '10.2V_CRANKING' ? 'hw-btn-blue' : 'text-slate-300 hover:text-white'
+              powerSupply.preset === '10.2V_CRANKING' ? 'hw-btn-blue' : 'text-[#AEB9C4] hover:text-[#F0F0ED]'
             }`}
           >
             10.2V CRK
@@ -355,7 +355,7 @@ export const BenchPowerSupply: React.FC<BenchPowerSupplyProps> = React.memo(({
             type="button"
             onClick={() => setPreset('5V_LOGIC', 5.0, 2.0)}
             className={`hw-btn px-1.5 py-1.5 text-[10px] font-mono font-bold rounded-md cursor-pointer ${
-              powerSupply.preset === '5V_LOGIC' ? 'hw-btn-blue' : 'text-slate-300 hover:text-white'
+              powerSupply.preset === '5V_LOGIC' ? 'hw-btn-blue' : 'text-[#AEB9C4] hover:text-[#F0F0ED]'
             }`}
           >
             5.0V LOG
@@ -368,7 +368,7 @@ export const BenchPowerSupply: React.FC<BenchPowerSupplyProps> = React.memo(({
         <div
           role="note"
           data-testid="psu-simulation-only-provenance-banner"
-          className="rounded-md border border-cyan-500/40 bg-cyan-950/25 px-2.5 py-1.5 text-[10px] font-mono text-cyan-200 flex items-center justify-between gap-2"
+          className="rounded-md border border-[#6D9FC4]/55 bg-[#6D9FC4]/12 px-2.5 py-1.5 text-[10px] font-mono text-[#96BEDD] flex items-center justify-between gap-2"
         >
           <span>
             <strong>PROVENANCE: SIMULATION_ONLY</strong> · Virtual 16-pin trainer active (Physical Bench Voltage: NOT AUTHORIZED).
@@ -381,15 +381,15 @@ export const BenchPowerSupply: React.FC<BenchPowerSupplyProps> = React.memo(({
         <div
           role="alert"
           data-testid="psu-pinout-safety-block-banner"
-          className="rounded-md border border-rose-500/70 bg-rose-950/45 p-2.5 flex flex-col gap-2 text-[11px]"
+          className="rounded-md border border-[#CF6464]/65 bg-[#CF6464]/12 p-2.5 flex flex-col gap-2 text-[11px]"
         >
-          <div className="flex items-start gap-2 text-rose-200">
-            <ShieldAlert className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" aria-hidden="true" />
+          <div className="flex items-start gap-2 text-[#F0F0ED]">
+            <ShieldAlert className="w-4 h-4 text-[#CF6464] shrink-0 mt-0.5" aria-hidden="true" />
             <div className="min-w-0 flex-1">
-              <div className="font-mono font-bold uppercase tracking-wide text-rose-300">
+              <div className="font-mono font-bold uppercase tracking-wide text-[#E59292]">
                 ECU Energizing Blocked ({pinoutSafetyEvaluation.riskLevel})
               </div>
-              <p className="text-[10.5px] text-rose-100/90 mt-0.5 leading-snug">
+              <p className="text-[10.5px] text-[#AEB9C4] mt-0.5 leading-snug">
                 {pinoutSafetyEvaluation.warnings[0] ||
                   'Verified OEM pinout, exact ECU part number, and connector orientation are required before energizing.'}
               </p>
@@ -414,15 +414,15 @@ export const BenchPowerSupply: React.FC<BenchPowerSupplyProps> = React.memo(({
         <div
           role="status"
           data-testid="psu-safety-interlock-banner"
-          className="rounded-md border border-amber-500/60 bg-amber-950/35 p-2.5 flex flex-col gap-2 text-[11px]"
+          className="rounded-md border border-[#D2A052]/60 bg-[#D2A052]/12 p-2.5 flex flex-col gap-2 text-[11px]"
         >
-          <div className="flex items-start gap-2 text-amber-200">
-            <ShieldAlert className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" aria-hidden="true" />
+          <div className="flex items-start gap-2 text-[#F0F0ED]">
+            <ShieldAlert className="w-4 h-4 text-[#D2A052] shrink-0 mt-0.5" aria-hidden="true" />
             <div className="min-w-0 flex-1">
-              <div className="font-mono font-bold uppercase tracking-wide text-amber-300">
+              <div className="font-mono font-bold uppercase tracking-wide text-[#E4BA75]">
                 Pre-Bench Safety Interlock ({gateStatus.mandatoryChecked}/{gateStatus.mandatoryTotal} Ready)
               </div>
-              <p className="text-[10.5px] text-amber-100/90 mt-0.5 leading-snug">
+              <p className="text-[10.5px] text-[#AEB9C4] mt-0.5 leading-snug">
                 Pending: {gateStatus.pendingTitles.slice(0, 2).join(', ')}
                 {gateStatus.pendingTitles.length > 2
                   ? ` +${gateStatus.pendingTitles.length - 2} more`
@@ -435,7 +435,7 @@ export const BenchPowerSupply: React.FC<BenchPowerSupplyProps> = React.memo(({
               <button
                 type="button"
                 onClick={onOpenWorkflowPanel}
-                className="hw-btn inline-flex items-center gap-1 px-2.5 py-1 rounded-md border-amber-500/50 text-amber-200 font-mono text-[10px] font-semibold cursor-pointer"
+                className="hw-btn inline-flex items-center gap-1 px-2.5 py-1 rounded-md border-[#D2A052]/55 text-[#E4BA75] font-mono text-[10px] font-semibold cursor-pointer"
               >
                 <ClipboardList className="w-3 h-3 shrink-0" aria-hidden="true" />
                 <span>Open Workflow</span>
@@ -451,7 +451,7 @@ export const BenchPowerSupply: React.FC<BenchPowerSupplyProps> = React.memo(({
                   onBypassPreBenchGate();
                   onChange({ ...powerSupply, isOutputEnabled: true });
                 }}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-amber-500 hover:bg-amber-400 disabled:opacity-50 disabled:cursor-not-allowed text-slate-950 font-mono text-[10px] font-bold transition cursor-pointer"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#B58A58] hover:bg-[#C39866] disabled:opacity-50 disabled:cursor-not-allowed text-[#111820] font-mono text-[10px] font-bold transition cursor-pointer"
               >
                 <Unlock className="w-3 h-3 shrink-0" aria-hidden="true" />
                 <span>Bypass Gate &amp; Energize</span>

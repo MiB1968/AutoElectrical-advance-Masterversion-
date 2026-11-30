@@ -89,31 +89,31 @@ function getContinuityBadgeMeta(status: PinContinuityStatus): {
     case 'CLOSED_CONTINUITY':
       return {
         label: 'CLOSED OK',
-        className: 'text-emerald-400 bg-[#0b1a12] border-emerald-700/70',
+        className: 'text-[#7BC4A3] bg-[#4D9A78]/15 border-[#4D9A78]/60',
         isError: false,
       };
     case 'HIGH_RESISTANCE':
       return {
         label: 'HIGH Ω',
-        className: 'text-amber-300 bg-amber-950/60 border-amber-600/80',
+        className: 'text-[#E4BA75] bg-[#D2A052]/15 border-[#D2A052]/65',
         isError: true,
       };
     case 'OPEN_CIRCUIT':
       return {
         label: 'OPEN O.L',
-        className: 'text-rose-400 bg-rose-950/70 border-rose-700',
+        className: 'text-[#E59292] bg-[#CF6464]/15 border-[#CF6464]/65',
         isError: true,
       };
     case 'SHORT_FAULT':
       return {
         label: 'SHORT FAULT',
-        className: 'text-rose-300 bg-rose-950/85 border-rose-500',
+        className: 'text-[#E59292] bg-[#CF6464]/20 border-[#CF6464]',
         isError: true,
       };
     default:
       return {
         label: 'SKIPPED',
-        className: 'text-slate-500 bg-[#151920] border-[#2b313c]',
+        className: 'text-[#8795A2] bg-[#18222C] border-[#384550]',
         isError: false,
       };
   }
@@ -440,24 +440,24 @@ export const BatchPinDiagnosticModal: React.FC<BatchPinDiagnosticModalProps> = (
       aria-label="ECU Pinout Batch Diagnostic & Continuity Run"
       className="fixed inset-0 z-[80] flex items-center justify-center p-2.5 sm:p-6 bg-black/80 backdrop-blur-[2px]"
     >
-      <div className="relative w-full max-w-3xl max-h-[92dvh] sm:h-[88dvh] flex flex-col hud-panel rounded-xl border-[#203653] shadow-2xl overflow-hidden font-mono text-slate-100">
+      <div className="relative w-full max-w-3xl max-h-[92dvh] sm:h-[88dvh] flex flex-col hud-panel rounded-xl border-[#384550] shadow-2xl overflow-hidden font-mono text-[#F0F0ED]">
         {/* Header */}
         <div className="flex flex-wrap items-center justify-between gap-2.5 px-3.5 sm:px-5 py-3 hud-header shrink-0">
           <div className="flex items-center gap-2.5 min-w-0 flex-1 basis-[210px]">
-            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg hw-lcd-well border-[#203653] flex items-center justify-center shrink-0">
+            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg hw-lcd-well border-[#384550] flex items-center justify-center shrink-0">
               {testMode === 'CONTINUITY' ? (
-                <Cable className="w-4 h-4 sm:w-5 sm:h-5 text-emerald-400" />
+                <Cable className="w-4 h-4 sm:w-5 sm:h-5 text-[#4D9A78]" />
               ) : (
-                <ShieldCheck className="w-4 h-4 sm:w-5 sm:h-5 text-amber-400" />
+                <ShieldCheck className="w-4 h-4 sm:w-5 sm:h-5 text-[#B58A58]" />
               )}
             </div>
             <div className="min-w-0">
-              <h2 className="text-sm sm:text-base font-hud font-bold text-slate-100 tracking-wide uppercase truncate">
+              <h2 className="text-sm sm:text-base font-hud font-bold text-[#F0F0ED] tracking-wide uppercase truncate">
                 {testMode === 'CONTINUITY'
                   ? 'Batch Pin Continuity Check'
                   : 'ECU Pinout Batch Diagnostic Run'}
               </h2>
-              <p className="text-[10.5px] sm:text-[11px] text-slate-400 font-sans mt-0.5 truncate">
+              <p className="text-[10.5px] sm:text-[11px] text-[#AEB9C4] font-sans mt-0.5 truncate">
                 {testMode === 'CONTINUITY'
                   ? `Bulk MNA resistance & short-circuit check across ${targetedCount}/${pins.length} selected ECU pins`
                   : `Automated MNA voltage threshold check across ${targetedCount}/${pins.length} selected ECU pins`}
@@ -496,7 +496,7 @@ export const BatchPinDiagnosticModal: React.FC<BatchPinDiagnosticModalProps> = (
               type="button"
               onClick={onClose}
               aria-label="Close Batch Pin Diagnostics"
-              className="hw-btn p-1.5 rounded-lg text-slate-400 hover:text-white cursor-pointer transition"
+              className="hw-btn p-1.5 rounded-lg text-[#AEB9C4] hover:text-[#F0F0ED] cursor-pointer transition"
               title="Close"
             >
               <X className="w-5 h-5" />
@@ -505,13 +505,13 @@ export const BatchPinDiagnosticModal: React.FC<BatchPinDiagnosticModalProps> = (
         </div>
 
         {/* Mode Switch + Pin Selection Controls */}
-        <div className="px-3.5 sm:px-5 py-2.5 bg-[#0e141f] border-b border-[#203653] flex flex-col gap-2 text-[11px] shrink-0">
+        <div className="px-3.5 sm:px-5 py-2.5 bg-[#18222C] border-b border-[#384550] flex flex-col gap-2 text-[11px] shrink-0">
           <div className="flex flex-wrap items-center justify-between gap-2">
             {/* Test Mode Tabs */}
             <div
               role="tablist"
               aria-label="Batch pin test mode"
-              className="inline-flex rounded-lg border border-[#203653] bg-[#080d16] p-0.5 gap-1"
+              className="inline-flex rounded-lg border border-[#384550] bg-[#111820] p-0.5 gap-1"
             >
               <button
                 type="button"
@@ -521,8 +521,8 @@ export const BatchPinDiagnosticModal: React.FC<BatchPinDiagnosticModalProps> = (
                 onClick={() => handleSwitchMode('CONTINUITY')}
                 className={`px-2.5 py-1 rounded-md text-[11px] font-bold flex items-center gap-1.5 transition cursor-pointer ${
                   testMode === 'CONTINUITY'
-                    ? 'bg-emerald-950/90 text-emerald-300 border border-emerald-500/60'
-                    : 'text-slate-400 hover:text-slate-200 border border-transparent'
+                    ? 'bg-[#4D9A78]/15 text-[#7BC4A3] border border-[#4D9A78]/60'
+                    : 'text-[#AEB9C4] hover:text-[#F0F0ED] border border-transparent'
                 }`}
               >
                 <Cable className="w-3.5 h-3.5 shrink-0" />
@@ -536,8 +536,8 @@ export const BatchPinDiagnosticModal: React.FC<BatchPinDiagnosticModalProps> = (
                 onClick={() => handleSwitchMode('VOLTAGE')}
                 className={`px-2.5 py-1 rounded-md text-[11px] font-bold flex items-center gap-1.5 transition cursor-pointer ${
                   testMode === 'VOLTAGE'
-                    ? 'bg-amber-950/80 text-amber-300 border border-amber-500/60'
-                    : 'text-slate-400 hover:text-slate-200 border border-transparent'
+                    ? 'bg-[#263440] text-[#B58A58] border border-[#B58A58]/70'
+                    : 'text-[#AEB9C4] hover:text-[#F0F0ED] border border-transparent'
                 }`}
               >
                 <Zap className="w-3.5 h-3.5 shrink-0" />
@@ -547,9 +547,9 @@ export const BatchPinDiagnosticModal: React.FC<BatchPinDiagnosticModalProps> = (
 
             {/* Pin Selection Presets */}
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-[10px] text-slate-400 uppercase tracking-wider mr-0.5">
+              <span className="text-[10px] text-[#AEB9C4] uppercase tracking-wider mr-0.5">
                 Selected:{' '}
-                <strong className="text-[#19C8F5] tabular-nums">
+                <strong className="text-[#B8C1CA] tabular-nums">
                   {targetedCount}/{pins.length}
                 </strong>
               </span>
@@ -559,7 +559,7 @@ export const BatchPinDiagnosticModal: React.FC<BatchPinDiagnosticModalProps> = (
                 whileHover={shouldReduceMotion || isRunning ? undefined : { y: -1 }}
                 whileTap={shouldReduceMotion || isRunning ? undefined : { scale: 0.95 }}
                 onClick={() => applySelectionPreset(pins.map((p) => p.id))}
-                className="hw-btn px-2 py-0.5 rounded text-[10px] text-slate-200 hover:text-white hover:border-[#19C8F5]/60 transition-colors cursor-pointer"
+                className="hw-btn px-2 py-0.5 rounded text-[10px] text-[#F0F0ED] hover:border-[#B58A58]/60 transition-colors cursor-pointer"
               >
                 All ({pins.length})
               </motion.button>
@@ -570,7 +570,7 @@ export const BatchPinDiagnosticModal: React.FC<BatchPinDiagnosticModalProps> = (
                   whileHover={shouldReduceMotion || isRunning ? undefined : { y: -1 }}
                   whileTap={shouldReduceMotion || isRunning ? undefined : { scale: 0.95 }}
                   onClick={() => applySelectionPreset([activeFocusedPin.id])}
-                  className="hw-btn px-2 py-0.5 rounded text-[10px] text-cyan-300 hover:text-white hover:border-[#19C8F5]/60 transition-colors cursor-pointer"
+                  className="hw-btn px-2 py-0.5 rounded text-[10px] text-[#B8C1CA] hover:text-[#F0F0ED] hover:border-[#B58A58]/60 transition-colors cursor-pointer"
                 >
                   Active (#{activeFocusedPin.pinNumber})
                 </motion.button>
@@ -592,7 +592,7 @@ export const BatchPinDiagnosticModal: React.FC<BatchPinDiagnosticModalProps> = (
                       .map((p) => p.id)
                   )
                 }
-                className="hw-btn px-2 py-0.5 rounded text-[10px] text-amber-300 hover:text-white hover:border-amber-400/60 transition-colors cursor-pointer"
+                className="hw-btn px-2 py-0.5 rounded text-[10px] text-[#B58A58] hover:text-[#F0F0ED] hover:border-[#B58A58]/60 transition-colors cursor-pointer"
               >
                 Power/GND
               </motion.button>
@@ -602,7 +602,7 @@ export const BatchPinDiagnosticModal: React.FC<BatchPinDiagnosticModalProps> = (
                 whileHover={shouldReduceMotion || isRunning ? undefined : { y: -1 }}
                 whileTap={shouldReduceMotion || isRunning ? undefined : { scale: 0.95 }}
                 onClick={() => applySelectionPreset([])}
-                className="hw-btn px-2 py-0.5 rounded text-[10px] text-slate-400 hover:text-slate-200 hover:border-slate-500/60 transition-colors cursor-pointer"
+                className="hw-btn px-2 py-0.5 rounded text-[10px] text-[#8795A2] hover:text-[#F0F0ED] hover:border-[#4A5A67] transition-colors cursor-pointer"
               >
                 Clear
               </motion.button>
@@ -611,17 +611,17 @@ export const BatchPinDiagnosticModal: React.FC<BatchPinDiagnosticModalProps> = (
         </div>
 
         {/* Progress & Summary Bar */}
-        <div className="px-3.5 sm:px-5 py-2.5 bg-[#12161d] border-b border-[#2b313c] flex flex-wrap items-center justify-between gap-3 text-xs shrink-0">
+        <div className="px-3.5 sm:px-5 py-2.5 bg-[#18222C] border-b border-[#384550] flex flex-wrap items-center justify-between gap-3 text-xs shrink-0">
           <div className="flex items-center gap-4 flex-wrap">
             <span>
               STATUS:{' '}
               <strong
                 className={
                   isRunning
-                    ? 'text-amber-400 animate-pulse'
+                    ? 'text-[#B58A58] animate-pulse'
                     : targetedCount > 0 && completedCount === targetedCount
-                      ? 'text-emerald-400'
-                      : 'text-slate-300'
+                      ? 'text-[#7BC4A3]'
+                      : 'text-[#AEB9C4]'
                 }
               >
                 {isRunning && currentScanningPin
@@ -639,7 +639,7 @@ export const BatchPinDiagnosticModal: React.FC<BatchPinDiagnosticModalProps> = (
               {testMode === 'CONTINUITY' ? 'FAULTS:' : 'DEVIATIONS:'}{' '}
               <strong
                 className={
-                  deviationCount > 0 ? 'text-rose-400' : 'text-emerald-400'
+                  deviationCount > 0 ? 'text-[#E59292]' : 'text-[#7BC4A3]'
                 }
               >
                 {deviationCount} Flagged
@@ -651,22 +651,22 @@ export const BatchPinDiagnosticModal: React.FC<BatchPinDiagnosticModalProps> = (
             <div className="hw-lcd-well flex-1 h-2 rounded-[2px] overflow-hidden">
               <div
                 className={`h-full transition-all duration-100 ${
-                  testMode === 'CONTINUITY' ? 'bg-emerald-500' : 'bg-amber-500'
+                  testMode === 'CONTINUITY' ? 'bg-[#4D9A78]' : 'bg-[#B58A58]'
                 }`}
                 style={{ width: `${progressPercent}%` }}
               />
             </div>
-            <span className="text-[10px] text-slate-400 tabular-nums">
+            <span className="text-[10px] text-[#AEB9C4] tabular-nums">
               {progressPercent}%
             </span>
           </div>
         </div>
 
         {/* Results Table */}
-        <div className="flex-1 overflow-y-auto p-3.5 sm:p-5 bg-[#0c0e12] flex flex-col gap-2">
+        <div className="flex-1 overflow-y-auto p-3.5 sm:p-5 bg-[#111820] flex flex-col gap-2">
           {testMode === 'CONTINUITY' && isPowerLive && (
-            <div className="p-3 rounded-lg bg-[#1c1507] border border-amber-600/60 text-amber-200 text-xs flex items-start gap-2 mb-1">
-              <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+            <div className="p-3 rounded-lg bg-[#D2A052]/12 border border-[#D2A052]/60 text-[#E4BA75] text-xs flex items-start gap-2 mb-1">
+              <AlertTriangle className="w-4 h-4 text-[#D2A052] shrink-0 mt-0.5" />
               <span>
                 Bench DC Supply is energized (+{powerSupply.voltageSetting.toFixed(1)}V).
                 MNA isolated the power rail safely to verify passive harness continuity, but on a physical vehicle ECU always switch KL30/KL15 OFF before probing Ω/Continuity.
@@ -675,8 +675,8 @@ export const BatchPinDiagnosticModal: React.FC<BatchPinDiagnosticModalProps> = (
           )}
 
           {testMode === 'VOLTAGE' && !powerSupply.isOutputEnabled && (
-            <div className="p-3 rounded-lg bg-[#1c1507] border border-amber-600/60 text-amber-200 text-xs flex items-center gap-2 mb-1">
-              <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />
+            <div className="p-3 rounded-lg bg-[#D2A052]/12 border border-[#D2A052]/60 text-[#E4BA75] text-xs flex items-center gap-2 mb-1">
+              <AlertTriangle className="w-4 h-4 text-[#D2A052] shrink-0" />
               <span>
                 Bench DC Power Supply is currently OFF. Most powered pins will register 0V until power is enabled.
               </span>
@@ -720,14 +720,14 @@ export const BatchPinDiagnosticModal: React.FC<BatchPinDiagnosticModalProps> = (
                   }
                   className={`group relative overflow-hidden p-3 rounded-lg border flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 transition-colors duration-200 will-change-transform ${
                     isCurrent
-                      ? 'bg-[#101c16] border-emerald-400 shadow-[0_0_18px_rgba(16,185,129,0.22)]'
+                      ? 'bg-[#4D9A78]/15 border-[#4D9A78] shadow-[0_0_18px_rgba(77,154,120,0.22)]'
                       : !isPinChecked
-                        ? 'bg-[#0b0e14] border-[#1b2230] hover:border-[#2e4363] hover:bg-[#0f1623]'
+                        ? 'bg-[#111820] border-[#303D48] hover:border-[#4A5A67] hover:bg-[#18222C]'
                         : res.status === 'DEVIATION'
-                          ? 'bg-rose-950/30 border-rose-800/80 hover:border-rose-500/80'
+                          ? 'bg-[#CF6464]/12 border-[#CF6464]/60 hover:border-[#CF6464]'
                           : res.status === 'NOMINAL'
-                            ? 'bg-[#151920] border-[#2b313c] hover:border-[#19C8F5]/60 hover:bg-[#172234]/85 hover:shadow-[0_0_16px_rgba(25,200,245,0.1)]'
-                            : 'bg-[#101318] border-[#243247] hover:border-[#19C8F5]/65 hover:bg-[#142033]/90 hover:shadow-[0_0_16px_rgba(25,200,245,0.12)]'
+                            ? 'bg-[#202B35] border-[#384550] hover:border-[#B58A58]/70 hover:bg-[#263440]'
+                            : 'bg-[#18222C] border-[#384550] hover:border-[#B58A58]/70 hover:bg-[#202B35]'
                   }`}
                 >
                   {/* Animated left selection rail */}
@@ -745,10 +745,10 @@ export const BatchPinDiagnosticModal: React.FC<BatchPinDiagnosticModalProps> = (
                     }
                     className={`pointer-events-none absolute inset-y-1.5 left-0 w-[3px] rounded-r-full origin-center ${
                       res.status === 'DEVIATION'
-                        ? 'bg-rose-400'
+                        ? 'bg-[#CF6464]'
                         : testMode === 'CONTINUITY'
-                          ? 'bg-emerald-400'
-                          : 'bg-[#19C8F5]'
+                          ? 'bg-[#4D9A78]'
+                          : 'bg-[#B58A58]'
                     }`}
                   />
 
@@ -761,7 +761,7 @@ export const BatchPinDiagnosticModal: React.FC<BatchPinDiagnosticModalProps> = (
                       onClick={() => togglePinSelection(res.pinId)}
                       aria-label={`${isPinChecked ? 'Deselect' : 'Select'} Pin #${res.pinNumber} ${res.label} for batch test`}
                       aria-pressed={isPinChecked}
-                      className="mt-0.5 sm:mt-0 text-[#19C8F5] hover:text-white cursor-pointer shrink-0 disabled:opacity-50"
+                      className="mt-0.5 sm:mt-0 text-[#B8C1CA] hover:text-[#F0F0ED] cursor-pointer shrink-0 disabled:opacity-50"
                       title={
                         isPinChecked
                           ? 'Include in Batch Pin Test (click to exclude)'
@@ -782,9 +782,9 @@ export const BatchPinDiagnosticModal: React.FC<BatchPinDiagnosticModalProps> = (
                         className="inline-flex items-center justify-center"
                       >
                         {isPinChecked ? (
-                          <CheckSquare className="w-4 h-4 text-emerald-400 drop-shadow-[0_0_6px_rgba(52,211,153,0.45)]" />
+                          <CheckSquare className="w-4 h-4 text-[#4D9A78]" />
                         ) : (
-                          <Square className="w-4 h-4 text-slate-500 group-hover:text-slate-300 transition-colors" />
+                          <Square className="w-4 h-4 text-[#8795A2] group-hover:text-[#AEB9C4] transition-colors" />
                         )}
                       </motion.span>
                     </motion.button>
@@ -798,27 +798,27 @@ export const BatchPinDiagnosticModal: React.FC<BatchPinDiagnosticModalProps> = (
                       <div
                         className={`hw-lcd-well w-8 h-8 rounded-[4px] flex items-center justify-center font-bold text-xs shrink-0 transition-colors duration-200 ${
                           isPinChecked
-                            ? 'text-amber-300 group-hover:border-[#19C8F5]/60'
-                            : 'text-slate-500'
+                            ? 'text-[#B58A58] group-hover:border-[#B58A58]/70'
+                            : 'text-[#8795A2]'
                         }`}
                       >
                         #{res.pinNumber}
                       </div>
                       <div className="min-w-0">
                         <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className="font-bold text-xs text-slate-100 group-hover:text-white transition-colors truncate">
+                          <span className="font-bold text-xs text-[#F0F0ED] group-hover:text-white transition-colors truncate">
                             {res.label}
                           </span>
-                          <span className="text-[9px] px-1.5 py-0.5 rounded bg-[#1d222b] border border-[#2b313c] text-slate-300">
+                          <span className="text-[9px] px-1.5 py-0.5 rounded bg-[#18222C] border border-[#384550] text-[#AEB9C4]">
                             {res.category}
                           </span>
                           {isFocusedPin && (
-                            <span className="text-[9px] px-1.5 py-0.5 rounded bg-cyan-950/80 border border-cyan-500/50 text-cyan-300 font-bold">
+                            <span className="text-[9px] px-1.5 py-0.5 rounded bg-[#6D9FC4]/18 border border-[#6D9FC4]/55 text-[#96BEDD] font-bold">
                               ACTIVE
                             </span>
                           )}
                         </div>
-                        <p className="text-[10.5px] text-slate-400 font-sans mt-0.5 line-clamp-2">
+                        <p className="text-[10.5px] text-[#AEB9C4] font-sans mt-0.5 line-clamp-2">
                           {res.message}
                         </p>
                       </div>
@@ -832,9 +832,9 @@ export const BatchPinDiagnosticModal: React.FC<BatchPinDiagnosticModalProps> = (
                           className={`text-xs font-bold ${
                             res.continuity
                               ? res.continuity.status === 'CLOSED_CONTINUITY'
-                                ? 'text-emerald-300'
-                                : 'text-rose-300'
-                              : 'text-slate-500'
+                                ? 'text-[#7BC4A3]'
+                                : 'text-[#E59292]'
+                              : 'text-[#8795A2]'
                           }`}
                         >
                           {res.continuity
@@ -843,7 +843,7 @@ export const BatchPinDiagnosticModal: React.FC<BatchPinDiagnosticModalProps> = (
                               ? 'SKIPPED'
                               : '--- Ω'}
                         </div>
-                        <div className="text-[9px] text-slate-500">
+                        <div className="text-[9px] text-[#8795A2]">
                           {res.continuity
                             ? `Spec ≤ ${res.continuity.expectedMaxOhms >= 1000 ? `${(res.continuity.expectedMaxOhms / 1000).toFixed(0)}kΩ` : `${res.continuity.expectedMaxOhms}Ω`}`
                             : 'MNA Continuity'}
@@ -851,14 +851,14 @@ export const BatchPinDiagnosticModal: React.FC<BatchPinDiagnosticModalProps> = (
                       </div>
                     ) : (
                       <div className="text-right tabular-nums">
-                        <div className="text-xs font-bold text-amber-300">
+                        <div className="text-xs font-bold text-[#B58A58]">
                           {res.status === 'PENDING'
                             ? '--- V'
                             : res.status === 'SKIPPED'
                               ? 'SKIPPED'
                               : `${res.measuredVoltage.toFixed(2)} V`}
                         </div>
-                        <div className="text-[9px] text-slate-500">
+                        <div className="text-[9px] text-[#8795A2]">
                           Spec: {res.expectedMin}V - {res.expectedMax}V
                         </div>
                       </div>
@@ -879,24 +879,24 @@ export const BatchPinDiagnosticModal: React.FC<BatchPinDiagnosticModalProps> = (
                       ) : (
                         <>
                           {res.status === 'NOMINAL' && (
-                            <span className="flex items-center gap-1 text-[10px] font-bold text-emerald-400 bg-[#0b1a12] px-2 py-1 rounded border border-emerald-700/70">
+                            <span className="flex items-center gap-1 text-[10px] font-bold text-[#7BC4A3] bg-[#4D9A78]/15 px-2 py-1 rounded border border-[#4D9A78]/60">
                               <CheckCircle2 className="w-3.5 h-3.5" />
                               <span>NOMINAL</span>
                             </span>
                           )}
                           {res.status === 'DEVIATION' && (
-                            <span className="flex items-center gap-1 text-[10px] font-bold text-rose-400 bg-rose-950/70 px-2 py-1 rounded border border-rose-700">
+                            <span className="flex items-center gap-1 text-[10px] font-bold text-[#E59292] bg-[#CF6464]/15 px-2 py-1 rounded border border-[#CF6464]/65">
                               <AlertTriangle className="w-3.5 h-3.5" />
                               <span>DEVIATION</span>
                             </span>
                           )}
                           {res.status === 'PENDING' && (
-                            <span className="text-[10px] text-slate-500 bg-[#151920] border border-[#2b313c] px-2 py-1 rounded">
+                            <span className="text-[10px] text-[#8795A2] bg-[#18222C] border border-[#384550] px-2 py-1 rounded">
                               PENDING
                             </span>
                           )}
                           {res.status === 'SKIPPED' && (
-                            <span className="text-[10px] text-slate-500 bg-[#10141c] border border-[#202938] px-2 py-1 rounded">
+                            <span className="text-[10px] text-[#8795A2] bg-[#111820] border border-[#303D48] px-2 py-1 rounded">
                               SKIPPED
                             </span>
                           )}
@@ -914,7 +914,7 @@ export const BatchPinDiagnosticModal: React.FC<BatchPinDiagnosticModalProps> = (
                             onSelectPin(res.pinId);
                             onClose();
                           }}
-                          className="hw-btn p-1.5 rounded text-emerald-300 hover:text-white cursor-pointer transition"
+                          className="hw-btn p-1.5 rounded text-[#7BC4A3] hover:text-[#F0F0ED] cursor-pointer transition"
                           title="Attach DMM Red Probe in Continuity Mode"
                           aria-label={`Probe Pin #${res.pinNumber} continuity on bench`}
                         >
@@ -929,7 +929,7 @@ export const BatchPinDiagnosticModal: React.FC<BatchPinDiagnosticModalProps> = (
                           onNavigateTab('ECU_PINOUT', res.pinId);
                           onClose();
                         }}
-                        className="hw-btn p-1.5 rounded text-slate-300 hover:text-white cursor-pointer transition"
+                        className="hw-btn p-1.5 rounded text-[#AEB9C4] hover:text-[#F0F0ED] cursor-pointer transition"
                         title="Inspect pin in Pinout Library"
                         aria-label={`Inspect Pin #${res.pinNumber} in Pinout Library`}
                       >
@@ -944,8 +944,8 @@ export const BatchPinDiagnosticModal: React.FC<BatchPinDiagnosticModalProps> = (
         </div>
 
         {/* Footer */}
-        <div className="px-3.5 sm:px-5 py-3 bg-[#12161d] border-t border-[#203653] flex flex-wrap items-center justify-between gap-2 text-xs shrink-0">
-          <span className="text-slate-400 text-[11px]">
+        <div className="px-3.5 sm:px-5 py-3 bg-[#18222C] border-t border-[#384550] flex flex-wrap items-center justify-between gap-2 text-xs shrink-0">
+          <span className="text-[#AEB9C4] text-[11px]">
             {testMode === 'CONTINUITY'
               ? 'Verifies passive MNA harness path resistance (Ω), cut wires, open pins, and GND/+12V shorts.'
               : 'Deviations automatically highlight wiring faults, open circuits, or shorted sensors.'}
@@ -953,7 +953,7 @@ export const BatchPinDiagnosticModal: React.FC<BatchPinDiagnosticModalProps> = (
           <button
             type="button"
             onClick={onClose}
-            className="hw-btn px-4 py-1.5 rounded-lg text-slate-200 font-bold cursor-pointer transition ml-auto"
+            className="hw-btn px-4 py-1.5 rounded-lg text-[#F0F0ED] font-bold cursor-pointer transition ml-auto"
           >
             Close Report
           </button>

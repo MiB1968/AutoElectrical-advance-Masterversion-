@@ -109,13 +109,13 @@ const NAV_TABS: readonly NavigationItem[] = [
 ];
 
 const FOCUS_STYLES =
-  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#19C8F5] focus-visible:ring-offset-1 focus-visible:ring-offset-[#060B14]';
+  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B58A58] focus-visible:ring-offset-1 focus-visible:ring-offset-[#111820]';
 
 function BrandAppIcon() {
   const [failed, setFailed] = useState(false);
 
   return (
-    <div className="relative flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#19C8F5]/55 bg-[#050A12] shadow-[0_0_14px_rgba(25,200,245,0.22)]">
+    <div className="relative flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#B58A58]/55 bg-[#111820] shadow-[0_4px_12px_rgba(17,24,32,0.55)]">
       {!failed ? (
         <img
           src={APP_RAMTI_CREST_SRC}
@@ -243,23 +243,23 @@ export const LabTopNav: React.FC<LabTopNavProps> = ({
             : 'TRIAL PIN';
   const accessBadgeToneClass =
     accessMode === 'ADMIN'
-      ? 'border-[#FFB020]/55 text-[#FFB020] hover:border-[#FFB020]'
+      ? 'border-[#B58A58]/60 text-[#B58A58] hover:border-[#B58A58]'
       : accessMode === 'TRIAL_ACTIVE'
         ? isTrialExpiring
-          ? 'border-[#FFB020]/70 text-[#FFB020] hover:border-[#FFB020]'
-          : 'border-[#20D889]/55 text-[#20D889] hover:border-[#19C8F5]'
+          ? 'border-[#D2A052]/70 text-[#D2A052] hover:border-[#D2A052]'
+          : 'border-[#4D9A78]/55 text-[#4D9A78] hover:border-[#B58A58]'
         : accessMode === 'TRIAL_EXPIRED' || accessMode === 'TRIAL_REVOKED'
-          ? 'border-[#FF4D62]/70 text-[#FF4D62] hover:border-[#FF4D62]'
-          : 'border-[#19C8F5]/45 text-[#19C8F5] hover:border-[#19C8F5]';
+          ? 'border-[#CF6464]/70 text-[#CF6464] hover:border-[#CF6464]'
+          : 'border-[#B8C1CA]/45 text-[#B8C1CA] hover:border-[#B58A58]';
 
   return (
-    <header className="hud-header relative z-40 w-full min-w-0 shrink-0 text-[#eaf3ff]">
-      {/* Subtle Electric Cyan Top Edge Highlight + Animated Optical HUD Sweep */}
+    <header className="hud-header relative z-40 w-full min-w-0 shrink-0 text-[#F0F0ED]">
+      {/* Subtle Champagne Top Edge Highlight + Animated Optical HUD Sweep */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-[1.5px] bg-gradient-to-r from-transparent via-[#19c8f5]/60 to-transparent overflow-hidden"
+        className="pointer-events-none absolute inset-x-0 top-0 h-[1.5px] bg-gradient-to-r from-transparent via-[#B58A58]/65 to-transparent overflow-hidden"
       >
-        <div className="h-full w-1/3 bg-gradient-to-r from-transparent via-white/75 to-transparent animate-hud-laser-sweep" />
+        <div className="h-full w-1/3 bg-gradient-to-r from-transparent via-[#F0F0ED]/70 to-transparent animate-hud-laser-sweep" />
       </div>
 
       {/* Row 1: Single NavigationDrawer Toggle + Brand Lockup + Passive Live Bus Telemetry */}
@@ -282,13 +282,13 @@ export const LabTopNav: React.FC<LabTopNavProps> = ({
                 ? 'Close Navigation Drawer'
                 : 'Open Diagnostic Tools, Workspace Views & Configuration Drawer'
             }
-            className={`hw-btn relative inline-flex h-9 w-9 sm:h-10 sm:w-10 lg:h-9 lg:w-9 shrink-0 items-center justify-center rounded-lg text-[#19c8f5] hover:border-[#19c8f5]/65 hover:text-white cursor-pointer ${FOCUS_STYLES}`}
+            className={`hw-btn relative inline-flex h-9 w-9 sm:h-10 sm:w-10 lg:h-9 lg:w-9 shrink-0 items-center justify-center rounded-lg text-[#B8C1CA] hover:border-[#B58A58]/70 hover:text-[#F0F0ED] cursor-pointer ${FOCUS_STYLES}`}
           >
             <Menu className="h-4 w-4" aria-hidden="true" />
             {activeAudioAlertCount > 0 && (
               <span
                 aria-label={`${activeAudioAlertCount} active audio alerts`}
-                className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#ffb020] px-1 font-mono text-[9px] font-black text-slate-950 tabular-nums"
+                className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#D2A052] px-1 font-mono text-[9px] font-black text-[#111820] tabular-nums"
               >
                 {activeAudioAlertCount}
               </span>
@@ -306,7 +306,7 @@ export const LabTopNav: React.FC<LabTopNavProps> = ({
             <BrandAppIcon />
             <div className="min-w-0 leading-none">
               <div className="flex items-baseline gap-1 min-w-0">
-                <span className="font-hud text-[10.5px] sm:text-[12px] font-extrabold tracking-[0.15em] text-[#19C8F5] shrink-0">
+                <span className="font-hud text-[10.5px] sm:text-[12px] font-extrabold tracking-[0.15em] text-[#B58A58] shrink-0">
                   RAMTi
                 </span>
                 <span className="xs:hidden font-body text-[13.5px] font-bold italic tracking-tight brand-wordmark-silver shrink-0">
@@ -322,7 +322,7 @@ export const LabTopNav: React.FC<LabTopNavProps> = ({
                   PRO
                 </span>
               </div>
-              <p className="mt-0.5 hidden md:block font-body text-[9.5px] font-medium tracking-[0.1em] text-[#BCCDEF] truncate">
+              <p className="mt-0.5 hidden md:block font-body text-[9.5px] font-medium tracking-[0.1em] text-[#AEB9C4] truncate">
                 {RAMTI_SUBTITLE_INLINE}
               </p>
             </div>
@@ -332,10 +332,10 @@ export const LabTopNav: React.FC<LabTopNavProps> = ({
         <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
           {/* Compact Mobile/Tablet Live Bus Status (Read-Only Telemetry) */}
           <div
-            className={`flex lg:hidden h-9 sm:h-10 items-center rounded-lg border bg-[#0A1220]/90 divide-x divide-[#203653] font-mono text-[10px] sm:text-[10.5px] tabular-nums ${
+            className={`flex lg:hidden h-9 sm:h-10 items-center rounded-lg border bg-[#18222C]/92 divide-x divide-[#384550] font-mono text-[10px] sm:text-[10.5px] tabular-nums ${
               isPowerOn && dtcCount === 0
-                ? 'border-[#20D889]/45 animate-bus-energized'
-                : 'border-[#203653]'
+                ? 'border-[#4D9A78]/55 animate-bus-energized'
+                : 'border-[#384550]'
             }`}
           >
             <div className="flex items-center gap-1.5 px-2 sm:px-2.5">
@@ -343,28 +343,28 @@ export const LabTopNav: React.FC<LabTopNavProps> = ({
                 aria-hidden="true"
                 className={`h-2 w-2 rounded-full shrink-0 ${
                   dtcCount > 0
-                    ? 'bg-[#FFB020] shadow-[0_0_6px_rgba(255,176,32,0.75)]'
+                    ? 'bg-[#D2A052]'
                     : isPowerOn
-                      ? 'bg-[#20D889] shadow-[0_0_6px_rgba(32,216,137,0.75)]'
-                      : 'bg-[#19C8F5]/75'
+                      ? 'bg-[#4D9A78]'
+                      : 'bg-[#8795A2]'
                 }`}
               />
               <span
                 className={
                   dtcCount > 0
-                    ? 'font-bold text-[#FFB020]'
+                    ? 'font-bold text-[#D2A052]'
                     : isPowerOn
-                      ? 'font-semibold text-[#20D889]'
-                      : 'font-semibold text-[#91A4BD]'
+                      ? 'font-semibold text-[#4D9A78]'
+                      : 'font-semibold text-[#AEB9C4]'
                 }
               >
                 {dtcCount > 0 ? `${dtcCount} DTC` : isPowerOn ? `${busVolts.toFixed(1)}V` : 'OFF'}
               </span>
             </div>
-            <div className="hidden sm:flex items-center px-2.5 text-[#91A4BD]">
+            <div className="hidden sm:flex items-center px-2.5 text-[#AEB9C4]">
               <strong
                 className={
-                  circuitSolution.isSupplyCurrentTripped ? 'text-[#FF4D62]' : 'text-[#EAF3FF]'
+                  circuitSolution.isSupplyCurrentTripped ? 'text-[#CF6464]' : 'text-[#F0F0ED]'
                 }
               >
                 {circuitSolution.supplyCurrentDrawAmps.toFixed(2)}A
@@ -380,8 +380,8 @@ export const LabTopNav: React.FC<LabTopNavProps> = ({
             title={uiSfxEnabled ? 'Cockpit Tactile Audio: ON (Click to mute)' : 'Cockpit Tactile Audio: MUTED (Click to enable)'}
             className={`hw-btn inline-flex h-9 w-9 sm:h-10 sm:w-10 lg:h-9 lg:w-9 shrink-0 items-center justify-center rounded-lg transition cursor-pointer ${
               uiSfxEnabled
-                ? 'border-[#19C8F5]/50 text-[#19C8F5] hover:border-[#19C8F5]'
-                : 'border-[#203653] text-[#6F849F] hover:text-[#EAF3FF]'
+                ? 'border-[#B58A58]/55 text-[#B58A58] hover:border-[#B58A58]'
+                : 'border-[#384550] text-[#8795A2] hover:text-[#F0F0ED]'
             } ${FOCUS_STYLES}`}
           >
             {uiSfxEnabled ? <Volume2 className="h-3.5 w-3.5" aria-hidden="true" /> : <VolumeX className="h-3.5 w-3.5" aria-hidden="true" />}
@@ -395,7 +395,7 @@ export const LabTopNav: React.FC<LabTopNavProps> = ({
             }}
             aria-label={`Access status: ${accessBadgeText}. Open Trial PIN console`}
             title="Enter 8-digit Trial PIN or open Admin Trial Generator"
-            className={`flex lg:hidden h-9 sm:h-10 items-center gap-1 rounded-lg border bg-[#0A1220]/95 px-2 sm:px-2.5 font-mono text-[10px] sm:text-[10.5px] font-bold tabular-nums transition cursor-pointer ${accessBadgeToneClass} ${FOCUS_STYLES}`}
+            className={`flex lg:hidden h-9 sm:h-10 items-center gap-1 rounded-lg border bg-[#18222C]/95 px-2 sm:px-2.5 font-mono text-[10px] sm:text-[10.5px] font-bold tabular-nums transition cursor-pointer ${accessBadgeToneClass} ${FOCUS_STYLES}`}
           >
             <span>
               {accessMode === 'TRIAL_EXPIRED' || accessMode === 'TRIAL_REVOKED'
@@ -408,41 +408,41 @@ export const LabTopNav: React.FC<LabTopNavProps> = ({
           </button>
 
           {/* Full Desktop Live MNA Bus & Sync Status (Read-Only Telemetry) */}
-          <div className="hidden lg:flex h-9 items-center rounded-lg border border-[#203653] bg-[#0A1220]/90 divide-x divide-[#203653] font-mono text-[11px] tabular-nums">
+          <div className="hidden lg:flex h-9 items-center rounded-lg border border-[#384550] bg-[#18222C]/92 divide-x divide-[#384550] font-mono text-[11px] tabular-nums">
             <div className="flex items-center gap-2 px-3">
               <span
                 aria-hidden="true"
                 className={`h-2 w-2 rounded-full shrink-0 ${
                   dtcCount > 0
-                    ? 'bg-[#FFB020] shadow-[0_0_8px_rgba(255,176,32,0.75)]'
+                    ? 'bg-[#D2A052]'
                     : isPowerOn
-                      ? 'bg-[#20D889] shadow-[0_0_8px_rgba(32,216,137,0.75)]'
-                      : 'bg-[#19C8F5]/75'
+                      ? 'bg-[#4D9A78]'
+                      : 'bg-[#8795A2]'
                 }`}
               />
               <span
                 className={
                   dtcCount > 0
-                    ? 'font-bold text-[#FFB020]'
+                    ? 'font-bold text-[#D2A052]'
                     : isPowerOn
-                      ? 'font-semibold text-[#20D889]'
-                      : 'font-semibold text-[#91A4BD]'
+                      ? 'font-semibold text-[#4D9A78]'
+                      : 'font-semibold text-[#AEB9C4]'
                 }
               >
                 {dtcCount > 0 ? `${dtcCount} DTC` : isPowerOn ? 'NOMINAL' : 'STANDBY'}
               </span>
             </div>
-            <div className="px-3 text-[#91A4BD]">
+            <div className="px-3 text-[#AEB9C4]">
               PSU{' '}
-              <strong className={isPowerOn ? 'text-[#19C8F5]' : 'text-[#91A4BD]'}>
+              <strong className={isPowerOn ? 'text-[#B58A58]' : 'text-[#8795A2]'}>
                 {isPowerOn ? `${busVolts.toFixed(1)}V` : 'OFF'}
               </strong>
             </div>
-            <div className="px-3 text-[#91A4BD]">
+            <div className="px-3 text-[#AEB9C4]">
               DRAW{' '}
               <strong
                 className={
-                  circuitSolution.isSupplyCurrentTripped ? 'text-[#FF4D62]' : 'text-[#EAF3FF]'
+                  circuitSolution.isSupplyCurrentTripped ? 'text-[#CF6464]' : 'text-[#F0F0ED]'
                 }
               >
                 {circuitSolution.supplyCurrentDrawAmps.toFixed(2)}A
@@ -461,18 +461,18 @@ export const LabTopNav: React.FC<LabTopNavProps> = ({
                   className="inline-flex items-center gap-1.5 cursor-pointer hover:text-white transition"
                 >
                   {syncStatus.state === 'SYNCING' ? (
-                    <RefreshCw className="h-3 w-3 animate-spin text-[#19C8F5]" aria-hidden="true" />
+                    <RefreshCw className="h-3 w-3 animate-spin text-[#6D9FC4]" aria-hidden="true" />
                   ) : (
                     <Cloud
                       className={`h-3 w-3 ${
-                        syncStatus.pendingCount > 0 ? 'text-[#FFB020]' : 'text-[#20D889]'
+                        syncStatus.pendingCount > 0 ? 'text-[#D2A052]' : 'text-[#4D9A78]'
                       }`}
                       aria-hidden="true"
                     />
                   )}
                   <span
                     className={`font-semibold ${
-                      syncStatus.pendingCount > 0 ? 'text-[#FFB020]' : 'text-[#20D889]'
+                      syncStatus.pendingCount > 0 ? 'text-[#D2A052]' : 'text-[#4D9A78]'
                     }`}
                   >
                     {syncStatus.pendingCount > 0
@@ -484,9 +484,9 @@ export const LabTopNav: React.FC<LabTopNavProps> = ({
                 <>
                   <span
                     aria-hidden="true"
-                    className="h-1.5 w-1.5 rounded-full shrink-0 bg-[#20D889]"
+                    className="h-1.5 w-1.5 rounded-full shrink-0 bg-[#4D9A78]"
                   />
-                  <span className="font-semibold text-[#20D889]">Local Bench</span>
+                  <span className="font-semibold text-[#4D9A78]">Local Bench</span>
                 </>
               )}
             </div>
@@ -499,7 +499,7 @@ export const LabTopNav: React.FC<LabTopNavProps> = ({
             onClick={() => openAccessModal()}
             aria-label={`Access status: ${accessBadgeText}. Open Trial PIN console`}
             title="Enter 8-digit Trial PIN or open Admin Trial Generator"
-            className={`hidden lg:flex h-9 items-center gap-1.5 rounded-lg border bg-[#0A1220]/95 px-3 font-mono text-[11px] font-bold tabular-nums transition cursor-pointer ${accessBadgeToneClass} ${FOCUS_STYLES}`}
+            className={`hidden lg:flex h-9 items-center gap-1.5 rounded-lg border bg-[#18222C]/95 px-3 font-mono text-[11px] font-bold tabular-nums transition cursor-pointer ${accessBadgeToneClass} ${FOCUS_STYLES}`}
           >
             <span>
               {accessMode === 'TRIAL_EXPIRED' || accessMode === 'TRIAL_REVOKED'
@@ -516,7 +516,7 @@ export const LabTopNav: React.FC<LabTopNavProps> = ({
       </div>
 
       {/* Row 2: High-Level Workspace Tab Navigation — Aligned 8-Column Single Ribbon on lg+ */}
-      <div className="flex min-w-0 items-stretch border-t border-[#203653] bg-[#0A1220]/74 px-2 sm:px-3.5 lg:px-4 py-1.5 lg:py-1">
+      <div className="flex min-w-0 items-stretch border-t border-[#384550] bg-[#18222C]/85 px-2 sm:px-3.5 lg:px-4 py-1.5 lg:py-1">
         <nav
           ref={navigationRef}
           aria-label="AutoElectric Lab Pro sections"
@@ -546,7 +546,7 @@ export const LabTopNav: React.FC<LabTopNavProps> = ({
               >
                 <Icon
                   aria-hidden="true"
-                  className={`h-4 w-4 lg:h-3.5 lg:w-3.5 shrink-0 ${isActive ? 'text-white' : 'text-[#19c8f5]/80'}`}
+                  className={`h-4 w-4 lg:h-3.5 lg:w-3.5 shrink-0 ${isActive ? 'text-[#F0F0ED]' : 'text-[#B8C1CA]'}`}
                   strokeWidth={1.9}
                 />
                 <span className="sm:hidden lg:inline xl:hidden truncate">{tab.shortLabel}</span>
@@ -556,7 +556,7 @@ export const LabTopNav: React.FC<LabTopNavProps> = ({
                     layoutId="labTopNavActiveLaser"
                     aria-hidden="true"
                     transition={{ type: 'spring', stiffness: 460, damping: 34 }}
-                    className="absolute inset-x-2.5 bottom-0 h-[2px] rounded-full bg-[#19c8f5] shadow-[0_0_8px_rgba(25,200,245,0.85)]"
+                    className="absolute inset-x-2.5 bottom-0 h-[2px] rounded-full bg-[#B58A58] shadow-[0_0_8px_rgba(181,138,88,0.65)]"
                   />
                 )}
               </button>

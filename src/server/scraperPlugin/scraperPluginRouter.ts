@@ -14,7 +14,12 @@ import {
 import { parseBulkUrlsInput } from '../../utils/scraper/bulkUrlParser';
 import { validateScraperRecord } from '../../utils/scraper/placeholderGuard';
 import { exportTokenLedgerToCsv } from '../../utils/scraper/tokenCounter';
-import { requireAuthOrTrialSession } from '../services/firebaseAuthMiddleware';
+import {
+  type AuthenticatedRequest,
+  requireAuthOrTrialSession,
+  requirePinOrFirebaseAdmin,
+  resolveAdminActor,
+} from '../services/firebaseAuthMiddleware';
 import {
   estimateAutoSearchTokens,
   extractManualContentWithAiMetered,
@@ -90,7 +95,7 @@ export function createScraperPluginRouter(): express.Router {
   const bulkJson = express.json({ limit: '2mb' });
 
   // 1. Overview & Live Metrics
-  router.get('/overview', (_req, res) => {
+  router.get('/overview', requireAuthOrTrialSession, (_req, res) => {
     res.json({
       status: 'SUCCESS',
       overview: getScraperOverviewStats(),
@@ -98,7 +103,7 @@ export function createScraperPluginRouter(): express.Router {
   });
 
   // 2. Records Explorer & Manual Technical Text / HTML Extraction
-  router.get('/records', (req, res) => {
+  router.get('/records', requireAuthOrTrialSession, (req, res) => {
     const typeFilter = typeof req.query.type === 'string' ? req.query.type.trim() : '';
     const search = typeof req.query.q === 'string' ? req.query.q.trim().toLowerCase() : '';
     let records = listScraperRecords();
@@ -200,7 +205,7 @@ export function createScraperPluginRouter(): express.Router {
   });
 
   // 3. Scrape Queue (Single, Bulk CSV, Execute, Delete, Robots.txt Check, Offline Toggle)
-  router.get('/jobs', (_req, res) => {
+  router.get('/jobs', requireAuthOrTrialSession, (_req, res) => {
     res.json({ status: 'SUCCESS', jobs: listScrapeJobs(), offlineMode: getOfflineMode() });
   });
 
@@ -468,7 +473,7 @@ export function createScraperPluginRouter(): express.Router {
     }
   });
 
-  router.get('/auto-search/history', (_req, res) => {
+  router.get('/auto-search/history', requireAuthOrTrialSession, (_req, res) => {
     res.json({
       status: 'SUCCESS',
       runs: listAutoSearchRuns(),
@@ -476,14 +481,14 @@ export function createScraperPluginRouter(): express.Router {
     });
   });
 
-  router.get('/token-ledger', (_req, res) => {
+  router.get('/token-ledger', requireAuthOrTrialSession, (_req, res) => {
     res.json({
       status: 'SUCCESS',
       tokenLedger: getTokenLedger(),
     });
   });
 
-  router.get('/token-ledger/export.csv', (_req, res) => {
+  router.get('/token-ledger/export.csv', requireAuthOrTrialSession, (_req, res) => {
     const csv = exportTokenLedgerToCsv(getTokenLedger());
     const dateSlug = new Date().toISOString().slice(0, 10);
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');
@@ -494,7 +499,7 @@ export function createScraperPluginRouter(): express.Router {
     return res.send(csv);
   });
 
-  router.post('/token-ledger/reset', requireAuthOrTrialSession, (_req, res) => {
+  router.post('/token-ledger/reset', requirePinOrFirebaseAdmin, (_req, res) => {
     const tokenLedger = resetTokenLedger();
     return res.json({
       status: 'SUCCESS',
@@ -504,7 +509,7 @@ export function createScraperPluginRouter(): express.Router {
   });
 
   // 3c. One-Button Free-Tier AI Rotation Auto-Scraper & Local JSON Archives
-  router.get('/rotation-status', (_req, res) => {
+  router.get('/rotation-status', requireAuthOrTrialSession, (_req, res) => {
     return res.json({
       status: 'SUCCESS',
       rotationStatus: getAutoScraperRotationStatus(),
@@ -512,7 +517,7 @@ export function createScraperPluginRouter(): express.Router {
     });
   });
 
-  router.post('/rotation/skip-target', requireAuthOrTrialSession, (_req, res) => {
+  router.post('/rotation/skip-target', requirePinOrFirebaseAdmin, (_req, res) => {
     const rotationStatus = skipToNextCuratedTarget();
     return res.json({
       status: 'SUCCESS',
@@ -563,14 +568,14 @@ export function createScraperPluginRouter(): express.Router {
     }
   });
 
-  router.get('/json-archives', (_req, res) => {
+  router.get('/json-archives', requireAuthOrTrialSession, (_req, res) => {
     return res.json({
       status: 'SUCCESS',
       archives: listJsonArchives(),
     });
   });
 
-  router.get('/json-archives/:archiveId', (req, res) => {
+  router.get('/json-archives/:archiveId', requireAuthOrTrialSession, (req, res) => {
     const archiveId = String(req.params.archiveId || '').trim();
     if (!isValidArchiveId(archiveId)) {
       return res.status(400).json({ error: 'Invalid JSON archive identifier.' });
@@ -586,7 +591,7 @@ export function createScraperPluginRouter(): express.Router {
     });
   });
 
-  router.get('/json-archives/:archiveId/download', (req, res) => {
+  router.get('/json-archives/:archiveId/download', requireAuthOrTrialSession, (req, res) => {
     const archiveId = String(req.params.archiveId || '').trim();
     if (!isValidArchiveId(archiveId)) {
       return res.status(400).json({ error: 'Invalid JSON archive identifier.' });
@@ -602,7 +607,7 @@ export function createScraperPluginRouter(): express.Router {
   });
 
   // 3d. Paginated OEM Scraper History (View Details, Re-scrape, Entry-Only Delete)
-  router.get('/history', (req, res) => {
+  router.get('/history', requireAuthOrTrialSession, (req, res) => {
     const pageRaw = Number(req.query.page);
     const pageSizeRaw = Number(req.query.pageSize);
     const q = typeof req.query.q === 'string' ? req.query.q.trim().slice(0, 140) : '';
@@ -617,7 +622,7 @@ export function createScraperPluginRouter(): express.Router {
     });
   });
 
-  router.delete('/history/:runId', requireAuthOrTrialSession, (req, res) => {
+  router.delete('/history/:runId', requirePinOrFirebaseAdmin, (req, res) => {
     const runId = String(req.params.runId || '').trim();
     if (!SAFE_ID_REGEX.test(runId)) {
       return res.status(400).json({ error: 'Invalid history run identifier.' });
@@ -678,7 +683,7 @@ export function createScraperPluginRouter(): express.Router {
   });
 
   // 3e. Scraper Analytics (Recharts OEM vs. Aftermarket & Verified vs. Unverified)
-  router.get('/analytics', (_req, res) => {
+  router.get('/analytics', requireAuthOrTrialSession, (_req, res) => {
     const analytics = computeScraperAnalytics({
       records: listScraperRecords(),
       quarantine: listQuarantineItems('all'),
@@ -692,7 +697,7 @@ export function createScraperPluginRouter(): express.Router {
   });
 
   // 3f. Background Content-Similarity Duplicate Flags & Review Drawer API
-  router.get('/duplicates', (req, res) => {
+  router.get('/duplicates', requireAuthOrTrialSession, (req, res) => {
     const statusParam = req.query.status === 'all' ? 'all' : 'open';
     const payload = listHydratedDuplicateFlags(statusParam);
     return res.json({
@@ -718,7 +723,7 @@ export function createScraperPluginRouter(): express.Router {
     });
   });
 
-  router.post('/duplicates/:flagId/resolve', requireAuthOrTrialSession, standardJson, (req, res) => {
+  router.post('/duplicates/:flagId/resolve', requirePinOrFirebaseAdmin, standardJson, (req, res) => {
     const flagId = String(req.params.flagId || '').trim();
     if (!SAFE_ID_REGEX.test(flagId)) {
       return res.status(400).json({ error: 'Invalid duplicate flag identifier.' });
@@ -745,11 +750,11 @@ export function createScraperPluginRouter(): express.Router {
   });
 
   // 4. OEM Domain Registry (Allowlist Governance)
-  router.get('/oem-registry', (_req, res) => {
+  router.get('/oem-registry', requireAuthOrTrialSession, (_req, res) => {
     res.json({ status: 'SUCCESS', entries: listOemRegistryEntries() });
   });
 
-  router.post('/oem-registry/check', standardJson, (req, res) => {
+  router.post('/oem-registry/check', requireAuthOrTrialSession, standardJson, (req, res) => {
     const rawUrl = typeof req.body?.url === 'string' ? req.body.url.trim() : '';
     if (!rawUrl) {
       return res.status(400).json({ error: 'Enter a URL to test against the OEM Domain Registry.' });
@@ -758,8 +763,9 @@ export function createScraperPluginRouter(): express.Router {
     return res.json({ status: 'SUCCESS', ...result });
   });
 
-  router.post('/oem-registry', requireAuthOrTrialSession, standardJson, (req, res) => {
+  router.post('/oem-registry', requirePinOrFirebaseAdmin, standardJson, (req, res) => {
     try {
+      const actor = resolveAdminActor(req as AuthenticatedRequest);
       const entry = upsertOemRegistryEntry(
         {
           domain: typeof req.body?.domain === 'string' ? req.body.domain : '',
@@ -775,7 +781,7 @@ export function createScraperPluginRouter(): express.Router {
           enabled: req.body?.enabled,
           notes: typeof req.body?.notes === 'string' ? req.body.notes : '',
         },
-        'workbench-operator'
+        actor
       );
       return res.status(201).json({
         status: 'SUCCESS',
@@ -790,7 +796,7 @@ export function createScraperPluginRouter(): express.Router {
     }
   });
 
-  router.delete('/oem-registry/:domain', requireAuthOrTrialSession, (req, res) => {
+  router.delete('/oem-registry/:domain', requirePinOrFirebaseAdmin, (req, res) => {
     const deleted = deleteOemRegistryEntry(String(req.params.domain));
     if (!deleted) {
       return res.status(404).json({ error: 'OEM Registry domain not found.' });
@@ -803,7 +809,7 @@ export function createScraperPluginRouter(): express.Router {
   });
 
   // 5. Quarantine Console & Spec Conflicts
-  router.get('/quarantine', (req, res) => {
+  router.get('/quarantine', requireAuthOrTrialSession, (req, res) => {
     const status = typeof req.query.status === 'string' ? req.query.status : 'all';
     const validStatus =
       status === 'pending' || status === 'promoted' || status === 'purged' || status === 'all'
@@ -812,7 +818,7 @@ export function createScraperPluginRouter(): express.Router {
     res.json({ status: 'SUCCESS', items: listQuarantineItems(validStatus) });
   });
 
-  router.post('/quarantine/:id/promote', requireAuthOrTrialSession, standardJson, (req, res) => {
+  router.post('/quarantine/:id/promote', requirePinOrFirebaseAdmin, standardJson, (req, res) => {
     const item = getQuarantineItemById(String(req.params.id));
     if (!item) {
       return res.status(404).json({ error: 'Quarantine item not found.' });
@@ -827,6 +833,7 @@ export function createScraperPluginRouter(): express.Router {
       });
     }
 
+    const actor = resolveAdminActor(req as AuthenticatedRequest);
     const typedRecord = candidate as AutomotiveScraperRecord;
     typedRecord.data_quality = {
       ...typedRecord.data_quality,
@@ -839,7 +846,7 @@ export function createScraperPluginRouter(): express.Router {
     item.violations = [];
     item.schema_errors = [];
     item.resolved_at = new Date().toISOString();
-    item.resolved_by = 'workbench-operator';
+    item.resolved_by = actor;
     item.promoted_record_id = record.record_id;
     updateQuarantineItem(item);
 
@@ -851,23 +858,23 @@ export function createScraperPluginRouter(): express.Router {
     });
   });
 
-  router.post('/quarantine/:id/purge', requireAuthOrTrialSession, (req, res) => {
+  router.post('/quarantine/:id/purge', requirePinOrFirebaseAdmin, (req, res) => {
     const item = getQuarantineItemById(String(req.params.id));
     if (!item) {
       return res.status(404).json({ error: 'Quarantine item not found.' });
     }
     item.status = 'purged';
     item.resolved_at = new Date().toISOString();
-    item.resolved_by = 'workbench-operator';
+    item.resolved_by = resolveAdminActor(req as AuthenticatedRequest);
     updateQuarantineItem(item);
     return res.json({ status: 'SUCCESS', item, overview: getScraperOverviewStats() });
   });
 
-  router.get('/conflicts', (_req, res) => {
+  router.get('/conflicts', requireAuthOrTrialSession, (_req, res) => {
     res.json({ status: 'SUCCESS', conflicts: listSpecConflicts() });
   });
 
-  router.post('/conflicts/:id/resolve', requireAuthOrTrialSession, standardJson, (req, res) => {
+  router.post('/conflicts/:id/resolve', requirePinOrFirebaseAdmin, standardJson, (req, res) => {
     const resolution = req.body?.resolution;
     if (resolution !== 'resolved_keep_existing' && resolution !== 'resolved_use_incoming') {
       return res.status(400).json({
@@ -886,12 +893,12 @@ export function createScraperPluginRouter(): express.Router {
   });
 
   // 6. Hierarchical CSV Database Explorer & ZIP Package Export
-  router.get('/csv/tree', (_req, res) => {
+  router.get('/csv/tree', requireAuthOrTrialSession, (_req, res) => {
     const compiled = compileCsvDatabaseInMemory(listScraperRecords());
     res.json({ status: 'SUCCESS', tree: compiled.tree });
   });
 
-  router.get('/csv/preview', (req, res) => {
+  router.get('/csv/preview', requireAuthOrTrialSession, (req, res) => {
     const relPath = typeof req.query.path === 'string' ? req.query.path.trim() : '';
     const preview = previewCompiledCsvFile(listScraperRecords(), relPath, 50);
     if (!preview) {
@@ -900,7 +907,7 @@ export function createScraperPluginRouter(): express.Router {
     return res.json({ status: 'SUCCESS', preview });
   });
 
-  router.get('/csv/download-zip', async (_req, res) => {
+  router.get('/csv/download-zip', requireAuthOrTrialSession, async (_req, res) => {
     try {
       const zipBuffer = await buildCompiledCsvZipBuffer(listScraperRecords());
       const dateSlug = new Date().toISOString().slice(0, 10);

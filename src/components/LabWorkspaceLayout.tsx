@@ -646,13 +646,13 @@ class ModuleErrorBoundary extends Component<
     return (
       <section
         role="alert"
-        className="hud-panel rounded-[3px] border border-rose-500/40 p-4 min-w-0"
+        className="hud-panel rounded-[3px] border border-[#CF6464]/50 p-4 min-w-0"
       >
-        <h2 className="flex items-center gap-2 text-sm font-bold text-rose-300">
+        <h2 className="flex items-center gap-2 text-sm font-bold text-[#E59292]">
           <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
           {this.props.label} is unavailable
         </h2>
-        <p className="mt-2 text-xs text-slate-300">
+        <p className="mt-2 text-xs text-[#AEB9C4]">
           The module could not load or render. Return to the bench, or reload to
           fetch application assets. Reloading may discard unsaved changes.
         </p>
@@ -660,21 +660,21 @@ class ModuleErrorBoundary extends Component<
           <button
             type="button"
             onClick={() => this.setState({ failed: false })}
-            className="hw-btn hw-btn-amber rounded-[2px] px-3 py-2 text-xs font-bold focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-300 cursor-pointer"
+            className="hw-btn hw-btn-amber rounded-[2px] px-3 py-2 text-xs font-bold focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B58A58] cursor-pointer"
           >
             Retry module
           </button>
           <button
             type="button"
             onClick={this.props.onReturnToBench}
-            className="hw-btn rounded-[2px] px-3 py-2 text-xs font-bold text-slate-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-300 cursor-pointer"
+            className="hw-btn rounded-[2px] px-3 py-2 text-xs font-bold text-[#F0F0ED] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B58A58] cursor-pointer"
           >
             Return to bench
           </button>
           <button
             type="button"
             onClick={() => window.location.reload()}
-            className="hw-btn rounded-[2px] px-3 py-2 text-xs text-slate-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-300 cursor-pointer"
+            className="hw-btn rounded-[2px] px-3 py-2 text-xs text-[#AEB9C4] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B58A58] cursor-pointer"
           >
             Reload application
           </button>
@@ -689,7 +689,7 @@ function LoadingPanel({ label }: { label: string }) {
       role="status"
       aria-live="polite"
       aria-busy="true"
-      className="hud-panel flex min-h-[180px] w-full flex-1 items-center justify-center gap-2 rounded-[3px] p-4 text-xs font-mono text-amber-300"
+      className="hud-panel flex min-h-[180px] w-full flex-1 items-center justify-center gap-2 rounded-[3px] p-4 text-xs font-mono text-[#E4BA75]"
     >
       <Activity
         className="h-4 w-4 motion-safe:animate-pulse"
@@ -737,12 +737,12 @@ export const LabWorkspaceLayout: React.FC<LabWorkspaceLayoutProps> = (
         <section
           role="alert"
           aria-label="Workspace configuration error"
-          className="hud-panel max-h-full w-full max-w-lg overflow-auto rounded-[3px] border border-rose-500/50 p-4 text-xs text-rose-200"
+          className="hud-panel max-h-full w-full max-w-lg overflow-auto rounded-[3px] border border-[#CF6464]/60 p-4 text-xs text-[#E59292]"
         >
-          <h2 className="text-sm font-bold uppercase tracking-wide text-rose-300">
+          <h2 className="text-sm font-bold uppercase tracking-wide text-[#E59292]">
             Workspace configuration error
           </h2>
-          <p className="my-2 text-slate-300">
+          <p className="my-2 text-[#AEB9C4]">
             Required hardware data or callbacks are missing or malformed.
           </p>
           <ul className="list-disc space-y-1 pl-4 font-mono">
@@ -2084,7 +2084,7 @@ function WorkspaceContent(props: LabWorkspaceLayoutProps) {
       <div
         role="group"
         aria-label={`Reorder ${PANEL_LABELS[pane]}`}
-        className="flex shrink-0 items-center justify-between gap-2 rounded-md border border-amber-500/60 bg-[#1c1507] px-2.5 py-1 text-[10px] font-mono text-amber-200"
+        className="flex shrink-0 items-center justify-between gap-2 rounded-md border border-[#D2A052]/60 bg-[#D2A052]/12 px-2.5 py-1 text-[10px] font-mono text-[#E4BA75]"
       >
         <span className="truncate font-bold">
           Move: {PANEL_LABELS[pane]} (#{index + 1})
@@ -2101,7 +2101,7 @@ function WorkspaceContent(props: LabWorkspaceLayoutProps) {
                   : index === paneOrder.length - 1
               }
               aria-label={`Move ${PANEL_LABELS[pane]} ${direction === "prev" ? "earlier" : "later"}`}
-              className="hw-btn min-h-[32px] min-w-[32px] rounded-md px-2 disabled:opacity-30 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-300 cursor-pointer"
+              className="hw-btn min-h-[32px] min-w-[32px] rounded-md px-2 disabled:opacity-30 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B58A58] cursor-pointer"
             >
               {direction === "prev" ? "←" : "→"}
             </button>
@@ -2109,7 +2109,7 @@ function WorkspaceContent(props: LabWorkspaceLayoutProps) {
           <button
             type="button"
             onClick={() => setIsContainerMoveMode(false)}
-            className="hw-btn hw-btn-amber min-h-[32px] rounded-md px-2.5 font-bold focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-200 cursor-pointer"
+            className="hw-btn hw-btn-amber min-h-[32px] rounded-md px-2.5 font-bold focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B58A58] cursor-pointer"
           >
             Done
           </button>
@@ -2148,10 +2148,10 @@ function WorkspaceContent(props: LabWorkspaceLayoutProps) {
           aria-label="Bench Lab trouble scenario emulator and pulse monitor"
           className={`hud-panel flex shrink-0 flex-nowrap items-center justify-between gap-2 rounded-xl border px-2 sm:px-2.5 lg:px-3 py-1.5 text-[11px] font-mono overflow-x-auto scrollbar-none ${
             benchPulseEval.headlineStatus === "ALL_SIGNALS_ACTIVE"
-              ? "border-[#203653]"
+              ? "border-[#384550]"
               : !benchPulseEval.isPsuOn && faults.length === 0 && cutWireCount === 0 && !isCkpSignalLost
-                ? "border-[#ffb020]/45 bg-[#191509]/70"
-                : "border-[#ff4d62]/55 bg-[#200c14]/70"
+                ? "border-[#D2A052]/45 bg-[#18222C]"
+                : "border-[#CF6464]/55 bg-[#CF6464]/10"
           }`}
         >
           <div className="flex min-w-0 flex-nowrap items-center gap-1.5 sm:gap-2 shrink-0 xl:flex-1">
@@ -2167,7 +2167,7 @@ function WorkspaceContent(props: LabWorkspaceLayoutProps) {
                   ? "hw-btn-blue"
                   : !benchPulseEval.isPsuOn && faults.length === 0 && cutWireCount === 0 && !isCkpSignalLost
                     ? "hw-btn-amber"
-                    : "border-[#ff4d62]/70 bg-rose-950/75 text-rose-100 hover:bg-rose-900/75"
+                    : "border-[#CF6464]/70 bg-[#CF6464]/18 text-[#E59292] hover:bg-[#CF6464]/28"
               }`}
             >
               <LabDrawerIcon name="trouble-drawer" size={24} className="h-3.5 w-3.5 shrink-0" />
@@ -2186,17 +2186,17 @@ function WorkspaceContent(props: LabWorkspaceLayoutProps) {
               }}
               className="hw-btn hw-btn-blue inline-flex min-h-[36px] lg:min-h-[32px] shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1 text-[10.5px] font-bold uppercase tracking-wide whitespace-nowrap cursor-pointer"
             >
-              <Layers className="h-3.5 w-3.5 text-[#19c8f5] shrink-0" aria-hidden="true" />
+              <Layers className="h-3.5 w-3.5 text-[#B58A58] shrink-0" aria-hidden="true" />
               <span>Fault Builder</span>
             </button>
 
             <span
               className={`inline-flex shrink-0 items-center gap-1.5 rounded-md border px-2 py-1 text-[10px] font-bold uppercase tabular-nums whitespace-nowrap ${
                 benchPulseEval.headlineStatus === "ALL_SIGNALS_ACTIVE"
-                  ? "border-[#20d889]/45 bg-[#08241b]/80 text-[#20d889]"
+                  ? "border-[#4D9A78]/50 bg-[#4D9A78]/12 text-[#7BC4A3]"
                   : !benchPulseEval.isPsuOn && faults.length === 0 && cutWireCount === 0 && !isCkpSignalLost
-                    ? "border-[#ffb020]/50 bg-[#241a08]/80 text-[#ffb020]"
-                    : "border-[#ff4d62]/60 bg-[#290c16]/85 text-[#ff8a99]"
+                    ? "border-[#D2A052]/50 bg-[#D2A052]/12 text-[#E4BA75]"
+                    : "border-[#CF6464]/60 bg-[#CF6464]/15 text-[#E59292]"
               }`}
             >
               <LabDrawerIcon
@@ -2216,10 +2216,10 @@ function WorkspaceContent(props: LabWorkspaceLayoutProps) {
             <span
               className={`hidden md:inline min-w-0 truncate text-[10.5px] ${
                 benchPulseEval.headlineStatus === "ALL_SIGNALS_ACTIVE"
-                  ? "text-[#91a4bd]"
+                  ? "text-[#AEB9C4]"
                   : !benchPulseEval.isPsuOn && faults.length === 0 && cutWireCount === 0 && !isCkpSignalLost
-                    ? "text-[#ffe29e]"
-                    : "font-semibold text-rose-200"
+                    ? "text-[#E4BA75]"
+                    : "font-semibold text-[#E59292]"
               }`}
               title={benchPulseEval.headlineDetail}
             >
@@ -2231,10 +2231,10 @@ function WorkspaceContent(props: LabWorkspaceLayoutProps) {
             <span
               className={`hidden sm:inline-flex items-center rounded-md border px-2 py-1 tabular-nums whitespace-nowrap ${
                 benchPulseEval.isBatteryKl30Ok
-                  ? "border-[#20d889]/35 bg-[#082119]/60 text-[#20d889]"
+                  ? "border-[#4D9A78]/45 bg-[#4D9A78]/12 text-[#7BC4A3]"
                   : benchPulseEval.isPsuOn
-                    ? "border-[#ff4d62]/55 bg-[#290c16]/75 text-rose-200 font-bold"
-                    : "border-[#203653] bg-[#0a1220] text-[#91a4bd]"
+                    ? "border-[#CF6464]/60 bg-[#CF6464]/15 text-[#E59292] font-bold"
+                    : "border-[#384550] bg-[#111820] text-[#AEB9C4]"
               }`}
             >
               KL30 {benchPulseEval.kl30Volts.toFixed(1)}V
@@ -2242,10 +2242,10 @@ function WorkspaceContent(props: LabWorkspaceLayoutProps) {
             <span
               className={`hidden sm:inline-flex items-center rounded-md border px-2 py-1 tabular-nums whitespace-nowrap ${
                 benchPulseEval.isIgnitionKl15Ok
-                  ? "border-[#20d889]/35 bg-[#082119]/60 text-[#20d889]"
+                  ? "border-[#4D9A78]/45 bg-[#4D9A78]/12 text-[#7BC4A3]"
                   : benchPulseEval.isPsuOn
-                    ? "border-[#ff4d62]/55 bg-[#290c16]/75 text-rose-200 font-bold"
-                    : "border-[#203653] bg-[#0a1220] text-[#91a4bd]"
+                    ? "border-[#CF6464]/60 bg-[#CF6464]/15 text-[#E59292] font-bold"
+                    : "border-[#384550] bg-[#111820] text-[#AEB9C4]"
               }`}
             >
               KL15 {benchPulseEval.kl15Volts.toFixed(1)}V
@@ -2256,7 +2256,7 @@ function WorkspaceContent(props: LabWorkspaceLayoutProps) {
                 playCockpitTabDetent();
                 setShowPinScopeOverlay(true);
               }}
-              className="hw-btn inline-flex min-h-[34px] lg:min-h-[32px] items-center gap-1.5 rounded-lg px-2.5 py-1 text-[#19c8f5] hover:text-white whitespace-nowrap cursor-pointer"
+              className="hw-btn inline-flex min-h-[34px] lg:min-h-[32px] items-center gap-1.5 rounded-lg px-2.5 py-1 text-[#F0F0ED] hover:text-[#B58A58] whitespace-nowrap cursor-pointer"
             >
               <LabDrawerIcon name="active-drawer" size={24} className="h-3.5 w-3.5 shrink-0" />
               <span>Pulse Scope</span>
@@ -2268,7 +2268,7 @@ function WorkspaceContent(props: LabWorkspaceLayoutProps) {
                   playCockpitTabDetent();
                   handleClearTroubleScenarios();
                 }}
-                className="hw-btn min-h-[34px] lg:min-h-[32px] rounded-lg border-[#20d889]/45 px-2.5 py-1 text-[#20d889] hover:text-emerald-100 whitespace-nowrap cursor-pointer"
+                className="hw-btn min-h-[34px] lg:min-h-[32px] rounded-lg border-[#4D9A78]/55 px-2.5 py-1 text-[#7BC4A3] hover:text-[#F0F0ED] whitespace-nowrap cursor-pointer"
               >
                 Restore Nominal
               </button>
@@ -2279,31 +2279,31 @@ function WorkspaceContent(props: LabWorkspaceLayoutProps) {
       {activeTab === "BENCH_LAB" && activeFaultSequence && activeSequenceFrame && (
         <section
           aria-label="Active custom fault sequence playback"
-          className="flex shrink-0 flex-wrap items-center justify-between gap-2 rounded-xl border border-[#19c8f5]/45 bg-[#081526] px-3 py-1.5 font-mono text-[11px] text-[#eaf3ff]"
+          className="flex shrink-0 flex-wrap items-center justify-between gap-2 rounded-xl border border-[#B58A58]/50 bg-[#18222C] px-3 py-1.5 font-mono text-[11px] text-[#F0F0ED]"
         >
           <div className="flex min-w-0 flex-wrap items-center gap-2">
-            <Layers className="h-3.5 w-3.5 text-[#19c8f5] shrink-0" aria-hidden="true" />
-            <span className="font-bold text-[#19c8f5] truncate">
+            <Layers className="h-3.5 w-3.5 text-[#B58A58] shrink-0" aria-hidden="true" />
+            <span className="font-bold text-[#B58A58] truncate">
               {isSequenceBlindMode ? "Blind Reasoning Drill" : activeFaultSequence.title}
             </span>
-            <span aria-hidden="true" className="text-[#567093]">·</span>
-            <span className="tabular-nums text-[#d4e3f6]">
+            <span aria-hidden="true" className="text-[#4A5A67]">·</span>
+            <span className="tabular-nums text-[#F0F0ED]">
               Stage {activeSequenceFrame.activeStepIndex + 1}/{activeFaultSequence.steps.length}
               {!isSequenceBlindMode && `: ${activeSequenceFrame.activeStep.name}`}
             </span>
-            <span aria-hidden="true" className="text-[#567093]">·</span>
-            <span className="tabular-nums text-[#91a4bd]">
+            <span aria-hidden="true" className="text-[#4A5A67]">·</span>
+            <span className="tabular-nums text-[#AEB9C4]">
               {(activeSequenceFrame.stepElapsedMs / 1000).toFixed(1)}s / {(activeSequenceFrame.stepDurationMs / 1000).toFixed(0)}s
             </span>
             {!isSequenceBlindMode && activeSequenceFrame.activeSummaryItems.some((i) => i.mode === "INTERMITTENT_SIGNAL") && (
-              <span className={activeSequenceFrame.intermittentEngaged ? "font-bold text-[#ff8a99]" : "text-[#20d889]"}>
+              <span className={activeSequenceFrame.intermittentEngaged ? "font-bold text-[#E59292]" : "text-[#7BC4A3]"}>
                 {activeSequenceFrame.intermittentEngaged ? "Pulse Fault Active" : "Clean Window"}
               </span>
             )}
             {sequenceEdgeHits > 0 && (
               <>
-                <span aria-hidden="true" className="text-[#567093]">·</span>
-                <span className="tabular-nums text-[#ffb020]">
+                <span aria-hidden="true" className="text-[#4A5A67]">·</span>
+                <span className="tabular-nums text-[#E4BA75]">
                   Edges {sequenceEdgeHits}
                 </span>
               </>
@@ -2341,7 +2341,7 @@ function WorkspaceContent(props: LabWorkspaceLayoutProps) {
             <button
               type="button"
               onClick={handleStopFaultSequence}
-              className="hw-btn inline-flex min-h-[30px] items-center gap-1 rounded-md border-[#20d889]/45 px-2 py-1 text-[10.5px] text-[#20d889] whitespace-nowrap shrink-0 cursor-pointer"
+              className="hw-btn inline-flex min-h-[30px] items-center gap-1 rounded-md border-[#4D9A78]/50 px-2 py-1 text-[10px] text-[#7BC4A3] whitespace-nowrap shrink-0 cursor-pointer"
             >
               <RotateCcw className="h-3 w-3" aria-hidden="true" />
               <span>Stop</span>
@@ -2391,10 +2391,10 @@ function WorkspaceContent(props: LabWorkspaceLayoutProps) {
                     if (mobileBenchPane !== pane) playCockpitTabDetent();
                     selectMobilePane(pane);
                   }}
-                  className={`min-h-[40px] min-w-0 flex-1 inline-flex items-center justify-center gap-1 whitespace-nowrap rounded-lg border px-1.5 sm:px-2.5 py-1.5 text-center uppercase tracking-wide sm:tracking-wider transition-all active:scale-[0.985] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#19c8f5] ${
+                  className={`min-h-[40px] min-w-0 flex-1 inline-flex items-center justify-center gap-1 whitespace-nowrap rounded-lg border px-1.5 sm:px-2.5 py-1.5 text-center uppercase tracking-wide sm:tracking-wider transition-all active:scale-[0.985] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B58A58] ${
                     mobileBenchPane === pane
-                      ? "hw-btn-blue font-bold text-white"
-                      : "border-transparent text-[#91a4bd] hover:text-[#eaf3ff]"
+                      ? "hw-btn-blue font-bold text-[#F0F0ED]"
+                      : "border-transparent text-[#AEB9C4] hover:text-[#F0F0ED]"
                   }`}
                 >
                   {pane === "INSTRUMENTS" ? (
@@ -2498,19 +2498,19 @@ function WorkspaceContent(props: LabWorkspaceLayoutProps) {
                   >
                     {moveControls(pane)}
                     {/* Compact BENCH_LAB Center Workspace Mode Bar (2D Harness | Split 2D+3D | 3D EMS) */}
-                    <div className="flex items-center justify-between gap-2 rounded-lg border border-[#203653] bg-[#0a1322] px-2.5 py-1 shrink-0">
+                    <div className="flex items-center justify-between gap-2 rounded-lg border border-[#384550] bg-[#18222C] px-2.5 py-1 shrink-0">
                       <div className="flex items-center gap-1.5 min-w-0">
-                        <span className="font-hud text-[10px] font-bold uppercase tracking-wider text-[#91a4bd] shrink-0">
+                        <span className="font-hud text-[10px] font-bold uppercase tracking-wider text-[#AEB9C4] shrink-0">
                           Bench Stage
                         </span>
-                        <span className="hidden sm:inline text-[9.5px] font-mono text-sky-300/90 truncate">
+                        <span className="hidden sm:inline text-[9.5px] font-mono text-[#B8C1CA] truncate">
                           {activeProfileLabel}
                         </span>
                       </div>
                       <div
                         role="group"
                         aria-label="Bench viewport layout mode"
-                        className="flex items-center gap-1 bg-[#050a12] p-0.5 rounded-md border border-[#203653] shrink-0"
+                        className="flex items-center gap-1 bg-[#111820] p-0.5 rounded-md border border-[#384550] shrink-0"
                       >
                         <button
                           type="button"
@@ -2522,7 +2522,7 @@ function WorkspaceContent(props: LabWorkspaceLayoutProps) {
                           className={`hw-btn px-2 py-0.5 rounded-[4px] text-[10px] font-mono flex items-center gap-1 cursor-pointer whitespace-nowrap ${
                             benchViewportMode === "2D_HARNESS"
                               ? "hw-btn-amber font-bold"
-                              : "text-slate-300 hover:text-white"
+                              : "text-[#AEB9C4] hover:text-[#F0F0ED]"
                           }`}
                         >
                           <Network className="w-3 h-3" aria-hidden="true" />
@@ -2538,7 +2538,7 @@ function WorkspaceContent(props: LabWorkspaceLayoutProps) {
                           className={`hw-btn px-2 py-0.5 rounded-[4px] text-[10px] font-mono flex items-center gap-1 cursor-pointer whitespace-nowrap ${
                             benchViewportMode === "SPLIT"
                               ? "hw-btn-green font-bold"
-                              : "text-slate-300 hover:text-white"
+                              : "text-[#AEB9C4] hover:text-[#F0F0ED]"
                           }`}
                         >
                           <Columns2 className="w-3 h-3" aria-hidden="true" />
@@ -2554,7 +2554,7 @@ function WorkspaceContent(props: LabWorkspaceLayoutProps) {
                           className={`hw-btn px-2 py-0.5 rounded-[4px] text-[10px] font-mono flex items-center gap-1 cursor-pointer whitespace-nowrap ${
                             benchViewportMode === "3D_EMS"
                               ? "hw-btn-amber font-bold"
-                              : "text-slate-300 hover:text-white"
+                              : "text-[#AEB9C4] hover:text-[#F0F0ED]"
                           }`}
                         >
                           <Box className="w-3 h-3" aria-hidden="true" />
@@ -2757,7 +2757,7 @@ function WorkspaceContent(props: LabWorkspaceLayoutProps) {
             className="flex min-h-0 min-w-0 flex-1 flex-col gap-2.5 overflow-y-auto sm:gap-3 lg:overflow-hidden"
           >
             <div className="hud-panel flex shrink-0 flex-wrap items-center justify-between gap-2 rounded-lg px-3 py-1.5 text-[10px] font-mono sm:text-xs">
-              <span className="hidden font-bold uppercase tracking-wider text-slate-400 sm:inline">
+              <span className="hidden font-bold uppercase tracking-wider text-[#AEB9C4] sm:inline">
                 Oscilloscope display mode
               </span>
               <div
@@ -2775,10 +2775,10 @@ function WorkspaceContent(props: LabWorkspaceLayoutProps) {
                         setOscilloscopeViewMode(mode);
                         if (mode !== "CRT") setShowPinScopeOverlay(false);
                       }}
-                      className={`hw-btn min-h-[38px] flex-1 rounded-md px-3 py-1 font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 sm:flex-none cursor-pointer ${
+                      className={`hw-btn min-h-[38px] flex-1 rounded-md px-3 py-1 font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B58A58] sm:flex-none cursor-pointer ${
                         oscilloscopeViewMode === mode
                           ? "hw-btn-blue"
-                          : "text-slate-300 hover:text-white"
+                          : "text-[#AEB9C4] hover:text-[#F0F0ED]"
                       }`}
                     >
                       {mode === "CRT"
@@ -2921,7 +2921,7 @@ function WorkspaceContent(props: LabWorkspaceLayoutProps) {
             id={scopeOverlayId}
             aria-label="Selected pin oscilloscope overlay"
             onClick={(e) => e.stopPropagation()}
-            className="max-h-[82dvh] w-[min(560px,calc(100vw-1rem))] overflow-auto rounded-xl border border-[#2a4063] bg-[#0e1726] shadow-2xl"
+            className="max-h-[82dvh] w-[min(560px,calc(100vw-1rem))] overflow-auto rounded-xl border border-[#384550] bg-[#18222C] shadow-2xl"
           >
             {module(
               "Pin Oscilloscope",

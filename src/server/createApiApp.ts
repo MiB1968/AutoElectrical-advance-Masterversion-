@@ -14,8 +14,11 @@ import { isStrictProductionSecrets } from './services/secretsPolicy';
 import { resolveGeminiModelName } from './services/imageAnalysisNormalizer';
 import {
   AuthenticatedRequest,
+  registerVerifiedAdminUidChecker,
   requireAuthOrTrialSession,
   requireFirebaseAuth,
+  requirePinOrFirebaseAdmin,
+  resolveAdminActor,
   verifyFirebaseIdToken,
 } from './services/firebaseAuthMiddleware';
 import {
@@ -45,11 +48,14 @@ import {
 } from './services/geminiFreeTierRouter';
 import { scrubSensitiveDataForCloud } from '../services/ai/privacyFilter';
 import {
+  evaluateUnifiedGatewayExecution,
   executeFreeTierGatewayPrompt,
   getGatewayAuditLog,
   getGatewayUsageSnapshot,
+  isCloudShutoffActive,
   recordAdminKnowledgeAuditEvent,
   recordCredentialRotationAudit,
+  recordUnifiedGatewayOutcome,
   setEmergencyCloudShutoff,
   setFreeTierModelAllowlistState,
   setGatewayQuotaLimits,
@@ -77,6 +83,7 @@ import {
   createLicenseCodeRecord,
   extendLicenseDuration,
   getUserLicenseStatus,
+  isVerifiedAdminUser,
   LicenseDurationPlan,
   listAllLicensesForAdmin,
   redeemLicenseCode,
@@ -126,6 +133,7 @@ import {
 } from '../utils/stepTutorialBuilder';
 
 export function createAutoelectricApiApp(): express.Express {
+  registerVerifiedAdminUidChecker(isVerifiedAdminUser);
   const app = express();
 
   // Disable X-Powered-By header and respect X-Forwarded-For behind Cloud Run / reverse proxies
@@ -582,45 +590,7 @@ export function createAutoelectricApiApp(): express.Express {
   // ============================================================================
   // 8-DIGIT NUMERIC TRIAL PIN & MASTER ADMIN PIN ROUTES
   // ============================================================================
-  const requirePinOrFirebaseAdmin: express.RequestHandler = async (
-    req: AuthenticatedRequest,
-    res,
-    next
-  ) => {
-    const authHeader = req.headers.authorization;
-    if (!authHeader || typeof authHeader !== 'string' || !authHeader.startsWith('Bearer ')) {
-      return res.status(401).json({
-        error: 'Administrator authentication required. Unlock with the Master Admin PIN.',
-        code: 'AUTH_REQUIRED',
-      });
-    }
-    const token = authHeader.slice('Bearer '.length).trim();
-    if (!token) {
-      return res.status(401).json({
-        error: 'Administrator authentication required. Unlock with the Master Admin PIN.',
-        code: 'AUTH_REQUIRED',
-      });
-    }
-    if (token.startsWith('vecl_admin_v1.')) {
-      const check = verifyAdminSessionToken(token);
-      if (!check.valid) {
-        const status = check.code === 'LICENSE_HMAC_SECRET_MISSING_OR_WEAK' ? 503 : 401;
-        return res.status(status).json({
-          error: check.error || 'Admin session token invalid or expired.',
-          code: check.code || 'INVALID_TOKEN',
-        });
-      }
-      req.isPinAdmin = true;
-      req.authUser = { uid: 'pin-admin:master', email: null, emailVerified: true };
-      next();
-      return;
-    }
-
-    return res.status(401).json({
-      error: 'Master Admin PIN authentication is required for administrator endpoints.',
-      code: 'INVALID_TOKEN',
-    });
-  };
+  // Admin authentication middleware imported from ./services/firebaseAuthMiddleware
 
   const TRIAL_SESSION_COOKIE_NAME = 'vecl_trial_session';
 
@@ -1048,10 +1018,7 @@ export function createAutoelectricApiApp(): express.Express {
     }
   );
 
-  const resolveAdminActor = (req: AuthenticatedRequest): string => {
-    if (req.isPinAdmin) return 'Master Admin';
-    return 'Admin';
-  };
+  // resolveAdminActor imported from ./services/firebaseAuthMiddleware
 
   app.get('/api/autoelectric/trial/admin/list', requirePinOrFirebaseAdmin, (_req, res) => {
     const snapshot = getAdminTrialAuditSnapshot();
@@ -1314,6 +1281,18 @@ Execute Google Search Grounding to retrieve ${
           process.env.GEMINI_SEARCH_MODEL,
           'gemini-4-hydrogen'
         );
+        const searchGatewayCheck = evaluateUnifiedGatewayExecution({
+          modelId: preferredSearchModel,
+          prompt: `${query.trim()} ${cleanNotes}`,
+          actor: req.authUser?.uid || 'technician',
+        });
+        if (!searchGatewayCheck.allowed) {
+          return res.status(searchGatewayCheck.statusCode).json({
+            error: searchGatewayCheck.error,
+            code: searchGatewayCheck.code,
+            fallbackToLocalAi: searchGatewayCheck.fallbackToLocalAi,
+          });
+        }
         const plan = selectFreeTierRoutes(preferredSearchModel, ['gemini-3.1-flash-lite']);
 
         if (plan.allInCooldown || plan.candidates.length === 0) {
@@ -1447,6 +1426,13 @@ Execute Google Search Grounding to retrieve ${
         const reroutedFrom =
           plan.switchedFromEndpointId ||
           (attemptedModels.length > 1 ? attemptedModels[0] : undefined);
+
+        recordUnifiedGatewayOutcome({
+          modelId: usedRoute.model,
+          actor: req.authUser?.uid || 'technician',
+          outcome: 'ALLOWED',
+          detail: `Grounded search succeeded (${usedRoute.keyId}).`,
+        });
 
         res.json({
           status: 'SUCCESS',
@@ -1607,6 +1593,19 @@ Execute Google Search Grounding to retrieve ${
           );
         }
         const systemText = systemParts.join('\n\n');
+
+        const chatGatewayCheck = evaluateUnifiedGatewayExecution({
+          modelId: targetModel,
+          prompt: formattedContents.map((c) => c.parts[0]?.text || '').join('\n'),
+          actor: req.authUser?.uid || 'technician',
+        });
+        if (!chatGatewayCheck.allowed) {
+          return res.status(chatGatewayCheck.statusCode).json({
+            error: chatGatewayCheck.error,
+            code: chatGatewayCheck.code,
+            fallbackToLocalAi: chatGatewayCheck.fallbackToLocalAi,
+          });
+        }
 
         const plan = isVoiceInteractive
           ? selectVoiceSdkPriorityRoutes()
@@ -1812,6 +1811,13 @@ Execute Google Search Grounding to retrieve ${
           plan.switchedFromKeyId ||
           (attemptedKeyIds.length > 1 ? attemptedKeyIds[0] : undefined);
 
+        recordUnifiedGatewayOutcome({
+          modelId: usedRoute.model,
+          actor: req.authUser?.uid || 'technician',
+          outcome: 'ALLOWED',
+          detail: `Gemini chat succeeded (${usedRoute.keyId}).`,
+        });
+
         return res.json({
           status: 'SUCCESS',
           reply: response.text,
@@ -1917,6 +1923,19 @@ Execute Google Search Grounding to retrieve ${
           });
         }
 
+        const audioGatewayCheck = evaluateUnifiedGatewayExecution({
+          modelId: 'gemini-3.5-transcribe',
+          prompt: 'audio-transcription',
+          actor: req.authUser?.uid || 'technician',
+        });
+        if (!audioGatewayCheck.allowed) {
+          return res.status(audioGatewayCheck.statusCode).json({
+            error: audioGatewayCheck.error,
+            code: audioGatewayCheck.code,
+            fallbackToLocalAi: audioGatewayCheck.fallbackToLocalAi,
+          });
+        }
+
         const plan = selectFreeTierRoutes('gemini-3.5-transcribe', []);
         const selectedRoute = plan.selected;
         if (plan.allInCooldown || !selectedRoute || !selectedRoute.apiKey) {
@@ -1964,6 +1983,12 @@ Execute Google Search Grounding to retrieve ${
           ]);
 
           recordRouteSuccess(selectedRoute, response.usageMetadata?.totalTokenCount);
+          recordUnifiedGatewayOutcome({
+            modelId: 'gemini-3.5-transcribe',
+            actor: req.authUser?.uid || 'technician',
+            outcome: 'ALLOWED',
+            detail: `Audio transcription succeeded (${selectedRoute.keyId}).`,
+          });
           const transcription = response.text || '';
           return res.json({
             status: 'SUCCESS',
@@ -2024,6 +2049,20 @@ Execute Google Search Grounding to retrieve ${
           });
         }
 
+        const rawMapsPrompt = cleanLocation ? `${cleanQuery} in or near ${cleanLocation}` : cleanQuery;
+        const mapsGatewayCheck = evaluateUnifiedGatewayExecution({
+          modelId: 'gemini-4-hydrogen',
+          prompt: rawMapsPrompt,
+          actor: req.authUser?.uid || 'technician',
+        });
+        if (!mapsGatewayCheck.allowed) {
+          return res.status(mapsGatewayCheck.statusCode).json({
+            error: mapsGatewayCheck.error,
+            code: mapsGatewayCheck.code,
+            fallbackToLocalAi: mapsGatewayCheck.fallbackToLocalAi,
+          });
+        }
+
         const plan = selectFreeTierRoutes('gemini-4-hydrogen', []);
         const selectedRoute = plan.selected;
         if (plan.allInCooldown || !selectedRoute || !selectedRoute.apiKey) {
@@ -2038,7 +2077,7 @@ Execute Google Search Grounding to retrieve ${
         recordRouteAttemptStart(selectedRoute);
         const ai = getGeminiClientForApiKey(selectedRoute.apiKey);
 
-        const prompt = cleanLocation ? `${cleanQuery} in or near ${cleanLocation}` : cleanQuery;
+        const prompt = mapsGatewayCheck.sanitizedPrompt || rawMapsPrompt;
 
         try {
           const interaction = await ai.interactions.create(
@@ -2051,6 +2090,12 @@ Execute Google Search Grounding to retrieve ${
           );
 
           recordRouteSuccess(selectedRoute);
+          recordUnifiedGatewayOutcome({
+            modelId: 'gemini-4-hydrogen',
+            actor: req.authUser?.uid || 'technician',
+            outcome: 'ALLOWED',
+            detail: `Maps grounding succeeded (${selectedRoute.keyId}).`,
+          });
           const answer = interaction.output_text || 'No location results found.';
           return res.json({
             status: 'SUCCESS',
@@ -2286,10 +2331,35 @@ Execute Google Search Grounding to retrieve ${
         const subtitles = buildStepTutorialSubtitles(grounded, narrationStyle, durationSec);
         const prompt = buildStepTutorialPrompt(grounded, narrationStyle, durationSec);
 
+        if (isCloudShutoffActive()) {
+          return res.status(503).json({
+            error: 'Cloud AI shutoff is active. Using interactive animated schematic fallback.',
+            code: 'CLOUD_SHUTOFF_ACTIVE',
+            fallbackToLocalAi: true,
+            grounded,
+            subtitles,
+          });
+        }
+
         if (!hasConfiguredGeminiKeys()) {
           return res.status(503).json({
             error: 'Gemini API Key is not configured. Using interactive animated schematic fallback.',
             code: 'MISSING_API_KEY',
+            grounded,
+            subtitles,
+          });
+        }
+
+        const videoGatewayCheck = evaluateUnifiedGatewayExecution({
+          modelId: 'gemini-omni-1.2-flash',
+          prompt,
+          actor: req.authUser?.uid || 'technician',
+        });
+        if (!videoGatewayCheck.allowed) {
+          return res.status(videoGatewayCheck.statusCode).json({
+            error: videoGatewayCheck.error,
+            code: videoGatewayCheck.code,
+            fallbackToLocalAi: true,
             grounded,
             subtitles,
           });
@@ -2523,6 +2593,18 @@ Execute Google Search Grounding to retrieve ${
           .join('\n\n');
 
         const voiceCascade = resolveVoicePriorityModelCascade();
+        const voiceGatewayCheck = evaluateUnifiedGatewayExecution({
+          modelId: voiceCascade[0] || 'gemini-2.5-flash',
+          prompt: cleanSpeech,
+          actor: req.authUser?.uid || 'technician',
+        });
+        if (!voiceGatewayCheck.allowed) {
+          return res.status(voiceGatewayCheck.statusCode).json({
+            error: voiceGatewayCheck.error,
+            code: voiceGatewayCheck.code,
+            fallbackToLocalAi: voiceGatewayCheck.fallbackToLocalAi,
+          });
+        }
         const plan = selectVoiceSdkPriorityRoutes();
         if (plan.allInCooldown || plan.candidates.length === 0) {
           res.setHeader('Retry-After', String(plan.earliestRetryAfterSec || 30));
@@ -2635,6 +2717,13 @@ Execute Google Search Grounding to retrieve ${
             allFreeTiersExhausted: lastClassified.statusCode === 429,
           });
         }
+
+        recordUnifiedGatewayOutcome({
+          modelId: usedRoute.model,
+          actor: req.authUser?.uid || 'technician',
+          outcome: 'ALLOWED',
+          detail: `Live voice readout succeeded (${usedRoute.keyId}).`,
+        });
 
         return res.json({
           status: 'SUCCESS',

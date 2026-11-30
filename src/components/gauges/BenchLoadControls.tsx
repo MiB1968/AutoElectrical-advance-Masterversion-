@@ -107,16 +107,16 @@ export const BenchLoadControls: React.FC<BenchLoadControlsProps> = ({
   };
 
   return (
-    <div className="hw-lcd-well rounded-xl border border-[#203653] flex flex-col">
+    <div className="hw-lcd-well rounded-xl border border-[#384550] flex flex-col">
       <button
         type="button"
         onClick={() => setIsOpen((prev) => !prev)}
         aria-expanded={isOpen}
-        className="w-full flex items-center justify-between gap-2 px-2.5 py-1.5 text-left cursor-pointer hover:bg-[#132238]/80 transition rounded-xl"
+        className="w-full flex items-center justify-between gap-2 px-2.5 py-1.5 text-left cursor-pointer hover:bg-[#263440]/80 transition rounded-xl"
       >
         <div className="flex items-center gap-1.5 min-w-0">
-          <Sliders className="w-3.5 h-3.5 text-[#19C8F5] shrink-0" />
-          <span className="text-[10px] font-bold uppercase tracking-wider text-[#EAF3FF] truncate">
+          <Sliders className="w-3.5 h-3.5 text-[#B8C1CA] shrink-0" />
+          <span className="text-[10px] font-bold uppercase tracking-wider text-[#F0F0ED] truncate">
             Bench Load &amp; Sensor Controls
           </span>
         </div>
@@ -129,31 +129,31 @@ export const BenchLoadControls: React.FC<BenchLoadControlsProps> = ({
                 className={`w-0.5 ${
                   bar <= activeSoundBars
                     ? bar >= 4
-                      ? 'bg-[#FFB020]'
-                      : 'bg-[#20D889]'
-                    : 'bg-[#203653]'
+                      ? 'bg-[#D2A052]'
+                      : 'bg-[#4D9A78]'
+                    : 'bg-[#384550]'
                 }`}
               />
             ))}
           </div>
           {isOpen ? (
-            <ChevronUp className="w-3.5 h-3.5 text-[#91A4BD]" />
+            <ChevronUp className="w-3.5 h-3.5 text-[#AEB9C4]" />
           ) : (
-            <ChevronDown className="w-3.5 h-3.5 text-[#91A4BD]" />
+            <ChevronDown className="w-3.5 h-3.5 text-[#AEB9C4]" />
           )}
         </div>
       </button>
 
       {isOpen && (
-        <div className="px-2.5 pb-2.5 pt-1.5 border-t border-[#203653] flex flex-col gap-2 text-[10px] font-mono">
+        <div className="px-2.5 pb-2.5 pt-1.5 border-t border-[#384550] flex flex-col gap-2 text-[10px] font-mono">
           {/* RPM Rotary Encoder + Preset Keys */}
           <div className="flex items-center justify-between gap-2">
             <div className="flex flex-col gap-1 min-w-0">
-              <div className="flex items-center gap-1 text-slate-300 font-bold">
-                <Gauge className="w-3 h-3 text-emerald-400 shrink-0" />
+              <div className="flex items-center gap-1 text-[#AEB9C4] font-bold">
+                <Gauge className="w-3 h-3 text-[#4D9A78] shrink-0" />
                 <span>RPM Command</span>
               </div>
-              <span className="text-[11px] font-bold text-amber-300 tabular-nums">
+              <span className="text-[11px] font-bold text-[#E4BA75] tabular-nums">
                 {rpmEmulator.rpm} RPM
               </span>
               <div className="grid grid-cols-2 gap-1">
@@ -165,7 +165,7 @@ export const BenchLoadControls: React.FC<BenchLoadControlsProps> = ({
                       type="button"
                       onClick={() => handleRpmChange(preset.rpm)}
                       className={`hw-btn px-2 py-0.5 rounded-md text-[9px] font-bold cursor-pointer ${
-                        selected ? 'hw-btn-green' : 'text-slate-400 hover:text-slate-100'
+                        selected ? 'hw-btn-green' : 'text-[#8795A2] hover:text-[#F0F0ED]'
                       }`}
                     >
                       {preset.label}
@@ -192,9 +192,9 @@ export const BenchLoadControls: React.FC<BenchLoadControlsProps> = ({
           </div>
 
           {/* MAP Calibration Selector & Manifold Pressure Slider/Controls */}
-          <div className="pt-1.5 border-t border-[#203653] flex flex-col gap-1.5">
+          <div className="pt-1.5 border-t border-[#384550] flex flex-col gap-1.5">
             <div className="flex items-center justify-between gap-1.5">
-              <span className="text-[9.5px] font-bold uppercase text-slate-400">
+              <span className="text-[9.5px] font-bold uppercase text-[#8795A2]">
                 MAP Transducer
               </span>
               <div className="flex items-center gap-1">
@@ -206,7 +206,7 @@ export const BenchLoadControls: React.FC<BenchLoadControlsProps> = ({
                     className={`hw-btn px-1.5 py-0.5 rounded-md text-[8.5px] font-bold cursor-pointer ${
                       gaugeMonitor.mapCalibrationPreset === preset
                         ? 'hw-btn-amber'
-                        : 'text-slate-400 hover:text-slate-200'
+                        : 'text-[#8795A2] hover:text-[#F0F0ED]'
                     }`}
                   >
                     {MAP_CALIBRATIONS[preset].shortLabel}
@@ -216,7 +216,7 @@ export const BenchLoadControls: React.FC<BenchLoadControlsProps> = ({
             </div>
 
             <div className="flex items-center gap-2">
-              <label htmlFor="gauge-map-kpa" className="text-[9px] text-slate-400 shrink-0 w-16">
+              <label htmlFor="gauge-map-kpa" className="text-[9px] text-[#AEB9C4] shrink-0 w-16">
                 MAP kPa
               </label>
               <input
@@ -232,15 +232,15 @@ export const BenchLoadControls: React.FC<BenchLoadControlsProps> = ({
                     pressureKpa: Number(e.target.value),
                   })
                 }
-                className="flex-1 accent-amber-400 cursor-pointer h-1.5"
+                className="flex-1 accent-[#B58A58] cursor-pointer h-1.5"
               />
-              <span className="text-[10px] font-bold text-slate-200 tabular-nums w-14 text-right">
+              <span className="text-[10px] font-bold text-[#F0F0ED] tabular-nums w-14 text-right">
                 {Math.round(mapPressureKpa)} kPa
               </span>
             </div>
 
             <div className="flex items-center gap-2">
-              <label htmlFor="gauge-tps-pct" className="text-[9px] text-slate-400 shrink-0 w-16">
+              <label htmlFor="gauge-tps-pct" className="text-[9px] text-[#AEB9C4] shrink-0 w-16">
                 TPS Angle
               </label>
               <input
@@ -255,15 +255,15 @@ export const BenchLoadControls: React.FC<BenchLoadControlsProps> = ({
                     throttleAnglePercent: Number(e.target.value),
                   })
                 }
-                className="flex-1 accent-emerald-400 cursor-pointer h-1.5"
+                className="flex-1 accent-[#4D9A78] cursor-pointer h-1.5"
               />
-              <span className="text-[10px] font-bold text-slate-200 tabular-nums w-14 text-right">
+              <span className="text-[10px] font-bold text-[#F0F0ED] tabular-nums w-14 text-right">
                 {Math.round(tpsPercent)}%
               </span>
             </div>
 
             <div className="flex items-center gap-2">
-              <label htmlFor="gauge-ect-temp" className="text-[9px] text-slate-400 shrink-0 w-16">
+              <label htmlFor="gauge-ect-temp" className="text-[9px] text-[#AEB9C4] shrink-0 w-16">
                 Coolant °C
               </label>
               <input
@@ -278,15 +278,15 @@ export const BenchLoadControls: React.FC<BenchLoadControlsProps> = ({
                     tempCelsius: Number(e.target.value),
                   })
                 }
-                className="flex-1 accent-amber-400 cursor-pointer h-1.5"
+                className="flex-1 accent-[#B58A58] cursor-pointer h-1.5"
               />
-              <span className="text-[10px] font-bold text-slate-200 tabular-nums w-14 text-right">
+              <span className="text-[10px] font-bold text-[#F0F0ED] tabular-nums w-14 text-right">
                 {Math.round(ectTempCelsius)}°C
               </span>
             </div>
 
             <div className="flex items-center gap-2">
-              <label htmlFor="gauge-iat-temp" className="text-[9px] text-slate-400 shrink-0 w-16">
+              <label htmlFor="gauge-iat-temp" className="text-[9px] text-[#AEB9C4] shrink-0 w-16">
                 Intake °C
               </label>
               <input
@@ -302,18 +302,18 @@ export const BenchLoadControls: React.FC<BenchLoadControlsProps> = ({
                     intakeTempCelsius: Number(e.target.value),
                   }))
                 }
-                className="flex-1 accent-emerald-400 cursor-pointer h-1.5"
+                className="flex-1 accent-[#4D9A78] cursor-pointer h-1.5"
               />
-              <span className="text-[10px] font-bold text-slate-200 tabular-nums w-14 text-right">
+              <span className="text-[10px] font-bold text-[#F0F0ED] tabular-nums w-14 text-right">
                 {gaugeMonitor.intakeTempCelsius.toFixed(1)}°C
               </span>
             </div>
           </div>
 
           {/* Drivetrain Gear / Speed & Engine Displacement + VE */}
-          <div className="pt-1.5 border-t border-[#203653] flex flex-col gap-1.5">
+          <div className="pt-1.5 border-t border-[#384550] flex flex-col gap-1.5">
             <div className="flex items-center justify-between gap-1">
-              <span className="text-[9px] text-slate-400 uppercase font-bold">
+              <span className="text-[9px] text-[#8795A2] uppercase font-bold">
                 Drivetrain Gear
               </span>
               <div className="flex items-center gap-0.5">
@@ -331,7 +331,7 @@ export const BenchLoadControls: React.FC<BenchLoadControlsProps> = ({
                     className={`hw-btn px-1.5 py-0.5 rounded-md text-[9px] font-bold cursor-pointer ${
                       gaugeMonitor.speedKmhOverride === null && gaugeMonitor.selectedGear === g
                         ? 'hw-btn-amber'
-                        : 'text-slate-400 hover:text-slate-100'
+                        : 'text-[#8795A2] hover:text-[#F0F0ED]'
                     }`}
                   >
                     {g}
@@ -341,8 +341,8 @@ export const BenchLoadControls: React.FC<BenchLoadControlsProps> = ({
             </div>
 
             <div className="grid grid-cols-2 gap-1.5">
-              <div className="flex items-center justify-between bg-[#0A1220] border border-[#203653] rounded-lg px-2 py-1">
-                <label htmlFor="gauge-disp-l" className="text-[9px] text-[#91A4BD]">
+              <div className="flex items-center justify-between bg-[#111820] border border-[#384550] rounded-lg px-2 py-1">
+                <label htmlFor="gauge-disp-l" className="text-[9px] text-[#AEB9C4]">
                   Disp (L)
                 </label>
                 <input
@@ -361,12 +361,12 @@ export const BenchLoadControls: React.FC<BenchLoadControlsProps> = ({
                       }));
                     }
                   }}
-                  className="w-12 bg-transparent text-right text-[10px] font-bold text-[#EAF3FF] focus:outline-none tabular-nums"
+                  className="w-12 bg-transparent text-right text-[10px] font-bold text-[#F0F0ED] focus:outline-none tabular-nums"
                 />
               </div>
 
-              <div className="flex items-center justify-between bg-[#0A1220] border border-[#203653] rounded-lg px-2 py-1">
-                <label htmlFor="gauge-ve" className="text-[9px] text-[#91A4BD]">
+              <div className="flex items-center justify-between bg-[#111820] border border-[#384550] rounded-lg px-2 py-1">
+                <label htmlFor="gauge-ve" className="text-[9px] text-[#AEB9C4]">
                   VE Ratio
                 </label>
                 <input
@@ -385,20 +385,20 @@ export const BenchLoadControls: React.FC<BenchLoadControlsProps> = ({
                       }));
                     }
                   }}
-                  className="w-12 bg-transparent text-right text-[10px] font-bold text-slate-100 focus:outline-none tabular-nums"
+                  className="w-12 bg-transparent text-right text-[10px] font-bold text-[#F0F0ED] focus:outline-none tabular-nums"
                 />
               </div>
             </div>
           </div>
 
           {/* Actuator / CKP / CMP Hardware Keys (100% Preserved from BenchVehicleEmulatorPanel) */}
-          <div className="grid grid-cols-3 gap-1 pt-1.5 border-t border-[#203653]">
+          <div className="grid grid-cols-3 gap-1 pt-1.5 border-t border-[#384550]">
             <button
               type="button"
               onClick={handleToggleInjector}
               aria-pressed={isInjectorActive}
               className={`hw-btn px-1.5 py-1 rounded-md text-[9px] font-bold flex items-center justify-center gap-1 cursor-pointer ${
-                isInjectorActive ? 'hw-btn-green' : 'text-slate-400'
+                isInjectorActive ? 'hw-btn-green' : 'text-[#8795A2]'
               }`}
             >
               <Zap className="w-2.5 h-2.5 shrink-0" />
@@ -410,7 +410,7 @@ export const BenchLoadControls: React.FC<BenchLoadControlsProps> = ({
               onClick={handleToggleRelay}
               aria-pressed={isRelayActive}
               className={`hw-btn px-1.5 py-1 rounded-md text-[9px] font-bold flex items-center justify-center gap-1 cursor-pointer ${
-                isRelayActive ? 'hw-btn-amber' : 'text-slate-400'
+                isRelayActive ? 'hw-btn-amber' : 'text-[#8795A2]'
               }`}
             >
               <Radio className="w-2.5 h-2.5 shrink-0" />
@@ -429,8 +429,8 @@ export const BenchLoadControls: React.FC<BenchLoadControlsProps> = ({
               title="Simulate Crankshaft 60-2 VR sensor dropout (triggers P0335)"
               className={`hw-btn px-1.5 py-1 rounded-md text-[9px] font-bold truncate cursor-pointer ${
                 rpmEmulator.ckpSignalLost
-                  ? 'bg-rose-950/75 border-rose-500 text-rose-300'
-                  : 'text-slate-300'
+                  ? 'bg-[#CF6464]/18 border-[#CF6464]/75 text-[#E59292]'
+                  : 'text-[#AEB9C4]'
               }`}
             >
               {rpmEmulator.ckpSignalLost ? 'CKP LOST' : 'CKP 60-2'}
@@ -438,16 +438,16 @@ export const BenchLoadControls: React.FC<BenchLoadControlsProps> = ({
           </div>
 
           {/* CMP Phase Correlation Rotary Control */}
-          <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-[#203653]">
+          <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-[#384550]">
             <div className="flex items-center gap-1.5 min-w-0 text-[9px]">
-              <span className="text-slate-400">CMP Phase:</span>
+              <span className="text-[#8795A2]">CMP Phase:</span>
               <span
                 className={`font-bold tabular-nums ${
                   Math.abs(camPhaseDeg) > 15
-                    ? 'text-rose-400'
+                    ? 'text-[#E59292]'
                     : camPhaseDeg !== 0
-                    ? 'text-amber-300'
-                    : 'text-emerald-400'
+                    ? 'text-[#E4BA75]'
+                    : 'text-[#7BC4A3]'
                 }`}
               >
                 {camPhaseDeg > 0 ? '+' : ''}
@@ -459,7 +459,7 @@ export const BenchLoadControls: React.FC<BenchLoadControlsProps> = ({
                   onClick={() =>
                     onChangeRpmEmulator((prev) => ({ ...prev, camPhaseOffsetDeg: 0 }))
                   }
-                  className="hw-btn px-1.5 py-0.5 rounded-md text-[8.5px] text-slate-300 cursor-pointer"
+                  className="hw-btn px-1.5 py-0.5 rounded-md text-[8.5px] text-[#AEB9C4] cursor-pointer"
                 >
                   0°
                 </button>

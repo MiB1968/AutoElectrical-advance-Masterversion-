@@ -51,12 +51,12 @@ export const BoostVacuumGauge: React.FC<BoostVacuumGaugeProps> = ({
       : `${boostBar > 0 ? '+' : ''}${boostBar.toFixed(2)} bar gauge`;
 
   const boostTextColor = isFaulted
-    ? 'text-[#ff4d62]'
+    ? 'text-[#CF6464]'
     : isPsuOff
-    ? 'text-[#748aa8]'
+    ? 'text-[#8795A2]'
     : boostBar !== null && boostBar > 0.02
-    ? 'text-[#ffb020]'
-    : 'text-[#20d889]';
+    ? 'text-[#D2A052]'
+    : 'text-[#4D9A78]';
 
   const sourceTag = isFaulted
     ? telemetry.mapFaultLabel || 'INVALID SOURCE'
@@ -67,41 +67,41 @@ export const BoostVacuumGauge: React.FC<BoostVacuumGaugeProps> = ({
     : 'Calculated MAP − Baro';
 
   return (
-    <div className="hw-lcd-well rounded-xl px-3 py-2.5 flex flex-col gap-2 border border-[#203653]">
+    <div className="hw-lcd-well rounded-xl px-3 py-2.5 flex flex-col gap-2 border border-[#384550]">
       <div className="flex flex-wrap items-baseline justify-between gap-1.5 font-mono tabular-nums">
         <div className="flex items-center gap-2 min-w-0">
-          <span className="text-[9.5px] font-bold uppercase tracking-wider text-[#91a4bd] shrink-0">
+          <span className="text-[9.5px] font-bold uppercase tracking-wider text-[#AEB9C4] shrink-0">
             BOOST / VACUUM
           </span>
           <span className={`text-[13.5px] font-bold truncate ${boostTextColor}`}>
             {formattedBoost}
           </span>
         </div>
-        <div className="flex items-center gap-1.5 text-[9.5px] text-[#91a4bd] shrink-0">
+        <div className="flex items-center gap-1.5 text-[9.5px] text-[#AEB9C4] shrink-0">
           <span
             className={`font-bold uppercase ${
               isFaulted
-                ? 'text-[#ff4d62]'
+                ? 'text-[#CF6464]'
                 : telemetry.statusCode === 'LIVE_SIMULATED'
-                ? 'text-[#20d889]'
-                : 'text-[#91a4bd]'
+                ? 'text-[#4D9A78]'
+                : 'text-[#AEB9C4]'
             }`}
           >
             {isFaulted ? 'FAULT' : telemetry.statusCode === 'LIVE_SIMULATED' ? 'LIVE' : telemetry.statusLabel}
           </span>
-          <span className="text-[#4a6282]">·</span>
-          <span className="text-[#91a4bd] truncate max-w-[165px]" title={sourceTag}>
+          <span className="text-[#384550]">·</span>
+          <span className="text-[#AEB9C4] truncate max-w-[165px]" title={sourceTag}>
             {sourceTag}
           </span>
         </div>
       </div>
 
       {/* Dual Vacuum / Boost Bar (GPU scaleX composited) */}
-      <div className="relative h-2.5 bg-[#050a12] border border-[#203653] rounded-full flex overflow-hidden">
+      <div className="relative h-2.5 bg-[#111820] border border-[#384550] rounded-full flex overflow-hidden">
         {/* Vacuum half (-1.0 to 0 bar) */}
-        <div className="w-1/2 h-full flex justify-end border-r border-[#335178] overflow-hidden">
+        <div className="w-1/2 h-full flex justify-end border-r border-[#384550] overflow-hidden">
           <motion.div
-            className="w-full h-full bg-[#19c8f5]/85 origin-right"
+            className="w-full h-full bg-[#6D9FC4]/85 origin-right"
             initial={false}
             animate={{ scaleX: negRatio }}
             transition={barTransition}
@@ -110,7 +110,7 @@ export const BoostVacuumGauge: React.FC<BoostVacuumGaugeProps> = ({
         {/* Boost half (0 to +2.0 bar) */}
         <div className="w-1/2 h-full flex justify-start overflow-hidden">
           <motion.div
-            className="w-full h-full bg-[#ffb020]/90 origin-left"
+            className="w-full h-full bg-[#D2A052]/90 origin-left"
             initial={false}
             animate={{ scaleX: posRatio }}
             transition={barTransition}
@@ -118,12 +118,12 @@ export const BoostVacuumGauge: React.FC<BoostVacuumGaugeProps> = ({
         </div>
       </div>
 
-      <div className="flex items-center justify-between text-[9px] font-mono text-[#7c93b2] tabular-nums">
+      <div className="flex items-center justify-between text-[9px] font-mono text-[#8795A2] tabular-nums">
         <span>-1.0 bar (VAC)</span>
         <span>
           0.0 bar (Baro {telemetry.baroKpa.toFixed(1)} kPa)
           {showPeakHold && peakHold.maxBoostBar !== null && (
-            <span className="text-[#ffb020] ml-1.5">
+            <span className="text-[#D2A052] ml-1.5">
               · PK {peakHold.maxBoostBar > 0 ? '+' : ''}
               {peakHold.maxBoostBar.toFixed(2)}
             </span>

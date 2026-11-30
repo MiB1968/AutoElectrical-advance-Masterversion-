@@ -312,15 +312,39 @@ async function runMasterSpecificationTests(): Promise<void> {
     };
   }, true);
 
-  // First query calls online AI once and saves into Local-First Knowledge DB
+  // First query calls online AI once and stages into Local Knowledge DB as AWAITING_REVIEW
   const firstOnlineRes = await queryAiDiagnosticRouter({
     query: 'How to diagnose 5V VREF shorted rail on Pin 5?',
     lang: 'EN',
   });
   assert.equal(onlineTransportCallCount, 1, 'First novel question should invoke online transport once');
   assert.equal(firstOnlineRes.cachedLocally, true);
+  assert.ok(firstOnlineRes.localKnowledgeRecordId, 'Staged knowledge ID must be returned');
 
-  // Rephrased semantic question should hit searchLocalFirstKnowledge with 0 new online calls
+  const adminActor = {
+    actorId: 'Master Admin',
+    role: 'PIN_ADMIN' as const,
+    isAdminVerified: true,
+  };
+
+  // Pending AI answer MUST NOT be served as trusted cache before human Admin approval
+  const unapprovedLookup = await searchLocalFirstKnowledge({
+    query: 'Pin 5 sensor reference voltage 5V regulator diagnosis steps',
+    lang: 'EN',
+  });
+  assert.equal(
+    unapprovedLookup,
+    null,
+    'Unapproved AWAITING_REVIEW AI entries must remain excluded from trusted local retrieval'
+  );
+
+  await approveKnowledgeEntry(
+    firstOnlineRes.localKnowledgeRecordId!,
+    'Bench DMM verified 5.00V VREF regulator tolerance on Pin 5',
+    adminActor
+  );
+
+  // Rephrased semantic question now hits searchLocalFirstKnowledge with 0 new online calls after Admin approval
   const secondSemanticHit = await queryAiDiagnosticRouter({
     query: 'Pin 5 sensor reference voltage 5V regulator diagnosis steps',
     lang: 'EN',
@@ -328,12 +352,12 @@ async function runMasterSpecificationTests(): Promise<void> {
   assert.equal(
     onlineTransportCallCount,
     1,
-    'Second rephrased question must be served from Local-First Knowledge DB with 0 additional online calls'
+    'Second rephrased question must be served from Local-First Knowledge DB with 0 additional online calls after approval'
   );
   assert.equal(secondSemanticHit.sourceProvenance, 'LOCAL_VERIFIED_CACHE');
 
   // Verify ECU brand applicability mismatch does not return brand-locked OEM records for a different brand
-  await saveVerifiedKnowledgeEntry({
+  const toyotaSaved = await saveVerifiedKnowledgeEntry({
     subject: 'TOYOTA VIOS SPECIFIC OEM PIN 44',
     tokens: ['oem', 'pin44', 'immobilizer', 'sync'],
     lang: 'EN',
@@ -349,6 +373,12 @@ async function runMasterSpecificationTests(): Promise<void> {
       isUniversalTrainer: false,
     },
   });
+  assert.equal(toyotaSaved.record?.reviewStatus, 'AWAITING_REVIEW');
+  await approveKnowledgeEntry(
+    toyotaSaved.record!.id,
+    'Verified against Toyota Vios 1NR-FE EWD pinout table',
+    adminActor
+  );
   const mismatchedBrandHit = await searchLocalFirstKnowledge({
     query: 'oem pin44 immobilizer sync',
     brandKey: 'honda',
@@ -402,7 +432,7 @@ async function runMasterSpecificationTests(): Promise<void> {
     query: 'What causes 5V reference voltage Pin 5 drop?',
     lang: 'EN',
   });
-  assert.ok(offlineKnowledgeHit, 'Saved knowledge must remain retrievable while completely offline');
+  assert.ok(offlineKnowledgeHit, 'Admin-approved knowledge must remain retrievable while completely offline');
   assert.ok((offlineKnowledgeHit?.record.hitCount ?? 0) >= 1);
 
   // ============================================================================
@@ -430,7 +460,7 @@ async function runMasterSpecificationTests(): Promise<void> {
   // ============================================================================
   // 17. Conflicting information detection (never overwriting higher-authority knowledge)
   // ============================================================================
-  await saveVerifiedKnowledgeEntry({
+  const canAuthoritative = await saveVerifiedKnowledgeEntry({
     subject: 'CAN BUS TERMINATION RESISTANCE',
     tokens: ['can', 'bus', 'termination', 'resistance'],
     lang: 'EN',
@@ -443,6 +473,11 @@ async function runMasterSpecificationTests(): Promise<void> {
     references: ['ISO 11898-2 Standard'],
     ecuProvenanceTier: 'VERIFIED_OEM',
   });
+  await approveKnowledgeEntry(
+    canAuthoritative.record!.id,
+    'ISO 11898-2 verified 60 Ohm parallel termination spec',
+    adminActor
+  );
 
   const conflictingCanSave = await saveVerifiedKnowledgeEntry({
     subject: 'CAN BUS TERMINATION SPEC',
@@ -476,7 +511,8 @@ async function runMasterSpecificationTests(): Promise<void> {
   if (conflictingCanSave.record) {
     const rejectedConflict = await rejectKnowledgeEntry(
       conflictingCanSave.record.id,
-      'Rejected conflicting 950 Ohm claim'
+      'Rejected conflicting 950 Ohm claim',
+      adminActor
     );
     assert.equal(rejectedConflict?.reviewStatus, 'REJECTED');
     assert.ok((rejectedConflict?.approvalHistory?.length ?? 0) >= 2);
@@ -485,7 +521,11 @@ async function runMasterSpecificationTests(): Promise<void> {
   const allEntriesBeforeSync = await getAllVerifiedKnowledgeEntries();
   const firstApproved = allEntriesBeforeSync.find((e) => e.reviewStatus === 'APPROVED');
   if (firstApproved) {
-    const reApproved = await approveKnowledgeEntry(firstApproved.id, 'Technician verified on bench');
+    const reApproved = await approveKnowledgeEntry(
+      firstApproved.id,
+      'Technician and Admin verified on bench',
+      adminActor
+    );
     assert.equal(reApproved?.reviewStatus, 'APPROVED');
   }
 

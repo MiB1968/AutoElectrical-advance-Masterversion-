@@ -48,21 +48,21 @@ function renderTelemetryBadge(status: WorkflowTelemetryStatus) {
   switch (status) {
     case 'PASS':
       return (
-        <span className="inline-flex items-center gap-1 text-[10px] font-mono font-semibold text-emerald-400">
+        <span className="inline-flex items-center gap-1 text-[10px] font-mono font-semibold text-[#7BC4A3]">
           <CheckCircle2 className="w-3 h-3 shrink-0" aria-hidden="true" />
           <span>Pass</span>
         </span>
       );
     case 'ATTENTION':
       return (
-        <span className="inline-flex items-center gap-1 text-[10px] font-mono font-semibold text-amber-300">
+        <span className="inline-flex items-center gap-1 text-[10px] font-mono font-semibold text-[#E4BA75]">
           <AlertTriangle className="w-3 h-3 shrink-0" aria-hidden="true" />
           <span>Attention</span>
         </span>
       );
     default:
       return (
-        <span className="inline-flex items-center gap-1 text-[10px] font-mono font-semibold text-slate-400">
+        <span className="inline-flex items-center gap-1 text-[10px] font-mono font-semibold text-[#AEB9C4]">
           <Activity className="w-3 h-3 shrink-0" aria-hidden="true" />
           <span>Standby</span>
         </span>
@@ -122,14 +122,14 @@ export const DiagnosticWorkflowPanel: React.FC<DiagnosticWorkflowPanelProps> = (
       {/* Panel Title & Readiness Summary */}
       <div className="hud-panel-header flex items-center justify-between gap-2 pb-2.5">
         <div className="flex items-center gap-2 min-w-0">
-          <div className="w-7 h-7 rounded-lg bg-[#0d1c33] border border-[#19c8f5]/45 flex items-center justify-center shrink-0">
-            <ClipboardCheck className="w-3.5 h-3.5 text-[#19c8f5]" aria-hidden="true" />
+          <div className="w-7 h-7 rounded-lg bg-[#18222C] border border-[#384550] flex items-center justify-center shrink-0">
+            <ClipboardCheck className="w-3.5 h-3.5 text-[#B8C1CA]" aria-hidden="true" />
           </div>
           <div className="min-w-0">
-            <h2 className="font-hud text-sm font-bold uppercase tracking-wider text-[#eaf3ff] truncate">
+            <h2 className="font-hud text-sm font-bold uppercase tracking-wider text-[#F0F0ED] truncate">
               Diagnostic Workflow
             </h2>
-            <p className="text-[10px] font-mono tabular-nums text-[#91a4bd] truncate">
+            <p className="text-[10px] font-mono tabular-nums text-[#AEB9C4] truncate">
               {progress.mandatoryChecked}/{progress.mandatoryTotal} Pre-Bench ·{' '}
               {progress.checkedCount}/{progress.totalCount} Complete
             </p>
@@ -143,7 +143,7 @@ export const DiagnosticWorkflowPanel: React.FC<DiagnosticWorkflowPanelProps> = (
             disabled={progress.checkedCount === 0}
             title="Reset diagnostic workflow checklist"
             aria-label="Reset diagnostic workflow checklist"
-            className="hw-btn p-1.5 rounded-lg text-[#91a4bd] hover:text-white disabled:opacity-40 transition cursor-pointer"
+            className="hw-btn p-1.5 rounded-lg text-[#AEB9C4] hover:text-[#F0F0ED] disabled:opacity-40 transition cursor-pointer"
           >
             <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
           </button>
@@ -151,7 +151,7 @@ export const DiagnosticWorkflowPanel: React.FC<DiagnosticWorkflowPanelProps> = (
             <button
               type="button"
               onClick={onClose}
-              className="hw-btn p-1.5 rounded-lg text-[#91a4bd] hover:text-white transition cursor-pointer"
+              className="hw-btn p-1.5 rounded-lg text-[#AEB9C4] hover:text-[#F0F0ED] transition cursor-pointer"
               title="Collapse Diagnostic Workflow panel"
               aria-label="Collapse Diagnostic Workflow panel"
             >
@@ -166,7 +166,7 @@ export const DiagnosticWorkflowPanel: React.FC<DiagnosticWorkflowPanelProps> = (
         <div className="flex items-center justify-between gap-2 text-[11px]">
           <span
             className={`inline-flex items-center gap-1.5 font-semibold ${
-              progress.mandatoryAllChecked ? 'text-[#20d889]' : 'text-[#ffb020]'
+              progress.mandatoryAllChecked ? 'text-[#7BC4A3]' : 'text-[#E4BA75]'
             }`}
           >
             {progress.mandatoryAllChecked ? (
@@ -180,7 +180,7 @@ export const DiagnosticWorkflowPanel: React.FC<DiagnosticWorkflowPanelProps> = (
                 : 'Mandatory Pre-Bench Pending'}
             </span>
           </span>
-          <span className="font-mono tabular-nums text-[#eaf3ff]">{progressPercent}%</span>
+          <span className="font-mono tabular-nums text-[#F0F0ED]">{progressPercent}%</span>
         </div>
 
         <div
@@ -189,18 +189,18 @@ export const DiagnosticWorkflowPanel: React.FC<DiagnosticWorkflowPanelProps> = (
           aria-valuemin={0}
           aria-valuemax={100}
           aria-label="Diagnostic workflow completion"
-          className="h-1.5 w-full overflow-hidden rounded-full bg-[#0e192a] border border-[#203653]/70"
+          className="h-1.5 w-full overflow-hidden rounded-full bg-[#111820] border border-[#384550]"
         >
           <div
             className={`h-full transition-all duration-200 ${
-              progress.mandatoryAllChecked ? 'bg-[#20d889]' : 'bg-[#19c8f5]'
+              progress.mandatoryAllChecked ? 'bg-[#4D9A78]' : 'bg-[#B58A58]'
             }`}
             style={{ width: `${progressPercent}%` }}
           />
         </div>
 
         <div className="flex items-center justify-between gap-2 pt-0.5">
-          <span className="text-[10px] font-mono tabular-nums text-[#91a4bd] truncate">
+          <span className="text-[10px] font-mono tabular-nums text-[#AEB9C4] truncate">
             {progress.telemetryWarnings > 0
               ? `${progress.telemetryWarnings} live telemetry alert${progress.telemetryWarnings === 1 ? '' : 's'}`
               : 'All live telemetry checks nominal'}
@@ -208,14 +208,14 @@ export const DiagnosticWorkflowPanel: React.FC<DiagnosticWorkflowPanelProps> = (
           <button
             type="button"
             onClick={onAutoVerifyPassing}
-            className="text-[10px] font-mono font-semibold text-[#19c8f5] hover:text-[#7ee2ff] transition whitespace-nowrap shrink-0 cursor-pointer"
+            className="text-[10px] font-mono font-semibold text-[#B58A58] hover:text-[#C39866] transition whitespace-nowrap shrink-0 cursor-pointer"
           >
             Check Passing
           </button>
         </div>
 
         {(onTogglePreBenchGate || onToggleAutoVerifyWorkflow) && (
-          <div className="grid grid-cols-2 gap-1.5 pt-2 border-t border-[#203653]/80">
+          <div className="grid grid-cols-2 gap-1.5 pt-2 border-t border-[#384550]">
             {onTogglePreBenchGate && (
               <button
                 type="button"
@@ -227,7 +227,7 @@ export const DiagnosticWorkflowPanel: React.FC<DiagnosticWorkflowPanelProps> = (
                 className={`hw-btn min-w-0 flex items-center justify-center gap-1 rounded-lg px-1.5 py-1.5 text-[9.5px] xl:text-[10px] font-mono font-semibold transition whitespace-nowrap cursor-pointer ${
                   preBenchGateLocked
                     ? 'hw-btn-amber'
-                    : 'text-[#91a4bd] hover:text-white'
+                    : 'text-[#AEB9C4] hover:text-[#F0F0ED]'
                 }`}
               >
                 {preBenchGateLocked ? (
@@ -259,7 +259,7 @@ export const DiagnosticWorkflowPanel: React.FC<DiagnosticWorkflowPanelProps> = (
                 className={`hw-btn min-w-0 flex items-center justify-center gap-1 rounded-lg px-1.5 py-1.5 text-[9.5px] xl:text-[10px] font-mono font-semibold transition whitespace-nowrap cursor-pointer ${
                   autoVerifyWorkflow
                     ? 'hw-btn-green'
-                    : 'text-[#91a4bd] hover:text-white'
+                    : 'text-[#AEB9C4] hover:text-[#F0F0ED]'
                 }`}
               >
                 <Zap className="w-3 h-3 shrink-0" aria-hidden="true" />
@@ -274,7 +274,7 @@ export const DiagnosticWorkflowPanel: React.FC<DiagnosticWorkflowPanelProps> = (
       <div
         role="tablist"
         aria-label="Filter diagnostic workflow steps"
-        className="grid grid-cols-3 gap-1 rounded-xl bg-[#050a12] p-1 border border-[#203653]"
+        className="grid grid-cols-3 gap-1 rounded-xl bg-[#111820] p-1 border border-[#384550]"
       >
         {(
           [
@@ -297,7 +297,7 @@ export const DiagnosticWorkflowPanel: React.FC<DiagnosticWorkflowPanelProps> = (
               className={`min-w-0 truncate rounded-lg px-1 py-1.5 text-[9.5px] xl:text-[10px] font-medium transition-colors whitespace-nowrap cursor-pointer ${
                 active
                   ? 'diag-tab-active font-semibold'
-                  : 'text-[#91a4bd] hover:text-white'
+                  : 'text-[#AEB9C4] hover:text-[#F0F0ED]'
               }`}
             >
               {tab.label}
@@ -310,12 +310,12 @@ export const DiagnosticWorkflowPanel: React.FC<DiagnosticWorkflowPanelProps> = (
       <div className="flex flex-col gap-2">
         {filteredSteps.length === 0 ? (
           <div className="hud-subwell p-4 text-center space-y-1.5">
-            <p className="text-xs font-medium text-[#20d889]">
+            <p className="text-xs font-medium text-[#7BC4A3]">
               {progress.checkedCount === progress.totalCount
                 ? 'All workflow steps completed'
                 : 'No steps match this filter'}
             </p>
-            <p className="text-[11px] text-[#91a4bd]">
+            <p className="text-[11px] text-[#AEB9C4]">
               {progress.checkedCount === progress.totalCount
                 ? 'Every step in this repair workflow has been signed off.'
                 : 'Switch back to All Steps to review or adjust items in this diagnostic sequence.'}
@@ -330,10 +330,10 @@ export const DiagnosticWorkflowPanel: React.FC<DiagnosticWorkflowPanelProps> = (
                 data-testid={`workflow-step-${step.id}`}
                 className={`rounded-xl border p-2.5 transition-colors ${
                   step.isChecked
-                    ? 'border-[#20d889]/50 bg-[#0b261c]/40'
+                    ? 'border-[#4D9A78]/50 bg-[#4D9A78]/12'
                     : step.telemetryStatus === 'ATTENTION'
-                    ? 'border-[#ffb020]/55 bg-[#2a1c0a]/35'
-                    : 'border-[#203653] bg-[#0a1220]'
+                    ? 'border-[#D2A052]/55 bg-[#D2A052]/12'
+                    : 'border-[#384550] bg-[#111820]'
                 }`}
               >
                 <div className="flex items-start gap-2">
@@ -343,12 +343,12 @@ export const DiagnosticWorkflowPanel: React.FC<DiagnosticWorkflowPanelProps> = (
                     aria-checked={step.isChecked}
                     aria-label={`Mark "${step.title}" as ${step.isChecked ? 'incomplete' : 'complete'}`}
                     onClick={() => onToggleStep(step.id)}
-                    className="mt-0.5 text-[#19c8f5] hover:text-[#7ee2ff] shrink-0 rounded cursor-pointer"
+                    className="mt-0.5 text-[#B8C1CA] hover:text-[#F0F0ED] shrink-0 rounded cursor-pointer"
                   >
                     {step.isChecked ? (
-                      <CheckSquare className="w-4 h-4 text-[#20d889]" aria-hidden="true" />
+                      <CheckSquare className="w-4 h-4 text-[#4D9A78]" aria-hidden="true" />
                     ) : (
-                      <Square className="w-4 h-4 text-[#607694]" aria-hidden="true" />
+                      <Square className="w-4 h-4 text-[#8795A2]" aria-hidden="true" />
                     )}
                   </button>
 
@@ -362,10 +362,10 @@ export const DiagnosticWorkflowPanel: React.FC<DiagnosticWorkflowPanelProps> = (
                       <div className="flex items-center justify-between gap-2">
                         <span
                           className={`text-xs font-semibold truncate ${
-                            step.isChecked ? 'text-[#d4e3f6]' : 'text-[#eaf3ff]'
+                            step.isChecked ? 'text-[#AEB9C4]' : 'text-[#F0F0ED]'
                           }`}
                         >
-                          <span className="font-mono tabular-nums text-[#91a4bd] mr-1.5">
+                          <span className="font-mono tabular-nums text-[#8795A2] mr-1.5">
                             {String(step.order).padStart(2, '0')}.
                           </span>
                           {step.title}
@@ -373,7 +373,7 @@ export const DiagnosticWorkflowPanel: React.FC<DiagnosticWorkflowPanelProps> = (
                         {renderTelemetryBadge(step.telemetryStatus)}
                       </div>
 
-                      <div className="mt-1 flex items-center gap-1.5 text-[10px] font-mono tabular-nums text-[#91a4bd] truncate">
+                      <div className="mt-1 flex items-center gap-1.5 text-[10px] font-mono tabular-nums text-[#AEB9C4] truncate">
                         <span>{step.mandatoryPreBench ? 'Mandatory Pre-Bench' : 'Bench Verification'}</span>
                         <span aria-hidden="true">·</span>
                         <span className="truncate">{step.telemetrySummary}</span>
@@ -381,8 +381,8 @@ export const DiagnosticWorkflowPanel: React.FC<DiagnosticWorkflowPanelProps> = (
                     </button>
 
                     {isExpanded && (
-                      <div className="mt-2 pt-2 border-t border-[#203653]/80 space-y-2">
-                        <p className="text-[11px] text-[#d4e3f6] leading-relaxed">
+                      <div className="mt-2 pt-2 border-t border-[#384550] space-y-2">
+                        <p className="text-[11px] text-[#AEB9C4] leading-relaxed">
                           {step.instruction}
                         </p>
 

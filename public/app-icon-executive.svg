@@ -1,0 +1,28 @@
+<svg width="512" height="512" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="AutoElectric Lab Pro Application Icon">
+  <defs>
+    <linearGradient id="ael-plate" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#202B35" />
+      <stop offset="55%" stop-color="#18222C" />
+      <stop offset="100%" stop-color="#111820" />
+    </linearGradient>
+    <linearGradient id="ael-silver" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F0F0ED" />
+      <stop offset="60%" stop-color="#B8C1CA" />
+      <stop offset="100%" stop-color="#8795A2" />
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="112" height="112" rx="22" fill="url(#ael-plate)" stroke="#384550" stroke-width="2" />
+  <rect x="8" y="8" width="104" height="104" rx="18" stroke="#B58A58" stroke-opacity="0.42" stroke-width="1" />
+  <path d="M26 50 C25 27, 48 13, 76 16 C64 21, 51 24, 42 35 C35 43, 31 48, 26 50 Z" fill="url(#ael-silver)" />
+  <path d="M36 44 C43 26, 62 20, 84 23 C73 27, 58 31, 49 42 Z" fill="#8795A2" />
+  <path d="M28 45 L44 37 L53 43 L45 55 L34 61 L23 73 L17 65 L22 51 Z" fill="url(#ael-silver)" />
+  <path d="M35 48 L43 45 L40 51 L33 52 Z" fill="#111820" />
+  <path d="M25 74 L39 63 L48 66 L36 81 L26 80 Z" fill="#8795A2" />
+  <path d="M32 103 L52 64 L64 64 L46 103 Z" fill="url(#ael-silver)" />
+  <path d="M57 38 C76 36, 91 44, 89 59 C87 70, 76 76, 63 78 L56 71 C67 70, 76 65, 77 58 C78 50, 70 45, 55 46 Z" fill="#8795A2" />
+  <path d="M56 73 L71 71 L101 103 L82 103 L55 77 Z" fill="url(#ael-silver)" />
+  <path d="M44 96 L64 60 L92 31 L84 26 L110 17 L101 43 L94 37 L69 64 L52 96 Z" fill="url(#ael-silver)" />
+  <path d="M39 93 L54 66 L82 38 M65 78 L87 99" stroke="#B58A58" stroke-width="2" stroke-linecap="round" />
+  <circle cx="54" cy="66" r="2.4" fill="#B58A58" />
+  <circle cx="82" cy="38" r="2.4" fill="#B58A58" />
+</svg>

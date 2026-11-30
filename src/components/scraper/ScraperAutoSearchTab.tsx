@@ -353,10 +353,10 @@ export const ScraperAutoSearchTab: React.FC<ScraperAutoSearchTabProps> = ({
           role="status"
           className={`rounded-lg border px-3.5 py-2.5 font-mono text-xs ${
             statusMessage.tone === 'ok'
-              ? 'border-[#20D889]/50 bg-[#072017] text-[#86EFAC]'
+              ? 'border-[#4D9A78]/55 bg-[#4D9A78]/10 text-[#7BC4A3]'
               : statusMessage.tone === 'warn'
-              ? 'border-[#FFB020]/50 bg-[#231908] text-[#FCD34D]'
-              : 'border-[#FF4D62]/50 bg-[#260D14] text-[#FFA8B2]'
+              ? 'border-[#D2A052]/55 bg-[#D2A052]/10 text-[#E4BA75]'
+              : 'border-[#CF6464]/55 bg-[#CF6464]/10 text-[#E59292]'
           }`}
         >
           {statusMessage.text}
@@ -373,21 +373,21 @@ export const ScraperAutoSearchTab: React.FC<ScraperAutoSearchTabProps> = ({
       {/* Custom Technical Query AI Search Form */}
       <form
         onSubmit={handleRunAutoSearch}
-        className="rounded-xl border border-[#1E3350] bg-[#08111F] p-4 space-y-4"
+        className="rounded-xl border border-[#384550] bg-[#18222C] p-4 space-y-4"
       >
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2">
           <div>
-            <h3 className="text-sm font-bold text-white flex items-center gap-2">
-              <Search className="h-4 w-4 text-[#19C8F5]" />
+            <h3 className="text-sm font-bold text-[#F0F0ED] flex items-center gap-2">
+              <Search className="h-4 w-4 text-[#B58A58]" />
               <span>Automated AI Web Search &amp; 7-Category Extractor</span>
             </h3>
-            <p className="text-xs text-[#8FA4C0] mt-0.5">
+            <p className="text-xs text-[#AEB9C4] mt-0.5">
               Executes live Google Search grounding, extracts verified automotive specs without placeholders, and meters every prompt, output, thinking, and search-tool token.
             </p>
           </div>
-          <div className="font-mono text-[11px] text-[#9FB2CC] tabular-nums whitespace-nowrap">
+          <div className="font-mono text-[11px] text-[#AEB9C4] tabular-nums whitespace-nowrap">
             Draft prompt ≈{' '}
-            <span className="text-[#7EE2FF] font-semibold">
+            <span className="text-[#B58A58] font-semibold">
               {formatTokenCount(estimate ? estimate.search_prompt_tokens : liveLocalPromptTokens)}
             </span>{' '}
             tokens
@@ -396,13 +396,13 @@ export const ScraperAutoSearchTab: React.FC<ScraperAutoSearchTabProps> = ({
 
         {/* Quick-Fill Technical Presets */}
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="font-mono text-[10.5px] text-[#7D92AE] mr-1">Quick queries:</span>
+          <span className="font-mono text-[10.5px] text-[#8795A2] mr-1">Quick queries:</span>
           {QUICK_SEARCH_PRESETS.map((preset) => (
             <button
               key={preset.label}
               type="button"
               onClick={() => applyPreset(preset)}
-              className="rounded-md border border-[#223857] bg-[#050A14] px-2.5 py-1 font-mono text-[11px] text-[#CFE0F5] hover:border-[#19C8F5]/60 hover:text-[#7EE2FF] transition cursor-pointer whitespace-nowrap"
+              className="rounded-md border border-[#384550] bg-[#111820] px-2.5 py-1 font-mono text-[11px] text-[#AEB9C4] hover:border-[#B58A58]/70 hover:text-[#F0F0ED] transition cursor-pointer whitespace-nowrap"
             >
               {preset.label}
             </button>
@@ -413,7 +413,7 @@ export const ScraperAutoSearchTab: React.FC<ScraperAutoSearchTabProps> = ({
         <div className="space-y-1.5">
           <label
             htmlFor="auto-search-query-input"
-            className="block font-mono text-[10.5px] text-[#8FA4C0]"
+            className="block font-mono text-[10.5px] text-[#AEB9C4]"
           >
             Technical Search Query (ECU Pinout, Sensor Spec, Waveform, DTC, or Procedure)
           </label>
@@ -427,14 +427,14 @@ export const ScraperAutoSearchTab: React.FC<ScraperAutoSearchTabProps> = ({
               setEstimate(null);
             }}
             placeholder="e.g. Toyota Hilux 1GD-FTV Denso ECM pinout SCV resistance & P0088 diagnostic steps"
-            className="w-full rounded-lg border border-[#223857] bg-[#050A14] px-3.5 py-2.5 text-sm text-[#EAF3FF] placeholder-[#607796] focus:border-[#19C8F5] focus:outline-none"
+            className="w-full rounded-lg border border-[#384550] bg-[#111820] px-3.5 py-2.5 text-sm text-[#F0F0ED] placeholder-[#8795A2] focus:border-[#B58A58] focus:outline-none"
           />
         </div>
 
         {/* Optional Vehicle Context + Pipeline Controls */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
           <div>
-            <label htmlFor="auto-search-make" className="block font-mono text-[10px] text-[#7D92AE] mb-1">
+            <label htmlFor="auto-search-make" className="block font-mono text-[10px] text-[#8795A2] mb-1">
               Vehicle Make (Optional)
             </label>
             <input
@@ -443,11 +443,11 @@ export const ScraperAutoSearchTab: React.FC<ScraperAutoSearchTabProps> = ({
               value={vehicleMake}
               onChange={(e) => setVehicleMake(e.target.value)}
               placeholder="Toyota, Honda, Isuzu..."
-              className="w-full rounded-lg border border-[#223857] bg-[#050A14] px-2.5 py-1.5 text-xs text-[#EAF3FF] placeholder-[#607796] focus:border-[#19C8F5] focus:outline-none"
+              className="w-full rounded-lg border border-[#384550] bg-[#111820] px-2.5 py-1.5 text-xs text-[#F0F0ED] placeholder-[#8795A2] focus:border-[#B58A58] focus:outline-none"
             />
           </div>
           <div>
-            <label htmlFor="auto-search-model" className="block font-mono text-[10px] text-[#7D92AE] mb-1">
+            <label htmlFor="auto-search-model" className="block font-mono text-[10px] text-[#8795A2] mb-1">
               Model (Optional)
             </label>
             <input
@@ -456,11 +456,11 @@ export const ScraperAutoSearchTab: React.FC<ScraperAutoSearchTabProps> = ({
               value={vehicleModel}
               onChange={(e) => setVehicleModel(e.target.value)}
               placeholder="Corolla, Civic, D-Max..."
-              className="w-full rounded-lg border border-[#223857] bg-[#050A14] px-2.5 py-1.5 text-xs text-[#EAF3FF] placeholder-[#607796] focus:border-[#19C8F5] focus:outline-none"
+              className="w-full rounded-lg border border-[#384550] bg-[#111820] px-2.5 py-1.5 text-xs text-[#F0F0ED] placeholder-[#8795A2] focus:border-[#B58A58] focus:outline-none"
             />
           </div>
           <div>
-            <label htmlFor="auto-search-year" className="block font-mono text-[10px] text-[#7D92AE] mb-1">
+            <label htmlFor="auto-search-year" className="block font-mono text-[10px] text-[#8795A2] mb-1">
               Model Year (Optional)
             </label>
             <input
@@ -471,11 +471,11 @@ export const ScraperAutoSearchTab: React.FC<ScraperAutoSearchTabProps> = ({
               value={vehicleYear}
               onChange={(e) => setVehicleYear(e.target.value)}
               placeholder="2019"
-              className="w-full rounded-lg border border-[#223857] bg-[#050A14] px-2.5 py-1.5 font-mono text-xs text-[#EAF3FF] placeholder-[#607796] tabular-nums focus:border-[#19C8F5] focus:outline-none"
+              className="w-full rounded-lg border border-[#384550] bg-[#111820] px-2.5 py-1.5 font-mono text-xs text-[#F0F0ED] placeholder-[#8795A2] tabular-nums focus:border-[#B58A58] focus:outline-none"
             />
           </div>
           <div>
-            <label htmlFor="auto-search-engine" className="block font-mono text-[10px] text-[#7D92AE] mb-1">
+            <label htmlFor="auto-search-engine" className="block font-mono text-[10px] text-[#8795A2] mb-1">
               Engine Code (Optional)
             </label>
             <input
@@ -484,28 +484,28 @@ export const ScraperAutoSearchTab: React.FC<ScraperAutoSearchTabProps> = ({
               value={engineCode}
               onChange={(e) => setEngineCode(e.target.value)}
               placeholder="2ZR-FE, 4JJ1-TCX..."
-              className="w-full rounded-lg border border-[#223857] bg-[#050A14] px-2.5 py-1.5 font-mono text-xs text-[#EAF3FF] placeholder-[#607796] focus:border-[#19C8F5] focus:outline-none"
+              className="w-full rounded-lg border border-[#384550] bg-[#111820] px-2.5 py-1.5 font-mono text-xs text-[#F0F0ED] placeholder-[#8795A2] focus:border-[#B58A58] focus:outline-none"
             />
           </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
           <div>
-            <label htmlFor="auto-search-scope" className="block font-mono text-[10px] text-[#7D92AE] mb-1">
+            <label htmlFor="auto-search-scope" className="block font-mono text-[10px] text-[#8795A2] mb-1">
               Extraction Scope
             </label>
             <select
               id="auto-search-scope"
               value={extractMode}
               onChange={(e) => setExtractMode(e.target.value as ScraperExtractMode)}
-              className="w-full rounded-lg border border-[#223857] bg-[#050A14] px-2.5 py-1.5 text-xs text-[#EAF3FF] focus:border-[#19C8F5] focus:outline-none cursor-pointer"
+              className="w-full rounded-lg border border-[#384550] bg-[#111820] px-2.5 py-1.5 text-xs text-[#F0F0ED] focus:border-[#B58A58] focus:outline-none cursor-pointer"
             >
               <option value="all_categories">All 7 Technical Categories</option>
               <option value="single_category">Single Target Category</option>
             </select>
           </div>
           <div>
-            <label htmlFor="auto-search-category" className="block font-mono text-[10px] text-[#7D92AE] mb-1">
+            <label htmlFor="auto-search-category" className="block font-mono text-[10px] text-[#8795A2] mb-1">
               Target Category
             </label>
             <select
@@ -513,7 +513,7 @@ export const ScraperAutoSearchTab: React.FC<ScraperAutoSearchTabProps> = ({
               disabled={extractMode !== 'single_category'}
               value={targetRecordType}
               onChange={(e) => setTargetRecordType(e.target.value as ScraperRecordType)}
-              className="w-full rounded-lg border border-[#223857] bg-[#050A14] px-2.5 py-1.5 text-xs text-[#EAF3FF] disabled:opacity-50 focus:border-[#19C8F5] focus:outline-none cursor-pointer"
+              className="w-full rounded-lg border border-[#384550] bg-[#111820] px-2.5 py-1.5 text-xs text-[#F0F0ED] disabled:opacity-50 focus:border-[#B58A58] focus:outline-none cursor-pointer"
             >
               {SCRAPER_RECORD_TYPES.map((rt) => (
                 <option key={rt} value={rt}>
@@ -523,14 +523,14 @@ export const ScraperAutoSearchTab: React.FC<ScraperAutoSearchTabProps> = ({
             </select>
           </div>
           <div>
-            <label htmlFor="auto-search-sources" className="block font-mono text-[10px] text-[#7D92AE] mb-1">
+            <label htmlFor="auto-search-sources" className="block font-mono text-[10px] text-[#8795A2] mb-1">
               Max Discovered Sources
             </label>
             <select
               id="auto-search-sources"
               value={maxSources}
               onChange={(e) => setMaxSources(Number(e.target.value))}
-              className="w-full rounded-lg border border-[#223857] bg-[#050A14] px-2.5 py-1.5 font-mono text-xs text-[#EAF3FF] tabular-nums focus:border-[#19C8F5] focus:outline-none cursor-pointer"
+              className="w-full rounded-lg border border-[#384550] bg-[#111820] px-2.5 py-1.5 font-mono text-xs text-[#F0F0ED] tabular-nums focus:border-[#B58A58] focus:outline-none cursor-pointer"
             >
               {[3, 5, 6, 8, 10].map((n) => (
                 <option key={n} value={n}>
@@ -540,14 +540,14 @@ export const ScraperAutoSearchTab: React.FC<ScraperAutoSearchTabProps> = ({
             </select>
           </div>
           <div>
-            <label htmlFor="auto-search-budget" className="block font-mono text-[10px] text-[#7D92AE] mb-1">
+            <label htmlFor="auto-search-budget" className="block font-mono text-[10px] text-[#8795A2] mb-1">
               Per-Run Token Budget Cap
             </label>
             <select
               id="auto-search-budget"
               value={tokenBudget}
               onChange={(e) => setTokenBudget(e.target.value)}
-              className="w-full rounded-lg border border-[#223857] bg-[#050A14] px-2.5 py-1.5 font-mono text-xs text-[#EAF3FF] tabular-nums focus:border-[#19C8F5] focus:outline-none cursor-pointer"
+              className="w-full rounded-lg border border-[#384550] bg-[#111820] px-2.5 py-1.5 font-mono text-xs text-[#F0F0ED] tabular-nums focus:border-[#B58A58] focus:outline-none cursor-pointer"
             >
               <option value="unlimited">Unlimited (Metered Only)</option>
               <option value="4000">4,000 tokens max</option>
@@ -559,14 +559,14 @@ export const ScraperAutoSearchTab: React.FC<ScraperAutoSearchTabProps> = ({
         </div>
 
         {/* Toggles + Action Buttons */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pt-2 border-t border-[#172842]">
-          <div className="flex flex-wrap items-center gap-4 text-xs text-[#CFE0F5]">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pt-2 border-t border-[#303D48]">
+          <div className="flex flex-wrap items-center gap-4 text-xs text-[#AEB9C4]">
             <label className="inline-flex items-center gap-2 cursor-pointer">
               <input
                 type="checkbox"
                 checked={autoIngest}
                 onChange={(e) => setAutoIngest(e.target.checked)}
-                className="rounded border-[#223857] bg-[#050A14] accent-[#19C8F5]"
+                className="rounded border-[#384550] bg-[#111820] accent-[#B58A58]"
               />
               <span>Auto-ingest verified records</span>
             </label>
@@ -575,7 +575,7 @@ export const ScraperAutoSearchTab: React.FC<ScraperAutoSearchTabProps> = ({
                 type="checkbox"
                 checked={autoQueueDiscoveredUrls}
                 onChange={(e) => setAutoQueueDiscoveredUrls(e.target.checked)}
-                className="rounded border-[#223857] bg-[#050A14] accent-[#20D889]"
+                className="rounded border-[#384550] bg-[#111820] accent-[#4D9A78]"
               />
               <span>Auto-queue OEM-allowlisted URLs</span>
             </label>
@@ -587,18 +587,18 @@ export const ScraperAutoSearchTab: React.FC<ScraperAutoSearchTabProps> = ({
               data-testid="scraper-estimate-tokens-btn"
               disabled={query.trim().length < 3 || busyAction !== null}
               onClick={handleEstimateTokens}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#223857] bg-[#050A14] px-3.5 py-2 font-mono text-xs text-[#CFE0F5] hover:border-[#19C8F5]/60 disabled:opacity-50 cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#384550] bg-[#111820] px-3.5 py-2 font-mono text-xs text-[#AEB9C4] hover:border-[#B8C1CA]/70 hover:text-[#F0F0ED] disabled:opacity-50 cursor-pointer whitespace-nowrap"
             >
-              <Calculator className="h-3.5 w-3.5 text-[#19C8F5]" />
+              <Calculator className="h-3.5 w-3.5 text-[#B8C1CA]" />
               <span>{busyAction === 'estimate' ? 'Counting…' : 'Count Prompt Tokens'}</span>
             </button>
             <button
               type="submit"
               data-testid="scraper-run-auto-search-btn"
               disabled={query.trim().length < 3 || offlineMode || busyAction !== null}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#19C8F5]/70 bg-[#0E2946] px-4 py-2 font-mono text-xs font-semibold text-[#7EE2FF] hover:bg-[#13365B] disabled:opacity-50 cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#B58A58]/70 bg-[#263440] px-4 py-2 font-mono text-xs font-semibold text-[#F0F0ED] hover:bg-[#303D48] disabled:opacity-50 cursor-pointer whitespace-nowrap"
             >
-              <Search className="h-3.5 w-3.5" />
+              <Search className="h-3.5 w-3.5 text-[#B58A58]" />
               <span>
                 {busyAction === 'search'
                   ? 'Searching & Metering…'
@@ -614,29 +614,29 @@ export const ScraperAutoSearchTab: React.FC<ScraperAutoSearchTabProps> = ({
         {estimate && (
           <div
             data-testid="scraper-preflight-estimate"
-            className="rounded-lg border border-[#1C3859] bg-[#050C18] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-3 font-mono text-[11px] tabular-nums"
+            className="rounded-lg border border-[#384550] bg-[#111820] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-3 font-mono text-[11px] tabular-nums"
           >
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[#CFE0F5]">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[#AEB9C4]">
               <span>
-                Model <strong className="text-white">{estimate.model}</strong>
+                Model <strong className="text-[#F0F0ED]">{estimate.model}</strong>
               </span>
-              <span aria-hidden="true" className="text-[#4B6485]">·</span>
+              <span aria-hidden="true" className="text-[#384550]">·</span>
               <span>
                 Exact Search Prompt{' '}
-                <strong className="text-[#7EE2FF]">
+                <strong className="text-[#B58A58]">
                   {formatTokenCount(estimate.search_prompt_tokens)} tok
                 </strong>
               </span>
-              <span aria-hidden="true" className="text-[#4B6485]">·</span>
+              <span aria-hidden="true" className="text-[#384550]">·</span>
               <span>
                 Projected 2-Stage Range{' '}
-                <strong className="text-[#20D889]">
+                <strong className="text-[#4D9A78]">
                   {formatTokenCount(estimate.estimated_total_run_tokens_low)}–
                   {formatTokenCount(estimate.estimated_total_run_tokens_high)} tok
                 </strong>
               </span>
             </div>
-            <span className="text-[#7D92AE]">
+            <span className="text-[#8795A2]">
               {SOURCE_LABELS[estimate.accounting_source] ?? estimate.accounting_source} ·{' '}
               {estimate.latency_ms} ms
             </span>
@@ -646,17 +646,17 @@ export const ScraperAutoSearchTab: React.FC<ScraperAutoSearchTabProps> = ({
 
       {/* Latest / Selected Automated Search Run Inspector */}
       {selectedRun && (
-        <div className="rounded-xl border border-[#1E3350] bg-[#08111F] p-4 space-y-4">
+        <div className="rounded-xl border border-[#384550] bg-[#18222C] p-4 space-y-4">
           <div className="flex flex-col md:flex-row md:items-start justify-between gap-3">
             <div className="space-y-1">
-              <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] text-[#8FA4C0]">
+              <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] text-[#AEB9C4]">
                 <span
                   className={
                     selectedRun.status === 'completed'
-                      ? 'text-[#20D889] font-semibold'
+                      ? 'text-[#4D9A78] font-semibold'
                       : selectedRun.status === 'partial' || selectedRun.status === 'budget_exceeded'
-                      ? 'text-[#FFB020] font-semibold'
-                      : 'text-[#FF4D62] font-semibold'
+                      ? 'text-[#D2A052] font-semibold'
+                      : 'text-[#CF6464] font-semibold'
                   }
                 >
                   {selectedRun.status.toUpperCase()}
@@ -666,8 +666,8 @@ export const ScraperAutoSearchTab: React.FC<ScraperAutoSearchTabProps> = ({
                 <span aria-hidden="true">·</span>
                 <span>{new Date(selectedRun.completed_at).toLocaleString()}</span>
               </div>
-              <h4 className="text-sm font-bold text-white">{selectedRun.query}</h4>
-              <p className="text-xs text-[#B6C7DE] leading-relaxed max-w-4xl">
+              <h4 className="text-sm font-bold text-[#F0F0ED]">{selectedRun.query}</h4>
+              <p className="text-xs text-[#AEB9C4] leading-relaxed max-w-4xl">
                 {selectedRun.summary}
               </p>
             </div>
@@ -677,7 +677,7 @@ export const ScraperAutoSearchTab: React.FC<ScraperAutoSearchTabProps> = ({
                 <button
                   type="button"
                   onClick={() => onJumpToTab('RECORDS')}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#20D889]/50 bg-[#082218] px-3 py-1.5 font-mono text-xs text-[#86EFAC] hover:bg-[#0D3225] cursor-pointer whitespace-nowrap"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#4D9A78]/55 bg-[#4D9A78]/15 px-3 py-1.5 font-mono text-xs text-[#7BC4A3] hover:bg-[#4D9A78]/25 cursor-pointer whitespace-nowrap"
                 >
                   <Database className="h-3.5 w-3.5" />
                   <span>View {selectedRun.saved_record_ids.length} Saved Record(s)</span>
@@ -687,7 +687,7 @@ export const ScraperAutoSearchTab: React.FC<ScraperAutoSearchTabProps> = ({
                 <button
                   type="button"
                   onClick={() => onJumpToTab('QUARANTINE')}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#FFB020]/50 bg-[#231908] px-3 py-1.5 font-mono text-xs text-[#FCD34D] cursor-pointer whitespace-nowrap"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#D2A052]/55 bg-[#D2A052]/10 px-3 py-1.5 font-mono text-xs text-[#E4BA75] cursor-pointer whitespace-nowrap"
                 >
                   <span>Review {selectedRun.quarantined_count} Quarantined</span>
                 </button>
@@ -697,23 +697,23 @@ export const ScraperAutoSearchTab: React.FC<ScraperAutoSearchTabProps> = ({
 
           {/* Search Queries Executed by Grounding */}
           {selectedRun.search_queries_executed.length > 0 && (
-            <div className="text-xs text-[#9FB2CC] font-mono">
-              <span className="text-[#7D92AE]">Web queries executed: </span>
+            <div className="text-xs text-[#AEB9C4] font-mono">
+              <span className="text-[#8795A2]">Web queries executed: </span>
               {selectedRun.search_queries_executed.join(' · ')}
             </div>
           )}
 
           {/* Per-Stage Exact Token Accounting Table for This Run */}
-          <div className="border-t border-[#172842] pt-3 space-y-2">
-            <div className="flex items-center justify-between font-mono text-[11px] text-[#8FA4C0]">
+          <div className="border-t border-[#303D48] pt-3 space-y-2">
+            <div className="flex items-center justify-between font-mono text-[11px] text-[#AEB9C4]">
               <span>Per-Stage Exact Token Breakdown (This Run)</span>
-              <span className="tabular-nums text-[#7EE2FF] font-semibold">
+              <span className="tabular-nums text-[#B58A58] font-semibold">
                 Billed Total: {formatTokenCount(selectedRun.token_totals.total_tokens)} tokens
               </span>
             </div>
-            <div className="overflow-x-auto rounded-lg border border-[#172842]">
+            <div className="overflow-x-auto rounded-lg border border-[#384550]">
               <table className="w-full text-left font-mono text-[11px] tabular-nums">
-                <thead className="bg-[#050A14] text-[#7D92AE] border-b border-[#172842]">
+                <thead className="bg-[#111820] text-[#8795A2] border-b border-[#303D48]">
                   <tr>
                     <th className="px-3 py-2">Pipeline Stage</th>
                     <th className="px-3 py-2">Model</th>
@@ -727,35 +727,35 @@ export const ScraperAutoSearchTab: React.FC<ScraperAutoSearchTabProps> = ({
                     <th className="px-3 py-2 text-right">Latency</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#15253E]">
+                <tbody className="divide-y divide-[#303D48]">
                   {selectedRun.token_stages.map((st, idx) => (
-                    <tr key={`${st.stage}-${idx}`} className="hover:bg-[#0C192D]">
-                      <td className="px-3 py-2 text-[#EAF3FF]">
+                    <tr key={`${st.stage}-${idx}`} className="hover:bg-[#202B35]">
+                      <td className="px-3 py-2 text-[#F0F0ED]">
                         {STAGE_LABELS[st.stage] ?? st.stage}
                       </td>
-                      <td className="px-3 py-2 text-[#9FB2CC]">{st.model}</td>
-                      <td className="px-3 py-2 text-right text-[#CFE0F5]">
+                      <td className="px-3 py-2 text-[#AEB9C4]">{st.model}</td>
+                      <td className="px-3 py-2 text-right text-[#AEB9C4]">
                         {formatTokenCount(st.prompt_tokens)}
                       </td>
-                      <td className="px-3 py-2 text-right text-[#CFE0F5]">
+                      <td className="px-3 py-2 text-right text-[#AEB9C4]">
                         {formatTokenCount(st.candidates_tokens)}
                       </td>
-                      <td className="px-3 py-2 text-right text-[#FCD34D]">
+                      <td className="px-3 py-2 text-right text-[#D2A052]">
                         {formatTokenCount(st.thoughts_tokens)}
                       </td>
-                      <td className="px-3 py-2 text-right text-[#7EE2FF]">
+                      <td className="px-3 py-2 text-right text-[#6D9FC4]">
                         {formatTokenCount(st.tool_use_prompt_tokens)}
                       </td>
-                      <td className="px-3 py-2 text-right text-[#8FA4C0]">
+                      <td className="px-3 py-2 text-right text-[#8795A2]">
                         {formatTokenCount(st.cached_content_tokens)}
                       </td>
-                      <td className="px-3 py-2 text-right font-semibold text-[#20D889]">
+                      <td className="px-3 py-2 text-right font-semibold text-[#4D9A78]">
                         {formatTokenCount(st.total_tokens)}
                       </td>
-                      <td className="px-3 py-2 text-[#8FA4C0]">
+                      <td className="px-3 py-2 text-[#8795A2]">
                         {SOURCE_LABELS[st.accounting_source] ?? st.accounting_source}
                       </td>
-                      <td className="px-3 py-2 text-right text-[#8FA4C0]">{st.latency_ms} ms</td>
+                      <td className="px-3 py-2 text-right text-[#8795A2]">{st.latency_ms} ms</td>
                     </tr>
                   ))}
                 </tbody>
@@ -764,19 +764,19 @@ export const ScraperAutoSearchTab: React.FC<ScraperAutoSearchTabProps> = ({
           </div>
 
           {/* Discovered Web Sources Table */}
-          <div className="border-t border-[#172842] pt-3 space-y-2">
-            <div className="flex items-center justify-between font-mono text-[11px] text-[#8FA4C0]">
+          <div className="border-t border-[#303D48] pt-3 space-y-2">
+            <div className="flex items-center justify-between font-mono text-[11px] text-[#AEB9C4]">
               <span>Discovered Web Sources ({selectedRun.discovered_sources.length})</span>
               <span>SSRF-validated · OEM registry checked</span>
             </div>
             {selectedRun.discovered_sources.length === 0 ? (
-              <p className="text-xs text-[#7D92AE] font-mono py-2">
+              <p className="text-xs text-[#8795A2] font-mono py-2">
                 No public web URLs were returned for this search run.
               </p>
             ) : (
-              <div className="overflow-x-auto rounded-lg border border-[#172842]">
+              <div className="overflow-x-auto rounded-lg border border-[#384550]">
                 <table className="w-full text-left font-mono text-[11px]">
-                  <thead className="bg-[#050A14] text-[#7D92AE] border-b border-[#172842]">
+                  <thead className="bg-[#111820] text-[#8795A2] border-b border-[#303D48]">
                     <tr>
                       <th className="px-3 py-2">Source Title &amp; URL</th>
                       <th className="px-3 py-2">Domain</th>
@@ -784,11 +784,11 @@ export const ScraperAutoSearchTab: React.FC<ScraperAutoSearchTabProps> = ({
                       <th className="px-3 py-2 text-right">Crawl Action</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#15253E]">
+                  <tbody className="divide-y divide-[#303D48]">
                     {selectedRun.discovered_sources.map((src) => (
-                      <tr key={src.url} className="hover:bg-[#0C192D]">
+                      <tr key={src.url} className="hover:bg-[#202B35]">
                         <td className="px-3 py-2 max-w-[360px]">
-                          <div className="text-[#EAF3FF] truncate" title={src.title}>
+                          <div className="text-[#F0F0ED] truncate" title={src.title}>
                             {src.title}
                           </div>
                           {isSafeHttpUrl(src.url) && (
@@ -796,22 +796,22 @@ export const ScraperAutoSearchTab: React.FC<ScraperAutoSearchTabProps> = ({
                               href={src.url}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 text-[10.5px] text-[#7EE2FF] hover:underline truncate max-w-full"
+                              className="inline-flex items-center gap-1 text-[10.5px] text-[#B58A58] hover:underline truncate max-w-full"
                             >
                               <span className="truncate">{src.url}</span>
                               <ExternalLink className="h-3 w-3 shrink-0" />
                             </a>
                           )}
                         </td>
-                        <td className="px-3 py-2 text-[#9FB2CC]">{src.domain}</td>
+                        <td className="px-3 py-2 text-[#AEB9C4]">{src.domain}</td>
                         <td className="px-3 py-2">
                           {src.oem_authorized ? (
-                            <span className="inline-flex items-center gap-1 text-[#20D889]">
+                            <span className="inline-flex items-center gap-1 text-[#4D9A78]">
                               <ShieldCheck className="h-3.5 w-3.5" />
                               <span>OEM Allowlisted</span>
                             </span>
                           ) : (
-                            <span className="text-[#FFB020]">External Reference</span>
+                            <span className="text-[#D2A052]">External Reference</span>
                           )}
                         </td>
                         <td className="px-3 py-2 text-right whitespace-nowrap">
@@ -819,7 +819,7 @@ export const ScraperAutoSearchTab: React.FC<ScraperAutoSearchTabProps> = ({
                             <button
                               type="button"
                               onClick={() => onJumpToTab('QUEUE')}
-                              className="inline-flex items-center gap-1 text-[#20D889] hover:underline cursor-pointer"
+                              className="inline-flex items-center gap-1 text-[#4D9A78] hover:underline cursor-pointer"
                             >
                               <CheckCircle2 className="h-3.5 w-3.5" />
                               <span>In Queue</span>
@@ -829,9 +829,9 @@ export const ScraperAutoSearchTab: React.FC<ScraperAutoSearchTabProps> = ({
                               type="button"
                               disabled={busyAction !== null}
                               onClick={() => handleQueueDiscoveredSource(src, false)}
-                              className="inline-flex items-center gap-1 rounded border border-[#19C8F5]/50 bg-[#0D233D] px-2.5 py-1 text-[10.5px] text-[#7EE2FF] hover:bg-[#133358] disabled:opacity-50 cursor-pointer"
+                              className="inline-flex items-center gap-1 rounded border border-[#B58A58]/60 bg-[#263440] px-2.5 py-1 text-[10.5px] text-[#F0F0ED] hover:bg-[#303D48] disabled:opacity-50 cursor-pointer"
                             >
-                              <Plus className="h-3 w-3" />
+                              <Plus className="h-3 w-3 text-[#B58A58]" />
                               <span>Queue Crawl</span>
                             </button>
                           ) : (
@@ -839,7 +839,7 @@ export const ScraperAutoSearchTab: React.FC<ScraperAutoSearchTabProps> = ({
                               type="button"
                               disabled={busyAction !== null}
                               onClick={() => handleQueueDiscoveredSource(src, true)}
-                              className="inline-flex items-center gap-1 rounded border border-[#223857] bg-[#050A14] px-2.5 py-1 text-[10.5px] text-[#CFE0F5] hover:border-[#20D889]/60 hover:text-[#86EFAC] disabled:opacity-50 cursor-pointer"
+                              className="inline-flex items-center gap-1 rounded border border-[#384550] bg-[#111820] px-2.5 py-1 text-[10.5px] text-[#AEB9C4] hover:border-[#4D9A78]/60 hover:text-[#7BC4A3] disabled:opacity-50 cursor-pointer"
                             >
                               <Globe className="h-3 w-3" />
                               <span>Allowlist &amp; Queue</span>
@@ -859,15 +859,15 @@ export const ScraperAutoSearchTab: React.FC<ScraperAutoSearchTabProps> = ({
       {/* Cumulative AI Scraper Token Accounting Ledger */}
       <div
         data-testid="scraper-token-ledger-panel"
-        className="rounded-xl border border-[#1E3350] bg-[#08111F] p-4 space-y-4"
+        className="rounded-xl border border-[#384550] bg-[#18222C] p-4 space-y-4"
       >
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
-            <h3 className="text-sm font-bold text-white flex items-center gap-2">
-              <Activity className="h-4 w-4 text-[#20D889]" />
+            <h3 className="text-sm font-bold text-[#F0F0ED] flex items-center gap-2">
+              <Activity className="h-4 w-4 text-[#4D9A78]" />
               <span>AI Scraper Token Accounting Ledger</span>
             </h3>
-            <p className="text-xs text-[#8FA4C0] mt-0.5 font-mono tabular-nums">
+            <p className="text-xs text-[#AEB9C4] mt-0.5 font-mono tabular-nums">
               {tokenLedger.total_runs} run(s) · {tokenLedger.total_api_calls} billed AI call(s) · Cached{' '}
               {formatTokenCount(tokenLedger.cached_content_tokens)} tok
             </p>
@@ -878,9 +878,9 @@ export const ScraperAutoSearchTab: React.FC<ScraperAutoSearchTabProps> = ({
               data-testid="scraper-export-tokens-csv-btn"
               disabled={busyAction !== null}
               onClick={handleExportTokensCsv}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#223857] bg-[#050A14] px-3 py-1.5 font-mono text-xs text-[#CFE0F5] hover:border-[#19C8F5]/60 cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#384550] bg-[#111820] px-3 py-1.5 font-mono text-xs text-[#AEB9C4] hover:border-[#B58A58]/70 hover:text-[#F0F0ED] cursor-pointer whitespace-nowrap"
             >
-              <Download className="h-3.5 w-3.5 text-[#19C8F5]" />
+              <Download className="h-3.5 w-3.5 text-[#B58A58]" />
               <span>Export Token CSV</span>
             </button>
             {!confirmReset ? (
@@ -888,7 +888,7 @@ export const ScraperAutoSearchTab: React.FC<ScraperAutoSearchTabProps> = ({
                 type="button"
                 disabled={tokenLedger.grand_total_tokens === 0 || busyAction !== null}
                 onClick={() => setConfirmReset(true)}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[#223857] bg-[#050A14] px-3 py-1.5 font-mono text-xs text-[#9FB2CC] hover:border-[#FF4D62]/60 hover:text-[#FFA8B2] disabled:opacity-40 cursor-pointer whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#384550] bg-[#111820] px-3 py-1.5 font-mono text-xs text-[#AEB9C4] hover:border-[#CF6464]/60 hover:text-[#E59292] disabled:opacity-40 cursor-pointer whitespace-nowrap"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
                 <span>Reset Counter</span>
@@ -899,14 +899,14 @@ export const ScraperAutoSearchTab: React.FC<ScraperAutoSearchTabProps> = ({
                   type="button"
                   disabled={busyAction !== null}
                   onClick={handleResetLedger}
-                  className="rounded-lg border border-[#FF4D62]/60 bg-[#260D14] px-2.5 py-1.5 text-[#FFA8B2] hover:bg-[#3A141E] cursor-pointer"
+                  className="rounded-lg border border-[#CF6464]/60 bg-[#CF6464]/15 px-2.5 py-1.5 text-[#E59292] hover:bg-[#CF6464]/25 cursor-pointer"
                 >
                   Confirm Reset
                 </button>
                 <button
                   type="button"
                   onClick={() => setConfirmReset(false)}
-                  className="rounded-lg border border-[#223857] bg-[#050A14] px-2.5 py-1.5 text-[#9FB2CC] cursor-pointer"
+                  className="rounded-lg border border-[#384550] bg-[#111820] px-2.5 py-1.5 text-[#AEB9C4] cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -916,31 +916,31 @@ export const ScraperAutoSearchTab: React.FC<ScraperAutoSearchTabProps> = ({
         </div>
 
         {/* 5-Column Cumulative Token Counters (Hairline Dividers, Zero Nested Cards) */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 divide-y sm:divide-y-0 sm:divide-x divide-[#172842] rounded-lg border border-[#172842] bg-[#050A14]">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 divide-y sm:divide-y-0 sm:divide-x divide-[#303D48] rounded-lg border border-[#384550] bg-[#111820]">
           <LedgerStat
             label="Grand Total Tokens"
             value={formatTokenCount(tokenLedger.grand_total_tokens)}
-            accent="text-[#20D889]"
+            accent="text-[#4D9A78]"
           />
           <LedgerStat
             label="Prompt (Input)"
             value={formatTokenCount(tokenLedger.prompt_tokens)}
-            accent="text-[#7EE2FF]"
+            accent="text-[#B58A58]"
           />
           <LedgerStat
             label="Candidates (Output)"
             value={formatTokenCount(tokenLedger.candidates_tokens)}
-            accent="text-[#EAF3FF]"
+            accent="text-[#F0F0ED]"
           />
           <LedgerStat
             label="Thinking / Reasoning"
             value={formatTokenCount(tokenLedger.thoughts_tokens)}
-            accent="text-[#FCD34D]"
+            accent="text-[#D2A052]"
           />
           <LedgerStat
             label="Search / Tool Prompt"
             value={formatTokenCount(tokenLedger.tool_use_prompt_tokens)}
-            accent="text-[#A78BFA]"
+            accent="text-[#6D9FC4]"
           />
         </div>
 
@@ -948,10 +948,10 @@ export const ScraperAutoSearchTab: React.FC<ScraperAutoSearchTabProps> = ({
         {(modelEntries.length > 0 || stageEntries.length > 0) && (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <div className="space-y-1.5">
-              <div className="font-mono text-[10.5px] text-[#7D92AE]">Usage by Model</div>
-              <div className="overflow-x-auto rounded-lg border border-[#172842]">
+              <div className="font-mono text-[10.5px] text-[#8795A2]">Usage by Model</div>
+              <div className="overflow-x-auto rounded-lg border border-[#384550]">
                 <table className="w-full text-left font-mono text-[11px] tabular-nums">
-                  <thead className="bg-[#050A14] text-[#7D92AE] border-b border-[#172842]">
+                  <thead className="bg-[#111820] text-[#8795A2] border-b border-[#303D48]">
                     <tr>
                       <th className="px-3 py-1.5">Model</th>
                       <th className="px-3 py-1.5 text-right">Calls</th>
@@ -961,21 +961,21 @@ export const ScraperAutoSearchTab: React.FC<ScraperAutoSearchTabProps> = ({
                       <th className="px-3 py-1.5 text-right">Total</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#15253E]">
+                  <tbody className="divide-y divide-[#303D48]">
                     {modelEntries.map(([model, acc]) => (
                       <tr key={model}>
-                        <td className="px-3 py-1.5 text-[#EAF3FF]">{model}</td>
-                        <td className="px-3 py-1.5 text-right text-[#9FB2CC]">{acc.calls}</td>
-                        <td className="px-3 py-1.5 text-right text-[#CFE0F5]">
+                        <td className="px-3 py-1.5 text-[#F0F0ED]">{model}</td>
+                        <td className="px-3 py-1.5 text-right text-[#AEB9C4]">{acc.calls}</td>
+                        <td className="px-3 py-1.5 text-right text-[#AEB9C4]">
                           {formatTokenCount(acc.prompt_tokens)}
                         </td>
-                        <td className="px-3 py-1.5 text-right text-[#CFE0F5]">
+                        <td className="px-3 py-1.5 text-right text-[#AEB9C4]">
                           {formatTokenCount(acc.candidates_tokens)}
                         </td>
-                        <td className="px-3 py-1.5 text-right text-[#FCD34D]">
+                        <td className="px-3 py-1.5 text-right text-[#D2A052]">
                           {formatTokenCount(acc.thoughts_tokens)}
                         </td>
-                        <td className="px-3 py-1.5 text-right font-semibold text-[#20D889]">
+                        <td className="px-3 py-1.5 text-right font-semibold text-[#4D9A78]">
                           {formatTokenCount(acc.total_tokens)}
                         </td>
                       </tr>
@@ -986,24 +986,24 @@ export const ScraperAutoSearchTab: React.FC<ScraperAutoSearchTabProps> = ({
             </div>
 
             <div className="space-y-1.5">
-              <div className="font-mono text-[10.5px] text-[#7D92AE]">Usage by Pipeline Stage</div>
-              <div className="overflow-x-auto rounded-lg border border-[#172842]">
+              <div className="font-mono text-[10.5px] text-[#8795A2]">Usage by Pipeline Stage</div>
+              <div className="overflow-x-auto rounded-lg border border-[#384550]">
                 <table className="w-full text-left font-mono text-[11px] tabular-nums">
-                  <thead className="bg-[#050A14] text-[#7D92AE] border-b border-[#172842]">
+                  <thead className="bg-[#111820] text-[#8795A2] border-b border-[#303D48]">
                     <tr>
                       <th className="px-3 py-1.5">Stage</th>
                       <th className="px-3 py-1.5 text-right">Calls</th>
                       <th className="px-3 py-1.5 text-right">Total Tokens</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#15253E]">
+                  <tbody className="divide-y divide-[#303D48]">
                     {stageEntries.map(([stage, acc]) => (
                       <tr key={stage}>
-                        <td className="px-3 py-1.5 text-[#EAF3FF]">
+                        <td className="px-3 py-1.5 text-[#F0F0ED]">
                           {STAGE_LABELS[stage] ?? stage}
                         </td>
-                        <td className="px-3 py-1.5 text-right text-[#9FB2CC]">{acc.calls}</td>
-                        <td className="px-3 py-1.5 text-right font-semibold text-[#7EE2FF]">
+                        <td className="px-3 py-1.5 text-right text-[#AEB9C4]">{acc.calls}</td>
+                        <td className="px-3 py-1.5 text-right font-semibold text-[#B58A58]">
                           {formatTokenCount(acc.total_tokens)}
                         </td>
                       </tr>
@@ -1017,7 +1017,7 @@ export const ScraperAutoSearchTab: React.FC<ScraperAutoSearchTabProps> = ({
 
         {/* Recent Metered Token Events Audit Log */}
         <div className="space-y-1.5">
-          <div className="flex items-center justify-between font-mono text-[10.5px] text-[#7D92AE]">
+          <div className="flex items-center justify-between font-mono text-[10.5px] text-[#8795A2]">
             <span>Recent Metered Token Events ({tokenLedger.recent_events.length})</span>
             {runs.length > 1 && (
               <div className="flex items-center gap-2">
@@ -1026,7 +1026,7 @@ export const ScraperAutoSearchTab: React.FC<ScraperAutoSearchTabProps> = ({
                   id="auto-search-history-select"
                   value={selectedRun?.run_id ?? ''}
                   onChange={(e) => setActiveRunId(e.target.value)}
-                  className="rounded border border-[#223857] bg-[#050A14] px-2 py-0.5 text-[11px] text-[#EAF3FF]"
+                  className="rounded border border-[#384550] bg-[#111820] px-2 py-0.5 text-[11px] text-[#F0F0ED]"
                 >
                   {runs.map((r) => (
                     <option key={r.run_id} value={r.run_id}>
@@ -1037,9 +1037,9 @@ export const ScraperAutoSearchTab: React.FC<ScraperAutoSearchTabProps> = ({
               </div>
             )}
           </div>
-          <div className="overflow-x-auto rounded-lg border border-[#172842]">
+          <div className="overflow-x-auto rounded-lg border border-[#384550]">
             <table className="w-full text-left font-mono text-[11px] tabular-nums">
-              <thead className="bg-[#050A14] text-[#7D92AE] border-b border-[#172842]">
+              <thead className="bg-[#111820] text-[#8795A2] border-b border-[#303D48]">
                 <tr>
                   <th className="px-3 py-2">Time</th>
                   <th className="px-3 py-2">Stage</th>
@@ -1051,38 +1051,38 @@ export const ScraperAutoSearchTab: React.FC<ScraperAutoSearchTabProps> = ({
                   <th className="px-3 py-2 text-right">Total</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#15253E]">
+              <tbody className="divide-y divide-[#303D48]">
                 {tokenLedger.recent_events.length === 0 ? (
                   <tr>
-                    <td colSpan={8} className="px-4 py-6 text-center text-[#7D92AE]">
+                    <td colSpan={8} className="px-4 py-6 text-center text-[#8795A2]">
                       No AI scraper tokens consumed yet. Run an Automated AI Web Search above or enable AI-Assisted Extraction in the Queue tab to meter every token live.
                     </td>
                   </tr>
                 ) : (
                   tokenLedger.recent_events.slice(0, 20).map((ev) => (
-                    <tr key={ev.event_id} className="hover:bg-[#0C192D]">
-                      <td className="px-3 py-2 text-[#8FA4C0] whitespace-nowrap">
+                    <tr key={ev.event_id} className="hover:bg-[#202B35]">
+                      <td className="px-3 py-2 text-[#8795A2] whitespace-nowrap">
                         {new Date(ev.created_at).toLocaleTimeString()}
                       </td>
-                      <td className="px-3 py-2 text-[#CFE0F5] whitespace-nowrap">
+                      <td className="px-3 py-2 text-[#AEB9C4] whitespace-nowrap">
                         {STAGE_LABELS[ev.stage] ?? ev.stage}
                       </td>
-                      <td className="px-3 py-2 text-[#EAF3FF] max-w-[260px] truncate" title={ev.query}>
+                      <td className="px-3 py-2 text-[#F0F0ED] max-w-[260px] truncate" title={ev.query}>
                         {ev.query}
                       </td>
-                      <td className="px-3 py-2 text-right text-[#CFE0F5]">
+                      <td className="px-3 py-2 text-right text-[#AEB9C4]">
                         {formatTokenCount(ev.prompt_tokens)}
                       </td>
-                      <td className="px-3 py-2 text-right text-[#CFE0F5]">
+                      <td className="px-3 py-2 text-right text-[#AEB9C4]">
                         {formatTokenCount(ev.candidates_tokens)}
                       </td>
-                      <td className="px-3 py-2 text-right text-[#FCD34D]">
+                      <td className="px-3 py-2 text-right text-[#D2A052]">
                         {formatTokenCount(ev.thoughts_tokens)}
                       </td>
-                      <td className="px-3 py-2 text-right text-[#7EE2FF]">
+                      <td className="px-3 py-2 text-right text-[#6D9FC4]">
                         {formatTokenCount(ev.tool_use_prompt_tokens)}
                       </td>
-                      <td className="px-3 py-2 text-right font-semibold text-[#20D889]">
+                      <td className="px-3 py-2 text-right font-semibold text-[#4D9A78]">
                         {formatTokenCount(ev.total_tokens)}
                       </td>
                     </tr>
@@ -1108,7 +1108,7 @@ function LedgerStat({
 }) {
   return (
     <div className="px-3.5 py-2.5">
-      <div className="font-mono text-[10px] text-[#7D92AE]">{label}</div>
+      <div className="font-mono text-[10px] text-[#8795A2]">{label}</div>
       <div className={`mt-1 font-mono text-lg font-bold tabular-nums ${accent}`}>{value}</div>
     </div>
   );

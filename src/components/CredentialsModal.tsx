@@ -36,7 +36,7 @@ export interface CredentialsModalProps {
 }
 
 const FOCUS_RING =
-  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#19C8F5] focus-visible:ring-offset-1 focus-visible:ring-offset-[#060B14]';
+  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B58A58] focus-visible:ring-offset-1 focus-visible:ring-offset-[#111820]';
 
 export const CredentialsModal: React.FC<CredentialsModalProps> = ({
   isOpen,
@@ -104,7 +104,7 @@ export const CredentialsModal: React.FC<CredentialsModalProps> = ({
           <div
             aria-hidden="true"
             onClick={onClose}
-            className="fixed inset-0 bg-[#02050B]/84 backdrop-blur-[30px]"
+            className="fixed inset-0 bg-[#111820]/86 backdrop-blur-[30px]"
           />
 
           {/* Modal Dialog */}
@@ -121,16 +121,16 @@ export const CredentialsModal: React.FC<CredentialsModalProps> = ({
                 ? { duration: 0.01 }
                 : { duration: 0.22, ease: [0.22, 1, 0.36, 1] }
             }
-            className="relative z-10 flex max-h-[90dvh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-[#203653] bg-gradient-to-b from-[#0E192A]/95 via-[#0A1220]/95 to-[#060B14]/95 text-[#EAF3FF] backdrop-blur-[30px] shadow-[0_24px_72px_rgba(2,6,14,0.88)]"
+            className="relative z-10 flex max-h-[90dvh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-[#384550] bg-gradient-to-b from-[#202B35]/96 via-[#18222C]/96 to-[#111820]/96 text-[#F0F0ED] backdrop-blur-[30px] shadow-[0_24px_72px_rgba(10,14,19,0.88)]"
           >
-            {/* Electric Cyan Top Edge Highlight */}
+            {/* Champagne Top Edge Highlight */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 top-0 z-20 h-[1.5px] bg-gradient-to-r from-transparent via-[#19C8F5]/85 to-transparent"
+              className="pointer-events-none absolute inset-x-0 top-0 z-20 h-[1.5px] bg-gradient-to-r from-transparent via-[#B58A58]/85 to-transparent"
             />
 
             {/* Branded Modal Header */}
-            <header className="relative shrink-0 overflow-hidden border-b border-[#203653] bg-[#0A1220] px-4 py-3.5 sm:px-5">
+            <header className="relative shrink-0 overflow-hidden border-b border-[#384550] bg-[#18222C] px-4 py-3.5 sm:px-5">
               {!bannerFailed && (
                 <img
                   src={APP_LOGO_SRC}
@@ -138,17 +138,17 @@ export const CredentialsModal: React.FC<CredentialsModalProps> = ({
                   aria-hidden="true"
                   referrerPolicy="no-referrer"
                   onError={() => setBannerFailed(true)}
-                  className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-20 mix-blend-screen select-none"
+                  className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-16 mix-blend-screen select-none"
                 />
               )}
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#060B14]/95 via-[#0A1220]/84 to-[#060B14]/94"
+                className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#111820]/95 via-[#18222C]/86 to-[#111820]/94"
               />
 
               <div className="relative z-10 flex items-center justify-between gap-3">
                 <div className="flex min-w-0 items-center gap-3">
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#19C8F5]/55 bg-[#050A12] shadow-[0_0_16px_rgba(25,200,245,0.2)]">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#B58A58]/55 bg-[#111820] shadow-[0_6px_16px_rgba(17,24,32,0.5)]">
                     {!iconFailed ? (
                       <img
                         src={APP_ICON_SRC}
@@ -158,7 +158,7 @@ export const CredentialsModal: React.FC<CredentialsModalProps> = ({
                         className="h-full w-full object-cover"
                       />
                     ) : (
-                      <Cpu className="h-5 w-5 text-[#19C8F5]" aria-hidden="true" />
+                      <Cpu className="h-5 w-5 text-[#B58A58]" aria-hidden="true" />
                     )}
                   </div>
                   <div className="min-w-0">
@@ -172,7 +172,7 @@ export const CredentialsModal: React.FC<CredentialsModalProps> = ({
                     </div>
                     <h2
                       id={titleId}
-                      className="mt-1 font-hud text-[11.5px] font-bold uppercase tracking-[0.14em] text-[#19C8F5] truncate"
+                      className="mt-1 font-hud text-[11.5px] font-bold uppercase tracking-[0.14em] text-[#B8C1CA] truncate"
                     >
                       Official Credentials &amp; Governance
                     </h2>
@@ -184,7 +184,7 @@ export const CredentialsModal: React.FC<CredentialsModalProps> = ({
                   type="button"
                   onClick={onClose}
                   aria-label="Close credentials modal"
-                  className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#203653] bg-[#0E192A]/95 text-[#EAF3FF] transition-colors hover:border-[#19C8F5]/80 hover:bg-[#132238] hover:text-white cursor-pointer ${FOCUS_RING}`}
+                  className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#384550] bg-[#202B35]/95 text-[#F0F0ED] transition-colors hover:border-[#B58A58]/80 hover:bg-[#263440] hover:text-white cursor-pointer ${FOCUS_RING}`}
                 >
                   <X className="h-4 w-4" aria-hidden="true" />
                 </button>
@@ -194,7 +194,7 @@ export const CredentialsModal: React.FC<CredentialsModalProps> = ({
             {/* Scrollable Body */}
             <div className="flex-1 overflow-y-auto overscroll-contain p-4 sm:p-5 space-y-4">
               {/* Centered Primary RAMTi Trademark Emblem & 3-Line Subtitle */}
-              <div className="flex flex-col items-center justify-center border-b border-[#203653]/70 pb-2">
+              <div className="flex flex-col items-center justify-center border-b border-[#384550]/70 pb-2">
                 <RamtiVectorEmblem
                   size={52}
                   variant="flat-white"
@@ -203,7 +203,7 @@ export const CredentialsModal: React.FC<CredentialsModalProps> = ({
                 />
               </div>
 
-              <p className="text-[12.5px] leading-relaxed text-[#91A4BD]">
+              <p className="text-[12.5px] leading-relaxed text-[#AEB9C4]">
                 Deterministic Virtual ECU Workbench built for accountable workshop diagnostics,
                 Modified Nodal Analysis circuit simulation, and verified OEM reference governance.
               </p>
@@ -213,38 +213,38 @@ export const CredentialsModal: React.FC<CredentialsModalProps> = ({
                 {CREATOR_CREDENTIALS.leaders.map((leader) => (
                   <article
                     key={leader.id}
-                    className="rounded-xl border border-[#203653] bg-[#0E192A]/95 p-3.5 flex flex-col gap-2.5 shadow-[inset_0_1px_0_rgba(220,240,255,0.04)]"
+                    className="rounded-xl border border-[#384550] bg-[#202B35]/95 p-3.5 flex flex-col gap-2.5 shadow-[inset_0_1px_0_rgba(240,240,237,0.04)]"
                   >
-                    <div className="flex items-center justify-between gap-2 border-b border-[#203653]/80 pb-2">
+                    <div className="flex items-center justify-between gap-2 border-b border-[#384550]/80 pb-2">
                       <span
                         className={`font-hud text-[11px] font-bold uppercase tracking-[0.13em] ${
-                          leader.accent === 'cyan' ? 'text-[#19C8F5]' : 'text-[#FFB020]'
+                          leader.accent === 'cyan' ? 'text-[#B8C1CA]' : 'text-[#B58A58]'
                         }`}
                       >
                         {leader.roleTitle}
                       </span>
                       {leader.accent === 'cyan' ? (
-                        <Cpu className="h-4 w-4 text-[#19C8F5] shrink-0" aria-hidden="true" />
+                        <Cpu className="h-4 w-4 text-[#B8C1CA] shrink-0" aria-hidden="true" />
                       ) : (
-                        <TrendingUp className="h-4 w-4 text-[#FFB020] shrink-0" aria-hidden="true" />
+                        <TrendingUp className="h-4 w-4 text-[#B58A58] shrink-0" aria-hidden="true" />
                       )}
                     </div>
                     <div>
-                      <h3 className="text-[15px] font-bold tracking-tight text-[#EAF3FF]">
+                      <h3 className="text-[15px] font-bold tracking-tight text-[#F0F0ED]">
                         {leader.name}
                       </h3>
                       <div
                         className={`mt-0.5 font-mono text-[11px] ${
-                          leader.accent === 'cyan' ? 'text-[#FFB020]' : 'text-[#19C8F5]'
+                          leader.accent === 'cyan' ? 'text-[#B58A58]' : 'text-[#B8C1CA]'
                         }`}
                       >
                         {leader.subtitle}
                       </div>
                     </div>
-                    <p className="text-[12px] leading-relaxed text-[#91A4BD]">{leader.bio}</p>
+                    <p className="text-[12px] leading-relaxed text-[#AEB9C4]">{leader.bio}</p>
                     {leader.email && (
-                      <div className="mt-auto pt-1 flex items-center gap-1.5 font-mono text-[11px] text-[#EAF3FF]/90">
-                        <Mail className="h-3.5 w-3.5 text-[#19C8F5] shrink-0" aria-hidden="true" />
+                      <div className="mt-auto pt-1 flex items-center gap-1.5 font-mono text-[11px] text-[#F0F0ED]/90">
+                        <Mail className="h-3.5 w-3.5 text-[#B58A58] shrink-0" aria-hidden="true" />
                         <span className="truncate">{leader.email}</span>
                       </div>
                     )}
@@ -257,31 +257,31 @@ export const CredentialsModal: React.FC<CredentialsModalProps> = ({
                 aria-label="Verified engineering and security standards"
                 className="hw-lcd-well rounded-xl p-3.5 space-y-2.5"
               >
-                <div className="flex items-center justify-between gap-2 border-b border-[#203653]/75 pb-2">
-                  <span className="flex items-center gap-2 font-hud text-[11.5px] font-bold uppercase tracking-[0.13em] text-[#EAF3FF]">
-                    <ShieldCheck className="h-4 w-4 text-[#20D889] shrink-0" aria-hidden="true" />
+                <div className="flex items-center justify-between gap-2 border-b border-[#384550]/75 pb-2">
+                  <span className="flex items-center gap-2 font-hud text-[11.5px] font-bold uppercase tracking-[0.13em] text-[#F0F0ED]">
+                    <ShieldCheck className="h-4 w-4 text-[#4D9A78] shrink-0" aria-hidden="true" />
                     Security &amp; Engineering Standards
                   </span>
-                  <span className="font-mono text-[10.5px] font-semibold text-[#20D889]">
+                  <span className="font-mono text-[10.5px] font-semibold text-[#4D9A78]">
                     Verified Architecture
                   </span>
                 </div>
 
                 <dl className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 font-mono text-[11px]">
                   <div className="space-y-0.5">
-                    <dt className="text-[#91A4BD] uppercase text-[9.5px] tracking-wider">
+                    <dt className="text-[#8795A2] uppercase text-[9.5px] tracking-wider">
                       Authentication &amp; Licensing
                     </dt>
-                    <dd className="text-[#EAF3FF] leading-snug">
+                    <dd className="text-[#F0F0ED] leading-snug">
                       Firebase RS256 Auth · SHA-256 License Control (1 Account · Max 2 Devices) ·
                       HMAC Offline Leases
                     </dd>
                   </div>
                   <div className="space-y-0.5">
-                    <dt className="text-[#91A4BD] uppercase text-[9.5px] tracking-wider">
+                    <dt className="text-[#8795A2] uppercase text-[9.5px] tracking-wider">
                       Automotive Reference Alignment
                     </dt>
-                    <dd className="text-[#EAF3FF] leading-snug">
+                    <dd className="text-[#F0F0ED] leading-snug">
                       Bosch ME7.5 Reference · ISO 3779 VIN · SAE J1979 OBD-II · ISO 11898 CAN
                     </dd>
                   </div>
@@ -290,7 +290,7 @@ export const CredentialsModal: React.FC<CredentialsModalProps> = ({
             </div>
 
             {/* Action Footer */}
-            <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-[#203653] bg-[#0A1220]/95 px-4 py-3 sm:px-5">
+            <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-[#384550] bg-[#18222C]/95 px-4 py-3 sm:px-5">
               <div className="flex flex-wrap items-center gap-2">
                 {onOpenLicenseModal && (
                   <button
@@ -299,7 +299,7 @@ export const CredentialsModal: React.FC<CredentialsModalProps> = ({
                       onClose();
                       onOpenLicenseModal();
                     }}
-                    className={`hw-btn inline-flex min-h-[38px] items-center gap-1.5 rounded-lg px-3 py-1.5 text-[12px] font-semibold text-[#FFB020] cursor-pointer whitespace-nowrap ${FOCUS_RING}`}
+                    className={`hw-btn inline-flex min-h-[38px] items-center gap-1.5 rounded-lg px-3 py-1.5 text-[12px] font-semibold text-[#B58A58] cursor-pointer whitespace-nowrap ${FOCUS_RING}`}
                   >
                     <KeyRound className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                     <span>Access License</span>
@@ -312,9 +312,9 @@ export const CredentialsModal: React.FC<CredentialsModalProps> = ({
                       onClose();
                       onOpenWalkthroughModal();
                     }}
-                    className={`hw-btn inline-flex min-h-[38px] items-center gap-1.5 rounded-lg px-3 py-1.5 text-[12px] font-semibold text-[#EAF3FF] cursor-pointer whitespace-nowrap ${FOCUS_RING}`}
+                    className={`hw-btn inline-flex min-h-[38px] items-center gap-1.5 rounded-lg px-3 py-1.5 text-[12px] font-semibold text-[#F0F0ED] cursor-pointer whitespace-nowrap ${FOCUS_RING}`}
                   >
-                    <HelpCircle className="h-3.5 w-3.5 text-[#19C8F5] shrink-0" aria-hidden="true" />
+                    <HelpCircle className="h-3.5 w-3.5 text-[#B8C1CA] shrink-0" aria-hidden="true" />
                     <span>Slide Walkthrough</span>
                   </button>
                 )}
@@ -325,9 +325,9 @@ export const CredentialsModal: React.FC<CredentialsModalProps> = ({
                     onClick={() => {
                       void generateSystemBlueprintPdf();
                     }}
-                    className={`hw-btn inline-flex min-h-[38px] items-center gap-1.5 rounded-lg px-3 py-1.5 text-[12px] font-semibold text-[#19C8F5] cursor-pointer whitespace-nowrap ${FOCUS_RING}`}
+                    className={`hw-btn inline-flex min-h-[38px] items-center gap-1.5 rounded-lg px-3 py-1.5 text-[12px] font-semibold text-[#B8C1CA] cursor-pointer whitespace-nowrap ${FOCUS_RING}`}
                   >
-                    <FileDown className="h-3.5 w-3.5 text-[#19C8F5] shrink-0" aria-hidden="true" />
+                    <FileDown className="h-3.5 w-3.5 text-[#B58A58] shrink-0" aria-hidden="true" />
                     <span>System Blueprint (PDF)</span>
                   </button>
                 )}

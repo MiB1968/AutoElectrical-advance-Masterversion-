@@ -3,6 +3,21 @@ import { createServer as createViteServer, type ViteDevServer } from 'vite';
 import { createAutoelectricApiApp } from './src/server/createApiApp';
 import { logFirebaseAuthStartupDiagnostics } from './src/server/services/firebaseAuthMiddleware';
 import { attachGeminiLiveVoiceWebSocket } from './src/server/services/geminiLiveVoiceServer';
+import { isSqlConfigured } from './src/db/index';
+import {
+  loadGatewaySnapshotFromSql,
+  loadScraperSnapshotFromSql,
+  syncGatewaySnapshotToSql,
+  syncScraperSnapshotToSql,
+} from './src/db/scraperAndGatewayRepo';
+import {
+  hydrateScraperStoreSnapshot,
+  registerScraperSqlSyncHook,
+} from './src/server/scraperPlugin/scraperStore';
+import {
+  hydrateGatewayStateFromSnapshot,
+  registerGatewaySqlSyncHook,
+} from './src/server/services/geminiFreeTierGateway';
 import dotenv from 'dotenv';
 import fs from 'node:fs';
 import http from 'node:http';
@@ -53,6 +68,27 @@ function resolveListenHost(): string {
 
 async function startServer() {
   logFirebaseAuthStartupDiagnostics();
+  if (isSqlConfigured()) {
+    registerScraperSqlSyncHook(syncScraperSnapshotToSql);
+    registerGatewaySqlSyncHook(syncGatewaySnapshotToSql);
+    try {
+      const [scraperSnap, gatewaySnap] = await Promise.all([
+        loadScraperSnapshotFromSql(),
+        loadGatewaySnapshotFromSql(),
+      ]);
+      if (scraperSnap) {
+        hydrateScraperStoreSnapshot(scraperSnap);
+      }
+      if (gatewaySnap) {
+        hydrateGatewayStateFromSnapshot(gatewaySnap);
+      }
+    } catch (err) {
+      console.warn(
+        '[Persistence] PostgreSQL startup hydration skipped (using local JSON fallback):',
+        err instanceof Error ? err.message : err
+      );
+    }
+  }
   const app = createAutoelectricApiApp();
   const httpServer = http.createServer(app);
   const liveVoiceWs = attachGeminiLiveVoiceWebSocket(httpServer);

@@ -65,20 +65,20 @@ export const PWAInstallGuideModal: React.FC<PWAInstallGuideModalProps> = ({
       aria-modal="true"
       aria-label="Install AutoElectric Lab Pro Progressive Web App Guide"
     >
-      <div className="flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-[4px] border border-[#324158] bg-[#0b1320] text-slate-100 shadow-2xl">
+      <div className="flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-[4px] border border-[#384550] bg-[#111820] text-[#F0F0ED] shadow-2xl">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-[#223044] bg-[#071426] px-4 py-3">
+        <div className="flex items-center justify-between border-b border-[#384550] bg-[#18222C] px-4 py-3">
           <div className="flex items-center gap-3">
             <img
               src={APP_LOGO_SRC}
               alt="AutoElectric Lab Pro"
-              className="h-8 w-8 rounded-[3px] border border-[#364863] bg-[#071426] object-contain p-0.5"
+              className="h-8 w-8 rounded-[3px] border border-[#384550] bg-[#111820] object-contain p-0.5"
             />
             <div>
-              <h2 className="font-mono text-sm font-bold uppercase tracking-wider text-slate-100">
+              <h2 className="font-mono text-sm font-bold uppercase tracking-wider text-[#F0F0ED]">
                 Install AutoElectric Lab Pro (PWA) &amp; Offline Workstation Guide
               </h2>
-              <p className="font-mono text-[10px] text-slate-400">
+              <p className="font-mono text-[10px] text-[#8795A2]">
                 Standalone App Mode · Android · Samsung Internet · Windows/Desktop · iPhone/iPad
               </p>
             </div>
@@ -87,7 +87,7 @@ export const PWAInstallGuideModal: React.FC<PWAInstallGuideModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Close PWA installation guide"
-            className="rounded-[2px] border border-[#344256] bg-[#131d2c] p-1.5 text-slate-400 hover:text-white cursor-pointer"
+            className="rounded-[2px] border border-[#384550] bg-[#202B35] p-1.5 text-[#AEB9C4] hover:bg-[#303D48] hover:text-[#F0F0ED] cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
@@ -96,38 +96,38 @@ export const PWAInstallGuideModal: React.FC<PWAInstallGuideModalProps> = ({
         {/* Body */}
         <div className="flex-1 space-y-4 overflow-y-auto p-4 font-mono text-xs">
           {/* Live Telemetry & One-Click Install / Update Action Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-[3px] border border-[#26364d] bg-[#0f1928] p-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-[3px] border border-[#384550] bg-[#18222C] p-3.5">
             <div className="space-y-1">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-[10px] uppercase text-slate-400">App Status:</span>
+                <span className="text-[10px] uppercase text-[#8795A2]">App Status:</span>
                 {pwa.isInstalled ? (
-                  <span className="inline-flex items-center gap-1 rounded-[2px] border border-emerald-500/50 bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
-                    <CheckCircle2 className="h-3.5 w-3.5" />
+                  <span className="inline-flex items-center gap-1 rounded-[2px] border border-[#4D9A78]/55 bg-[#4D9A78]/12 px-2 py-0.5 text-[10px] font-bold text-[#7BC4A3]">
+                    <CheckCircle2 className="h-3.5 w-3.5 text-[#4D9A78]" />
                     INSTALLED (STANDALONE MODE)
                   </span>
                 ) : pwa.isInstallable ? (
-                  <span className="inline-flex items-center gap-1 rounded-[2px] border border-amber-500/50 bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-300">
+                  <span className="inline-flex items-center gap-1 rounded-[2px] border border-[#D2A052]/55 bg-[#D2A052]/12 px-2 py-0.5 text-[10px] font-bold text-[#E4BA75]">
                     READY FOR ONE-CLICK INSTALL
                   </span>
                 ) : (
-                  <span className="inline-flex items-center gap-1 rounded-[2px] border border-sky-500/40 bg-sky-500/10 px-2 py-0.5 text-[10px] font-bold text-sky-300">
+                  <span className="inline-flex items-center gap-1 rounded-[2px] border border-[#6D9FC4]/55 bg-[#6D9FC4]/15 px-2 py-0.5 text-[10px] font-bold text-[#96BEDD]">
                     BROWSER TAB MODE ({pwa.platform.replace('_', ' ')})
                   </span>
                 )}
                 <span
                   className={`rounded-[2px] border px-2 py-0.5 text-[10px] font-bold ${
                     pwa.swRegistered
-                      ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
-                      : 'border-slate-600 bg-slate-800 text-slate-400'
+                      ? 'border-[#4D9A78]/55 bg-[#4D9A78]/12 text-[#7BC4A3]'
+                      : 'border-[#384550] bg-[#202B35] text-[#8795A2]'
                   }`}
                 >
                   SW: {pwa.swRegistered ? 'ACTIVE' : 'INITIALIZING'}
                 </span>
               </div>
-              <p className="text-[11px] text-slate-400">
-                Short Name: <strong className="text-slate-200">AutoElec Lab</strong> · Theme:{' '}
-                <strong className="text-slate-200">#071426</strong> · Orientation:{' '}
-                <strong className="text-slate-200">Portrait &amp; Landscape</strong>
+              <p className="text-[11px] text-[#8795A2]">
+                Short Name: <strong className="text-[#F0F0ED]">AutoElec Lab</strong> · Theme:{' '}
+                <strong className="text-[#F0F0ED]">#071426</strong> · Orientation:{' '}
+                <strong className="text-[#F0F0ED]">Portrait &amp; Landscape</strong>
               </p>
             </div>
 
@@ -136,7 +136,7 @@ export const PWAInstallGuideModal: React.FC<PWAInstallGuideModalProps> = ({
                 <button
                   type="button"
                   onClick={() => void handleDirectInstall()}
-                  className="hw-btn inline-flex items-center gap-1.5 rounded-[2px] border border-amber-400 bg-amber-500/25 px-3 py-2 text-xs font-bold uppercase text-amber-200 hover:bg-amber-500/35 cursor-pointer"
+                  className="hw-btn inline-flex items-center gap-1.5 rounded-[2px] border border-[#B58A58] bg-[#B58A58] px-3 py-2 text-xs font-bold uppercase text-[#111820] hover:bg-[#C39866] cursor-pointer"
                 >
                   <Download className="h-4 w-4" />
                   <span>Install App Now</span>
@@ -147,7 +147,7 @@ export const PWAInstallGuideModal: React.FC<PWAInstallGuideModalProps> = ({
                 <button
                   type="button"
                   onClick={pwa.applyUpdate}
-                  className="hw-btn inline-flex items-center gap-1.5 rounded-[2px] border border-emerald-400 bg-emerald-500/25 px-3 py-2 text-xs font-bold uppercase text-emerald-200 hover:bg-emerald-500/35 cursor-pointer"
+                  className="hw-btn inline-flex items-center gap-1.5 rounded-[2px] border border-[#4D9A78] bg-[#4D9A78]/18 px-3 py-2 text-xs font-bold uppercase text-[#7BC4A3] hover:bg-[#4D9A78]/28 cursor-pointer"
                 >
                   <RefreshCw className="h-4 w-4 animate-spin" />
                   <span>Apply Update Now</span>
@@ -157,10 +157,10 @@ export const PWAInstallGuideModal: React.FC<PWAInstallGuideModalProps> = ({
                   type="button"
                   onClick={() => void handleManualUpdateCheck()}
                   disabled={pwa.checkingUpdate}
-                  className="hw-btn inline-flex items-center gap-1.5 rounded-[2px] border border-[#364863] bg-[#162234] px-3 py-2 text-[11px] font-semibold uppercase text-slate-200 hover:border-sky-400 cursor-pointer"
+                  className="hw-btn inline-flex items-center gap-1.5 rounded-[2px] border border-[#384550] bg-[#202B35] px-3 py-2 text-[11px] font-semibold uppercase text-[#F0F0ED] hover:border-[#B58A58] hover:bg-[#303D48] cursor-pointer"
                 >
                   <RefreshCw
-                    className={`h-3.5 w-3.5 ${pwa.checkingUpdate ? 'animate-spin' : ''}`}
+                    className={`h-3.5 w-3.5 text-[#B8C1CA] ${pwa.checkingUpdate ? 'animate-spin' : ''}`}
                   />
                   <span>Check for Update</span>
                 </button>
@@ -169,7 +169,7 @@ export const PWAInstallGuideModal: React.FC<PWAInstallGuideModalProps> = ({
           </div>
 
           {statusMessage && (
-            <div className="rounded-[2px] border border-amber-500/50 bg-amber-500/10 px-3 py-2 text-amber-200">
+            <div className="rounded-[2px] border border-[#D2A052]/55 bg-[#D2A052]/12 px-3 py-2 text-[#E4BA75]">
               {statusMessage}
             </div>
           )}
@@ -180,15 +180,15 @@ export const PWAInstallGuideModal: React.FC<PWAInstallGuideModalProps> = ({
             <div
               className={`rounded-[3px] border p-3.5 ${
                 pwa.platform === 'ANDROID_CHROME'
-                  ? 'border-amber-400/70 bg-[#111e30]'
-                  : 'border-[#25344a] bg-[#0e1726]'
+                  ? 'border-[#B58A58] bg-[#263440]'
+                  : 'border-[#384550] bg-[#202B35]'
               }`}
             >
-              <div className="flex items-center gap-2 text-amber-300 font-bold uppercase">
+              <div className="flex items-center gap-2 text-[#B58A58] font-bold uppercase">
                 <Smartphone className="h-4 w-4 shrink-0" />
                 <span>1. Android Chrome Installation</span>
               </div>
-              <ol className="mt-2 list-inside list-decimal space-y-1.5 text-[11px] text-slate-300">
+              <ol className="mt-2 list-inside list-decimal space-y-1.5 text-[11px] text-[#AEB9C4]">
                 <li>
                   Tap the <strong>Install App</strong> button in the top AutoElectric Lab Pro toolbar
                   and confirm <strong>Install</strong> in the prompt.
@@ -211,15 +211,15 @@ export const PWAInstallGuideModal: React.FC<PWAInstallGuideModalProps> = ({
             <div
               className={`rounded-[3px] border p-3.5 ${
                 pwa.platform === 'SAMSUNG_INTERNET'
-                  ? 'border-amber-400/70 bg-[#111e30]'
-                  : 'border-[#25344a] bg-[#0e1726]'
+                  ? 'border-[#B58A58] bg-[#263440]'
+                  : 'border-[#384550] bg-[#202B35]'
               }`}
             >
-              <div className="flex items-center gap-2 text-sky-300 font-bold uppercase">
+              <div className="flex items-center gap-2 text-[#96BEDD] font-bold uppercase">
                 <Smartphone className="h-4 w-4 shrink-0" />
                 <span>2. Samsung Internet Installation</span>
               </div>
-              <ol className="mt-2 list-inside list-decimal space-y-1.5 text-[11px] text-slate-300">
+              <ol className="mt-2 list-inside list-decimal space-y-1.5 text-[11px] text-[#AEB9C4]">
                 <li>
                   Open AutoElectric Lab Pro in <strong>Samsung Internet</strong> on your Galaxy phone
                   or tablet.
@@ -239,15 +239,15 @@ export const PWAInstallGuideModal: React.FC<PWAInstallGuideModalProps> = ({
             <div
               className={`rounded-[3px] border p-3.5 ${
                 pwa.platform === 'DESKTOP_CHROMIUM'
-                  ? 'border-amber-400/70 bg-[#111e30]'
-                  : 'border-[#25344a] bg-[#0e1726]'
+                  ? 'border-[#B58A58] bg-[#263440]'
+                  : 'border-[#384550] bg-[#202B35]'
               }`}
             >
-              <div className="flex items-center gap-2 text-emerald-300 font-bold uppercase">
+              <div className="flex items-center gap-2 text-[#7BC4A3] font-bold uppercase">
                 <Laptop className="h-4 w-4 shrink-0" />
                 <span>3. Windows, macOS &amp; Desktop Chrome / Edge</span>
               </div>
-              <ol className="mt-2 list-inside list-decimal space-y-1.5 text-[11px] text-slate-300">
+              <ol className="mt-2 list-inside list-decimal space-y-1.5 text-[11px] text-[#AEB9C4]">
                 <li>
                   Click the <strong>Install App</strong> button in the top right of the AutoElectric
                   Lab Pro navigation bar.
@@ -267,15 +267,15 @@ export const PWAInstallGuideModal: React.FC<PWAInstallGuideModalProps> = ({
             <div
               className={`rounded-[3px] border p-3.5 ${
                 pwa.isIOS
-                  ? 'border-amber-400/70 bg-[#111e30]'
-                  : 'border-[#25344a] bg-[#0e1726]'
+                  ? 'border-[#B58A58] bg-[#263440]'
+                  : 'border-[#384550] bg-[#202B35]'
               }`}
             >
-              <div className="flex items-center gap-2 text-amber-300 font-bold uppercase">
+              <div className="flex items-center gap-2 text-[#E4BA75] font-bold uppercase">
                 <Share className="h-4 w-4 shrink-0" />
                 <span>4. iPhone &amp; iPad (Safari) Installation</span>
               </div>
-              <ol className="mt-2 list-inside list-decimal space-y-1.5 text-[11px] text-slate-300">
+              <ol className="mt-2 list-inside list-decimal space-y-1.5 text-[11px] text-[#AEB9C4]">
                 <li>
                   Open AutoElectric Lab Pro in <strong>Safari</strong> on iPhone or iPad (Apple iOS
                   does not support automatic <code>beforeinstallprompt</code> banners).
@@ -297,12 +297,12 @@ export const PWAInstallGuideModal: React.FC<PWAInstallGuideModalProps> = ({
 
           {/* 5. Updating & 6. Troubleshooting */}
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-            <div className="rounded-[3px] border border-[#25344a] bg-[#0e1726] p-3.5">
-              <div className="flex items-center gap-2 font-bold uppercase text-emerald-300">
-                <RefreshCw className="h-4 w-4 shrink-0" />
+            <div className="rounded-[3px] border border-[#384550] bg-[#202B35] p-3.5">
+              <div className="flex items-center gap-2 font-bold uppercase text-[#7BC4A3]">
+                <RefreshCw className="h-4 w-4 shrink-0 text-[#4D9A78]" />
                 <span>5. How to Update the Installed Application</span>
               </div>
-              <ul className="mt-2 list-inside list-disc space-y-1.5 text-[11px] text-slate-300">
+              <ul className="mt-2 list-inside list-disc space-y-1.5 text-[11px] text-[#AEB9C4]">
                 <li>
                   Whenever you open AutoElectric Lab Pro online, the Service Worker automatically
                   checks for new diagnostic engine or pinout releases in the background.
@@ -319,12 +319,12 @@ export const PWAInstallGuideModal: React.FC<PWAInstallGuideModalProps> = ({
               </ul>
             </div>
 
-            <div className="rounded-[3px] border border-[#25344a] bg-[#0e1726] p-3.5">
-              <div className="flex items-center gap-2 font-bold uppercase text-amber-300">
-                <Wrench className="h-4 w-4 shrink-0" />
+            <div className="rounded-[3px] border border-[#384550] bg-[#202B35] p-3.5">
+              <div className="flex items-center gap-2 font-bold uppercase text-[#E4BA75]">
+                <Wrench className="h-4 w-4 shrink-0 text-[#D2A052]" />
                 <span>6. Troubleshooting Installation Issues</span>
               </div>
-              <ul className="mt-2 list-inside list-disc space-y-1.5 text-[11px] text-slate-300">
+              <ul className="mt-2 list-inside list-disc space-y-1.5 text-[11px] text-[#AEB9C4]">
                 <li>
                   <strong>Install button opens this guide instead of a popup:</strong> Check if the
                   app is already installed on your device, or make sure you are not in{' '}
@@ -344,10 +344,10 @@ export const PWAInstallGuideModal: React.FC<PWAInstallGuideModalProps> = ({
           </div>
 
           {/* Security & Offline Policy Footer */}
-          <div className="flex items-start gap-2.5 rounded-[3px] border border-[#26364d] bg-[#09111d] p-3 text-[11px] text-slate-300">
-            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
+          <div className="flex items-start gap-2.5 rounded-[3px] border border-[#384550] bg-[#18222C] p-3 text-[11px] text-[#AEB9C4]">
+            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#4D9A78]" />
             <div>
-              <strong className="text-slate-100">Security &amp; Offline Integrity Guarantee:</strong>{' '}
+              <strong className="text-[#F0F0ED]">Security &amp; Offline Integrity Guarantee:</strong>{' '}
               The Service Worker caches only the static application shell and core workbench UI.
               Firebase Authentication tokens, License Key activation/validation responses,
               Administrator endpoints, and Gemini AI requests are strictly <strong>Network-Only</strong>{' '}

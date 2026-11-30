@@ -217,7 +217,7 @@ export const BenchTroubleScenarioDrawer: React.FC<BenchTroubleScenarioDrawerProp
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-[#02050b]/75 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex justify-end bg-black/80 backdrop-blur-[2px]"
       onClick={onClose}
     >
       <aside
@@ -225,21 +225,21 @@ export const BenchTroubleScenarioDrawer: React.FC<BenchTroubleScenarioDrawerProp
         aria-modal="true"
         aria-labelledby="bench-trouble-drawer-title"
         onClick={(e) => e.stopPropagation()}
-        className="flex h-full w-full max-w-[468px] flex-col border-l border-[#203653] bg-[#0a1220] text-[#eaf3ff] shadow-2xl"
+        className="flex h-full w-full max-w-[468px] flex-col border-l border-[#384550] bg-[#111820] text-[#F0F0ED] shadow-2xl"
       >
         {/* Drawer Header */}
-        <header className="flex shrink-0 items-start justify-between gap-2 border-b border-[#203653] bg-[#0e192a] px-4 py-3">
+        <header className="flex shrink-0 items-start justify-between gap-2 border-b border-[#384550] bg-[#18222C] px-4 py-3">
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <LabDrawerIcon name="trouble-drawer" size={24} className="h-5 w-5 shrink-0" />
               <h2
                 id="bench-trouble-drawer-title"
-                className="truncate font-mono text-xs font-bold uppercase tracking-wider text-[#eaf3ff] sm:text-sm"
+                className="truncate font-mono text-xs font-bold uppercase tracking-wider text-[#F0F0ED] sm:text-sm"
               >
                 Trouble Scenario Emulator
               </h2>
             </div>
-            <p className="mt-1 text-[11px] leading-snug text-[#91a4bd]">
+            <p className="mt-1 text-[11px] leading-snug text-[#AEB9C4]">
               Emulate no-start, lost KL30 battery / KL15 ignition, CKP loss, and open/short faults inside live MNA simulation.
             </p>
           </div>
@@ -247,7 +247,7 @@ export const BenchTroubleScenarioDrawer: React.FC<BenchTroubleScenarioDrawerProp
             type="button"
             onClick={onClose}
             aria-label="Close trouble scenario drawer"
-            className="hw-btn inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[#d9e8fa] hover:text-white cursor-pointer"
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#384550] bg-[#202B35] text-[#AEB9C4] hover:bg-[#263440] hover:text-[#F0F0ED] cursor-pointer transition-colors"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -258,10 +258,10 @@ export const BenchTroubleScenarioDrawer: React.FC<BenchTroubleScenarioDrawerProp
           {/* Live Supply & Pulse Probe Status Card */}
           <section
             aria-label="Live supply and pulse probe indicator"
-            className={`rounded-xl border p-3 ${
+            className={`rounded-lg border p-3 ${
               isHealthy
-                ? 'border-[#20d889]/45 bg-[#082119]/50'
-                : 'border-[#ff4d62]/60 bg-[#260c15]/55'
+                ? 'border-[#4D9A78]/55 bg-[#4D9A78]/10'
+                : 'border-[#CF6464]/60 bg-[#CF6464]/12'
             }`}
           >
             <div className="flex items-start justify-between gap-2">
@@ -276,24 +276,24 @@ export const BenchTroubleScenarioDrawer: React.FC<BenchTroubleScenarioDrawerProp
                     <span
                       className={`font-mono text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md border ${
                         isHealthy
-                          ? 'border-[#20d889]/50 bg-[#08291e]/80 text-[#20d889]'
-                          : 'border-[#ff4d62]/60 bg-[#330d19]/80 text-[#ff8a99]'
+                          ? 'border-[#4D9A78]/55 bg-[#4D9A78]/15 text-[#7BC4A3]'
+                          : 'border-[#CF6464]/60 bg-[#CF6464]/15 text-[#E59292]'
                       }`}
                     >
                       {isHealthy ? 'PULSES & SIGNALS ACTIVE' : 'NO PULSE / NO SIGNAL'}
                     </span>
-                    <span className="font-mono text-[9.5px] uppercase tracking-wide text-[#91a4bd]">
+                    <span className="font-mono text-[9.5px] uppercase tracking-wide text-[#8795A2]">
                       SIMULATED MNA TELEMETRY
                     </span>
                   </div>
                   <h3
                     className={`mt-1.5 font-mono text-xs font-bold leading-snug ${
-                      isHealthy ? 'text-emerald-200' : 'text-rose-200'
+                      isHealthy ? 'text-[#7BC4A3]' : 'text-[#E59292]'
                     }`}
                   >
                     {evaluation.headlineTitle}
                   </h3>
-                  <p className="mt-0.5 text-[11px] leading-relaxed text-slate-300">
+                  <p className="mt-0.5 text-[11px] leading-relaxed text-[#AEB9C4]">
                     {evaluation.headlineDetail}
                   </p>
                 </div>
@@ -301,14 +301,14 @@ export const BenchTroubleScenarioDrawer: React.FC<BenchTroubleScenarioDrawerProp
             </div>
 
             {showGateUnlockHint && (
-              <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-[2px] border border-amber-500/50 bg-amber-950/40 px-2.5 py-2 text-[11px]">
-                <span className="text-amber-200">
+              <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-[2px] border border-[#D2A052]/55 bg-[#D2A052]/12 px-2.5 py-2 text-[11px]">
+                <span className="text-[#E4BA75]">
                   Pre-Bench Safety Gate is holding PSU OFF.
                 </span>
                 <button
                   type="button"
                   onClick={onBypassPreBenchGate}
-                  className="hw-btn hw-btn-amber rounded-[2px] px-2.5 py-1 font-mono text-[10px] font-bold uppercase cursor-pointer"
+                  className="border border-[#B58A58] bg-[#B58A58] hover:bg-[#C39866] text-[#111820] rounded-[2px] px-2.5 py-1 font-mono text-[10px] font-bold uppercase cursor-pointer transition-colors"
                 >
                   <Power className="mr-1 inline h-3 w-3" aria-hidden="true" />
                   Unlock PSU Output
@@ -321,14 +321,14 @@ export const BenchTroubleScenarioDrawer: React.FC<BenchTroubleScenarioDrawerProp
               <div
                 className={`rounded-[2px] border px-2 py-1.5 ${
                   evaluation.isBatteryKl30Ok
-                    ? 'border-emerald-500/35 bg-[#11161f]'
-                    : 'border-rose-500/60 bg-rose-950/40'
+                    ? 'border-[#4D9A78]/45 bg-[#18222C]'
+                    : 'border-[#CF6464]/60 bg-[#CF6464]/15'
                 }`}
               >
-                <div className="text-[9.5px] uppercase text-slate-400">KL30 Pin 3</div>
+                <div className="text-[9.5px] uppercase text-[#8795A2]">KL30 Pin 3</div>
                 <div
                   className={`font-bold ${
-                    evaluation.isBatteryKl30Ok ? 'text-emerald-300' : 'text-rose-300'
+                    evaluation.isBatteryKl30Ok ? 'text-[#7BC4A3]' : 'text-[#E59292]'
                   }`}
                 >
                   {evaluation.kl30Volts.toFixed(2)}V
@@ -337,14 +337,14 @@ export const BenchTroubleScenarioDrawer: React.FC<BenchTroubleScenarioDrawerProp
               <div
                 className={`rounded-[2px] border px-2 py-1.5 ${
                   evaluation.isIgnitionKl15Ok
-                    ? 'border-emerald-500/35 bg-[#11161f]'
-                    : 'border-rose-500/60 bg-rose-950/40'
+                    ? 'border-[#4D9A78]/45 bg-[#18222C]'
+                    : 'border-[#CF6464]/60 bg-[#CF6464]/15'
                 }`}
               >
-                <div className="text-[9.5px] uppercase text-slate-400">KL15 Pin 4</div>
+                <div className="text-[9.5px] uppercase text-[#8795A2]">KL15 Pin 4</div>
                 <div
                   className={`font-bold ${
-                    evaluation.isIgnitionKl15Ok ? 'text-emerald-300' : 'text-rose-300'
+                    evaluation.isIgnitionKl15Ok ? 'text-[#7BC4A3]' : 'text-[#E59292]'
                   }`}
                 >
                   {evaluation.kl15Volts.toFixed(2)}V
@@ -353,14 +353,14 @@ export const BenchTroubleScenarioDrawer: React.FC<BenchTroubleScenarioDrawerProp
               <div
                 className={`rounded-[2px] border px-2 py-1.5 ${
                   evaluation.isVrefOk
-                    ? 'border-emerald-500/35 bg-[#11161f]'
-                    : 'border-rose-500/60 bg-rose-950/40'
+                    ? 'border-[#4D9A78]/45 bg-[#18222C]'
+                    : 'border-[#CF6464]/60 bg-[#CF6464]/15'
                 }`}
               >
-                <div className="text-[9.5px] uppercase text-slate-400">VREF Pin 5</div>
+                <div className="text-[9.5px] uppercase text-[#8795A2]">VREF Pin 5</div>
                 <div
                   className={`font-bold ${
-                    evaluation.isVrefOk ? 'text-emerald-300' : 'text-rose-300'
+                    evaluation.isVrefOk ? 'text-[#7BC4A3]' : 'text-[#E59292]'
                   }`}
                 >
                   {evaluation.vrefVolts.toFixed(2)}V
@@ -369,14 +369,14 @@ export const BenchTroubleScenarioDrawer: React.FC<BenchTroubleScenarioDrawerProp
               <div
                 className={`rounded-[2px] border px-2 py-1.5 ${
                   evaluation.isCkpOk
-                    ? 'border-cyan-500/35 bg-[#11161f]'
-                    : 'border-rose-500/60 bg-rose-950/40'
+                    ? 'border-[#6D9FC4]/50 bg-[#18222C]'
+                    : 'border-[#CF6464]/60 bg-[#CF6464]/15'
                 }`}
               >
-                <div className="text-[9.5px] uppercase text-slate-400">CKP / RPM</div>
+                <div className="text-[9.5px] uppercase text-[#8795A2]">CKP / RPM</div>
                 <div
                   className={`font-bold ${
-                    evaluation.isCkpOk ? 'text-cyan-300' : 'text-rose-300'
+                    evaluation.isCkpOk ? 'text-[#96BEDD]' : 'text-[#E59292]'
                   }`}
                 >
                   {evaluation.isCkpOk
@@ -391,17 +391,17 @@ export const BenchTroubleScenarioDrawer: React.FC<BenchTroubleScenarioDrawerProp
             {/* Crank / Idle Test Controls */}
             {onSetTestRpmMode && (
               <div className="mt-2 flex flex-wrap items-center gap-1.5 font-mono text-[10px]">
-                <span className="inline-flex items-center gap-1 text-slate-400 mr-1">
-                  <Gauge className="h-3 w-3 text-cyan-400" aria-hidden="true" />
+                <span className="inline-flex items-center gap-1 text-[#8795A2] mr-1">
+                  <Gauge className="h-3 w-3 text-[#B8C1CA]" aria-hidden="true" />
                   Engine Test:
                 </span>
                 <button
                   type="button"
                   onClick={() => onSetTestRpmMode('CRANK_250')}
-                  className={`hw-btn rounded-[2px] px-2 py-1 cursor-pointer ${
+                  className={`border rounded-[2px] px-2 py-1 cursor-pointer transition-colors ${
                     evaluation.isEngineTesting && evaluation.testRpm <= 350
-                      ? 'hw-btn-amber font-bold'
-                      : 'text-slate-300'
+                      ? 'border-[#B58A58] bg-[#263440] text-[#B58A58] font-bold'
+                      : 'border-[#384550] bg-[#202B35] text-[#AEB9C4] hover:text-[#F0F0ED]'
                   }`}
                 >
                   Crank Test (250 RPM)
@@ -409,10 +409,10 @@ export const BenchTroubleScenarioDrawer: React.FC<BenchTroubleScenarioDrawerProp
                 <button
                   type="button"
                   onClick={() => onSetTestRpmMode('IDLE_850')}
-                  className={`hw-btn rounded-[2px] px-2 py-1 cursor-pointer ${
+                  className={`border rounded-[2px] px-2 py-1 cursor-pointer transition-colors ${
                     evaluation.isEngineTesting && evaluation.testRpm > 350
-                      ? 'hw-btn-amber font-bold'
-                      : 'text-slate-300'
+                      ? 'border-[#B58A58] bg-[#263440] text-[#B58A58] font-bold'
+                      : 'border-[#384550] bg-[#202B35] text-[#AEB9C4] hover:text-[#F0F0ED]'
                   }`}
                 >
                   Idle (850 RPM)
@@ -421,7 +421,7 @@ export const BenchTroubleScenarioDrawer: React.FC<BenchTroubleScenarioDrawerProp
                   <button
                     type="button"
                     onClick={() => onSetTestRpmMode('STOP')}
-                    className="hw-btn rounded-[2px] px-2 py-1 text-slate-300 cursor-pointer"
+                    className="border border-[#384550] bg-[#202B35] hover:bg-[#263440] rounded-[2px] px-2 py-1 text-[#AEB9C4] hover:text-[#F0F0ED] cursor-pointer"
                   >
                     Stop
                   </button>
@@ -438,38 +438,38 @@ export const BenchTroubleScenarioDrawer: React.FC<BenchTroubleScenarioDrawerProp
                     key={ch.pinId}
                     className={`flex items-center justify-between gap-2 rounded-[2px] border px-2.5 py-1.5 text-[11px] ${
                       ch.hasOutput
-                        ? 'border-emerald-500/30 bg-[#10151d]'
-                        : 'border-rose-500/45 bg-[#1b1116]'
-                    } ${isSelected ? 'ring-1 ring-amber-400/70' : ''}`}
+                        ? 'border-[#4D9A78]/40 bg-[#18222C]'
+                        : 'border-[#CF6464]/50 bg-[#CF6464]/10'
+                    } ${isSelected ? 'ring-1 ring-[#B58A58]' : ''}`}
                   >
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-1.5 font-mono">
                         {ch.hasOutput ? (
                           <Zap
-                            className="h-3.5 w-3.5 shrink-0 text-emerald-400"
+                            className="h-3.5 w-3.5 shrink-0 text-[#4D9A78]"
                             aria-hidden="true"
                           />
                         ) : (
                           <ZapOff
-                            className="h-3.5 w-3.5 shrink-0 text-rose-400"
+                            className="h-3.5 w-3.5 shrink-0 text-[#CF6464]"
                             aria-hidden="true"
                           />
                         )}
-                        <span className="font-bold text-slate-100">{ch.label}</span>
+                        <span className="font-bold text-[#F0F0ED]">{ch.label}</span>
                         <span
                           className={`rounded-[2px] px-1.5 py-0.5 text-[9.5px] font-bold ${
                             ch.hasOutput
-                              ? 'bg-emerald-950 text-emerald-300 border border-emerald-500/40'
-                              : 'bg-rose-950 text-rose-300 border border-rose-500/50'
+                              ? 'bg-[#4D9A78]/15 text-[#7BC4A3] border border-[#4D9A78]/45'
+                              : 'bg-[#CF6464]/15 text-[#E59292] border border-[#CF6464]/50'
                           }`}
                         >
                           {ch.statusLabel}
                         </span>
-                        <span className="text-[10px] text-slate-400">
+                        <span className="text-[10px] text-[#8795A2]">
                           {ch.voltageV.toFixed(2)}V
                         </span>
                       </div>
-                      <p className="mt-0.5 truncate text-[10.5px] text-slate-300" title={ch.reason}>
+                      <p className="mt-0.5 truncate text-[10.5px] text-[#AEB9C4]" title={ch.reason}>
                         {ch.reason}
                       </p>
                     </div>
@@ -478,7 +478,7 @@ export const BenchTroubleScenarioDrawer: React.FC<BenchTroubleScenarioDrawerProp
                         type="button"
                         onClick={() => onFocusProbePin(ch.pinId, `${ch.label} (Pin ${ch.pinNumber})`, false)}
                         title={`Attach Red DMM Probe & select Pin ${ch.pinNumber}`}
-                        className="hw-btn rounded-[2px] px-2 py-1 text-slate-200 hover:text-amber-300 cursor-pointer"
+                        className="border border-[#384550] bg-[#202B35] hover:bg-[#263440] rounded-[2px] px-2 py-1 text-[#F0F0ED] hover:text-[#B58A58] cursor-pointer transition-colors"
                       >
                         Probe
                       </button>
@@ -486,7 +486,7 @@ export const BenchTroubleScenarioDrawer: React.FC<BenchTroubleScenarioDrawerProp
                         type="button"
                         onClick={() => onFocusProbePin(ch.pinId, `${ch.label} (Pin ${ch.pinNumber})`, true)}
                         title={`Probe & open Oscilloscope on Pin ${ch.pinNumber}`}
-                        className="hw-btn rounded-[2px] px-2 py-1 text-cyan-300 hover:text-cyan-100 cursor-pointer"
+                        className="border border-[#384550] bg-[#202B35] hover:bg-[#263440] rounded-[2px] px-2 py-1 text-[#B8C1CA] hover:text-[#F0F0ED] cursor-pointer transition-colors"
                       >
                         Scope
                       </button>
@@ -498,20 +498,20 @@ export const BenchTroubleScenarioDrawer: React.FC<BenchTroubleScenarioDrawerProp
           </section>
 
           {/* Restore / Clear Action Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-[3px] border border-[#2b3341] bg-[#191f2a] px-2.5 py-2">
-            <div className="font-mono text-[10.5px] text-slate-300">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-[3px] border border-[#384550] bg-[#18222C] px-2.5 py-2">
+            <div className="font-mono text-[10.5px] text-[#AEB9C4]">
               Active Faults:{' '}
-              <span className={activeFaultCount > 0 ? 'font-bold text-rose-300' : 'text-emerald-300'}>
+              <span className={activeFaultCount > 0 ? 'font-bold text-[#E59292]' : 'text-[#7BC4A3]'}>
                 {activeFaultCount}
               </span>
               {cutWireCount > 0 && (
-                <span className="ml-2 text-amber-300">· {cutWireCount} Wire Cut</span>
+                <span className="ml-2 text-[#E4BA75]">· {cutWireCount} Wire Cut</span>
               )}
             </div>
             <button
               type="button"
               onClick={onClearAllTroubles}
-              className="hw-btn inline-flex items-center gap-1.5 rounded-[2px] border-emerald-500/50 bg-emerald-950/40 px-2.5 py-1.5 font-mono text-[10.5px] font-bold text-emerald-200 hover:bg-emerald-900/50 cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-[2px] border border-[#4D9A78]/55 bg-[#4D9A78]/15 px-2.5 py-1.5 font-mono text-[10.5px] font-bold text-[#7BC4A3] hover:bg-[#4D9A78]/25 cursor-pointer transition-colors"
             >
               <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
               Restore Nominal Bench
@@ -524,10 +524,10 @@ export const BenchTroubleScenarioDrawer: React.FC<BenchTroubleScenarioDrawerProp
               <button
                 type="button"
                 onClick={() => setCatalogScope('UNIVERSITY_LAB')}
-                className={`hw-btn inline-flex items-center justify-center gap-1 rounded-[2px] px-2 py-1.5 font-bold uppercase whitespace-nowrap cursor-pointer ${
+                className={`border inline-flex items-center justify-center gap-1 rounded-[2px] px-2 py-1.5 font-bold uppercase whitespace-nowrap cursor-pointer transition-colors ${
                   effectiveScope === 'UNIVERSITY_LAB'
-                    ? 'hw-btn-amber text-amber-200'
-                    : 'text-slate-300 hover:text-white'
+                    ? 'border-[#B58A58] bg-[#263440] text-[#B58A58]'
+                    : 'border-[#384550] bg-[#202B35] text-[#AEB9C4] hover:text-[#F0F0ED]'
                 }`}
               >
                 <GraduationCap className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -536,10 +536,10 @@ export const BenchTroubleScenarioDrawer: React.FC<BenchTroubleScenarioDrawerProp
               <button
                 type="button"
                 onClick={() => setCatalogScope('CORE')}
-                className={`hw-btn inline-flex items-center justify-center gap-1 rounded-[2px] px-2 py-1.5 font-bold uppercase whitespace-nowrap cursor-pointer ${
+                className={`border inline-flex items-center justify-center gap-1 rounded-[2px] px-2 py-1.5 font-bold uppercase whitespace-nowrap cursor-pointer transition-colors ${
                   effectiveScope === 'CORE'
-                    ? 'hw-btn-amber text-amber-200'
-                    : 'text-slate-300 hover:text-white'
+                    ? 'border-[#B58A58] bg-[#263440] text-[#B58A58]'
+                    : 'border-[#384550] bg-[#202B35] text-[#AEB9C4] hover:text-[#F0F0ED]'
                 }`}
               >
                 <LabDrawerIcon name="modular" size={24} className="h-3.5 w-3.5 shrink-0" />
@@ -548,10 +548,10 @@ export const BenchTroubleScenarioDrawer: React.FC<BenchTroubleScenarioDrawerProp
               <button
                 type="button"
                 onClick={() => setCatalogScope('PH_520')}
-                className={`hw-btn inline-flex items-center justify-center gap-1 rounded-[2px] px-2 py-1.5 font-bold uppercase whitespace-nowrap cursor-pointer ${
+                className={`border inline-flex items-center justify-center gap-1 rounded-[2px] px-2 py-1.5 font-bold uppercase whitespace-nowrap cursor-pointer transition-colors ${
                   effectiveScope === 'PH_520'
-                    ? 'hw-btn-amber text-amber-200'
-                    : 'text-slate-300 hover:text-white'
+                    ? 'border-[#B58A58] bg-[#263440] text-[#B58A58]'
+                    : 'border-[#384550] bg-[#202B35] text-[#AEB9C4] hover:text-[#F0F0ED]'
                 }`}
               >
                 <LabDrawerIcon name="server-drawer" size={24} className="h-3.5 w-3.5 shrink-0" />
@@ -560,13 +560,13 @@ export const BenchTroubleScenarioDrawer: React.FC<BenchTroubleScenarioDrawerProp
             </div>
 
             {effectiveScope === 'UNIVERSITY_LAB' && (
-              <div className="space-y-2 rounded-lg border border-[#203653] bg-[#0e192a] p-2.5">
+              <div className="space-y-2 rounded-lg border border-[#384550] bg-[#18222C] p-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <div className="font-mono text-[10.5px] font-bold uppercase tracking-wide text-amber-300">
+                    <div className="font-mono text-[10.5px] font-bold uppercase tracking-wide text-[#B58A58]">
                       University Automotive Lab — 3-Tier Curriculum
                     </div>
-                    <p className="text-[10.5px] text-slate-400">
+                    <p className="text-[10.5px] text-[#8795A2]">
                       Pumili ng antas para sa live auto-graded MNA/DMM bench training at Verified A4 PDF exam sheet.
                     </p>
                   </div>
@@ -574,7 +574,7 @@ export const BenchTroubleScenarioDrawer: React.FC<BenchTroubleScenarioDrawerProp
                     <button
                       type="button"
                       onClick={() => onOpenUniversityPdfModal('VERIFY')}
-                      className="hw-btn inline-flex items-center gap-1 rounded-md px-2 py-1 font-mono text-[10px] text-cyan-200 hover:text-white whitespace-nowrap cursor-pointer"
+                      className="border border-[#384550] bg-[#202B35] hover:bg-[#263440] inline-flex items-center gap-1 rounded-md px-2 py-1 font-mono text-[10px] text-[#B8C1CA] hover:text-[#F0F0ED] whitespace-nowrap cursor-pointer transition-colors"
                     >
                       <ShieldCheck className="h-3 w-3 shrink-0" aria-hidden="true" />
                       <span>Verify Sheet</span>
@@ -589,21 +589,21 @@ export const BenchTroubleScenarioDrawer: React.FC<BenchTroubleScenarioDrawerProp
                     const toneBorder =
                       tier.accentTone === 'emerald'
                         ? isSelected
-                          ? 'border-emerald-400/80 bg-emerald-950/50 text-emerald-100'
-                          : 'border-[#203653] bg-[#0a1220] text-slate-300 hover:border-emerald-500/40'
+                          ? 'border-[#4D9A78]/80 bg-[#4D9A78]/15 text-[#F0F0ED]'
+                          : 'border-[#384550] bg-[#111820] text-[#AEB9C4] hover:border-[#4D9A78]/50'
                         : tier.accentTone === 'amber'
                           ? isSelected
-                            ? 'border-amber-400/80 bg-amber-950/50 text-amber-100'
-                            : 'border-[#203653] bg-[#0a1220] text-slate-300 hover:border-amber-500/40'
+                            ? 'border-[#D2A052]/80 bg-[#D2A052]/15 text-[#F0F0ED]'
+                            : 'border-[#384550] bg-[#111820] text-[#AEB9C4] hover:border-[#D2A052]/50'
                           : isSelected
-                            ? 'border-rose-400/80 bg-rose-950/50 text-rose-100'
-                            : 'border-[#203653] bg-[#0a1220] text-slate-300 hover:border-rose-500/40';
+                            ? 'border-[#CF6464]/80 bg-[#CF6464]/15 text-[#F0F0ED]'
+                            : 'border-[#384550] bg-[#111820] text-[#AEB9C4] hover:border-[#CF6464]/50';
                     const titleTone =
                       tier.accentTone === 'emerald'
-                        ? 'text-emerald-300'
+                        ? 'text-[#7BC4A3]'
                         : tier.accentTone === 'amber'
-                          ? 'text-amber-300'
-                          : 'text-rose-300';
+                          ? 'text-[#E4BA75]'
+                          : 'text-[#E59292]';
                     return (
                       <button
                         key={tier.id}
@@ -617,7 +617,7 @@ export const BenchTroubleScenarioDrawer: React.FC<BenchTroubleScenarioDrawerProp
                         <span className={`font-mono text-[10px] font-bold uppercase ${titleTone}`}>
                           {tier.titleTaglish}
                         </span>
-                        <ul className="mt-1 space-y-0.5 text-[9.5px] leading-snug text-slate-300">
+                        <ul className="mt-1 space-y-0.5 text-[9.5px] leading-snug text-[#AEB9C4]">
                           {tier.curriculumTopics.slice(0, 3).map((topic) => (
                             <li key={topic} className="truncate max-w-full">
                               • {topic}
@@ -632,7 +632,7 @@ export const BenchTroubleScenarioDrawer: React.FC<BenchTroubleScenarioDrawerProp
                   <button
                     type="button"
                     onClick={() => setUniversityTierFilter('ALL')}
-                    className="font-mono text-[10px] text-cyan-300 underline-offset-2 hover:underline cursor-pointer"
+                    className="font-mono text-[10px] text-[#B58A58] underline-offset-2 hover:underline cursor-pointer"
                   >
                     Ipakita lahat ng 3 Levels ({UNIVERSITY_LAB_MODULES.length} Modules)
                   </button>
@@ -641,9 +641,9 @@ export const BenchTroubleScenarioDrawer: React.FC<BenchTroubleScenarioDrawerProp
             )}
 
             {effectiveScope === 'PH_520' && (
-              <div className="space-y-1.5 rounded-[2px] border border-[#2d3646] bg-[#10151e] p-2">
+              <div className="space-y-1.5 rounded-[2px] border border-[#384550] bg-[#18222C] p-2">
                 <div className="flex flex-wrap items-center justify-between gap-1">
-                  <label className="block font-mono text-[10px] uppercase tracking-wide text-amber-300">
+                  <label className="block font-mono text-[10px] uppercase tracking-wide text-[#B58A58]">
                     PH System Domain (48 Domains · {PH_BENCH_TROUBLE_SCENARIOS.length.toLocaleString()} Scenarios)
                   </label>
                   <div className="flex flex-wrap items-center gap-1 font-mono text-[9.5px]">
@@ -663,8 +663,10 @@ export const BenchTroubleScenarioDrawer: React.FC<BenchTroubleScenarioDrawerProp
                           setBatchFilter(b.id);
                           setDomainFilter('ALL');
                         }}
-                        className={`hw-btn rounded-[2px] px-1.5 py-0.5 cursor-pointer ${
-                          batchFilter === b.id ? 'hw-btn-amber font-bold text-amber-200' : 'text-slate-300'
+                        className={`border rounded-[2px] px-1.5 py-0.5 cursor-pointer transition-colors ${
+                          batchFilter === b.id
+                            ? 'border-[#B58A58] bg-[#263440] font-bold text-[#B58A58]'
+                            : 'border-[#384550] bg-[#202B35] text-[#AEB9C4]'
                         }`}
                       >
                         {b.label}
@@ -679,7 +681,7 @@ export const BenchTroubleScenarioDrawer: React.FC<BenchTroubleScenarioDrawerProp
                     const val = e.target.value;
                     setDomainFilter(val === 'ALL' ? 'ALL' : (Number(val) as PhDomainNumber));
                   }}
-                  className="w-full rounded-[2px] border border-[#343e4f] bg-[#0c1017] px-2 py-1.5 font-mono text-[11px] text-slate-100 focus:border-amber-400 focus:outline-none"
+                  className="w-full rounded-[2px] border border-[#384550] bg-[#111820] px-2 py-1.5 font-mono text-[11px] text-[#F0F0ED] focus:border-[#B58A58] focus:outline-none"
                 >
                   <option value="ALL">
                     {batchFilter === 'BATCH_1'
@@ -729,7 +731,7 @@ export const BenchTroubleScenarioDrawer: React.FC<BenchTroubleScenarioDrawerProp
                     </optgroup>
                   )}
                 </select>
-                <p className="text-[10px] leading-snug text-slate-400">
+                <p className="text-[10px] leading-snug text-[#8795A2]">
                   Cross-referenced PH field catalog (Batches 1–4). Direct 16-pin faults &amp; electrical proxies trigger live MNA simulation; mechanical/HV/safety/pre-purchase items load safe reference telemetry.
                 </p>
               </div>
@@ -737,7 +739,7 @@ export const BenchTroubleScenarioDrawer: React.FC<BenchTroubleScenarioDrawerProp
 
             <div className="relative">
               <Search
-                className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400"
+                className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#8795A2]"
                 aria-hidden="true"
               />
               <input
@@ -750,7 +752,7 @@ export const BenchTroubleScenarioDrawer: React.FC<BenchTroubleScenarioDrawerProp
                     : 'Search no start, battery KL30, ignition KL15, no pulse, P0335...'
                 }
                 aria-label="Filter trouble scenarios"
-                className="w-full rounded-[2px] border border-[#343e4f] bg-[#0f131a] py-1.5 pl-8 pr-2.5 font-mono text-xs text-slate-100 placeholder:text-slate-500 focus:border-amber-400 focus:outline-none"
+                className="w-full rounded-[2px] border border-[#384550] bg-[#18222C] py-1.5 pl-8 pr-2.5 font-mono text-xs text-[#F0F0ED] placeholder:text-[#8795A2] focus:border-[#B58A58] focus:outline-none"
               />
             </div>
 
@@ -769,8 +771,10 @@ export const BenchTroubleScenarioDrawer: React.FC<BenchTroubleScenarioDrawerProp
                       role="tab"
                       aria-selected={active}
                       onClick={() => setCategoryFilter(tab.id)}
-                      className={`hw-btn rounded-[2px] px-2 py-1 uppercase tracking-wide cursor-pointer ${
-                        active ? 'hw-btn-amber font-bold' : 'text-slate-300 hover:text-white'
+                      className={`border rounded-[2px] px-2 py-1 uppercase tracking-wide cursor-pointer transition-colors ${
+                        active
+                          ? 'border-[#B58A58] bg-[#263440] text-[#B58A58] font-bold'
+                          : 'border-[#384550] bg-[#202B35] text-[#AEB9C4] hover:text-[#F0F0ED]'
                       }`}
                     >
                       {tab.label}
@@ -782,33 +786,33 @@ export const BenchTroubleScenarioDrawer: React.FC<BenchTroubleScenarioDrawerProp
           </div>
 
           {effectiveScope === 'PH_520' && (
-            <div className="flex items-center justify-between gap-2 rounded-[2px] border border-[#2a3342] bg-[#111620] px-2.5 py-1.5 font-mono text-[10px] text-slate-300">
+            <div className="flex items-center justify-between gap-2 rounded-[2px] border border-[#384550] bg-[#18222C] px-2.5 py-1.5 font-mono text-[10px] text-[#AEB9C4]">
               <span>
                 Showing{' '}
                 {filteredScenarios.length === 0
                   ? 0
                   : safePage * PH_PAGE_SIZE + 1}
                 –{Math.min((safePage + 1) * PH_PAGE_SIZE, filteredScenarios.length)} of{' '}
-                <strong className="text-amber-300">{filteredScenarios.length}</strong>
+                <strong className="text-[#B58A58]">{filteredScenarios.length}</strong>
               </span>
               <div className="flex items-center gap-1">
                 <button
                   type="button"
                   disabled={safePage <= 0}
                   onClick={() => setPhPage((p) => Math.max(0, p - 1))}
-                  className="hw-btn inline-flex items-center rounded-[2px] px-1.5 py-0.5 disabled:opacity-40 cursor-pointer"
+                  className="border border-[#384550] bg-[#202B35] hover:bg-[#263440] inline-flex items-center rounded-[2px] px-1.5 py-0.5 text-[#F0F0ED] disabled:opacity-40 cursor-pointer"
                   aria-label="Previous scenarios page"
                 >
                   <ChevronLeft className="h-3.5 w-3.5" />
                 </button>
-                <span className="px-1 text-slate-400">
+                <span className="px-1 text-[#8795A2]">
                   {safePage + 1}/{totalPages}
                 </span>
                 <button
                   type="button"
                   disabled={safePage >= totalPages - 1}
                   onClick={() => setPhPage((p) => Math.min(totalPages - 1, p + 1))}
-                  className="hw-btn inline-flex items-center rounded-[2px] px-1.5 py-0.5 disabled:opacity-40 cursor-pointer"
+                  className="border border-[#384550] bg-[#202B35] hover:bg-[#263440] inline-flex items-center rounded-[2px] px-1.5 py-0.5 text-[#F0F0ED] disabled:opacity-40 cursor-pointer"
                   aria-label="Next scenarios page"
                 >
                   <ChevronRight className="h-3.5 w-3.5" />
@@ -821,7 +825,7 @@ export const BenchTroubleScenarioDrawer: React.FC<BenchTroubleScenarioDrawerProp
           <div className="space-y-2.5 pb-2">
             {effectiveScope === 'UNIVERSITY_LAB' ? (
               filteredUniversityModules.length === 0 ? (
-                <div className="rounded-lg border border-[#203653] bg-[#0e192a] p-4 text-center font-mono text-xs text-slate-400">
+                <div className="rounded-lg border border-[#384550] bg-[#18222C] p-4 text-center font-mono text-xs text-[#8795A2]">
                   Walang tugmang University Lab module. Subukang i-clear ang search o pumili ng ibang Level.
                 </div>
               ) : (
@@ -835,42 +839,42 @@ export const BenchTroubleScenarioDrawer: React.FC<BenchTroubleScenarioDrawerProp
                         : 'Level 3 · Advanced';
                   const tierTextTone =
                     mod.tier === 'LEVEL_1_BEGINNER'
-                      ? 'text-emerald-300'
+                      ? 'text-[#7BC4A3]'
                       : mod.tier === 'LEVEL_2_INTERMEDIATE'
-                        ? 'text-amber-300'
-                        : 'text-rose-300';
+                        ? 'text-[#E4BA75]'
+                        : 'text-[#E59292]';
                   return (
                     <article
                       key={mod.id}
                       className={`rounded-lg border p-3 transition-colors ${
                         isActiveMod
-                          ? 'border-amber-400/80 bg-[#1e1a12]'
-                          : 'border-[#203653] bg-[#0e1726] hover:border-[#36547c]'
+                          ? 'border-[#B58A58] bg-[#263440]'
+                          : 'border-[#384550] bg-[#202B35] hover:border-[#4A5A67]'
                       }`}
                     >
                       <div className="flex flex-wrap items-center justify-between gap-1 text-[10.5px] font-mono">
                         <span className={`font-bold ${tierTextTone}`}>
                           {mod.exerciseCode} · {tierLabel}
                         </span>
-                        <span className="text-slate-400 tabular-nums">
+                        <span className="text-[#8795A2] tabular-nums">
                           {mod.steps.length} Steps
                           {mod.dtcCodes.length > 0 ? ` · ${mod.dtcCodes.join(', ')}` : ''}
                         </span>
                       </div>
-                      <h4 className="mt-1 text-xs font-semibold text-white sm:text-[13px]">
+                      <h4 className="mt-1 text-xs font-semibold text-[#F0F0ED] sm:text-[13px]">
                         {mod.titleTaglish}
                       </h4>
-                      <p className="mt-0.5 text-[11px] leading-snug text-slate-300">
+                      <p className="mt-0.5 text-[11px] leading-snug text-[#AEB9C4]">
                         {mod.objectiveTaglish}
                       </p>
-                      <div className="mt-2 text-[10.5px] font-mono text-slate-400">
+                      <div className="mt-2 text-[10.5px] font-mono text-[#8795A2]">
                         Target: {mod.targetUnit} · PSU Start: {mod.psuOverride.isOutputEnabled ? `${mod.psuOverride.voltageSetting.toFixed(1)}V ON` : 'OFF (Cold Check)'}
                       </div>
                       <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
                         <button
                           type="button"
                           onClick={() => onFocusProbePin(mod.focusPinId, mod.focusPinLabel, false)}
-                          className="hw-btn inline-flex items-center gap-1 rounded-md px-2 py-1 font-mono text-[10px] text-slate-300 hover:text-amber-300 cursor-pointer"
+                          className="border border-[#384550] bg-[#18222C] hover:bg-[#263440] inline-flex items-center gap-1 rounded-md px-2 py-1 font-mono text-[10px] text-[#AEB9C4] hover:text-[#B58A58] cursor-pointer transition-colors"
                         >
                           <Crosshair className="h-3 w-3" aria-hidden="true" />
                           <span>Focus {mod.focusPinLabel}</span>
@@ -883,10 +887,10 @@ export const BenchTroubleScenarioDrawer: React.FC<BenchTroubleScenarioDrawerProp
                             }
                             onClose();
                           }}
-                          className={`hw-btn inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 font-mono text-[10.5px] font-bold uppercase cursor-pointer ${
+                          className={`border inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 font-mono text-[10.5px] font-bold uppercase cursor-pointer transition-colors ${
                             isActiveMod
-                              ? 'border-amber-400 bg-amber-500/25 text-amber-100'
-                              : 'hw-btn-amber'
+                              ? 'border-[#B58A58] bg-[#263440] text-[#B58A58]'
+                              : 'border-[#B58A58] bg-[#B58A58] hover:bg-[#C39866] text-[#111820]'
                           }`}
                         >
                           <GraduationCap className="h-3.5 w-3.5" aria-hidden="true" />
@@ -898,7 +902,7 @@ export const BenchTroubleScenarioDrawer: React.FC<BenchTroubleScenarioDrawerProp
                 })
               )
             ) : visibleScenarios.length === 0 ? (
-              <div className="rounded-[3px] border border-[#2c3442] bg-[#181e28] p-4 text-center font-mono text-xs text-slate-400">
+              <div className="rounded-[3px] border border-[#384550] bg-[#18222C] p-4 text-center font-mono text-xs text-[#8795A2]">
                 No matching trouble scenarios found. Try clearing the search or domain filter.
               </div>
             ) : (
@@ -912,16 +916,16 @@ export const BenchTroubleScenarioDrawer: React.FC<BenchTroubleScenarioDrawerProp
                     key={scenario.id}
                     className={`rounded-[3px] border p-3 transition-colors ${
                       isActive
-                        ? 'border-amber-400/80 bg-[#221c12]'
-                        : 'border-[#2f3848] bg-[#181e27] hover:border-[#49566e]'
+                        ? 'border-[#B58A58] bg-[#263440]'
+                        : 'border-[#384550] bg-[#202B35] hover:border-[#4A5A67]'
                     }`}
                   >
                     <div className="flex flex-wrap items-center justify-between gap-1.5">
                       <span
                         className={`inline-flex items-center gap-1 rounded-[2px] border px-1.5 py-0.5 font-mono text-[9.5px] font-bold uppercase ${
                           scenario.severity === 'CRITICAL'
-                            ? 'border-rose-500/50 bg-rose-950/60 text-rose-200'
-                            : 'border-amber-500/50 bg-amber-950/60 text-amber-200'
+                            ? 'border-[#CF6464]/55 bg-[#CF6464]/12 text-[#E59292]'
+                            : 'border-[#D2A052]/55 bg-[#D2A052]/12 text-[#E4BA75]'
                         }`}
                       >
                         {scenario.category === 'POWER_IGNITION' ? (
@@ -939,7 +943,7 @@ export const BenchTroubleScenarioDrawer: React.FC<BenchTroubleScenarioDrawerProp
                           {scenario.relatedDtcs.map((dtc) => (
                             <span
                               key={dtc}
-                              className="rounded-[2px] border border-cyan-500/40 bg-cyan-950/50 px-1.5 py-0.5 font-bold text-cyan-200"
+                              className="rounded-[2px] border border-[#6D9FC4]/55 bg-[#6D9FC4]/15 px-1.5 py-0.5 font-bold text-[#96BEDD]"
                             >
                               {dtc}
                             </span>
@@ -949,17 +953,17 @@ export const BenchTroubleScenarioDrawer: React.FC<BenchTroubleScenarioDrawerProp
                     </div>
 
                     {phMeta && (
-                      <div className="mt-1 flex flex-wrap items-center gap-1.5 font-mono text-[9.5px] text-slate-400">
-                        <span className="rounded-[2px] border border-[#344055] bg-[#101620] px-1.5 py-0.5 text-slate-300">
+                      <div className="mt-1 flex flex-wrap items-center gap-1.5 font-mono text-[9.5px] text-[#8795A2]">
+                        <span className="rounded-[2px] border border-[#384550] bg-[#18222C] px-1.5 py-0.5 text-[#AEB9C4]">
                           Domain {phMeta.domainNumber} · p.{phMeta.sourcePage}
                         </span>
                         <span
                           className={`rounded-[2px] border px-1.5 py-0.5 ${
                             phMeta.emulationFidelity === 'DIRECT_16PIN_FAULT'
-                              ? 'border-emerald-500/40 bg-emerald-950/40 text-emerald-300'
+                              ? 'border-[#4D9A78]/55 bg-[#4D9A78]/12 text-[#7BC4A3]'
                               : phMeta.emulationFidelity === 'ELECTRICAL_PROXY'
-                                ? 'border-amber-500/40 bg-amber-950/40 text-amber-300'
-                                : 'border-slate-500/40 bg-slate-900 text-slate-300'
+                                ? 'border-[#D2A052]/55 bg-[#D2A052]/12 text-[#E4BA75]'
+                                : 'border-[#384550] bg-[#18222C] text-[#AEB9C4]'
                           }`}
                         >
                           {phMeta.emulationFidelity === 'DIRECT_16PIN_FAULT'
@@ -971,19 +975,19 @@ export const BenchTroubleScenarioDrawer: React.FC<BenchTroubleScenarioDrawerProp
                       </div>
                     )}
 
-                    <h4 className="mt-1.5 text-xs font-bold text-slate-100 sm:text-[13px]">
+                    <h4 className="mt-1.5 text-xs font-bold text-[#F0F0ED] sm:text-[13px]">
                       {scenario.title}
                     </h4>
-                    <p className="mt-0.5 text-[11px] leading-snug text-slate-300">
+                    <p className="mt-0.5 text-[11px] leading-snug text-[#AEB9C4]">
                       {scenario.subtitle}
                     </p>
 
-                    <div className="mt-2 rounded-[2px] border border-[#2a3342] bg-[#10141c] px-2 py-1.5 font-mono text-[10.5px] text-amber-200">
-                      <span className="text-slate-400">Probe Result: </span>
+                    <div className="mt-2 rounded-[2px] border border-[#384550] bg-[#18222C] px-2 py-1.5 font-mono text-[10.5px] text-[#E4BA75]">
+                      <span className="text-[#8795A2]">Probe Result: </span>
                       {scenario.expectedProbeOutcome}
                     </div>
 
-                    <p className="mt-1.5 text-[10.5px] leading-snug text-slate-400">
+                    <p className="mt-1.5 text-[10.5px] leading-snug text-[#8795A2]">
                       {scenario.diagnosticHint}
                     </p>
 
@@ -991,7 +995,7 @@ export const BenchTroubleScenarioDrawer: React.FC<BenchTroubleScenarioDrawerProp
                       <button
                         type="button"
                         onClick={() => onFocusProbePin(scenario.focusPinId, scenario.focusPinLabel, false)}
-                        className="hw-btn inline-flex items-center gap-1 rounded-[2px] px-2 py-1 font-mono text-[10px] text-slate-300 hover:text-amber-300 cursor-pointer"
+                        className="border border-[#384550] bg-[#18222C] hover:bg-[#263440] inline-flex items-center gap-1 rounded-[2px] px-2 py-1 font-mono text-[10px] text-[#AEB9C4] hover:text-[#B58A58] cursor-pointer transition-colors"
                       >
                         <Crosshair className="h-3 w-3" aria-hidden="true" />
                         Probe {scenario.focusPinLabel}
@@ -1000,10 +1004,10 @@ export const BenchTroubleScenarioDrawer: React.FC<BenchTroubleScenarioDrawerProp
                       <button
                         type="button"
                         onClick={() => onApplyScenario(scenario)}
-                        className={`hw-btn inline-flex items-center gap-1.5 rounded-[2px] px-3 py-1.5 font-mono text-[10.5px] font-bold uppercase cursor-pointer ${
+                        className={`border inline-flex items-center gap-1.5 rounded-[2px] px-3 py-1.5 font-mono text-[10.5px] font-bold uppercase cursor-pointer transition-colors ${
                           isActive
-                            ? 'border-amber-400 bg-amber-500/25 text-amber-200'
-                            : 'hw-btn-amber'
+                            ? 'border-[#B58A58] bg-[#263440] text-[#B58A58]'
+                            : 'border-[#B58A58] bg-[#B58A58] hover:bg-[#C39866] text-[#111820]'
                         }`}
                       >
                         <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />

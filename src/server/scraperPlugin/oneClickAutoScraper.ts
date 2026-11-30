@@ -29,12 +29,19 @@ import {
   type GeminiUsageMetadataLike,
 } from '../../utils/scraper/tokenCounter';
 import { classifyGeminiError } from '../services/geminiErrorClassifier';
-import { isProhibitedPaidModel } from '../services/geminiFreeTierGateway';
+import {
+  evaluateUnifiedGatewayExecution,
+  isProhibitedPaidModel,
+  recordUnifiedGatewayOutcome,
+} from '../services/geminiFreeTierGateway';
 import {
   getGeminiClientForApiKey,
   getSharedGeminiQuotaManager,
+  recordRouteAttemptStart,
+  recordRouteFailure,
+  recordRouteSuccess,
+  selectFreeTierRoutes,
 } from '../services/geminiFreeTierRouter';
-import { loadConfiguredGeminiKeysFromEnv } from '../services/quotaManager';
 import {
   mapAiExtractedRecordsToCanonical,
   sanitizeDiscoveredGroundingUrls,
@@ -316,14 +323,7 @@ const ONE_CLICK_EXTRACTION_SCHEMA: Schema = {
   required: ['executive_summary', 'records'],
 };
 
-function resolveAvailableGeminiApiKey(): string | null {
-  const keys = loadConfiguredGeminiKeysFromEnv(process.env);
-  if (keys.length > 0 && keys[0].apiKey) {
-    return keys[0].apiKey;
-  }
-  const direct = (process.env.GEMINI_API_KEY || '').trim();
-  return direct || null;
-}
+// Multi-key routing handled dynamically by selectFreeTierRoutes() + loadConfiguredGeminiKeysFromEnv()
 
 /**
  * Returns the live designated free-tier AI rotation pool status and next curated OEM target.
@@ -461,15 +461,6 @@ export async function runOneClickFreeTierAutoScraper(options?: {
   tokenLedger: ReturnType<typeof getTokenLedger>;
   overview: ReturnType<typeof getScraperOverviewStats>;
 }> {
-  const apiKey = resolveAvailableGeminiApiKey();
-  if (!apiKey) {
-    throw new Error(
-      'GEMINI_API_KEY is not configured on the server. Configure your free-tier Gemini API key in Settings > Secrets to run the One-Button Auto-Scraper.'
-    );
-  }
-
-  const ai = getGeminiClientForApiKey(apiKey);
-  const qm = getSharedGeminiQuotaManager();
   const initialState = getRotationState();
   const targetIdx = initialState.curated_target_index % CURATED_OEM_SCRAPE_TARGETS.length;
   const baseTarget = CURATED_OEM_SCRAPE_TARGETS[targetIdx];
@@ -490,6 +481,30 @@ export async function runOneClickFreeTierAutoScraper(options?: {
     : baseTarget;
 
   const orderedModels = buildOrderedFreeTierRotationOrder(initialState.ai_rotation_index);
+  const primaryCandidate = orderedModels[0];
+
+  const gatewayCheck = evaluateUnifiedGatewayExecution({
+    modelId: primaryCandidate.model,
+    prompt: activeTarget.query,
+    actor: 'scraper:one-click',
+  });
+  if (!gatewayCheck.allowed) {
+    throw new Error(
+      gatewayCheck.error ||
+        'One-Button Auto-Scraper blocked by Gemini Free-Tier Gateway policy.'
+    );
+  }
+
+  const stage1RoutePlan = selectFreeTierRoutes(
+    primaryCandidate.model,
+    orderedModels.slice(1).map((m) => m.model)
+  );
+  if (stage1RoutePlan.allInCooldown || stage1RoutePlan.candidates.length === 0) {
+    throw new Error(
+      `Free-tier Gemini AI rotation pool is cooling down (retry in ~${stage1RoutePlan.earliestRetryAfterSec || 30}s).`
+    );
+  }
+
   const maxSources = Math.max(2, Math.min(10, Number(options?.maxSources) || 6));
   const autoQueueOemUrls = options?.autoQueueOemUrls !== false;
 
@@ -507,14 +522,15 @@ export async function runOneClickFreeTierAutoScraper(options?: {
   });
 
   // 0. Pre-flight exact token count (non-billed)
-  const primaryCandidate = orderedModels[0];
+  const firstRoute = stage1RoutePlan.candidates[0];
   const preStart = Date.now();
   let preflightTokens = estimateTokensDeterministic(searchPrompt);
   let preflightSource: 'gemini_count_tokens_api' | 'deterministic_bpe_estimate' =
     'deterministic_bpe_estimate';
   try {
-    const countRes = await ai.models.countTokens({
-      model: primaryCandidate.model,
+    const countAi = getGeminiClientForApiKey(firstRoute.apiKey);
+    const countRes = await countAi.models.countTokens({
+      model: firstRoute.model,
       contents: searchPrompt,
     });
     if (typeof countRes.totalTokens === 'number' && countRes.totalTokens > 0) {
@@ -527,46 +543,64 @@ export async function runOneClickFreeTierAutoScraper(options?: {
   tokenStages.push(
     buildPreflightTokenCount({
       totalTokens: preflightTokens,
-      model: primaryCandidate.model,
+      model: firstRoute.model,
       accountingSource: preflightSource,
       latencyMs: Date.now() - preStart,
     })
   );
 
-  // Stage 1: Live Web Search Grounding with Free-Tier AI Rotation & Failover
-  let stage1ModelUsed = primaryCandidate.model;
+  // Stage 1: Live Web Search Grounding with Free-Tier AI Rotation & Multi-Key Failover
+  let stage1ModelUsed = firstRoute.model;
   let stage1Text = '';
   let searchQueriesExecuted: string[] = [activeTarget.query];
   let discoveredSources: AutoSearchDiscoveredSource[] = [];
   let stage1Error: Error | null = null;
+  const modelDefById = new Map(DESIGNATED_FREE_TIER_SCRAPER_MODELS.map((m) => [m.model, m]));
 
-  for (const candidate of orderedModels) {
-    if (isProhibitedPaidModel(candidate.model)) continue;
-    modelsTried.push(candidate.model);
+  for (let i = 0; i < stage1RoutePlan.candidates.length; i++) {
+    const route = stage1RoutePlan.candidates[i];
+    if (isProhibitedPaidModel(route.model)) continue;
+    modelsTried.push(route.model);
     const stage1Start = Date.now();
+    const controller = new AbortController();
+    const timeoutHandle = setTimeout(() => controller.abort(), 25_000);
+    recordRouteAttemptStart(route);
+
     try {
+      const routeAi = getGeminiClientForApiKey(route.apiKey);
+      const modelDef = modelDefById.get(route.model);
       const config: Record<string, unknown> = {
+        abortSignal: controller.signal,
         tools: [{ googleSearch: {} }],
         systemInstruction:
           'You are an automotive OEM technical research engine. Search authoritative OEM portals, service manuals, and technical databases for exact electrical specifications, ECU pinouts, sensor specs, oscilloscope waveforms, and OBD-II DTC procedures. Clearly note source authority (OEM vs Aftermarket vs Unverified). Never fabricate placeholder values.',
       };
-      if (candidate.supports_thinking_low) {
+      if (modelDef?.supports_thinking_low) {
         config.thinkingConfig = { thinkingLevel: ThinkingLevel.LOW };
       }
 
-      const stage1Response = await ai.models.generateContent({
-        model: candidate.model,
-        contents: searchPrompt,
-        config,
-      });
+      const stage1Response = await Promise.race([
+        routeAi.models.generateContent({
+          model: route.model,
+          contents: searchPrompt,
+          config,
+        }),
+        new Promise<never>((_resolve, reject) => {
+          controller.signal.addEventListener(
+            'abort',
+            () => reject(new Error(`One-button search timed out on ${route.model}`)),
+            { once: true }
+          );
+        }),
+      ]);
 
       const stage1Latency = Date.now() - stage1Start;
       stage1Text = (stage1Response.text ?? '').trim();
-      stage1ModelUsed = candidate.model;
+      stage1ModelUsed = route.model;
 
       const stage1Usage = extractExactUsageFromGeminiResponse({
         stage: 'web_search_grounding',
-        model: candidate.model,
+        model: route.model,
         usageMetadata: stage1Response.usageMetadata as GeminiUsageMetadataLike | undefined,
         fallbackInputText: searchPrompt,
         fallbackOutputText: stage1Text,
@@ -579,12 +613,12 @@ export async function runOneClickFreeTierAutoScraper(options?: {
         breakdown: stage1Usage,
         incrementRunCount: true,
       });
-
-      const keyId = loadConfiguredGeminiKeysFromEnv(process.env)[0]?.id;
-      qm.recordSuccess({
-        keyId,
-        endpointId: candidate.model,
-        tokensUsed: stage1Usage.total_tokens,
+      recordRouteSuccess(route, stage1Usage.total_tokens);
+      recordUnifiedGatewayOutcome({
+        modelId: route.model,
+        actor: 'scraper:one-click',
+        outcome: 'ALLOWED',
+        detail: `One-button Stage 1 search succeeded (${route.keyId}).`,
       });
 
       const candidateMeta = stage1Response.candidates?.[0]?.groundingMetadata as
@@ -604,11 +638,19 @@ export async function runOneClickFreeTierAutoScraper(options?: {
       stage1Error = null;
       break;
     } catch (err) {
-      const classified = classifyGeminiError(err);
-      const keyId = loadConfiguredGeminiKeysFromEnv(process.env)[0]?.id;
-      qm.recordFailure({ keyId, endpointId: candidate.model }, classified);
-      stage1Error = err instanceof Error ? err : new Error(String(err));
-      // Fail over to the next designated free-tier AI in rotation
+      const classified = classifyGeminiError(err, controller.signal.aborted);
+      const failure = recordRouteFailure(
+        route,
+        classified,
+        Date.now(),
+        stage1RoutePlan.candidates.length - 1 - i
+      );
+      stage1Error = err instanceof Error ? err : new Error(classified.userMessage);
+      if (!failure.shouldTryNextRoute) {
+        break;
+      }
+    } finally {
+      clearTimeout(timeoutHandle);
     }
   }
 
@@ -659,11 +701,11 @@ export async function runOneClickFreeTierAutoScraper(options?: {
     .filter(Boolean)
     .join('\n\n');
 
-  // Prefer the same healthy model that succeeded in Stage 1, with rotation failover across remaining free-tier models
-  const stage2Models = [
-    ...orderedModels.filter((m) => m.model === stage1ModelUsed),
-    ...orderedModels.filter((m) => m.model !== stage1ModelUsed),
-  ];
+  // Prefer the same healthy model that succeeded in Stage 1, with multi-key rotation failover across remaining free-tier models
+  const stage2FallbackModelIds = orderedModels
+    .map((m) => m.model)
+    .filter((id) => id !== stage1ModelUsed);
+  const stage2RoutePlan = selectFreeTierRoutes(stage1ModelUsed, stage2FallbackModelIds);
 
   let summary = stage1Text.slice(0, 420) || `Completed automated scrape for ${activeTarget.label}.`;
   let savedRecords: AutomotiveScraperRecord[] = [];
@@ -672,32 +714,51 @@ export async function runOneClickFreeTierAutoScraper(options?: {
   let stage2ErrorMsg: string | null = null;
   let stage2ModelUsed = stage1ModelUsed;
 
-  for (const candidate of stage2Models) {
+  for (let i = 0; i < stage2RoutePlan.candidates.length; i++) {
+    const route = stage2RoutePlan.candidates[i];
+    if (isProhibitedPaidModel(route.model)) continue;
+
     const stage2Start = Date.now();
+    const controller = new AbortController();
+    const timeoutHandle = setTimeout(() => controller.abort(), 25_000);
+    recordRouteAttemptStart(route);
+
     try {
+      const routeAi = getGeminiClientForApiKey(route.apiKey);
+      const modelDef = modelDefById.get(route.model);
       const config: Record<string, unknown> = {
+        abortSignal: controller.signal,
         responseMimeType: 'application/json',
         responseSchema: ONE_CLICK_EXTRACTION_SCHEMA,
         systemInstruction:
           'You convert grounded automotive electrical specifications into strict JSON records across 7 technical categories and classify every item as "OEM", "Aftermarket information", or "Unverified". Never invent placeholder values.',
       };
-      if (candidate.supports_thinking_low) {
+      if (modelDef?.supports_thinking_low) {
         config.thinkingConfig = { thinkingLevel: ThinkingLevel.LOW };
       }
 
-      const stage2Response = await ai.models.generateContent({
-        model: candidate.model,
-        contents: stage2Prompt,
-        config,
-      });
+      const stage2Response = await Promise.race([
+        routeAi.models.generateContent({
+          model: route.model,
+          contents: stage2Prompt,
+          config,
+        }),
+        new Promise<never>((_resolve, reject) => {
+          controller.signal.addEventListener(
+            'abort',
+            () => reject(new Error(`One-button Stage 2 extraction timed out on ${route.model}`)),
+            { once: true }
+          );
+        }),
+      ]);
 
       const stage2Latency = Date.now() - stage2Start;
       const stage2RawJson = (stage2Response.text ?? '{}').trim();
-      stage2ModelUsed = candidate.model;
+      stage2ModelUsed = route.model;
 
       const stage2Usage = extractExactUsageFromGeminiResponse({
         stage: 'structured_extraction',
-        model: candidate.model,
+        model: route.model,
         usageMetadata: stage2Response.usageMetadata as GeminiUsageMetadataLike | undefined,
         fallbackInputText: stage2Prompt,
         fallbackOutputText: stage2RawJson,
@@ -774,19 +835,29 @@ export async function runOneClickFreeTierAutoScraper(options?: {
         duplicateCount = Math.max(duplicateCount, bgFlags.length);
       }
 
-      const keyId = loadConfiguredGeminiKeysFromEnv(process.env)[0]?.id;
-      qm.recordSuccess({
-        keyId,
-        endpointId: candidate.model,
-        tokensUsed: stage2Usage.total_tokens,
+      recordRouteSuccess(route, stage2Usage.total_tokens);
+      recordUnifiedGatewayOutcome({
+        modelId: route.model,
+        actor: 'scraper:one-click',
+        outcome: 'ALLOWED',
+        detail: `One-button Stage 2 extraction succeeded (${route.keyId}).`,
       });
       stage2ErrorMsg = null;
       break;
     } catch (err) {
-      const classified = classifyGeminiError(err);
-      const keyId = loadConfiguredGeminiKeysFromEnv(process.env)[0]?.id;
-      qm.recordFailure({ keyId, endpointId: candidate.model }, classified);
-      stage2ErrorMsg = err instanceof Error ? err.message : 'Structured JSON extraction failed.';
+      const classified = classifyGeminiError(err, controller.signal.aborted);
+      const failure = recordRouteFailure(
+        route,
+        classified,
+        Date.now(),
+        stage2RoutePlan.candidates.length - 1 - i
+      );
+      stage2ErrorMsg = err instanceof Error ? err.message : classified.userMessage;
+      if (!failure.shouldTryNextRoute) {
+        break;
+      }
+    } finally {
+      clearTimeout(timeoutHandle);
     }
   }
 

@@ -213,8 +213,8 @@ export const InstrumentPanels: React.FC<InstrumentPanelsProps> = ({
           }}
           className={`h-full px-1.5 xl:px-2 rounded-lg inline-flex items-center justify-center gap-1 text-center uppercase tracking-wider transition whitespace-nowrap cursor-pointer ${
             rackFilter === 'ALL'
-              ? 'hw-btn-blue font-bold text-white'
-              : 'border border-transparent text-[#91a4bd] hover:text-[#eaf3ff]'
+              ? 'hw-btn-blue font-bold text-[#F0F0ED]'
+              : 'border border-transparent text-[#AEB9C4] hover:text-[#F0F0ED]'
           }`}
         >
           <LabDrawerIcon name="cabinet" size={24} className="w-3.5 h-3.5 shrink-0" />
@@ -231,8 +231,8 @@ export const InstrumentPanels: React.FC<InstrumentPanelsProps> = ({
           }}
           className={`h-full px-1.5 xl:px-2 rounded-lg inline-flex items-center justify-center gap-1 text-center uppercase tracking-wider transition whitespace-nowrap cursor-pointer ${
             rackFilter === 'DMM_POWER'
-              ? 'hw-btn-blue font-bold text-white'
-              : 'border border-transparent text-[#91a4bd] hover:text-[#eaf3ff]'
+              ? 'hw-btn-blue font-bold text-[#F0F0ED]'
+              : 'border border-transparent text-[#AEB9C4] hover:text-[#F0F0ED]'
           }`}
         >
           <LabDrawerIcon name="modular" size={24} className="w-3.5 h-3.5 shrink-0" />
@@ -249,8 +249,8 @@ export const InstrumentPanels: React.FC<InstrumentPanelsProps> = ({
           }}
           className={`h-full px-1.5 xl:px-2 rounded-lg inline-flex items-center justify-center gap-1 text-center uppercase tracking-wider transition whitespace-nowrap cursor-pointer ${
             rackFilter === 'FAULT_MATRIX'
-              ? 'hw-btn-blue font-bold text-white'
-              : 'border border-transparent text-[#91a4bd] hover:text-[#eaf3ff]'
+              ? 'hw-btn-blue font-bold text-[#F0F0ED]'
+              : 'border border-transparent text-[#AEB9C4] hover:text-[#F0F0ED]'
           }`}
         >
           <LabDrawerIcon name="trouble-drawer" size={24} className="w-3.5 h-3.5 shrink-0" />
@@ -363,14 +363,14 @@ export const InstrumentPanels: React.FC<InstrumentPanelsProps> = ({
             aria-label="AI Technician Assistant shortcuts"
             className="hud-panel md:col-span-2 xl:col-span-1 rounded-xl p-3 flex flex-col gap-2 shrink-0"
           >
-            <div className="flex items-center justify-between gap-2 border-b border-[#203653] pb-2">
+            <div className="flex items-center justify-between gap-2 border-b border-[#384550] pb-2">
               <div className="flex items-center gap-2 min-w-0">
-                <Bot className="h-4 w-4 text-[#19c8f5] shrink-0" aria-hidden="true" />
+                <Bot className="h-4 w-4 text-[#B8C1CA] shrink-0" aria-hidden="true" />
                 <div className="min-w-0">
-                  <h3 className="font-hud text-[11.5px] font-bold uppercase tracking-wider text-[#eaf3ff] truncate">
+                  <h3 className="font-hud text-[11.5px] font-bold uppercase tracking-wider text-[#F0F0ED] truncate">
                     AI Technician Assistant
                   </h3>
-                  <p className="font-mono text-[9.5px] text-[#91a4bd] truncate">
+                  <p className="font-mono text-[9.5px] text-[#AEB9C4] truncate">
                     Quick bench tools · {circuitSolution.activeDTCs.length > 0 ? `${circuitSolution.activeDTCs.length} active DTC` : 'Ready'}
                   </p>
                 </div>
@@ -391,9 +391,9 @@ export const InstrumentPanels: React.FC<InstrumentPanelsProps> = ({
                 <button
                   type="button"
                   onClick={onOpenLookupDrawer}
-                  className="hw-btn min-h-[38px] rounded-lg px-2.5 py-1.5 flex items-center gap-1.5 text-left text-[#eaf3ff] cursor-pointer"
+                  className="hw-btn min-h-[38px] rounded-lg px-2.5 py-1.5 flex items-center gap-1.5 text-left text-[#F0F0ED] cursor-pointer"
                 >
-                  <Database className="h-3.5 w-3.5 text-[#19c8f5] shrink-0" aria-hidden="true" />
+                  <Database className="h-3.5 w-3.5 text-[#B8C1CA] shrink-0" aria-hidden="true" />
                   <span className="truncate">Fault Lookup</span>
                 </button>
               )}
@@ -401,9 +401,9 @@ export const InstrumentPanels: React.FC<InstrumentPanelsProps> = ({
                 <button
                   type="button"
                   onClick={onOpenWorkflowPanel}
-                  className="hw-btn min-h-[38px] rounded-lg px-2.5 py-1.5 flex items-center gap-1.5 text-left text-[#eaf3ff] cursor-pointer"
+                  className="hw-btn min-h-[38px] rounded-lg px-2.5 py-1.5 flex items-center gap-1.5 text-left text-[#F0F0ED] cursor-pointer"
                 >
-                  <ClipboardCheck className="h-3.5 w-3.5 text-[#20d889] shrink-0" aria-hidden="true" />
+                  <ClipboardCheck className="h-3.5 w-3.5 text-[#4D9A78] shrink-0" aria-hidden="true" />
                   <span className="truncate">Test Workflow</span>
                 </button>
               )}
@@ -411,9 +411,9 @@ export const InstrumentPanels: React.FC<InstrumentPanelsProps> = ({
                 <button
                   type="button"
                   onClick={onOpenWiringTab}
-                  className="hw-btn min-h-[38px] rounded-lg px-2.5 py-1.5 flex items-center gap-1.5 text-left text-[#eaf3ff] cursor-pointer"
+                  className="hw-btn min-h-[38px] rounded-lg px-2.5 py-1.5 flex items-center gap-1.5 text-left text-[#F0F0ED] cursor-pointer"
                 >
-                  <Cable className="h-3.5 w-3.5 text-[#19c8f5] shrink-0" aria-hidden="true" />
+                  <Cable className="h-3.5 w-3.5 text-[#B8C1CA] shrink-0" aria-hidden="true" />
                   <span className="truncate">Wiring View</span>
                 </button>
               )}
@@ -421,9 +421,9 @@ export const InstrumentPanels: React.FC<InstrumentPanelsProps> = ({
                 <button
                   type="button"
                   onClick={onOpenEcuPinouts}
-                  className="hw-btn min-h-[38px] rounded-lg px-2.5 py-1.5 flex items-center gap-1.5 text-left text-[#eaf3ff] cursor-pointer"
+                  className="hw-btn min-h-[38px] rounded-lg px-2.5 py-1.5 flex items-center gap-1.5 text-left text-[#F0F0ED] cursor-pointer"
                 >
-                  <Cpu className="h-3.5 w-3.5 text-[#ffb020] shrink-0" aria-hidden="true" />
+                  <Cpu className="h-3.5 w-3.5 text-[#B58A58] shrink-0" aria-hidden="true" />
                   <span className="truncate">ECU Pinouts</span>
                 </button>
               )}
@@ -431,9 +431,9 @@ export const InstrumentPanels: React.FC<InstrumentPanelsProps> = ({
                 <button
                   type="button"
                   onClick={() => onOpenGroundedSearch()}
-                  className="hw-btn col-span-2 min-h-[38px] rounded-lg px-2.5 py-1.5 flex items-center justify-center gap-1.5 text-[#eaf3ff] cursor-pointer"
+                  className="hw-btn col-span-2 min-h-[38px] rounded-lg px-2.5 py-1.5 flex items-center justify-center gap-1.5 text-[#F0F0ED] cursor-pointer"
                 >
-                  <Globe className="h-3.5 w-3.5 text-[#20d889] shrink-0" aria-hidden="true" />
+                  <Globe className="h-3.5 w-3.5 text-[#4D9A78] shrink-0" aria-hidden="true" />
                   <span className="truncate">Search OEM Service Data &amp; TSBs</span>
                 </button>
               )}

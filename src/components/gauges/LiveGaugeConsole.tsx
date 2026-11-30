@@ -185,19 +185,19 @@ export const LiveGaugeConsole: React.FC<LiveGaugeConsoleProps> = ({
     telemetry.statusCode === 'LIVE_SIMULATED'
       ? 'hw-btn-green'
       : telemetry.statusCode === 'CKP_NO_SIGNAL' || telemetry.statusCode === 'SAFETY_LOCKED'
-      ? 'bg-rose-950/75 border-rose-500/70 text-rose-300'
+      ? 'bg-[#CF6464]/15 border-[#CF6464]/70 text-[#E59292]'
       : telemetry.statusCode === 'PAUSED'
       ? 'hw-btn-amber'
-      : 'text-slate-400';
+      : 'text-[#8795A2]';
 
   const statusDotClass =
     telemetry.statusCode === 'LIVE_SIMULATED'
-      ? 'bg-emerald-400'
+      ? 'bg-[#4D9A78]'
       : telemetry.statusCode === 'CKP_NO_SIGNAL' || telemetry.statusCode === 'SAFETY_LOCKED'
-      ? 'bg-rose-400'
+      ? 'bg-[#CF6464]'
       : telemetry.statusCode === 'PAUSED'
-      ? 'bg-amber-400'
-      : 'bg-slate-600';
+      ? 'bg-[#D2A052]'
+      : 'bg-[#8795A2]';
 
   const dialFooter =
     telemetry.statusCode === 'LIVE_SIMULATED'
@@ -213,38 +213,38 @@ export const LiveGaugeConsole: React.FC<LiveGaugeConsoleProps> = ({
       : 'STANDBY';
 
   return (
-    <div className="relative hud-panel rounded-xl border-[#203653] p-3 text-[#eaf3ff] flex flex-col gap-2.5 shrink-0 overflow-hidden">
+    <div className="relative hud-panel rounded-xl border-[#384550] p-3 text-[#F0F0ED] flex flex-col gap-2.5 shrink-0 overflow-hidden">
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-[1px] bg-gradient-to-r from-transparent via-[#19c8f5]/45 to-transparent"
+        className="pointer-events-none absolute inset-x-0 top-0 h-[1px] bg-gradient-to-r from-transparent via-[#B58A58]/50 to-transparent"
       />
       <RackCornerScrews />
 
       {/* Responding ECU Header */}
-      <div className="flex items-center justify-between gap-2 border-b border-[#203653]/80 pb-2 px-1">
+      <div className="flex items-center justify-between gap-2 border-b border-[#384550] pb-2 px-1">
         <button
           type="button"
           onClick={() => setIsExpanded((prev) => !prev)}
           className="flex items-center gap-2 min-w-0 flex-1 text-left cursor-pointer min-h-[34px]"
           aria-expanded={isExpanded}
         >
-          <div className="w-7 h-7 rounded-lg bg-[#0d1c33] border border-[#19c8f5]/35 flex items-center justify-center shrink-0 shadow-[0_0_12px_rgba(25,200,245,0.14)]">
-            <Cpu className="w-4 h-4 text-[#19c8f5]" />
+          <div className="w-7 h-7 rounded-lg bg-[#18222C] border border-[#384550] flex items-center justify-center shrink-0">
+            <Cpu className="w-4 h-4 text-[#B8C1CA]" />
           </div>
           <div className="min-w-0">
-            <span className="text-[11.5px] font-hud font-bold tracking-wider uppercase text-[#eaf3ff] block truncate leading-tight">
+            <span className="text-[11.5px] font-hud font-bold tracking-wider uppercase text-[#F0F0ED] block truncate leading-tight">
               Live ECU Console
             </span>
-            <span className="text-[10px] font-mono text-[#91a4bd] block truncate">
+            <span className="text-[10px] font-mono text-[#AEB9C4] block truncate">
               {activeProfile
                 ? `${selectedMake?.brandLabel || activeProfile.brandName} · ${selectedModelName}`
                 : 'Universal 16-Pin Bench'}
             </span>
           </div>
           {isExpanded ? (
-            <ChevronUp className="w-3.5 h-3.5 text-[#91a4bd] shrink-0" />
+            <ChevronUp className="w-3.5 h-3.5 text-[#AEB9C4] shrink-0" />
           ) : (
-            <ChevronDown className="w-3.5 h-3.5 text-[#91a4bd] shrink-0" />
+            <ChevronDown className="w-3.5 h-3.5 text-[#AEB9C4] shrink-0" />
           )}
         </button>
 
@@ -253,15 +253,15 @@ export const LiveGaugeConsole: React.FC<LiveGaugeConsoleProps> = ({
             <span
               className={`px-2 py-1 rounded-lg border text-[9.5px] font-mono font-bold tabular-nums flex items-center gap-1 whitespace-nowrap ${
                 circuitSolution.isSupplyCurrentTripped
-                  ? 'bg-[#2a1c0a] border-[#ffb020]/60 text-[#ffb020]'
-                  : 'bg-[#0b261c] border-[#20d889]/55 text-[#20d889]'
+                  ? 'bg-[#D2A052]/12 border-[#D2A052]/60 text-[#E4BA75]'
+                  : 'bg-[#4D9A78]/12 border-[#4D9A78]/55 text-[#7BC4A3]'
               }`}
               title={`Bench PSU energized at ${powerSupply.voltageSetting.toFixed(1)}V${circuitSolution.isSupplyCurrentTripped ? ' (Current Trip / Limiting)' : ''}`}
             >
               <span
                 aria-hidden="true"
                 className={`w-1.5 h-1.5 rounded-full ${
-                  circuitSolution.isSupplyCurrentTripped ? 'bg-[#ffb020]' : 'bg-[#20d889]'
+                  circuitSolution.isSupplyCurrentTripped ? 'bg-[#D2A052]' : 'bg-[#4D9A78]'
                 }`}
               />
               <span>
@@ -279,8 +279,8 @@ export const LiveGaugeConsole: React.FC<LiveGaugeConsoleProps> = ({
             aria-label={rpmEmulator.soundEnabled ? 'Mute Emulator Sound' : 'Unmute Emulator Sound'}
             className={`hw-btn h-7 w-7 rounded-lg text-[10px] font-mono flex items-center justify-center shrink-0 cursor-pointer ${
               rpmEmulator.soundEnabled
-                ? 'text-[#20d889] border-[#20d889]/45'
-                : 'text-[#91a4bd]'
+                ? 'text-[#7BC4A3] border-[#4D9A78]/50'
+                : 'text-[#AEB9C4]'
             }`}
           >
             {rpmEmulator.soundEnabled ? (
@@ -303,12 +303,12 @@ export const LiveGaugeConsole: React.FC<LiveGaugeConsoleProps> = ({
       {isExpanded && (
         <div className="flex flex-col gap-2 text-[11px] font-mono">
           {/* 1. Responding ECU Selector Bay */}
-          <div className="hw-lcd-well rounded-xl p-2 border border-[#203653]/85 flex flex-col gap-1.5">
+          <div className="hw-lcd-well rounded-xl p-2 border border-[#384550] flex flex-col gap-1.5">
             <div className="grid grid-cols-2 gap-1.5">
               <div className="flex flex-col gap-1">
                 <label
                   htmlFor="bench-car-brand"
-                  className="text-[9.5px] text-[#91a4bd] uppercase tracking-wider font-semibold"
+                  className="text-[9.5px] text-[#AEB9C4] uppercase tracking-wider font-semibold"
                 >
                   Vehicle Make
                 </label>
@@ -317,7 +317,7 @@ export const LiveGaugeConsole: React.FC<LiveGaugeConsoleProps> = ({
                   aria-label="Select Car Brand"
                   value={selectedBrandKey}
                   onChange={(e) => handleBrandChange(e.target.value)}
-                  className="min-h-[38px] bg-[#0b1628] border border-[#203653] hover:border-[#38a3ff]/60 rounded-lg px-2.5 py-1.5 text-[11px] text-[#eaf3ff] focus:outline-none focus:border-[#19c8f5] truncate cursor-pointer transition-colors"
+                  className="min-h-[38px] bg-[#111820] border border-[#384550] hover:border-[#B58A58]/60 rounded-lg px-2.5 py-1.5 text-[11px] text-[#F0F0ED] focus:outline-none focus:border-[#B58A58] truncate cursor-pointer transition-colors"
                 >
                   <option value={UNIVERSAL_BRAND_KEY}>Universal ECU</option>
                   {VEHICLE_CATALOG.map((make) => (
@@ -331,7 +331,7 @@ export const LiveGaugeConsole: React.FC<LiveGaugeConsoleProps> = ({
               <div className="flex flex-col gap-1">
                 <label
                   htmlFor="bench-car-model"
-                  className="text-[9.5px] text-[#91a4bd] uppercase tracking-wider font-semibold"
+                  className="text-[9.5px] text-[#AEB9C4] uppercase tracking-wider font-semibold"
                 >
                   Vehicle Model
                 </label>
@@ -341,7 +341,7 @@ export const LiveGaugeConsole: React.FC<LiveGaugeConsoleProps> = ({
                   value={selectedBrandKey === UNIVERSAL_BRAND_KEY ? 'Generic 16-Pin Bench' : selectedModelName}
                   disabled={selectedBrandKey === UNIVERSAL_BRAND_KEY}
                   onChange={(e) => handleModelChange(e.target.value)}
-                  className="min-h-[38px] bg-[#0b1628] border border-[#203653] hover:border-[#38a3ff]/60 rounded-lg px-2.5 py-1.5 text-[11px] text-[#eaf3ff] focus:outline-none focus:border-[#19c8f5] disabled:opacity-55 truncate cursor-pointer transition-colors"
+                  className="min-h-[38px] bg-[#111820] border border-[#384550] hover:border-[#B58A58]/60 rounded-lg px-2.5 py-1.5 text-[11px] text-[#F0F0ED] focus:outline-none focus:border-[#B58A58] disabled:opacity-55 truncate cursor-pointer transition-colors"
                 >
                   {selectedMake ? (
                     selectedMake.models.map((model) => (
@@ -360,7 +360,7 @@ export const LiveGaugeConsole: React.FC<LiveGaugeConsoleProps> = ({
               <div className="flex items-center justify-between gap-2">
                 <label
                   htmlFor="bench-ecu-unit"
-                  className="text-[9.5px] text-[#91a4bd] uppercase tracking-wider font-semibold flex items-center gap-1"
+                  className="text-[9.5px] text-[#AEB9C4] uppercase tracking-wider font-semibold flex items-center gap-1"
                 >
                   <span>Responding ECU</span>
                 </label>
@@ -368,7 +368,7 @@ export const LiveGaugeConsole: React.FC<LiveGaugeConsoleProps> = ({
                   <button
                     type="button"
                     onClick={onOpenEcuPinouts}
-                    className="text-[10px] text-[#19c8f5] hover:text-[#7ee2ff] font-semibold flex items-center gap-1 cursor-pointer"
+                    className="text-[10px] text-[#B58A58] hover:text-[#C39866] font-semibold flex items-center gap-1 cursor-pointer"
                   >
                     <span>OEM Pinouts</span>
                     <ExternalLink className="w-3 h-3" />
@@ -384,7 +384,7 @@ export const LiveGaugeConsole: React.FC<LiveGaugeConsoleProps> = ({
                   vehicleCtx.status === 'MECHANICAL_NO_ECU'
                 }
                 onChange={(e) => handleEcuChange(e.target.value)}
-                className="min-h-[38px] bg-[#0b1628] border border-[#203653] hover:border-[#38a3ff]/60 rounded-lg px-2.5 py-1.5 text-[11px] text-[#ffb020] font-semibold focus:outline-none focus:border-[#19c8f5] disabled:opacity-60 truncate cursor-pointer transition-colors"
+                className="min-h-[38px] bg-[#111820] border border-[#384550] hover:border-[#B58A58]/60 rounded-lg px-2.5 py-1.5 text-[11px] text-[#E4BA75] font-semibold focus:outline-none focus:border-[#B58A58] disabled:opacity-60 truncate cursor-pointer transition-colors"
               >
                 <option value={UNIVERSAL_BRAND_KEY}>
                   OBD responder 7E8 · Universal 16-Pin Bench
@@ -398,13 +398,13 @@ export const LiveGaugeConsole: React.FC<LiveGaugeConsoleProps> = ({
             </div>
 
             {selectedBrandKey !== UNIVERSAL_BRAND_KEY && (
-              <div className="rounded-lg px-2.5 py-1.5 text-[10px] border bg-[#081120] border-[#203653]/80 text-[#d4e3f6] flex items-center justify-between gap-2">
+              <div className="rounded-lg px-2.5 py-1.5 text-[10px] border bg-[#111820] border-[#384550] text-[#AEB9C4] flex items-center justify-between gap-2">
                 <span className="truncate font-semibold">{activeProfile ? activeProfile.cavityInfo : vehicleCtx.controllerNote}</span>
                 <span
                   className={`px-2 py-0.5 rounded-md font-bold text-[8.5px] uppercase border shrink-0 ${
                     vehicleCtx.status === 'VERIFIED'
-                      ? 'bg-[#0b261c] text-[#20d889] border-[#20d889]/50'
-                      : 'bg-[#2a1c0a] text-[#ffb020] border-[#ffb020]/50'
+                      ? 'bg-[#4D9A78]/12 text-[#7BC4A3] border-[#4D9A78]/50'
+                      : 'bg-[#D2A052]/12 text-[#E4BA75] border-[#D2A052]/50'
                   }`}
                 >
                   {vehicleCtx.status}
@@ -415,17 +415,17 @@ export const LiveGaugeConsole: React.FC<LiveGaugeConsoleProps> = ({
 
           {/* 2. Dual Circular Bench Instrumentation Gauges (Switchable: Bench Electrical V/A vs Powertrain RPM/Speed) */}
           <div className="flex items-center justify-between gap-1.5 px-0.5">
-            <span className="text-[9.5px] font-bold uppercase tracking-wider text-[#91a4bd]">
+            <span className="text-[9.5px] font-bold uppercase tracking-wider text-[#AEB9C4]">
               Dual Instrumentation
             </span>
-            <div className="inline-flex rounded-md border border-[#203653] bg-[#060B14] p-0.5 text-[9px]">
+            <div className="inline-flex rounded-md border border-[#384550] bg-[#111820] p-0.5 text-[9px]">
               <button
                 type="button"
                 onClick={() => setDualGaugeMode('BENCH_ELECTRICAL')}
                 className={`px-2 py-0.5 rounded font-bold uppercase transition cursor-pointer ${
                   dualGaugeMode === 'BENCH_ELECTRICAL'
-                    ? 'bg-[#19c8f5]/20 text-[#19c8f5]'
-                    : 'text-[#8899b0] hover:text-white'
+                    ? 'bg-[#263440] text-[#B58A58]'
+                    : 'text-[#8795A2] hover:text-[#F0F0ED]'
                 }`}
               >
                 Volts &amp; Amps
@@ -435,8 +435,8 @@ export const LiveGaugeConsole: React.FC<LiveGaugeConsoleProps> = ({
                 onClick={() => setDualGaugeMode('POWERTRAIN')}
                 className={`px-2 py-0.5 rounded font-bold uppercase transition cursor-pointer ${
                   dualGaugeMode === 'POWERTRAIN'
-                    ? 'bg-[#19c8f5]/20 text-[#19c8f5]'
-                    : 'text-[#8899b0] hover:text-white'
+                    ? 'bg-[#263440] text-[#B58A58]'
+                    : 'text-[#8795A2] hover:text-[#F0F0ED]'
                 }`}
               >
                 RPM &amp; Speed

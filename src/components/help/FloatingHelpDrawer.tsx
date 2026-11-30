@@ -158,15 +158,15 @@ interface FloatingHelpDrawerProps {
 function getGuideIcon(id: string): React.ReactNode {
   switch (id) {
     case 'guide-pin-access':
-      return <KeyRound className="w-4 h-4 text-cyan-400 shrink-0" />;
+      return <KeyRound className="w-4 h-4 text-[#B58A58] shrink-0" />;
     case 'guide-dmm-scope':
-      return <Wrench className="w-4 h-4 text-sky-400 shrink-0" />;
+      return <Wrench className="w-4 h-4 text-[#6D9FC4] shrink-0" />;
     case 'guide-safe-wiring':
-      return <ShieldAlert className="w-4 h-4 text-rose-400 shrink-0" />;
+      return <ShieldAlert className="w-4 h-4 text-[#CF6464] shrink-0" />;
     case 'guide-ocp-trip':
-      return <Zap className="w-4 h-4 text-amber-400 shrink-0" />;
+      return <Zap className="w-4 h-4 text-[#D2A052] shrink-0" />;
     default:
-      return <WifiOff className="w-4 h-4 text-emerald-400 shrink-0" />;
+      return <WifiOff className="w-4 h-4 text-[#4D9A78] shrink-0" />;
   }
 }
 
@@ -197,10 +197,10 @@ export const FloatingHelpDrawer: React.FC<FloatingHelpDrawerProps> = ({
           type="button"
           data-testid="floating-help-fab"
           onClick={() => setOpenState(true)}
-          className="fixed bottom-4 right-4 z-40 inline-flex items-center gap-2 rounded-full border border-cyan-400/70 bg-[#0B172A]/95 hover:bg-cyan-950 px-3.5 py-2.5 text-cyan-100 shadow-lg shadow-cyan-950/60 transition-transform hover:scale-[1.02] cursor-pointer"
+          className="fixed bottom-4 right-4 z-40 inline-flex items-center gap-2 rounded-full border border-[#B58A58]/75 bg-[#202B35] hover:bg-[#263440] px-3.5 py-2.5 text-[#F0F0ED] shadow-lg transition-transform hover:scale-[1.02] cursor-pointer"
           aria-label={lang === 'TL' ? 'Gabay at Tulong' : 'Help & Guide'}
         >
-          <HelpCircle className="w-4 h-4 text-cyan-300 shrink-0" />
+          <HelpCircle className="w-4 h-4 text-[#B58A58] shrink-0" />
           <span className="font-mono text-xs font-semibold">
             {lang === 'TL' ? 'Gabay at Tulong' : 'Help & Guide'}
           </span>
@@ -211,21 +211,21 @@ export const FloatingHelpDrawer: React.FC<FloatingHelpDrawerProps> = ({
       {isOpen && (
         <div
           data-testid="floating-help-drawer"
-          className="fixed inset-y-0 right-0 z-50 w-full max-w-md bg-[#070E1B] border-l border-slate-700/90 shadow-2xl flex flex-col text-slate-100"
+          className="fixed inset-y-0 right-0 z-50 w-full max-w-md bg-[#111820] border-l border-[#384550] shadow-2xl flex flex-col text-[#F0F0ED]"
           role="dialog"
           aria-modal="false"
           aria-label={lang === 'TL' ? 'Gabay at Tulong Drawer' : 'Help & Guide Drawer'}
         >
-          <div className="flex items-center justify-between px-4 py-3 border-b border-slate-800 bg-[#0B1528] shrink-0">
+          <div className="flex items-center justify-between px-4 py-3 border-b border-[#384550] bg-[#18222C] shrink-0">
             <div className="flex items-center gap-2">
-              <BookOpen className="w-4 h-4 text-cyan-300" />
+              <BookOpen className="w-4 h-4 text-[#B58A58]" />
               <div>
-                <h2 className="font-hud text-sm font-bold text-slate-100">
+                <h2 className="font-hud text-sm font-bold text-[#F0F0ED]">
                   {lang === 'TL'
                     ? 'Gabay at Tulong — 5 Quick Guides'
                     : 'Help & Guide — 5 Quick Guides'}
                 </h2>
-                <p className="font-mono text-[10px] text-slate-400">
+                <p className="font-mono text-[10px] text-[#8795A2]">
                   {lang === 'TL'
                     ? 'Taglish / English Beginner-Safe ECU Bench Manual'
                     : 'English / Taglish Beginner-Safe ECU Bench Manual'}
@@ -235,7 +235,7 @@ export const FloatingHelpDrawer: React.FC<FloatingHelpDrawerProps> = ({
             <button
               type="button"
               onClick={() => setOpenState(false)}
-              className="p-1.5 rounded-[3px] border border-slate-700 bg-slate-900 hover:bg-slate-800 text-slate-300 cursor-pointer"
+              className="p-1.5 rounded-[3px] border border-[#384550] bg-[#202B35] hover:bg-[#303D48] text-[#AEB9C4] hover:text-[#F0F0ED] cursor-pointer"
               aria-label="Close Help Drawer"
             >
               <X className="w-4 h-4" />
@@ -257,39 +257,39 @@ export const FloatingHelpDrawer: React.FC<FloatingHelpDrawerProps> = ({
                 <div
                   key={guide.id}
                   data-guide-id={guide.id}
-                  className="rounded-[4px] border border-slate-800 bg-slate-900/75 overflow-hidden"
+                  className="rounded-[4px] border border-[#384550] bg-[#202B35] overflow-hidden"
                 >
                   <button
                     type="button"
                     onClick={() => setExpandedId(isExpanded ? '' : guide.id)}
-                    className="w-full flex items-center justify-between gap-2 px-3 py-2.5 text-left hover:bg-slate-800/70 transition-colors cursor-pointer"
+                    className="w-full flex items-center justify-between gap-2 px-3 py-2.5 text-left hover:bg-[#263440] transition-colors cursor-pointer"
                     aria-expanded={isExpanded}
                   >
                     <div className="flex items-center gap-2 min-w-0">
                       {getGuideIcon(guide.id)}
-                      <span className="font-hud text-xs font-semibold text-slate-100 leading-snug">
+                      <span className="font-hud text-xs font-semibold text-[#F0F0ED] leading-snug">
                         {title}
                       </span>
                     </div>
                     {isExpanded ? (
-                      <ChevronUp className="w-4 h-4 text-slate-400 shrink-0" />
+                      <ChevronUp className="w-4 h-4 text-[#8795A2] shrink-0" />
                     ) : (
-                      <ChevronDown className="w-4 h-4 text-slate-400 shrink-0" />
+                      <ChevronDown className="w-4 h-4 text-[#8795A2] shrink-0" />
                     )}
                   </button>
 
                   {isExpanded && (
-                    <div className="px-3 pb-3 pt-1 border-t border-slate-800/80 space-y-2.5 text-xs">
-                      <p className="text-slate-400">{summary}</p>
+                    <div className="px-3 pb-3 pt-1 border-t border-[#303D48] space-y-2.5 text-xs">
+                      <p className="text-[#8795A2]">{summary}</p>
 
                       {warning && (
-                        <div className="rounded-[3px] border border-rose-500/60 bg-rose-950/50 p-2.5 flex items-start gap-2 text-rose-100">
-                          <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+                        <div className="rounded-[3px] border border-[#CF6464]/60 bg-[#CF6464]/12 p-2.5 flex items-start gap-2 text-[#E59292]">
+                          <AlertTriangle className="w-4 h-4 text-[#CF6464] shrink-0 mt-0.5" />
                           <p className="font-bold leading-relaxed">{warning}</p>
                         </div>
                       )}
 
-                      <ol className="list-decimal pl-4 space-y-1.5 text-slate-200 leading-relaxed">
+                      <ol className="list-decimal pl-4 space-y-1.5 text-[#AEB9C4] leading-relaxed">
                         {steps.map((step, idx) => (
                           <li key={idx}>{step}</li>
                         ))}
@@ -302,7 +302,7 @@ export const FloatingHelpDrawer: React.FC<FloatingHelpDrawerProps> = ({
                             setOpenState(false);
                             onAskAssistant(followUp);
                           }}
-                          className="w-full mt-1 px-2.5 py-1.5 rounded-[3px] border border-cyan-500/50 bg-cyan-950/50 hover:bg-cyan-900/60 text-cyan-200 font-mono text-[11px] font-semibold cursor-pointer"
+                          className="w-full mt-1 px-2.5 py-1.5 rounded-[3px] border border-[#B58A58]/70 bg-[#263440] hover:bg-[#303D48] text-[#F0F0ED] font-mono text-[11px] font-semibold cursor-pointer"
                         >
                           {lang === 'TL'
                             ? 'Itanong ito sa AI Bench Assistant →'

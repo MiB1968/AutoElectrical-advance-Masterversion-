@@ -77,47 +77,47 @@ export const OemCountingMonitor: React.FC<OemCountingMonitorProps> = ({
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <article
           data-testid="oem-kpi-profiles"
-          className="rounded-xl border border-[#203653] bg-[#0A1220] px-4 py-4 sm:px-5 sm:py-5"
+          className="rounded-xl border border-[#384550] bg-[#202B35] px-4 py-4 sm:px-5 sm:py-5"
         >
-          <p className="text-[11px] sm:text-xs font-mono uppercase tracking-wider text-[#91A4BD]">
+          <p className="text-[11px] sm:text-xs font-mono uppercase tracking-wider text-[#AEB9C4]">
             OEM Profiles
           </p>
-          <p className="mt-2 text-3xl sm:text-4xl font-bold tracking-tight text-white font-mono tabular-nums">
+          <p className="mt-2 text-3xl sm:text-4xl font-bold tracking-tight text-[#F0F0ED] font-mono tabular-nums">
             {snapshot.oemProfilesCount.toLocaleString()}
           </p>
-          <p className="mt-2 text-xs font-semibold text-[#20D889] whitespace-nowrap">
+          <p className="mt-2 text-xs font-semibold text-[#4D9A78] whitespace-nowrap">
             Across {snapshot.brandCount} Major Brands
           </p>
         </article>
 
         <article
           data-testid="oem-kpi-cavities"
-          className="rounded-xl border border-[#203653] bg-[#0A1220] px-4 py-4 sm:px-5 sm:py-5"
+          className="rounded-xl border border-[#384550] bg-[#202B35] px-4 py-4 sm:px-5 sm:py-5"
         >
-          <p className="text-[11px] sm:text-xs font-mono uppercase tracking-wider text-[#91A4BD]">
+          <p className="text-[11px] sm:text-xs font-mono uppercase tracking-wider text-[#AEB9C4]">
             Cavities Mapped
           </p>
-          <p className="mt-2 text-3xl sm:text-4xl font-bold tracking-tight text-white font-mono tabular-nums">
+          <p className="mt-2 text-3xl sm:text-4xl font-bold tracking-tight text-[#F0F0ED] font-mono tabular-nums">
             {snapshot.fbiCavitiesMapped.toLocaleString()}
           </p>
-          <p className="mt-2 text-xs font-semibold text-[#20D889] font-mono tabular-nums whitespace-nowrap">
+          <p className="mt-2 text-xs font-semibold text-[#4D9A78] font-mono tabular-nums whitespace-nowrap">
             +{snapshot.smcFleetCavities.toLocaleString()} SMC Fleet
           </p>
         </article>
 
         <article
           data-testid="oem-kpi-correlated"
-          className="rounded-xl border border-[#203653] bg-[#0A1220] px-4 py-4 sm:px-5 sm:py-5"
+          className="rounded-xl border border-[#384550] bg-[#202B35] px-4 py-4 sm:px-5 sm:py-5"
         >
-          <p className="text-[11px] sm:text-xs font-mono uppercase tracking-wider text-[#91A4BD]">
+          <p className="text-[11px] sm:text-xs font-mono uppercase tracking-wider text-[#AEB9C4]">
             Dual-OEM Correlated
           </p>
-          <p className="mt-2 text-3xl sm:text-4xl font-bold tracking-tight text-white font-mono tabular-nums">
+          <p className="mt-2 text-3xl sm:text-4xl font-bold tracking-tight text-[#F0F0ED] font-mono tabular-nums">
             {snapshot.dualOemCorrelatedCount.toLocaleString()}
           </p>
           <p
             title={`${snapshot.totalCorrelatedCircuits.toLocaleString()} of ${snapshot.dualOemBaselineFbiCavities.toLocaleString()} circuits matched across ${snapshot.dualOemCorrelatedCount} Dual-OEM vehicles`}
-            className="mt-2 text-xs font-semibold text-[#20D889] font-mono tabular-nums whitespace-nowrap"
+            className="mt-2 text-xs font-semibold text-[#4D9A78] font-mono tabular-nums whitespace-nowrap"
           >
             {matchRateHeadline}
           </p>
@@ -125,52 +125,52 @@ export const OemCountingMonitor: React.FC<OemCountingMonitorProps> = ({
 
         <article
           data-testid="oem-kpi-integrity"
-          className="rounded-xl border border-[#203653] bg-[#0A1220] px-4 py-4 sm:px-5 sm:py-5"
+          className="rounded-xl border border-[#384550] bg-[#202B35] px-4 py-4 sm:px-5 sm:py-5"
         >
-          <p className="text-[11px] sm:text-xs font-mono uppercase tracking-wider text-[#91A4BD]">
+          <p className="text-[11px] sm:text-xs font-mono uppercase tracking-wider text-[#AEB9C4]">
             Integrity Policy
           </p>
-          <p className="mt-2 text-3xl sm:text-4xl font-bold tracking-tight text-white font-mono tabular-nums">
+          <p className="mt-2 text-3xl sm:text-4xl font-bold tracking-tight text-[#F0F0ED] font-mono tabular-nums">
             {snapshot.integrityPolicyPercent}%
           </p>
-          <p className="mt-2 text-xs font-semibold text-[#20D889] whitespace-nowrap">
+          <p className="mt-2 text-xs font-semibold text-[#4D9A78] whitespace-nowrap">
             Zero-Fabrication
           </p>
         </article>
       </div>
 
       {/* Live Fleet & Brand Breakdown Strip */}
-      <div className="flex flex-wrap items-center justify-between gap-3 px-1 text-xs text-[#91A4BD]">
+      <div className="flex flex-wrap items-center justify-between gap-3 px-1 text-xs text-[#AEB9C4]">
         <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono tabular-nums">
           <span>
             Combined Cavities:{' '}
-            <strong className="text-white">
+            <strong className="text-[#F0F0ED]">
               {snapshot.totalCombinedCavities.toLocaleString()}
             </strong>
           </span>
           <span aria-hidden="true">·</span>
           <span>
             Fuse Boxes:{' '}
-            <strong className="text-white">
+            <strong className="text-[#F0F0ED]">
               {snapshot.totalFuseBoxesMapped.toLocaleString()}
             </strong>
           </span>
           <span aria-hidden="true">·</span>
           <span>
             SMC Profiles:{' '}
-            <strong className="text-white">{snapshot.smcProfilesCount}</strong>
+            <strong className="text-[#F0F0ED]">{snapshot.smcProfilesCount}</strong>
           </span>
           <span aria-hidden="true">·</span>
           <span data-testid="oem-directory-manufacturer-count">
             OEM Directory:{' '}
-            <strong className="text-white">
+            <strong className="text-[#F0F0ED]">
               {snapshot.catalogManufacturerCount.toLocaleString()} Makes
             </strong>
           </span>
           <span aria-hidden="true">·</span>
           <span>
             Indexed References:{' '}
-            <strong className="text-white">
+            <strong className="text-[#F0F0ED]">
               {snapshot.catalogReferenceCount.toLocaleString()}
             </strong>{' '}
             ({snapshot.catalogVerifiedCount.toLocaleString()} Verified)
@@ -188,10 +188,10 @@ export const OemCountingMonitor: React.FC<OemCountingMonitorProps> = ({
               playRotaryEncoderTick();
               onSelectBrandFilter('all');
             }}
-            className={`px-2.5 py-1 text-xs font-mono tabular-nums rounded-md transition whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#19C8F5] ${
+            className={`px-2.5 py-1 text-xs font-mono tabular-nums rounded-md transition whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B58A58] ${
               selectedMake === 'all'
-                ? 'bg-[#19C8F5] text-slate-950 font-bold'
-                : 'bg-[#0A1220] border border-[#203653] text-[#91A4BD] hover:text-white'
+                ? 'bg-[#263440] border border-[#B58A58] text-[#F0F0ED] font-bold'
+                : 'bg-[#18222C] border border-[#384550] text-[#AEB9C4] hover:text-[#F0F0ED]'
             }`}
           >
             All ({snapshot.oemProfilesCount})
@@ -206,10 +206,10 @@ export const OemCountingMonitor: React.FC<OemCountingMonitorProps> = ({
                   playRotaryEncoderTick();
                   onSelectBrandFilter(active ? 'all' : b.makeSlug);
                 }}
-                className={`px-2.5 py-1 text-xs font-mono tabular-nums rounded-md transition whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#19C8F5] ${
+                className={`px-2.5 py-1 text-xs font-mono tabular-nums rounded-md transition whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B58A58] ${
                   active
-                    ? 'bg-[#19C8F5] text-slate-950 font-bold'
-                    : 'bg-[#0A1220] border border-[#203653] text-[#91A4BD] hover:text-white'
+                    ? 'bg-[#263440] border border-[#B58A58] text-[#F0F0ED] font-bold'
+                    : 'bg-[#18222C] border border-[#384550] text-[#AEB9C4] hover:text-[#F0F0ED]'
                 }`}
               >
                 {b.brand} ({b.profileCount})
@@ -220,20 +220,20 @@ export const OemCountingMonitor: React.FC<OemCountingMonitorProps> = ({
       </div>
 
       {/* Dual-OEM Ingestion & Power Distribution Correlation Table */}
-      <div className="rounded-xl border border-[#203653] bg-[#0A1220] overflow-hidden">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 px-4 py-4 sm:px-5 border-b border-[#203653]">
+      <div className="rounded-xl border border-[#384550] bg-[#18222C] overflow-hidden">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 px-4 py-4 sm:px-5 border-b border-[#384550]">
           <div className="flex flex-wrap items-center justify-between lg:justify-start gap-3">
             <div>
-              <h2 className="text-base sm:text-lg font-bold tracking-tight text-white">
+              <h2 className="text-base sm:text-lg font-bold tracking-tight text-[#F0F0ED]">
                 Dual-OEM Ingestion &amp; Power Distribution Correlation
               </h2>
-              <p className="text-xs text-[#91A4BD] mt-0.5 font-mono tabular-nums">
+              <p className="text-xs text-[#AEB9C4] mt-0.5 font-mono tabular-nums">
                 Showing {filteredRows.length} of {snapshot.oemProfilesCount} OEM profiles · Click any vehicle row to filter repair manuals below
               </p>
             </div>
             <div
               data-testid="oem-provenance-status"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#20D889]/45 bg-[#20D889]/10 px-3 py-1.5 text-[11px] font-mono font-bold uppercase tracking-wider text-[#20D889] whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#4D9A78]/50 bg-[#4D9A78]/12 px-3 py-1.5 text-[11px] font-mono font-bold uppercase tracking-wider text-[#4D9A78] whitespace-nowrap shrink-0"
             >
               <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
               <span>
@@ -246,7 +246,7 @@ export const OemCountingMonitor: React.FC<OemCountingMonitorProps> = ({
             <div
               role="group"
               aria-label="Correlation source filter"
-              className="inline-flex items-center gap-1 rounded-lg bg-[#050A14] p-1 border border-[#203653]"
+              className="inline-flex items-center gap-1 rounded-lg bg-[#111820] p-1 border border-[#384550]"
             >
               <button
                 type="button"
@@ -256,8 +256,8 @@ export const OemCountingMonitor: React.FC<OemCountingMonitorProps> = ({
                 }}
                 className={`px-2.5 py-1 text-xs font-medium rounded-md transition whitespace-nowrap shrink-0 cursor-pointer ${
                   correlationFilter === 'ALL'
-                    ? 'bg-[#122238] text-white font-semibold'
-                    : 'text-[#91A4BD] hover:text-white'
+                    ? 'bg-[#263440] text-[#F0F0ED] font-semibold'
+                    : 'text-[#AEB9C4] hover:text-[#F0F0ED]'
                 }`}
               >
                 All ({snapshot.oemProfilesCount})
@@ -270,8 +270,8 @@ export const OemCountingMonitor: React.FC<OemCountingMonitorProps> = ({
                 }}
                 className={`px-2.5 py-1 text-xs font-medium rounded-md transition whitespace-nowrap shrink-0 cursor-pointer ${
                   correlationFilter === 'DUAL_OEM'
-                    ? 'bg-[#122238] text-[#20D889] font-semibold'
-                    : 'text-[#91A4BD] hover:text-white'
+                    ? 'bg-[#263440] text-[#4D9A78] font-semibold'
+                    : 'text-[#AEB9C4] hover:text-[#F0F0ED]'
                 }`}
               >
                 Dual-OEM ({snapshot.dualOemCorrelatedCount})
@@ -284,8 +284,8 @@ export const OemCountingMonitor: React.FC<OemCountingMonitorProps> = ({
                 }}
                 className={`px-2.5 py-1 text-xs font-medium rounded-md transition whitespace-nowrap shrink-0 cursor-pointer ${
                   correlationFilter === 'SINGLE_SOURCE'
-                    ? 'bg-[#122238] text-[#19C8F5] font-semibold'
-                    : 'text-[#91A4BD] hover:text-white'
+                    ? 'bg-[#263440] text-[#B58A58] font-semibold'
+                    : 'text-[#AEB9C4] hover:text-[#F0F0ED]'
                 }`}
               >
                 FBI Only ({snapshot.singleSourceCount})
@@ -299,7 +299,7 @@ export const OemCountingMonitor: React.FC<OemCountingMonitorProps> = ({
                   playRotaryEncoderTick();
                   setSyncWithSearch((prev) => !prev);
                 }}
-                className="px-2.5 py-1.5 text-xs font-medium rounded-lg border border-[#203653] bg-[#050A14] text-[#91A4BD] hover:text-white transition whitespace-nowrap shrink-0 cursor-pointer"
+                className="px-2.5 py-1.5 text-xs font-medium rounded-lg border border-[#384550] bg-[#202B35] text-[#AEB9C4] hover:text-[#F0F0ED] transition whitespace-nowrap shrink-0 cursor-pointer"
               >
                 {syncWithSearch ? 'Show Full Fleet' : 'Sync With Filters'}
               </button>
@@ -312,7 +312,7 @@ export const OemCountingMonitor: React.FC<OemCountingMonitorProps> = ({
                 setIsTableExpanded((prev) => !prev);
               }}
               aria-expanded={isTableExpanded}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-[#203653] bg-[#050A14] text-[#EAF3FF] hover:border-[#19C8F5]/60 transition whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-[#384550] bg-[#202B35] text-[#F0F0ED] hover:border-[#B58A58]/70 transition whitespace-nowrap shrink-0 cursor-pointer"
             >
               <span>{isTableExpanded ? 'Hide Table' : 'Show Table'}</span>
               {isTableExpanded ? (
@@ -328,10 +328,10 @@ export const OemCountingMonitor: React.FC<OemCountingMonitorProps> = ({
           <div className="overflow-x-auto">
             {filteredRows.length === 0 ? (
               <div className="px-5 py-10 text-center">
-                <p className="text-sm font-semibold text-white">
+                <p className="text-sm font-semibold text-[#F0F0ED]">
                   No OEM correlation profiles match the active filter.
                 </p>
-                <p className="text-xs text-[#91A4BD] mt-1">
+                <p className="text-xs text-[#AEB9C4] mt-1">
                   Reset the correlation filter or show the full 17-profile fleet.
                 </p>
                 <button
@@ -341,7 +341,7 @@ export const OemCountingMonitor: React.FC<OemCountingMonitorProps> = ({
                     setCorrelationFilter('ALL');
                     setSyncWithSearch(false);
                   }}
-                  className="mt-3 px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-[#19C8F5]/15 text-[#19C8F5] hover:bg-[#19C8F5]/25 transition cursor-pointer"
+                  className="mt-3 px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-[#202B35] border border-[#B58A58]/60 text-[#F0F0ED] hover:bg-[#263440] transition cursor-pointer"
                 >
                   Show All {snapshot.oemProfilesCount} OEM Profiles
                 </button>
@@ -352,7 +352,7 @@ export const OemCountingMonitor: React.FC<OemCountingMonitorProps> = ({
                 className="w-full min-w-[680px] border-collapse text-left text-xs sm:text-sm"
               >
                 <thead>
-                  <tr className="border-b border-[#203653] bg-[#070E1A] text-[11px] font-mono uppercase tracking-wider text-[#91A4BD]">
+                  <tr className="border-b border-[#384550] bg-[#111820] text-[11px] font-mono uppercase tracking-wider text-[#AEB9C4]">
                     <th scope="col" className="py-3 pl-4 pr-3 sm:pl-5 font-semibold">
                       Vehicle Model
                     </th>
@@ -388,7 +388,7 @@ export const OemCountingMonitor: React.FC<OemCountingMonitorProps> = ({
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#203653]/70">
+                <tbody className="divide-y divide-[#303D48]">
                   {filteredRows.map((row) => {
                     const isRowSelected =
                       selectedMake.toLowerCase() === row.makeSlug &&
@@ -399,8 +399,8 @@ export const OemCountingMonitor: React.FC<OemCountingMonitorProps> = ({
                         key={row.id}
                         className={`transition-colors ${
                           isRowSelected
-                            ? 'bg-[#19C8F5]/10'
-                            : 'hover:bg-[#111E33]/75'
+                            ? 'bg-[#B58A58]/15'
+                            : 'hover:bg-[#202B35]'
                         }`}
                       >
                         <td className="py-3 pl-4 pr-3 sm:pl-5">
@@ -410,43 +410,43 @@ export const OemCountingMonitor: React.FC<OemCountingMonitorProps> = ({
                               playRotaryEncoderTick();
                               onSelectVehicleRow(row);
                             }}
-                            className="text-left font-semibold text-white hover:text-[#19C8F5] transition cursor-pointer focus-visible:outline-none focus-visible:underline"
+                            className="text-left font-semibold text-[#F0F0ED] hover:text-[#B58A58] transition cursor-pointer focus-visible:outline-none focus-visible:underline"
                           >
                             {row.displayModel}
                           </button>
                         </td>
-                        <td className="py-3 px-3 font-mono tabular-nums text-[#C8D7EC] whitespace-nowrap">
+                        <td className="py-3 px-3 font-mono tabular-nums text-[#AEB9C4] whitespace-nowrap">
                           {row.yearsLabel}
                         </td>
-                        <td className="py-3 px-3 font-mono text-[#C8D7EC] whitespace-nowrap">
+                        <td className="py-3 px-3 font-mono text-[#AEB9C4] whitespace-nowrap">
                           {row.chassisCode}
                         </td>
-                        <td className="py-3 px-3 text-right font-mono tabular-nums font-semibold text-white">
+                        <td className="py-3 px-3 text-right font-mono tabular-nums font-semibold text-[#F0F0ED]">
                           {row.fbiCavities.toLocaleString()}
                         </td>
-                        <td className="py-3 px-3 text-right font-mono tabular-nums text-[#C8D7EC]">
+                        <td className="py-3 px-3 text-right font-mono tabular-nums text-[#AEB9C4]">
                           {row.smcCavities !== null
                             ? row.smcCavities.toLocaleString()
                             : '—'}
                         </td>
                         <td className="py-3 px-3 text-right font-mono tabular-nums whitespace-nowrap">
                           {row.matchRatePercent !== null ? (
-                            <span className="text-[#20D889] font-semibold">
+                            <span className="text-[#4D9A78] font-semibold">
                               {row.correlatedCircuits.toLocaleString()} ({row.matchRatePercent}%)
                             </span>
                           ) : (
-                            <span className="text-[#91A4BD]">—</span>
+                            <span className="text-[#8795A2]">—</span>
                           )}
                         </td>
                         <td className="py-3 pl-3 pr-4 sm:pr-5 text-right whitespace-nowrap">
                           <div className="inline-flex items-center justify-end gap-2.5">
                             {row.confidenceRating === 'DUAL_OEM_CONFIRMED' ? (
-                              <span className="inline-flex items-center gap-1 text-xs font-medium text-[#20D889]">
+                              <span className="inline-flex items-center gap-1 text-xs font-medium text-[#4D9A78]">
                                 <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
                                 <span>Dual-OEM</span>
                               </span>
                             ) : (
-                              <span className="text-xs font-medium text-[#91A4BD]">
+                              <span className="text-xs font-medium text-[#AEB9C4]">
                                 Single OEM
                               </span>
                             )}
@@ -458,7 +458,7 @@ export const OemCountingMonitor: React.FC<OemCountingMonitorProps> = ({
                                   onLaunchBenchContext(row.brand, row.model);
                                 }}
                                 aria-label={`Load ${row.displayModel} into Bench Lab`}
-                                className="text-[11px] font-semibold text-[#19C8F5] hover:underline cursor-pointer"
+                                className="text-[11px] font-semibold text-[#B58A58] hover:underline cursor-pointer"
                               >
                                 Bench
                               </button>
@@ -468,7 +468,7 @@ export const OemCountingMonitor: React.FC<OemCountingMonitorProps> = ({
                               target="_blank"
                               rel="noopener noreferrer"
                               aria-label={`Open verified Fuse-Box.info source for ${row.displayModel}`}
-                              className="text-[#91A4BD] hover:text-white transition"
+                              className="text-[#AEB9C4] hover:text-[#F0F0ED] transition"
                             >
                               <ExternalLink className="h-3.5 w-3.5" />
                             </a>
@@ -479,30 +479,30 @@ export const OemCountingMonitor: React.FC<OemCountingMonitorProps> = ({
                   })}
                 </tbody>
                 <tfoot>
-                  <tr className="border-t border-[#203653] bg-[#070E1A] font-mono tabular-nums text-xs text-[#EAF3FF]">
+                  <tr className="border-t border-[#384550] bg-[#111820] font-mono tabular-nums text-xs text-[#F0F0ED]">
                     <td className="py-3 pl-4 pr-3 sm:pl-5 font-bold">
                       Total ({filteredSummary.profileCount} Profiles)
                     </td>
-                    <td className="py-3 px-3 text-[#91A4BD]">
+                    <td className="py-3 px-3 text-[#AEB9C4]">
                       {filteredSummary.dualOemCount} Dual-OEM
                     </td>
-                    <td className="py-3 px-3 text-[#91A4BD]">
+                    <td className="py-3 px-3 text-[#AEB9C4]">
                       {snapshot.brandCount} Brands
                     </td>
-                    <td className="py-3 px-3 text-right font-bold text-white">
+                    <td className="py-3 px-3 text-right font-bold text-[#F0F0ED]">
                       {filteredSummary.fbiCavitiesTotal.toLocaleString()}
                     </td>
-                    <td className="py-3 px-3 text-right font-bold text-[#C8D7EC]">
+                    <td className="py-3 px-3 text-right font-bold text-[#AEB9C4]">
                       {filteredSummary.smcPairedCavitiesTotal > 0
                         ? filteredSummary.smcPairedCavitiesTotal.toLocaleString()
                         : '—'}
                     </td>
-                    <td className="py-3 px-3 text-right font-bold text-[#20D889] whitespace-nowrap">
+                    <td className="py-3 px-3 text-right font-bold text-[#4D9A78] whitespace-nowrap">
                       {filteredSummary.weightedMatchRatePercent !== null
                         ? `${filteredSummary.correlatedCircuitsTotal.toLocaleString()} (${filteredSummary.weightedMatchRatePercent.toFixed(1)}%)`
                         : '—'}
                     </td>
-                    <td className="py-3 pl-3 pr-4 sm:pr-5 text-right text-[#20D889] font-semibold whitespace-nowrap">
+                    <td className="py-3 pl-3 pr-4 sm:pr-5 text-right text-[#4D9A78] font-semibold whitespace-nowrap">
                       100% Zero-Fab
                     </td>
                   </tr>

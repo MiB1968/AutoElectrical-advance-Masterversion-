@@ -382,15 +382,15 @@ export const WorkspaceActionConfirmDialog: React.FC<WorkspaceActionConfirmDialog
       aria-labelledby="workspace-confirm-title"
       className="fixed inset-0 z-[70] flex items-center justify-center bg-black/80 backdrop-blur-xs p-4"
     >
-      <div className="w-full max-w-lg rounded-xl border border-slate-700 bg-slate-950 shadow-2xl overflow-hidden text-slate-100">
-        <div className="flex items-center justify-between px-4 py-3 border-b border-slate-800 bg-slate-900/90">
+      <div className="w-full max-w-lg rounded-xl border border-[#384550] bg-[#111820] shadow-2xl overflow-hidden text-[#F0F0ED]">
+        <div className="flex items-center justify-between px-4 py-3 border-b border-[#384550] bg-[#18222C]">
           <div className="flex items-center gap-2 min-w-0">
             {summary.isDestructive ? (
-              <ShieldAlert className="w-4 h-4 text-rose-400 shrink-0" />
+              <ShieldAlert className="w-4 h-4 text-[#CF6464] shrink-0" />
             ) : (
-              <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />
+              <AlertTriangle className="w-4 h-4 text-[#D2A052] shrink-0" />
             )}
-            <h3 id="workspace-confirm-title" className="text-sm font-bold text-white truncate">
+            <h3 id="workspace-confirm-title" className="text-sm font-bold text-[#F0F0ED] truncate">
               {summary.title}
             </h3>
           </div>
@@ -398,7 +398,7 @@ export const WorkspaceActionConfirmDialog: React.FC<WorkspaceActionConfirmDialog
             type="button"
             disabled={isExecuting}
             onClick={onCancel}
-            className="p-1 rounded text-slate-400 hover:text-white transition cursor-pointer"
+            className="p-1 rounded text-[#AEB9C4] hover:text-[#F0F0ED] transition cursor-pointer"
             aria-label="Cancel confirmation"
           >
             <X className="w-4 h-4" />
@@ -406,14 +406,14 @@ export const WorkspaceActionConfirmDialog: React.FC<WorkspaceActionConfirmDialog
         </div>
 
         <div className="p-4 space-y-3">
-          <p className="text-xs text-slate-300 leading-relaxed">{summary.description}</p>
-          <div className="rounded-lg border border-slate-800 bg-slate-900/75 p-3 space-y-2 text-xs">
+          <p className="text-xs text-[#AEB9C4] leading-relaxed">{summary.description}</p>
+          <div className="rounded-lg border border-[#384550] bg-[#18222C] p-3 space-y-2 text-xs">
             {summary.details.map((item) => (
               <div key={item.label} className="space-y-0.5">
-                <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-[#8795A2]">
                   {item.label}
                 </div>
-                <div className="text-slate-200 whitespace-pre-wrap break-words font-mono text-[11px]">
+                <div className="text-[#F0F0ED] whitespace-pre-wrap break-words font-mono text-[11px]">
                   {item.value}
                 </div>
               </div>
@@ -421,12 +421,12 @@ export const WorkspaceActionConfirmDialog: React.FC<WorkspaceActionConfirmDialog
           </div>
         </div>
 
-        <div className="px-4 py-3 border-t border-slate-800 bg-slate-900/70 flex items-center justify-end gap-2">
+        <div className="px-4 py-3 border-t border-[#384550] bg-[#18222C] flex items-center justify-end gap-2">
           <button
             type="button"
             disabled={isExecuting}
             onClick={onCancel}
-            className="px-3.5 py-2 rounded-lg border border-slate-700 bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 transition cursor-pointer"
+            className="px-3.5 py-2 rounded-lg border border-[#384550] bg-[#202B35] hover:bg-[#303D48] text-xs font-semibold text-[#AEB9C4] hover:text-[#F0F0ED] transition cursor-pointer"
           >
             Cancel
           </button>
@@ -437,8 +437,8 @@ export const WorkspaceActionConfirmDialog: React.FC<WorkspaceActionConfirmDialog
             onClick={onConfirm}
             className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold transition cursor-pointer disabled:opacity-60 ${
               summary.isDestructive
-                ? 'bg-rose-600 hover:bg-rose-500 text-white'
-                : 'bg-emerald-600 hover:bg-emerald-500 text-white'
+                ? 'bg-[#CF6464] hover:bg-[#CF6464]/90 text-[#111820]'
+                : 'bg-[#4D9A78] hover:bg-[#4D9A78]/90 text-[#111820]'
             }`}
           >
             {isExecuting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}

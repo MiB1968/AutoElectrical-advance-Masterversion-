@@ -334,43 +334,43 @@ export const LabStatusFooter: React.FC<LabStatusFooterProps> = ({
       : formatTrialCountdown(remainingSeconds);
 
   return (
-    <footer className="relative min-h-[36px] bg-gradient-to-b from-[#0b1526]/88 to-[#060c17]/94 backdrop-blur-md border-t border-[#203653] px-2.5 sm:px-3.5 lg:px-4 py-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] flex flex-nowrap items-center justify-between gap-3 text-[10.5px] font-mono shrink-0 text-[#d9e8fa] overflow-x-auto scrollbar-none">
+    <footer className="relative min-h-[36px] bg-gradient-to-b from-[#18222C]/92 to-[#111820]/96 backdrop-blur-md border-t border-[#384550] px-2.5 sm:px-3.5 lg:px-4 py-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] flex flex-nowrap items-center justify-between gap-3 text-[10.5px] font-mono shrink-0 text-[#AEB9C4] overflow-x-auto scrollbar-none">
       {/* Left Existing Bench Telemetry Strip */}
       <div className="flex items-center gap-1.5 sm:gap-2 flex-nowrap shrink-0">
-        <span className="inline-flex items-center gap-1.5 text-[#eaf3ff] whitespace-nowrap shrink-0">
+        <span className="inline-flex items-center gap-1.5 text-[#F0F0ED] whitespace-nowrap shrink-0">
           <span
             aria-hidden="true"
             className={`h-2 w-2 rounded-full shrink-0 ${
               hasFaults
-                ? 'bg-[#ff4d62] shadow-[0_0_8px_rgba(255,77,98,0.75)]'
-                : 'bg-[#20d889] shadow-[0_0_8px_rgba(32,216,137,0.75)]'
+                ? 'bg-[#CF6464] shadow-[0_0_8px_rgba(207,100,100,0.65)]'
+                : 'bg-[#4D9A78] shadow-[0_0_8px_rgba(77,154,120,0.65)]'
             }`}
           />
-          <span className="text-[#91a4bd] hidden 2xl:inline">TARGET:</span>
-          <strong className="font-semibold text-[#19c8f5] truncate max-w-[105px] 2xl:max-w-[175px]">
+          <span className="text-[#8795A2] hidden 2xl:inline">TARGET:</span>
+          <strong className="font-semibold text-[#B58A58] truncate max-w-[105px] 2xl:max-w-[175px]">
             {selectedPin ? `#${selectedPin.pinNumber} ${selectedPin.label}` : 'None'}
           </strong>
         </span>
 
-        <span className="text-[#203653] hidden sm:inline shrink-0">|</span>
+        <span className="text-[#384550] hidden sm:inline shrink-0">|</span>
 
-        <span className="whitespace-nowrap tabular-nums text-[#91a4bd] shrink-0">
+        <span className="whitespace-nowrap tabular-nums text-[#8795A2] shrink-0">
           DMM:{' '}
-          <strong className="text-[#ffb020] font-semibold">
+          <strong className="text-[#D2A052] font-semibold">
             {circuitSolution.multimeterReading.display} {circuitSolution.multimeterReading.unit}
           </strong>
         </span>
 
-        <span className="text-[#203653] hidden 2xl:inline shrink-0">|</span>
+        <span className="text-[#384550] hidden 2xl:inline shrink-0">|</span>
 
-        <span className="whitespace-nowrap hidden 2xl:inline tabular-nums text-[#91a4bd] shrink-0">
+        <span className="whitespace-nowrap hidden 2xl:inline tabular-nums text-[#8795A2] shrink-0">
           HARNESS:{' '}
-          <strong className="text-[#eaf3ff]">
+          <strong className="text-[#F0F0ED]">
             {wires.filter((w) => !w.isCut).length}/{wires.length}
           </strong>
         </span>
 
-        <span className="text-[#203653] hidden sm:inline shrink-0">|</span>
+        <span className="text-[#384550] hidden sm:inline shrink-0">|</span>
 
         <button
           type="button"
@@ -384,24 +384,24 @@ export const LabStatusFooter: React.FC<LabStatusFooterProps> = ({
             onOpenTwinView ? 'cursor-pointer' : 'cursor-default'
           } ${
             twinSync.tone === 'COMM_FAULT' || twinSync.tone === 'OCP_TRIPPED'
-              ? 'bg-rose-950/80 border-[#ff4d62]/75 text-rose-200 font-semibold'
+              ? 'bg-[#2D1A1E] border-[#CF6464]/75 text-[#F0CACA] font-semibold'
               : twinSync.tone === 'COMM_DEGRADED' || twinSync.tone === 'MANUAL_REVIEW'
                 ? 'hw-btn-amber font-semibold'
                 : twinSync.tone === 'LIVE_SYNC'
-                  ? 'border-[#20d889]/55 bg-[#08241d]/80 text-[#6ee7b7] font-semibold'
-                  : 'border-[#2b3f5e] bg-[#0c1627]/80 text-[#91a4bd]'
+                  ? 'border-[#4D9A78]/55 bg-[#192D26] text-[#9ED4BC] font-semibold'
+                  : 'border-[#384550] bg-[#18222C] text-[#AEB9C4]'
           }`}
         >
           <span
             aria-hidden="true"
             className={`h-2 w-2 rounded-full shrink-0 ${
               twinSync.tone === 'COMM_FAULT' || twinSync.tone === 'OCP_TRIPPED'
-                ? 'bg-[#ff4d62] shadow-[0_0_7px_rgba(255,77,98,0.8)]'
+                ? 'bg-[#CF6464]'
                 : twinSync.tone === 'COMM_DEGRADED' || twinSync.tone === 'MANUAL_REVIEW'
-                  ? 'bg-[#ffb020] shadow-[0_0_7px_rgba(255,176,32,0.8)]'
+                  ? 'bg-[#D2A052]'
                   : twinSync.tone === 'LIVE_SYNC'
-                    ? 'bg-[#20d889] shadow-[0_0_7px_rgba(32,216,137,0.8)]'
-                    : 'bg-slate-500'
+                    ? 'bg-[#4D9A78]'
+                    : 'bg-[#8795A2]'
             }`}
           />
           {twinSync.hasCommFault || twinSync.tone === 'OCP_TRIPPED' ? (
@@ -432,7 +432,7 @@ export const LabStatusFooter: React.FC<LabStatusFooterProps> = ({
             className={`hw-btn text-[10px] inline-flex items-center gap-1 px-2 py-0.5 rounded-md whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
               twinSyncMode === 'MANUAL_REVIEW'
                 ? 'hw-btn-amber font-semibold'
-                : 'hw-btn-blue text-[#d9e8fa]'
+                : 'hw-btn-blue text-[#F0F0ED]'
             }`}
           >
             {twinSyncMode === 'MANUAL_REVIEW' ? (
@@ -455,7 +455,7 @@ export const LabStatusFooter: React.FC<LabStatusFooterProps> = ({
             disabled={syncStatus.state === 'SYNCING'}
             className={`hw-btn text-[10px] flex items-center gap-1.5 px-2 py-0.5 rounded-md whitespace-nowrap shrink-0 tabular-nums cursor-pointer ${
               syncIndicator.tone === 'ERROR'
-                ? 'bg-rose-950/75 border-[#ff4d62]/70 text-rose-200'
+                ? 'bg-[#2D1A1E] border-[#CF6464]/70 text-[#F0CACA]'
                 : syncIndicator.tone === 'SYNCING'
                   ? 'hw-btn-green'
                   : 'hw-btn-amber'
@@ -466,7 +466,7 @@ export const LabStatusFooter: React.FC<LabStatusFooterProps> = ({
               <span className="relative inline-flex h-3 w-3 items-center justify-center">
                 <span
                   aria-hidden="true"
-                  className="absolute inline-flex h-full w-full rounded-full bg-[#20d889]/60 animate-ping"
+                  className="absolute inline-flex h-full w-full rounded-full bg-[#4D9A78]/60 animate-ping"
                 />
                 <RefreshCw className="relative w-3 h-3 animate-spin" aria-hidden="true" />
               </span>
@@ -489,7 +489,7 @@ export const LabStatusFooter: React.FC<LabStatusFooterProps> = ({
             }}
             aria-expanded={isVoiceLogOpen}
             className={`hidden 2xl:flex hw-btn text-[10px] items-center gap-1 px-2 py-1 rounded-md whitespace-nowrap tabular-nums cursor-pointer ${
-              isVoiceLogOpen ? 'hw-btn-blue' : 'text-[#d9e8fa]'
+              isVoiceLogOpen ? 'hw-btn-blue' : 'text-[#AEB9C4]'
             }`}
             title="Toggle Voice Command Log Sidebar"
           >
@@ -506,7 +506,7 @@ export const LabStatusFooter: React.FC<LabStatusFooterProps> = ({
             }}
             aria-pressed={activeTab === 'BENCH_LAB' && isWorkflowActive}
             className={`hw-btn text-[10px] flex items-center gap-1 px-2 py-1 rounded-md whitespace-nowrap tabular-nums cursor-pointer ${
-              activeTab === 'BENCH_LAB' && isWorkflowActive ? 'hw-btn-blue' : 'text-[#d9e8fa]'
+              activeTab === 'BENCH_LAB' && isWorkflowActive ? 'hw-btn-blue' : 'text-[#AEB9C4]'
             }`}
             title="Open Pre-Bench Diagnostic Workflow Checklist"
           >
@@ -530,12 +530,12 @@ export const LabStatusFooter: React.FC<LabStatusFooterProps> = ({
             aria-pressed={activeTab === 'BENCH_LAB' && isLogicCheckActive}
             className={`hw-btn text-[10px] flex items-center gap-1 px-2 py-1 rounded-md whitespace-nowrap tabular-nums cursor-pointer ${
               isLogicCheckCritical
-                ? 'bg-rose-950/80 border-[#ff4d62]/70 text-rose-200'
+                ? 'bg-[#2D1A1E] border-[#CF6464]/70 text-[#F0CACA]'
                 : logicCheckAlertCount > 0
                   ? 'hw-btn-amber'
                   : activeTab === 'BENCH_LAB' && isLogicCheckActive
                     ? 'hw-btn-green'
-                    : 'text-[#d9e8fa]'
+                    : 'text-[#AEB9C4]'
             }`}
             title="Open Automated Multi-Pin Logic Check Monitor"
           >
@@ -557,7 +557,7 @@ export const LabStatusFooter: React.FC<LabStatusFooterProps> = ({
             }}
             aria-pressed={isMnaGuideActive}
             className={`hw-btn text-[10px] flex items-center gap-1 px-2 py-1 rounded-md whitespace-nowrap cursor-pointer ${
-              isMnaGuideActive ? 'hw-btn-amber' : 'text-[#d9e8fa]'
+              isMnaGuideActive ? 'hw-btn-amber' : 'text-[#AEB9C4]'
             }`}
             title="Toggle 5-Step MNA Diagnostic Guide"
           >
@@ -580,7 +580,7 @@ export const LabStatusFooter: React.FC<LabStatusFooterProps> = ({
             playProbeTapSound();
             onQuickAttachBlackProbe();
           }}
-          className="hw-btn text-[10px] text-[#d9e8fa] hover:text-white flex items-center gap-1 px-2 py-1 rounded-md whitespace-nowrap cursor-pointer"
+          className="hw-btn text-[10px] text-[#AEB9C4] hover:text-white flex items-center gap-1 px-2 py-1 rounded-md whitespace-nowrap cursor-pointer"
         >
           COM (-)
         </button>
@@ -599,8 +599,8 @@ export const LabStatusFooter: React.FC<LabStatusFooterProps> = ({
             title="Trial PIN has under 30 minutes remaining — click to enter or issue a new PIN"
             className={`hw-btn text-[10px] flex items-center gap-1 px-2 py-1 rounded-md whitespace-nowrap tabular-nums cursor-pointer transition-colors ${
               isCriticalLowTime
-                ? 'border-[#ff4d62]/65 bg-[#ff4d62]/15 text-[#ffd1d8] hover:bg-[#ff4d62]/25'
-                : 'border-[#ffb020]/55 bg-[#ffb020]/10 text-[#ffb020] hover:bg-[#ffb020]/20'
+                ? 'border-[#CF6464]/65 bg-[#2D1A1E] text-[#F0CACA] hover:bg-[#3A2026]'
+                : 'border-[#D2A052]/55 bg-[#2A2318] text-[#D2A052] hover:bg-[#352C1D]'
             }`}
           >
             <Clock className="w-3 h-3 shrink-0" aria-hidden="true" />
@@ -617,9 +617,9 @@ export const LabStatusFooter: React.FC<LabStatusFooterProps> = ({
           aria-hidden="true"
           className="hidden xl:flex items-center gap-1 pl-1 opacity-85 shrink-0"
         >
-          <span className="h-3 w-1 -skew-x-[30deg] rounded-[1px] bg-[#1677ff]" />
-          <span className="h-3 w-1 -skew-x-[30deg] rounded-[1px] bg-[#19c8f5]" />
-          <span className="h-3 w-1 -skew-x-[30deg] rounded-[1px] bg-[#1677ff]/75" />
+          <span className="h-3 w-1 -skew-x-[30deg] rounded-[1px] bg-[#B8C1CA]" />
+          <span className="h-3 w-1 -skew-x-[30deg] rounded-[1px] bg-[#B58A58]" />
+          <span className="h-3 w-1 -skew-x-[30deg] rounded-[1px] bg-[#8795A2]" />
         </div>
       </div>
     </footer>

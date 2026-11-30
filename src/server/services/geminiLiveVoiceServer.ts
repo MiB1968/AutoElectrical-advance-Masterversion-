@@ -10,8 +10,11 @@ import { GoogleGenAI, Modality, type LiveServerMessage } from '@google/genai';
 import { verifyAnyAccessBearerToken } from './firebaseAuthMiddleware';
 import { classifyGeminiError } from './geminiErrorClassifier';
 import {
+  evaluateUnifiedGatewayExecution,
+  recordUnifiedGatewayOutcome,
+} from './geminiFreeTierGateway';
+import {
   getGeminiClientForApiKey,
-  hasConfiguredGeminiKeys,
   recordRouteAttemptStart,
   recordRouteFailure,
   recordRouteSuccess,
@@ -354,15 +357,28 @@ export function attachGeminiLiveVoiceWebSocket(httpServer: http.Server): Attache
           return;
         }
 
-        if (!hasConfiguredGeminiKeys()) {
+        const requestedVoice = typeof msg.voiceName === 'string' ? msg.voiceName.trim() : 'Zephyr';
+        const safeVoice = ALLOWED_VOICES.has(requestedVoice) ? requestedVoice : 'Zephyr';
+        const rawBenchContext =
+          typeof msg.benchContext === 'string' ? msg.benchContext.trim().slice(0, 3500) : '';
+
+        const gatewayCheck = evaluateUnifiedGatewayExecution({
+          modelId: LIVE_VOICE_MODEL,
+          prompt: rawBenchContext,
+          actor: authResult.authUser.uid,
+        });
+        if (!gatewayCheck.allowed) {
           safeSendJson(ws, {
             type: 'error',
-            code: 'MISSING_API_KEY',
-            message: 'Gemini API Key is not configured on the server.',
+            code: gatewayCheck.code,
+            message:
+              gatewayCheck.error ||
+              'Live voice blocked by Gemini Free-Tier Gateway policy. Local voice remains active.',
           });
           cleanupSession();
           return;
         }
+        const cleanBenchContext = gatewayCheck.sanitizedPrompt ?? '';
 
         const routePlan = selectFreeTierRoutes(LIVE_VOICE_MODEL, []);
         const selectedRoute = routePlan.selected;
@@ -375,11 +391,6 @@ export function attachGeminiLiveVoiceWebSocket(httpServer: http.Server): Attache
           cleanupSession();
           return;
         }
-
-        const requestedVoice = typeof msg.voiceName === 'string' ? msg.voiceName.trim() : 'Zephyr';
-        const safeVoice = ALLOWED_VOICES.has(requestedVoice) ? requestedVoice : 'Zephyr';
-        const cleanBenchContext =
-          typeof msg.benchContext === 'string' ? msg.benchContext.trim().slice(0, 3500) : '';
 
         const systemInstruction = `You are the Real-Time Hands-Free Automotive Electronics & ECU Bench Voice Assistant for AutoElectric Lab Pro.
 Speak clearly, concisely, and naturally while the technician holds multimeter or oscilloscope probes.
@@ -479,6 +490,12 @@ ${cleanBenchContext ? `\nLive Bench Telemetry Context:\n${cleanBenchContext}` : 
           }
 
           recordRouteSuccess(selectedRoute);
+          recordUnifiedGatewayOutcome({
+            modelId: LIVE_VOICE_MODEL,
+            actor: authResult.authUser.uid,
+            outcome: 'ALLOWED',
+            detail: `Opened Gemini Live Voice WebSocket session (${selectedRoute.keyId}).`,
+          });
           liveSession = session;
           // Ensure ready event is sent even if onopen fired synchronously before assignment
           if (!initialized) {

@@ -52,15 +52,15 @@ export const DuplicateAlertBanner: React.FC<DuplicateAlertBannerProps> = ({
     <div
       role="alert"
       data-testid="identify-duplicates-banner"
-      className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-[#FFB020]/55 bg-[#241A08] px-4 py-3 text-[#FDE68A]"
+      className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-[#D2A052]/55 bg-[#2A2318] px-4 py-3 text-[#E8C98C]"
     >
       <div className="flex items-start gap-2.5 min-w-0">
-        <AlertTriangle className="h-5 w-5 text-[#FFB020] shrink-0 mt-0.5" />
+        <AlertTriangle className="h-5 w-5 text-[#D2A052] shrink-0 mt-0.5" />
         <div className="min-w-0">
-          <div className="text-xs sm:text-sm font-bold text-[#FEF3C7]">
+          <div className="text-xs sm:text-sm font-bold text-[#F0F0ED]">
             Potential Content Duplicates Detected ({openCount} flagged at &gt;= {thresholdPercent}% similarity)
           </div>
-          <p className="text-xs text-[#FCD34D]/90 mt-0.5">
+          <p className="text-xs text-[#E8C98C]/90 mt-0.5">
             The background similarity checker matched newly scraped data against existing database records. Review side-by-side to keep both, dismiss, or delete duplicate copies.
           </p>
         </div>
@@ -71,7 +71,7 @@ export const DuplicateAlertBanner: React.FC<DuplicateAlertBannerProps> = ({
           type="button"
           disabled={scanning}
           onClick={() => void onRescanDatabase()}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-[#FFB020]/40 bg-[#1A1306] px-2.5 py-1.5 font-mono text-xs text-[#FDE68A] hover:border-[#FFB020]/70 cursor-pointer whitespace-nowrap"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-[#D2A052]/45 bg-[#201A10] px-2.5 py-1.5 font-mono text-xs text-[#E8C98C] hover:border-[#D2A052]/75 cursor-pointer whitespace-nowrap"
         >
           <RefreshCw className={`h-3.5 w-3.5 ${scanning ? 'animate-spin' : ''}`} />
           <span>Rescan</span>
@@ -81,7 +81,7 @@ export const DuplicateAlertBanner: React.FC<DuplicateAlertBannerProps> = ({
           type="button"
           data-testid="identify-duplicates-btn"
           onClick={onIdentifyDuplicates}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-[#FFB020] px-3.5 py-1.5 font-mono text-xs font-bold text-[#140E02] hover:bg-[#F59E0B] transition cursor-pointer whitespace-nowrap"
+          className="inline-flex items-center gap-1.5 rounded-lg bg-[#D2A052] px-3.5 py-1.5 font-mono text-xs font-bold text-[#111820] hover:bg-[#DEB26B] transition cursor-pointer whitespace-nowrap"
         >
           <Copy className="h-3.5 w-3.5" />
           <span>Identify Duplicates</span>
@@ -117,12 +117,12 @@ function renderRecordColumn(
 ) {
   if (!record) {
     return (
-      <div className="rounded-xl border border-[#1D2A40] bg-[#0B111E] p-3.5">
+      <div className="rounded-xl border border-[#384550] bg-[#18222C] p-3.5">
         <div className={`font-mono text-[11px] font-bold uppercase tracking-wider ${accentClass}`}>
           {title}
         </div>
-        <p className="mt-2 text-xs text-[#8FA4C0]">
-          Record <span className="font-mono text-[#EAF3FF]">{fallbackId}</span> is no longer present in the database.
+        <p className="mt-2 text-xs text-[#AEB9C4]">
+          Record <span className="font-mono text-[#F0F0ED]">{fallbackId}</span> is no longer present in the database.
         </p>
       </div>
     );
@@ -139,22 +139,22 @@ function renderRecordColumn(
     .join(' ');
 
   return (
-    <div className="rounded-xl border border-[#1D2A40] bg-[#0B111E] p-3.5 space-y-2.5 text-xs">
-      <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#192840]">
+    <div className="rounded-xl border border-[#384550] bg-[#18222C] p-3.5 space-y-2.5 text-xs">
+      <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#384550]">
         <span className={`font-mono text-[11px] font-bold uppercase tracking-wider ${accentClass}`}>
           {title}
         </span>
-        <span className="font-mono text-[10.5px] text-[#7D92AE] truncate max-w-[180px]" title={record.record_id}>
+        <span className="font-mono text-[10.5px] text-[#8795A2] truncate max-w-[180px]" title={record.record_id}>
           {record.record_id}
         </span>
       </div>
 
       <div className="space-y-1.5">
         <div>
-          <div className="font-mono text-[10px] text-[#6D82A0]">Component</div>
-          <div className="font-semibold text-[#F2F5FA]">{record.component?.name || '—'}</div>
+          <div className="font-mono text-[10px] text-[#8795A2]">Component</div>
+          <div className="font-semibold text-[#F0F0ED]">{record.component?.name || '—'}</div>
           {record.component?.part_number && (
-            <div className="font-mono text-[11px] text-[#8FA4C0]">
+            <div className="font-mono text-[11px] text-[#AEB9C4]">
               Part #: {record.component.part_number}
             </div>
           )}
@@ -162,20 +162,20 @@ function renderRecordColumn(
 
         <div className="grid grid-cols-2 gap-2">
           <div>
-            <div className="font-mono text-[10px] text-[#6D82A0]">Vehicle &amp; Engine</div>
-            <div className="text-[#D7E6F7]">{vehicleLine || '—'}</div>
+            <div className="font-mono text-[10px] text-[#8795A2]">Vehicle &amp; Engine</div>
+            <div className="text-[#F0F0ED]">{vehicleLine || '—'}</div>
           </div>
           <div>
-            <div className="font-mono text-[10px] text-[#6D82A0]">Type / Category</div>
-            <div className="text-[#D7E6F7]">
+            <div className="font-mono text-[10px] text-[#8795A2]">Type / Category</div>
+            <div className="text-[#F0F0ED]">
               {SCRAPER_RECORD_TYPE_LABELS[record.record_type]} ·{' '}
               <span
                 className={
                   infoCat === 'OEM'
-                    ? 'text-[#20D889] font-semibold'
+                    ? 'text-[#4D9A78] font-semibold'
                     : infoCat === 'Aftermarket information'
-                      ? 'text-[#FFB020] font-semibold'
-                      : 'text-[#94A3B8]'
+                      ? 'text-[#D2A052] font-semibold'
+                      : 'text-[#B8C1CA]'
                 }
               >
                 {infoCat}
@@ -186,22 +186,22 @@ function renderRecordColumn(
 
         <div className="grid grid-cols-2 gap-2">
           <div>
-            <div className="font-mono text-[10px] text-[#6D82A0]">Verification</div>
-            <div className="font-mono text-[11px] text-[#EAF3FF]">
+            <div className="font-mono text-[10px] text-[#8795A2]">Verification</div>
+            <div className="font-mono text-[11px] text-[#F0F0ED]">
               {record.data_quality?.verification_status} ({Math.round((record.data_quality?.confidence_score ?? 0) * 100)}%)
             </div>
           </div>
           <div>
-            <div className="font-mono text-[10px] text-[#6D82A0]">Pins / DTC</div>
-            <div className="font-mono text-[11px] text-[#EAF3FF] tabular-nums">
+            <div className="font-mono text-[10px] text-[#8795A2]">Pins / DTC</div>
+            <div className="font-mono text-[11px] text-[#F0F0ED] tabular-nums">
               {record.pin_configuration?.length ?? 0} pins · {record.dtc_details?.obd2_code || 'No DTC'}
             </div>
           </div>
         </div>
 
         <div>
-          <div className="font-mono text-[10px] text-[#6D82A0]">Key Electrical Specs</div>
-          <div className="font-mono text-[11px] text-[#CFE0F5] space-y-0.5 mt-0.5">
+          <div className="font-mono text-[10px] text-[#8795A2]">Key Electrical Specs</div>
+          <div className="font-mono text-[11px] text-[#AEB9C4] space-y-0.5 mt-0.5">
             {record.technical_specifications?.operating_voltage && (
               <div>Op V: {record.technical_specifications.operating_voltage}</div>
             )}
@@ -217,14 +217,14 @@ function renderRecordColumn(
             {!record.technical_specifications?.operating_voltage &&
               !record.technical_specifications?.reference_voltage &&
               !record.technical_specifications?.resistance &&
-              !record.technical_specifications?.signal_voltage && <div className="text-[#6D82A0]">—</div>}
+              !record.technical_specifications?.signal_voltage && <div className="text-[#8795A2]">—</div>}
           </div>
         </div>
 
-        <div className="pt-1.5 border-t border-[#192840] flex items-center justify-between gap-2">
+        <div className="pt-1.5 border-t border-[#384550] flex items-center justify-between gap-2">
           <div className="min-w-0">
-            <div className="font-mono text-[10px] text-[#6D82A0]">Source</div>
-            <div className="truncate text-[11px] text-[#91A4BD]" title={record.source?.source_name || ''}>
+            <div className="font-mono text-[10px] text-[#8795A2]">Source</div>
+            <div className="truncate text-[11px] text-[#AEB9C4]" title={record.source?.source_name || ''}>
               {record.source?.source_name || 'Local Record'}
             </div>
           </div>
@@ -233,7 +233,7 @@ function renderRecordColumn(
               href={record.source.source_url!}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 font-mono text-[11px] text-[#19C8F5] hover:underline shrink-0"
+              className="inline-flex items-center gap-1 font-mono text-[11px] text-[#6D9FC4] hover:underline shrink-0"
             >
               <span>Open</span>
               <ExternalLink className="h-3 w-3" />
@@ -242,7 +242,7 @@ function renderRecordColumn(
         </div>
 
         {record.data_quality?.duplication_note && (
-          <div className="font-mono text-[10.5px] text-[#FCD34D]">
+          <div className="font-mono text-[10.5px] text-[#D2A052]">
             Note: {record.data_quality.duplication_note || INFORMATION_DUPLICATION_NOTE}
           </div>
         )}
@@ -318,24 +318,24 @@ export const DuplicateReviewDrawer: React.FC<DuplicateReviewDrawerProps> = ({
       aria-modal="true"
       aria-labelledby="duplicate-review-drawer-title"
       data-testid="duplicate-review-drawer"
-      className="fixed inset-0 z-[9999] flex justify-end bg-black/75"
+      className="fixed inset-0 z-[9999] flex justify-end bg-[#111820]/82"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="flex flex-col w-full max-w-3xl h-full border-l border-[#1D2A40] bg-[#090D16] text-[#F2F5FA] shadow-2xl overflow-hidden">
+      <div className="flex flex-col w-full max-w-3xl h-full border-l border-[#384550] bg-[#111820] text-[#F0F0ED] shadow-2xl overflow-hidden">
         {/* Drawer Header */}
-        <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-[#1D2A40] bg-[#0D1422]">
+        <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-[#384550] bg-[#18222C]">
           <div className="flex items-center gap-2.5 min-w-0">
-            <ShieldAlert className="h-5 w-5 text-[#FFB020] shrink-0" />
+            <ShieldAlert className="h-5 w-5 text-[#D2A052] shrink-0" />
             <div className="min-w-0">
               <h2
                 id="duplicate-review-drawer-title"
-                className="text-base font-bold tracking-tight text-[#F2F5FA] truncate"
+                className="text-base font-bold tracking-tight text-[#F0F0ED] truncate"
               >
                 Side-by-Side Duplicate Review
               </h2>
-              <p className="text-xs text-[#8FA4C0] font-mono tabular-nums">
+              <p className="text-xs text-[#AEB9C4] font-mono tabular-nums">
                 Threshold: &gt;= {thresholdPercent}% content similarity · {items.length} open flag(s)
                 {lastScannedAt ? ` · Last scan ${new Date(lastScannedAt).toLocaleTimeString()}` : ''}
               </p>
@@ -347,9 +347,9 @@ export const DuplicateReviewDrawer: React.FC<DuplicateReviewDrawerProps> = ({
               type="button"
               disabled={scanning}
               onClick={() => void onRescanDatabase()}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#253B5C] bg-[#090D16] px-2.5 py-1.5 font-mono text-xs text-[#CFE0F5] hover:border-[#19C8F5]/60 cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#384550] bg-[#202B35] px-2.5 py-1.5 font-mono text-xs text-[#F0F0ED] hover:border-[#B58A58]/60 cursor-pointer"
             >
-              <RefreshCw className={`h-3.5 w-3.5 ${scanning ? 'animate-spin text-[#19C8F5]' : ''}`} />
+              <RefreshCw className={`h-3.5 w-3.5 ${scanning ? 'animate-spin text-[#B58A58]' : ''}`} />
               <span>{scanning ? 'Scanning...' : 'Rescan DB'}</span>
             </button>
 
@@ -358,7 +358,7 @@ export const DuplicateReviewDrawer: React.FC<DuplicateReviewDrawerProps> = ({
               aria-label="Close Duplicate Review drawer"
               data-testid="duplicate-review-close"
               onClick={onClose}
-              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#1D2A40] bg-[#090D16] text-[#91A4BD] hover:text-white cursor-pointer"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#384550] bg-[#202B35] text-[#AEB9C4] hover:text-white cursor-pointer"
             >
               <X className="h-4 w-4" />
             </button>
@@ -366,7 +366,7 @@ export const DuplicateReviewDrawer: React.FC<DuplicateReviewDrawerProps> = ({
         </div>
 
         {statusMessage && (
-          <div className="mx-5 mt-3 rounded-lg border border-[#19C8F5]/45 bg-[#0B1F33] px-3.5 py-2 text-xs text-[#7EE2FF]">
+          <div className="mx-5 mt-3 rounded-lg border border-[#6D9FC4]/50 bg-[#1B2A38] px-3.5 py-2 text-xs text-[#B9D6EC]">
             {statusMessage}
           </div>
         )}
@@ -374,12 +374,12 @@ export const DuplicateReviewDrawer: React.FC<DuplicateReviewDrawerProps> = ({
         {/* Body */}
         <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4">
           {items.length === 0 || !activeEntry ? (
-            <div className="rounded-xl border border-[#1D2A40] bg-[#0F1624] py-12 px-6 text-center space-y-2">
-              <CheckCircle2 className="h-8 w-8 text-[#20D889] mx-auto" />
-              <div className="text-sm font-bold text-[#F2F5FA]">
+            <div className="rounded-xl border border-[#384550] bg-[#18222C] py-12 px-6 text-center space-y-2">
+              <CheckCircle2 className="h-8 w-8 text-[#4D9A78] mx-auto" />
+              <div className="text-sm font-bold text-[#F0F0ED]">
                 No Open Duplicate Flags (&gt;= {thresholdPercent}% similarity)
               </div>
-              <p className="text-xs text-[#8FA4C0] max-w-md mx-auto">
+              <p className="text-xs text-[#AEB9C4] max-w-md mx-auto">
                 The background similarity checker runs automatically after every new scrape. You can also trigger a full database scan above at any time.
               </p>
             </div>
@@ -387,7 +387,7 @@ export const DuplicateReviewDrawer: React.FC<DuplicateReviewDrawerProps> = ({
             <>
               {/* Flag Selector Strip */}
               <div className="space-y-1.5">
-                <div className="font-mono text-[10.5px] uppercase tracking-wider text-[#7D92AE]">
+                <div className="font-mono text-[10.5px] uppercase tracking-wider text-[#8795A2]">
                   Flagged Duplicate Pairs ({items.length})
                 </div>
                 <div className="flex flex-wrap gap-2">
@@ -407,11 +407,11 @@ export const DuplicateReviewDrawer: React.FC<DuplicateReviewDrawerProps> = ({
                         }}
                         className={`inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs transition cursor-pointer ${
                           isSelected
-                            ? 'border-[#FFB020] bg-[#291D09] text-[#FEF3C7] font-semibold'
-                            : 'border-[#1D2A40] bg-[#0F1624] text-[#91A4BD] hover:border-[#304A6E] hover:text-white'
+                            ? 'border-[#D2A052] bg-[#2A2318] text-[#F0F0ED] font-semibold'
+                            : 'border-[#384550] bg-[#18222C] text-[#AEB9C4] hover:border-[#B58A58]/60 hover:text-white'
                         }`}
                       >
-                        <span className="font-mono font-bold tabular-nums text-[#FFB020]">
+                        <span className="font-mono font-bold tabular-nums text-[#D2A052]">
                           {entry.flag.similarity_score}%
                         </span>
                         <span className="truncate max-w-[200px]">{label}</span>
@@ -422,14 +422,14 @@ export const DuplicateReviewDrawer: React.FC<DuplicateReviewDrawerProps> = ({
               </div>
 
               {/* Similarity Summary Banner */}
-              <div className="rounded-xl border border-[#FFB020]/45 bg-[#1D1507] px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+              <div className="rounded-xl border border-[#D2A052]/50 bg-[#2A2318] px-4 py-3 flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <div className="font-mono text-xs font-bold text-[#FDE68A] tabular-nums">
+                  <div className="font-mono text-xs font-bold text-[#F0F0ED] tabular-nums">
                     {activeEntry.flag.similarity_score}% Content Similarity Match
                   </div>
-                  <div className="text-xs text-[#FCD34D]/90 mt-0.5">{activeEntry.flag.reason}</div>
+                  <div className="text-xs text-[#E8C98C] mt-0.5">{activeEntry.flag.reason}</div>
                 </div>
-                <div className="font-mono text-[11px] text-[#E5C17B]">
+                <div className="font-mono text-[11px] text-[#D2A052]">
                   Matched: {activeEntry.flag.matched_fields.join(', ') || 'Multiple fields'}
                 </div>
               </div>
@@ -441,13 +441,13 @@ export const DuplicateReviewDrawer: React.FC<DuplicateReviewDrawerProps> = ({
               >
                 {renderRecordColumn(
                   'Newly Scraped Record',
-                  'text-[#FFB020]',
+                  'text-[#D2A052]',
                   activeEntry.new_record,
                   activeEntry.flag.new_record_id
                 )}
                 {renderRecordColumn(
                   'Existing Database Record',
-                  'text-[#20D889]',
+                  'text-[#4D9A78]',
                   activeEntry.existing_record,
                   activeEntry.flag.existing_record_id
                 )}
@@ -455,36 +455,36 @@ export const DuplicateReviewDrawer: React.FC<DuplicateReviewDrawerProps> = ({
 
               {/* Field-by-Field Similarity Matrix */}
               {activeEntry.flag.field_comparisons.length > 0 && (
-                <div className="rounded-xl border border-[#1D2A40] bg-[#0F1624] overflow-hidden">
-                  <div className="px-3.5 py-2.5 border-b border-[#192840] font-mono text-[11px] font-semibold uppercase tracking-wider text-[#91A4BD]">
+                <div className="rounded-xl border border-[#384550] bg-[#18222C] overflow-hidden">
+                  <div className="px-3.5 py-2.5 border-b border-[#384550] font-mono text-[11px] font-semibold uppercase tracking-wider text-[#AEB9C4]">
                     Field-by-Field Similarity Breakdown
                   </div>
                   <div className="overflow-x-auto">
                     <table className="w-full text-left border-collapse text-xs">
                       <thead>
-                        <tr className="border-b border-[#192840] bg-[#0A101C] font-mono text-[10.5px] text-[#7D92AE]">
+                        <tr className="border-b border-[#384550] bg-[#111820] font-mono text-[10.5px] text-[#8795A2]">
                           <th className="py-2 px-3">Field</th>
                           <th className="py-2 px-3">New Record</th>
                           <th className="py-2 px-3">Existing Record</th>
                           <th className="py-2 px-3 text-right">Match</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-[#162338]">
+                      <tbody className="divide-y divide-[#384550]/65">
                         {activeEntry.flag.field_comparisons.map((row) => (
                           <tr key={row.field} className="align-top">
-                            <td className="py-2 px-3 font-medium text-[#EAF3FF] whitespace-nowrap">
+                            <td className="py-2 px-3 font-medium text-[#F0F0ED] whitespace-nowrap">
                               {row.label}
                             </td>
-                            <td className="py-2 px-3 text-[#CFE0F5] max-w-[200px] break-words">
+                            <td className="py-2 px-3 text-[#AEB9C4] max-w-[200px] break-words">
                               {row.new_value}
                             </td>
-                            <td className="py-2 px-3 text-[#CFE0F5] max-w-[200px] break-words">
+                            <td className="py-2 px-3 text-[#AEB9C4] max-w-[200px] break-words">
                               {row.existing_value}
                             </td>
                             <td className="py-2 px-3 text-right font-mono tabular-nums whitespace-nowrap">
                               <span
                                 className={
-                                  row.matched ? 'text-[#FFB020] font-bold' : 'text-[#8FA4C0]'
+                                  row.matched ? 'text-[#D2A052] font-bold' : 'text-[#8795A2]'
                                 }
                               >
                                 {row.similarity}%
@@ -499,14 +499,14 @@ export const DuplicateReviewDrawer: React.FC<DuplicateReviewDrawerProps> = ({
               )}
 
               {/* Resolution Actions */}
-              <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#1D2A40]">
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#384550]">
                 <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
                     data-testid="duplicate-keep-both-btn"
                     disabled={busyFlagId === activeEntry.flag.flag_id}
                     onClick={() => void handleAction(activeEntry.flag.flag_id, 'kept_both')}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#20D889]/50 bg-[#0A2218] px-3 py-1.5 font-mono text-xs font-semibold text-[#6EE7B7] hover:bg-[#0F3123] cursor-pointer"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#4D9A78]/50 bg-[#192D26] px-3 py-1.5 font-mono text-xs font-semibold text-[#9ED4BC] hover:bg-[#1F382F] cursor-pointer"
                   >
                     <Check className="h-3.5 w-3.5" />
                     <span>Keep Both</span>
@@ -517,7 +517,7 @@ export const DuplicateReviewDrawer: React.FC<DuplicateReviewDrawerProps> = ({
                     data-testid="duplicate-dismiss-btn"
                     disabled={busyFlagId === activeEntry.flag.flag_id}
                     onClick={() => void handleAction(activeEntry.flag.flag_id, 'dismissed')}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#253B5C] bg-[#0F1624] px-3 py-1.5 font-mono text-xs font-semibold text-[#D7E6F7] hover:border-[#19C8F5]/60 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#384550] bg-[#202B35] px-3 py-1.5 font-mono text-xs font-semibold text-[#F0F0ED] hover:border-[#B58A58]/60 cursor-pointer"
                   >
                     <span>Dismiss Flag</span>
                   </button>
@@ -529,14 +529,14 @@ export const DuplicateReviewDrawer: React.FC<DuplicateReviewDrawerProps> = ({
                     data-testid="duplicate-delete-copy-btn"
                     disabled={busyFlagId === activeEntry.flag.flag_id}
                     onClick={() => setConfirmDeleteFlagId(activeEntry.flag.flag_id)}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#FF4D62]/45 bg-[#220E14] px-3 py-1.5 font-mono text-xs font-semibold text-[#FDA4AF] hover:bg-[#31141C] cursor-pointer"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#CF6464]/50 bg-[#2D1A1E] px-3 py-1.5 font-mono text-xs font-semibold text-[#F0CACA] hover:bg-[#3A2126] cursor-pointer"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                     <span>Delete Duplicate Copy</span>
                   </button>
                 ) : (
-                  <div className="inline-flex items-center gap-2 rounded-lg border border-[#FF4D62]/65 bg-[#2C1018] px-3 py-1.5">
-                    <span className="text-xs text-[#FECDD3]">Delete newly scraped copy?</span>
+                  <div className="inline-flex items-center gap-2 rounded-lg border border-[#CF6464]/65 bg-[#2D1A1E] px-3 py-1.5">
+                    <span className="text-xs text-[#F0CACA]">Delete newly scraped copy?</span>
                     <button
                       type="button"
                       data-testid="duplicate-confirm-delete-btn"
@@ -544,14 +544,14 @@ export const DuplicateReviewDrawer: React.FC<DuplicateReviewDrawerProps> = ({
                       onClick={() =>
                         void handleAction(activeEntry.flag.flag_id, 'duplicate_deleted')
                       }
-                      className="rounded bg-[#E11D48] px-2.5 py-0.5 font-mono text-xs font-bold text-white hover:bg-[#F43F5E] cursor-pointer"
+                      className="rounded bg-[#CF6464] px-2.5 py-0.5 font-mono text-xs font-bold text-[#111820] hover:bg-[#DF7777] cursor-pointer"
                     >
                       Confirm
                     </button>
                     <button
                       type="button"
                       onClick={() => setConfirmDeleteFlagId(null)}
-                      className="rounded border border-[#4B2430] px-2 py-0.5 font-mono text-xs text-[#FDA4AF] hover:text-white cursor-pointer"
+                      className="rounded border border-[#384550] px-2 py-0.5 font-mono text-xs text-[#AEB9C4] hover:text-white cursor-pointer"
                     >
                       Cancel
                     </button>

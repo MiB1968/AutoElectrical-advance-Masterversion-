@@ -65,7 +65,16 @@ test('subscribeVerifiedKnowledgeUpdates notifies listeners on save and approve a
   assert.ok(saved.record?.id);
   assert.equal(notifications, 1);
 
-  const approved = await approveKnowledgeEntry(saved.record!.id, 'Verified on bench');
+  const adminActor = {
+    actorId: 'Master Admin',
+    role: 'PIN_ADMIN' as const,
+    isAdminVerified: true,
+  };
+  const approved = await approveKnowledgeEntry(
+    saved.record!.id,
+    'Verified on bench with DMM Pin 5 = 5.00V',
+    adminActor
+  );
   assert.equal(approved?.reviewStatus, 'APPROVED');
   assert.equal(notifications, 2);
 
@@ -74,10 +83,10 @@ test('subscribeVerifiedKnowledgeUpdates notifies listeners on save and approve a
   assert.equal(notifications, 2, 'Unsubscribed listener must not fire again');
 });
 
-test('local-first knowledge lookup serves verified offline records before online fallback', async () => {
+test('local-first knowledge lookup serves Admin-verified offline records before online fallback', async () => {
   await clearVerifiedKnowledgeStoreForTests();
 
-  await saveVerifiedKnowledgeEntry({
+  const saved = await saveVerifiedKnowledgeEntry({
     lang: 'TL',
     originalQuestion: 'Paano i-check ang CAN Bus 60 Ohm resistance?',
     subject: 'CAN Bus 60 Ohm Termination Check',
@@ -92,11 +101,24 @@ test('local-first knowledge lookup serves verified offline records before online
     references: ['ISO 11898 CAN Standard'],
   });
 
+  // Pending AI capture must not appear in trusted local retrieval before Admin verification
+  const pendingHit = await searchLocalFirstKnowledge({
+    query: 'Ano resistance ng CAN bus termination?',
+    lang: 'TL',
+  });
+  assert.equal(pendingHit, null, 'AWAITING_REVIEW entry must stay excluded until approved by Admin');
+
+  await approveKnowledgeEntry(
+    saved.record!.id,
+    'Verified ISO 11898 CAN bus resistance on trainer bench',
+    { actorId: 'Master Admin', role: 'PIN_ADMIN', isAdminVerified: true }
+  );
+
   const localHit = await searchLocalFirstKnowledge({
     query: 'Ano resistance ng CAN bus termination?',
     lang: 'TL',
   });
-  assert.ok(localHit, 'Expected semantic local knowledge hit');
+  assert.ok(localHit, 'Expected semantic local knowledge hit after Admin approval');
   assert.equal(localHit?.record.subject, 'CAN Bus 60 Ohm Termination Check');
 
   const offlineRes = await queryAiDiagnosticRouter({

@@ -203,6 +203,12 @@ test('scraperEngine: blocks private/loopback/metadata IP ranges and enforces rob
   assert.equal(isPrivateOrReservedIp('169.254.169.254'), true);
   assert.equal(isPrivateOrReservedIp('192.168.1.25'), true);
   assert.equal(isPrivateOrReservedIp('::1'), true);
+  assert.equal(isPrivateOrReservedIp('::ffff:127.0.0.1'), true);
+  assert.equal(isPrivateOrReservedIp('::ffff:7f00:1'), true);
+  assert.equal(isPrivateOrReservedIp('::ffff:a00:1'), true);
+  assert.equal(isPrivateOrReservedIp('::ffff:c0a8:101'), true);
+  assert.equal(isPrivateOrReservedIp('198.51.100.8'), true);
+  assert.equal(isPrivateOrReservedIp('203.0.113.8'), true);
   assert.equal(isPrivateOrReservedIp('fe80::1'), true);
   assert.equal(isPrivateOrReservedIp('8.8.8.8'), false);
 

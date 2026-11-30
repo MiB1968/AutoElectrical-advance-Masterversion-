@@ -45,7 +45,7 @@ export interface PersistedAutoScraperRotationState {
   last_run_at: string | null;
 }
 
-interface ScraperStoreSnapshot {
+export interface ScraperStoreSnapshot {
   version: number;
   offline_mode: boolean;
   records: AutomotiveScraperRecord[];
@@ -69,6 +69,13 @@ const jsonArchiveMemoryCache = new Map<string, ScraperJsonArchiveDocument>();
 
 let storeState: ScraperStoreSnapshot | null = null;
 let persistenceDisabled = false;
+let scraperSqlSyncHook: ((snapshot: ScraperStoreSnapshot) => Promise<void> | void) | null = null;
+
+export function registerScraperSqlSyncHook(
+  hook: ((snapshot: ScraperStoreSnapshot) => Promise<void> | void) | null
+): void {
+  scraperSqlSyncHook = hook;
+}
 
 function buildSeedState(): ScraperStoreSnapshot {
   const seededRecords = INITIAL_SCRAPER_RECORDS.map((r) =>
@@ -101,6 +108,14 @@ function buildSeedState(): ScraperStoreSnapshot {
 }
 
 function persistStore(state: ScraperStoreSnapshot): void {
+  if (process.env.NODE_ENV !== 'test' && scraperSqlSyncHook) {
+    Promise.resolve(scraperSqlSyncHook(state)).catch((err) => {
+      console.warn(
+        '[ScraperStore] PostgreSQL sync failed (non-fatal):',
+        err instanceof Error ? err.message : err
+      );
+    });
+  }
   if (persistenceDisabled || process.env.NODE_ENV === 'test' || process.env.VERCEL) {
     return;
   }
@@ -207,6 +222,51 @@ function getStore(): ScraperStoreSnapshot {
   storeState = buildSeedState();
   persistStore(storeState);
   return storeState;
+}
+
+export function exportScraperStoreSnapshot(): ScraperStoreSnapshot {
+  return getStore();
+}
+
+export function hydrateScraperStoreSnapshot(snapshot: Partial<ScraperStoreSnapshot> | null): void {
+  if (!snapshot) return;
+  const fallback = buildSeedState();
+  const records =
+    Array.isArray(snapshot.records) && snapshot.records.length > 0
+      ? snapshot.records.map((r) => normalizeRecordInPlace(r))
+      : fallback.records;
+  const oemRegistry =
+    Array.isArray(snapshot.oem_registry) && snapshot.oem_registry.length > 0
+      ? snapshot.oem_registry
+      : fallback.oem_registry;
+  storeState = {
+    version: typeof snapshot.version === 'number' ? snapshot.version : 2,
+    offline_mode: Boolean(snapshot.offline_mode),
+    records,
+    jobs: Array.isArray(snapshot.jobs) ? snapshot.jobs : fallback.jobs,
+    oem_registry: oemRegistry,
+    quarantine: Array.isArray(snapshot.quarantine) ? snapshot.quarantine : fallback.quarantine,
+    conflicts: Array.isArray(snapshot.conflicts) ? snapshot.conflicts : fallback.conflicts,
+    auto_search_runs: Array.isArray(snapshot.auto_search_runs)
+      ? snapshot.auto_search_runs.slice(0, 50)
+      : fallback.auto_search_runs,
+    token_ledger:
+      snapshot.token_ledger && typeof snapshot.token_ledger.grand_total_tokens === 'number'
+        ? snapshot.token_ledger
+        : fallback.token_ledger,
+    rotation_state:
+      snapshot.rotation_state &&
+      typeof snapshot.rotation_state.ai_rotation_index === 'number' &&
+      typeof snapshot.rotation_state.curated_target_index === 'number'
+        ? snapshot.rotation_state
+        : fallback.rotation_state,
+    json_archives: Array.isArray(snapshot.json_archives)
+      ? snapshot.json_archives.slice(0, 100)
+      : fallback.json_archives,
+    duplicate_flags: Array.isArray(snapshot.duplicate_flags)
+      ? snapshot.duplicate_flags.slice(0, 250)
+      : fallback.duplicate_flags,
+  };
 }
 
 export function resetScraperStoreForTests(): void {

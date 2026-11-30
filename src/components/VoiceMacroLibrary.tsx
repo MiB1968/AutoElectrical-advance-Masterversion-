@@ -741,27 +741,27 @@ export const VoiceMacroLibrary: React.FC<VoiceMacroLibraryProps> = ({
           role="region"
           aria-label="Live Voice Macro Action Recorder"
           data-testid="voice-macro-live-recorder-bar"
-          className="fixed bottom-16 left-1/2 -translate-x-1/2 z-50 w-[min(680px,calc(100vw-1rem))] rounded-[3px] border border-rose-500/70 bg-[#12161e]/95 px-3 py-2.5 shadow-[0_12px_36px_rgba(0,0,0,0.75)] backdrop-blur-sm"
+          className="fixed bottom-16 left-1/2 -translate-x-1/2 z-50 w-[min(680px,calc(100vw-1rem))] rounded-[3px] border border-[#CF6464]/70 bg-[#18222C]/95 px-3 py-2.5 shadow-[0_12px_36px_rgba(0,0,0,0.75)] backdrop-blur-sm"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
               {recordingStatus === 'RECORDING' ? (
-                <span className="h-2.5 w-2.5 rounded-full bg-rose-500 animate-pulse shrink-0" />
+                <span className="h-2.5 w-2.5 rounded-full bg-[#CF6464] animate-pulse shrink-0" />
               ) : (
-                <Pause className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                <Pause className="w-3.5 h-3.5 text-[#D2A052] shrink-0" />
               )}
               <div className="min-w-0">
-                <p className="font-mono text-xs font-bold uppercase tracking-wider text-slate-100">
+                <p className="font-mono text-xs font-bold uppercase tracking-wider text-[#F0F0ED]">
                   {recordingStatus === 'RECORDING'
                     ? 'Recording Live Bench Actions'
                     : 'Macro Recording Paused'}
                 </p>
-                <p className="font-mono text-[11px] tabular-nums text-slate-400 truncate">
+                <p className="font-mono text-[11px] tabular-nums text-[#AEB9C4] truncate">
                   {recordedSteps.length} {recordedSteps.length === 1 ? 'step' : 'steps'} captured
                   {recordedSteps.length > 0 && (
                     <>
                       <span aria-hidden="true"> · </span>
-                      <span className="text-emerald-300">
+                      <span className="text-[#7BC4A3]">
                         Last: {recordedSteps[recordedSteps.length - 1]}
                       </span>
                     </>
@@ -776,7 +776,7 @@ export const VoiceMacroLibrary: React.FC<VoiceMacroLibraryProps> = ({
                 onClick={() =>
                   setRecordingStatus((prev) => (prev === 'RECORDING' ? 'PAUSED' : 'RECORDING'))
                 }
-                className="hw-btn px-2.5 py-1.5 rounded-[2px] font-mono text-[10.5px] font-semibold text-amber-300 inline-flex items-center gap-1 cursor-pointer"
+                className="px-2.5 py-1.5 rounded-[2px] border border-[#D2A052]/55 bg-[#202B35] hover:bg-[#263440] font-mono text-[10.5px] font-semibold text-[#E4BA75] inline-flex items-center gap-1 cursor-pointer transition-colors"
               >
                 {recordingStatus === 'RECORDING' ? (
                   <>
@@ -795,7 +795,7 @@ export const VoiceMacroLibrary: React.FC<VoiceMacroLibraryProps> = ({
                 type="button"
                 onClick={undoLastRecordedStep}
                 disabled={recordedSteps.length === 0}
-                className="hw-btn px-2 py-1.5 rounded-[2px] font-mono text-[10.5px] text-slate-300 disabled:opacity-40 inline-flex items-center gap-1 cursor-pointer"
+                className="px-2 py-1.5 rounded-[2px] border border-[#384550] bg-[#202B35] hover:bg-[#263440] font-mono text-[10.5px] text-[#AEB9C4] hover:text-[#F0F0ED] disabled:opacity-40 inline-flex items-center gap-1 cursor-pointer transition-colors"
               >
                 <Undo2 className="w-3 h-3" aria-hidden="true" />
                 <span>Undo</span>
@@ -805,7 +805,7 @@ export const VoiceMacroLibrary: React.FC<VoiceMacroLibraryProps> = ({
                 type="button"
                 onClick={finishRecordingToEditor}
                 data-testid="finish-macro-recording-btn"
-                className="hw-btn hw-btn-green px-2.5 py-1.5 rounded-[2px] font-mono text-[10.5px] font-bold uppercase tracking-wider inline-flex items-center gap-1 cursor-pointer"
+                className="px-2.5 py-1.5 rounded-[2px] border border-[#4D9A78]/65 bg-[#4D9A78]/15 hover:bg-[#4D9A78]/25 text-[#7BC4A3] font-mono text-[10.5px] font-bold uppercase tracking-wider inline-flex items-center gap-1 cursor-pointer transition-colors"
               >
                 <Square className="w-3 h-3" aria-hidden="true" />
                 <span>Finish &amp; Save ({recordedSteps.length})</span>
@@ -815,14 +815,14 @@ export const VoiceMacroLibrary: React.FC<VoiceMacroLibraryProps> = ({
                 type="button"
                 onClick={discardRecording}
                 aria-label="Discard recorded macro steps"
-                className="hw-btn px-2 py-1.5 rounded-[2px] font-mono text-[10.5px] text-rose-300 hover:text-rose-200 cursor-pointer"
+                className="px-2 py-1.5 rounded-[2px] border border-[#CF6464]/50 bg-[#202B35] hover:bg-[#CF6464]/15 font-mono text-[10.5px] text-[#E59292] cursor-pointer transition-colors"
               >
                 Discard
               </button>
             </div>
           </div>
 
-          <p className="mt-1.5 border-t border-[#252c38] pt-1.5 font-mono text-[10px] text-slate-400">
+          <p className="mt-1.5 border-t border-[#303D48] pt-1.5 font-mono text-[10px] text-[#8795A2]">
             Operate PSU, Fault Injector, RPM Emulator, DMM, Probes, or Harness Wires — every change is appended cleanly as a voice step.
           </p>
         </div>
@@ -835,22 +835,22 @@ export const VoiceMacroLibrary: React.FC<VoiceMacroLibraryProps> = ({
           aria-modal="true"
           aria-label="Voice Macro Library"
           data-testid="voice-macro-library-modal"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-2 sm:p-4 backdrop-blur-[2px]"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-2 sm:p-4 backdrop-blur-[2px]"
           onClick={onClose}
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="flex h-[min(90dvh,840px)] w-[min(1180px,100%)] flex-col overflow-hidden rounded-[3px] border border-[#343d4d] bg-[#0f131a] text-slate-100 shadow-2xl"
+            className="flex h-[min(90dvh,840px)] w-[min(1180px,100%)] flex-col overflow-hidden rounded-[3px] border border-[#384550] bg-[#111820] text-[#F0F0ED] shadow-2xl"
           >
             {/* Header Bar */}
-            <header className="flex flex-wrap items-center justify-between gap-2 border-b border-[#28303d] bg-[#151a23] px-4 py-3 shrink-0">
+            <header className="flex flex-wrap items-center justify-between gap-2 border-b border-[#384550] bg-[#18222C] px-4 py-3 shrink-0">
               <div className="flex items-center gap-2.5 min-w-0">
-                <Layers className="w-5 h-5 text-amber-400 shrink-0" aria-hidden="true" />
+                <Layers className="w-5 h-5 text-[#B58A58] shrink-0" aria-hidden="true" />
                 <div className="min-w-0">
-                  <h2 className="font-hud text-sm sm:text-base font-bold uppercase tracking-wider text-slate-100">
+                  <h2 className="font-hud text-sm sm:text-base font-bold uppercase tracking-wider text-[#F0F0ED]">
                     Voice Macro Library
                   </h2>
-                  <p className="font-mono text-[11px] tabular-nums text-slate-400 truncate">
+                  <p className="font-mono text-[11px] tabular-nums text-[#AEB9C4] truncate">
                     {macros.length} stored sequences
                     <span aria-hidden="true"> · </span>
                     {macros.filter((m) => !m.isPreset).length} custom
@@ -865,16 +865,16 @@ export const VoiceMacroLibrary: React.FC<VoiceMacroLibraryProps> = ({
                   type="button"
                   onClick={() => startLiveRecording(false)}
                   data-testid="start-live-macro-recording-btn"
-                  className="hw-btn border-rose-500/70 bg-rose-950/60 text-rose-200 hover:border-rose-400 inline-flex min-h-[34px] items-center gap-1.5 rounded-[2px] px-3 py-1.5 font-mono text-[11px] font-bold uppercase tracking-wider cursor-pointer"
+                  className="border border-[#CF6464]/65 bg-[#CF6464]/15 text-[#E59292] hover:bg-[#CF6464]/25 inline-flex min-h-[34px] items-center gap-1.5 rounded-[2px] px-3 py-1.5 font-mono text-[11px] font-bold uppercase tracking-wider cursor-pointer transition-colors"
                 >
-                  <CircleDot className="w-3.5 h-3.5 text-rose-400" aria-hidden="true" />
+                  <CircleDot className="w-3.5 h-3.5 text-[#CF6464]" aria-hidden="true" />
                   <span>Record Live Actions</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={handleStartBlankMacro}
-                  className="hw-btn hw-btn-green inline-flex min-h-[34px] items-center gap-1 rounded-[2px] px-2.5 py-1.5 font-mono text-[11px] font-bold uppercase tracking-wider cursor-pointer"
+                  className="border border-[#B58A58] bg-[#B58A58] hover:bg-[#C39866] text-[#111820] inline-flex min-h-[34px] items-center gap-1 rounded-[2px] px-2.5 py-1.5 font-mono text-[11px] font-bold uppercase tracking-wider cursor-pointer transition-colors"
                 >
                   <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>New Macro</span>
@@ -888,12 +888,12 @@ export const VoiceMacroLibrary: React.FC<VoiceMacroLibraryProps> = ({
                       ? 'Export all voice macros as JSON'
                       : 'Exports locked — enter an active Trial PIN'
                   }
-                  className="hw-btn inline-flex min-h-[34px] items-center gap-1 rounded-[2px] px-2.5 py-1.5 font-mono text-[10.5px] text-slate-300 hover:text-white cursor-pointer"
+                  className="border border-[#384550] bg-[#202B35] hover:bg-[#263440] inline-flex min-h-[34px] items-center gap-1 rounded-[2px] px-2.5 py-1.5 font-mono text-[10.5px] text-[#AEB9C4] hover:text-[#F0F0ED] cursor-pointer transition-colors"
                 >
                   {canUseExports ? (
-                    <Download className="w-3.5 h-3.5" aria-hidden="true" />
+                    <Download className="w-3.5 h-3.5 text-[#B8C1CA]" aria-hidden="true" />
                   ) : (
-                    <Lock className="w-3.5 h-3.5 text-rose-400" aria-hidden="true" />
+                    <Lock className="w-3.5 h-3.5 text-[#CF6464]" aria-hidden="true" />
                   )}
                   <span className="hidden sm:inline">{canUseExports ? 'Export' : 'Locked'}</span>
                 </button>
@@ -902,9 +902,9 @@ export const VoiceMacroLibrary: React.FC<VoiceMacroLibraryProps> = ({
                   type="button"
                   onClick={() => setShowImportBox((prev) => !prev)}
                   title="Import voice macros from JSON"
-                  className="hw-btn inline-flex min-h-[34px] items-center gap-1 rounded-[2px] px-2.5 py-1.5 font-mono text-[10.5px] text-slate-300 hover:text-white cursor-pointer"
+                  className="border border-[#384550] bg-[#202B35] hover:bg-[#263440] inline-flex min-h-[34px] items-center gap-1 rounded-[2px] px-2.5 py-1.5 font-mono text-[10.5px] text-[#AEB9C4] hover:text-[#F0F0ED] cursor-pointer transition-colors"
                 >
-                  <Upload className="w-3.5 h-3.5" aria-hidden="true" />
+                  <Upload className="w-3.5 h-3.5 text-[#B8C1CA]" aria-hidden="true" />
                   <span className="hidden sm:inline">Import</span>
                 </button>
 
@@ -912,9 +912,9 @@ export const VoiceMacroLibrary: React.FC<VoiceMacroLibraryProps> = ({
                   type="button"
                   onClick={() => voiceMacroService.resetPresets()}
                   title="Restore built-in bench presets while keeping custom macros"
-                  className="hw-btn inline-flex min-h-[34px] items-center gap-1 rounded-[2px] px-2.5 py-1.5 font-mono text-[10.5px] text-slate-300 hover:text-white cursor-pointer"
+                  className="border border-[#384550] bg-[#202B35] hover:bg-[#263440] inline-flex min-h-[34px] items-center gap-1 rounded-[2px] px-2.5 py-1.5 font-mono text-[10.5px] text-[#AEB9C4] hover:text-[#F0F0ED] cursor-pointer transition-colors"
                 >
-                  <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+                  <RotateCcw className="w-3.5 h-3.5 text-[#B8C1CA]" aria-hidden="true" />
                   <span className="hidden md:inline">Restore Presets</span>
                 </button>
 
@@ -922,7 +922,7 @@ export const VoiceMacroLibrary: React.FC<VoiceMacroLibraryProps> = ({
                   type="button"
                   onClick={onClose}
                   aria-label="Close Voice Macro Library"
-                  className="hw-btn inline-flex min-h-[34px] min-w-[34px] items-center justify-center rounded-[2px] text-slate-300 hover:text-white cursor-pointer"
+                  className="border border-[#384550] bg-[#202B35] hover:bg-[#263440] inline-flex min-h-[34px] min-w-[34px] items-center justify-center rounded-[2px] text-[#AEB9C4] hover:text-[#F0F0ED] cursor-pointer transition-colors"
                 >
                   <X className="w-4 h-4" aria-hidden="true" />
                 </button>
@@ -930,15 +930,15 @@ export const VoiceMacroLibrary: React.FC<VoiceMacroLibraryProps> = ({
             </header>
 
             {/* Voice Trigger Runner Bar */}
-            <div className="border-b border-[#242c38] bg-[#121720] px-4 py-2.5 flex flex-col gap-2 shrink-0">
+            <div className="border-b border-[#384550] bg-[#18222C] px-4 py-2.5 flex flex-col gap-2 shrink-0">
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
                   onClick={handleSpeakTestTrigger}
-                  className={`hw-btn inline-flex min-h-[36px] items-center gap-1.5 rounded-[2px] px-3 py-1.5 font-mono text-xs font-bold uppercase tracking-wider shrink-0 cursor-pointer ${
+                  className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-[2px] border px-3 py-1.5 font-mono text-xs font-bold uppercase tracking-wider shrink-0 cursor-pointer transition-colors ${
                     isListeningRunner
-                      ? 'border-rose-500 bg-rose-950/70 text-rose-200 animate-pulse'
-                      : 'hw-btn-amber'
+                      ? 'border-[#CF6464] bg-[#CF6464]/20 text-[#E59292] animate-pulse'
+                      : 'border-[#B58A58]/70 bg-[#202B35] hover:bg-[#263440] text-[#B58A58]'
                   }`}
                 >
                   {isListeningRunner ? (
@@ -962,12 +962,12 @@ export const VoiceMacroLibrary: React.FC<VoiceMacroLibraryProps> = ({
                     onChange={(e) => setTestPhraseInput(e.target.value)}
                     placeholder='Type or speak trigger: "Perform Cold Start", "Toggle Injector Fault", "Check 5V Reference"'
                     aria-label="Run voice macro by trigger phrase"
-                    className="flex-1 min-w-0 rounded-[2px] border border-[#323a48] bg-[#090c11] px-3 py-1.5 font-mono text-xs text-slate-100 placeholder:text-slate-500 focus:border-amber-400 focus:outline-none"
+                    className="flex-1 min-w-0 rounded-[2px] border border-[#384550] bg-[#111820] px-3 py-1.5 font-mono text-xs text-[#F0F0ED] placeholder:text-[#8795A2] focus:border-[#B58A58] focus:outline-none"
                   />
                   <button
                     type="submit"
                     disabled={!testPhraseInput.trim()}
-                    className="hw-btn hw-btn-green inline-flex min-h-[36px] items-center gap-1 rounded-[2px] px-3 py-1.5 font-mono text-xs font-bold uppercase disabled:opacity-40 cursor-pointer"
+                    className="border border-[#4D9A78]/60 bg-[#4D9A78]/15 hover:bg-[#4D9A78]/25 text-[#7BC4A3] inline-flex min-h-[36px] items-center gap-1 rounded-[2px] px-3 py-1.5 font-mono text-xs font-bold uppercase disabled:opacity-40 cursor-pointer transition-colors"
                   >
                     <Play className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Trigger</span>
@@ -976,7 +976,7 @@ export const VoiceMacroLibrary: React.FC<VoiceMacroLibraryProps> = ({
               </div>
 
               {voiceNotice && (
-                <p role="status" className="font-mono text-[11px] text-amber-300">
+                <p role="status" className="font-mono text-[11px] text-[#E4BA75]">
                   {voiceNotice}
                 </p>
               )}
@@ -987,25 +987,25 @@ export const VoiceMacroLibrary: React.FC<VoiceMacroLibraryProps> = ({
                   data-testid="voice-macro-library-feedback"
                   className={`flex items-start justify-between gap-2 rounded-[2px] border px-3 py-2 font-mono text-[11px] ${
                     executionFeedback.ok
-                      ? 'border-emerald-500/50 bg-emerald-950/35 text-emerald-200'
-                      : 'border-amber-500/50 bg-amber-950/35 text-amber-200'
+                      ? 'border-[#4D9A78]/55 bg-[#4D9A78]/12 text-[#7BC4A3]'
+                      : 'border-[#D2A052]/55 bg-[#D2A052]/12 text-[#E4BA75]'
                   }`}
                 >
                   <div className="min-w-0">
                     <p className="font-bold flex items-center gap-1.5">
                       {executionFeedback.ok ? (
-                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                        <CheckCircle2 className="w-3.5 h-3.5 text-[#4D9A78] shrink-0" />
                       ) : (
-                        <AlertTriangle className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                        <AlertTriangle className="w-3.5 h-3.5 text-[#D2A052] shrink-0" />
                       )}
                       <span>{executionFeedback.title}</span>
                     </p>
-                    <p className="mt-0.5 text-slate-300 break-words">{executionFeedback.detail}</p>
+                    <p className="mt-0.5 text-[#AEB9C4] break-words">{executionFeedback.detail}</p>
                   </div>
                   <button
                     type="button"
                     onClick={() => setExecutionFeedback(null)}
-                    className="text-slate-400 hover:text-white text-[10px] px-1 cursor-pointer"
+                    className="text-[#8795A2] hover:text-[#F0F0ED] text-[10px] px-1 cursor-pointer"
                   >
                     Dismiss
                   </button>
@@ -1013,9 +1013,9 @@ export const VoiceMacroLibrary: React.FC<VoiceMacroLibraryProps> = ({
               )}
 
               {showImportBox && (
-                <div className="rounded-[2px] border border-[#323a48] bg-[#0b0e14] p-2.5 space-y-2">
+                <div className="rounded-[2px] border border-[#384550] bg-[#111820] p-2.5 space-y-2">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono text-[11px] font-bold uppercase text-amber-300">
+                    <span className="font-mono text-[11px] font-bold uppercase text-[#B58A58]">
                       Import Macro Library JSON
                     </span>
                     <div className="flex items-center gap-2">
@@ -1029,14 +1029,14 @@ export const VoiceMacroLibrary: React.FC<VoiceMacroLibraryProps> = ({
                       <button
                         type="button"
                         onClick={() => importFileInputRef.current?.click()}
-                        className="hw-btn px-2 py-1 rounded-[2px] font-mono text-[10px] text-slate-200 cursor-pointer"
+                        className="border border-[#384550] bg-[#202B35] hover:bg-[#263440] px-2 py-1 rounded-[2px] font-mono text-[10px] text-[#F0F0ED] cursor-pointer transition-colors"
                       >
                         Choose .json File
                       </button>
                       <button
                         type="button"
                         onClick={() => setShowImportBox(false)}
-                        className="text-slate-400 hover:text-white font-mono text-[10px] cursor-pointer"
+                        className="text-[#8795A2] hover:text-[#F0F0ED] font-mono text-[10px] cursor-pointer"
                       >
                         Close
                       </button>
@@ -1047,14 +1047,14 @@ export const VoiceMacroLibrary: React.FC<VoiceMacroLibraryProps> = ({
                     value={importJsonText}
                     onChange={(e) => setImportJsonText(e.target.value)}
                     placeholder='Paste exported JSON array or { "macros": [...] }'
-                    className="w-full rounded-[2px] border border-[#323a48] bg-[#131822] p-2 font-mono text-[11px] text-slate-100 focus:border-amber-400 focus:outline-none"
+                    className="w-full rounded-[2px] border border-[#384550] bg-[#18222C] p-2 font-mono text-[11px] text-[#F0F0ED] focus:border-[#B58A58] focus:outline-none"
                   />
                   <div className="flex justify-end">
                     <button
                       type="button"
                       onClick={handleImportJsonSubmit}
                       disabled={!importJsonText.trim()}
-                      className="hw-btn hw-btn-green px-3 py-1 rounded-[2px] font-mono text-[11px] font-bold uppercase disabled:opacity-40 cursor-pointer"
+                      className="border border-[#4D9A78]/60 bg-[#4D9A78]/15 hover:bg-[#4D9A78]/25 text-[#7BC4A3] px-3 py-1 rounded-[2px] font-mono text-[11px] font-bold uppercase disabled:opacity-40 cursor-pointer transition-colors"
                     >
                       Merge into Library
                     </button>
@@ -1068,12 +1068,12 @@ export const VoiceMacroLibrary: React.FC<VoiceMacroLibraryProps> = ({
               {/* Left Column: Search, Filters & Stored Macros */}
               <section
                 aria-label="Stored Voice Macros"
-                className="lg:col-span-7 flex flex-col min-h-0 border-b lg:border-b-0 lg:border-r border-[#242c38]"
+                className="lg:col-span-7 flex flex-col min-h-0 border-b lg:border-b-0 lg:border-r border-[#384550]"
               >
-                <div className="p-3 border-b border-[#242c38] bg-[#131821] space-y-2 shrink-0">
+                <div className="p-3 border-b border-[#384550] bg-[#18222C] space-y-2 shrink-0">
                   <div className="relative">
                     <Search
-                      className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-500"
+                      className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[#8795A2]"
                       aria-hidden="true"
                     />
                     <input
@@ -1082,7 +1082,7 @@ export const VoiceMacroLibrary: React.FC<VoiceMacroLibraryProps> = ({
                       onChange={(e) => setSearchQuery(e.target.value)}
                       placeholder="Search stored macros, trigger phrases, or steps..."
                       aria-label="Search voice macros"
-                      className="w-full rounded-[2px] border border-[#323a48] bg-[#090c11] pl-8 pr-3 py-1.5 font-mono text-xs text-slate-100 placeholder:text-slate-500 focus:border-amber-400 focus:outline-none"
+                      className="w-full rounded-[2px] border border-[#384550] bg-[#111820] pl-8 pr-3 py-1.5 font-mono text-xs text-[#F0F0ED] placeholder:text-[#8795A2] focus:border-[#B58A58] focus:outline-none"
                     />
                   </div>
 
@@ -1109,8 +1109,8 @@ export const VoiceMacroLibrary: React.FC<VoiceMacroLibraryProps> = ({
                         onClick={() => setCategoryFilter(tab.id)}
                         className={`rounded-[2px] px-2.5 py-1 font-mono text-[10.5px] transition-colors cursor-pointer ${
                           categoryFilter === tab.id
-                            ? 'hw-btn-amber font-bold'
-                            : 'border border-[#262e3b] bg-[#0c1017] text-slate-400 hover:text-slate-200'
+                            ? 'border border-[#B58A58] bg-[#263440] text-[#F0F0ED] font-bold'
+                            : 'border border-[#384550] bg-[#111820] text-[#8795A2] hover:text-[#AEB9C4]'
                         }`}
                       >
                         {tab.label}
@@ -1121,11 +1121,11 @@ export const VoiceMacroLibrary: React.FC<VoiceMacroLibraryProps> = ({
 
                 <div className="flex-1 overflow-y-auto p-3 space-y-2.5 min-h-0">
                   {filteredMacros.length === 0 ? (
-                    <div className="hw-lcd-well rounded-[2px] p-5 text-center space-y-2">
-                      <p className="font-mono text-xs font-semibold text-slate-200">
+                    <div className="rounded-[2px] border border-[#384550] bg-[#18222C] p-5 text-center space-y-2">
+                      <p className="font-mono text-xs font-semibold text-[#F0F0ED]">
                         No voice macros match this filter
                       </p>
-                      <p className="text-xs text-slate-400">
+                      <p className="text-xs text-[#AEB9C4]">
                         Try clearing your search or click Record Live Actions to capture a new bench workflow.
                       </p>
                     </div>
@@ -1138,17 +1138,17 @@ export const VoiceMacroLibrary: React.FC<VoiceMacroLibraryProps> = ({
                           data-testid={`library-macro-card-${macro.id}`}
                           className={`rounded-[2px] border p-3 space-y-2 transition-colors ${
                             isEditing
-                              ? 'border-amber-500/70 bg-[#1a202c]'
-                              : 'border-[#2b323f] bg-[#161b24]'
+                              ? 'border-[#B58A58] bg-[#263440]'
+                              : 'border-[#384550] bg-[#202B35]'
                           }`}
                         >
                           <div className="flex items-start justify-between gap-2">
                             <div className="min-w-0">
-                              <h3 className="text-xs sm:text-sm font-semibold text-slate-100 truncate">
+                              <h3 className="text-xs sm:text-sm font-semibold text-[#F0F0ED] truncate">
                                 {macro.name}
                               </h3>
-                              <p className="mt-0.5 font-mono text-[11px] tabular-nums text-slate-400 truncate">
-                                Say <span className="text-amber-300">“{macro.triggerPhrase}”</span>
+                              <p className="mt-0.5 font-mono text-[11px] tabular-nums text-[#AEB9C4] truncate">
+                                Say <span className="text-[#B58A58]">“{macro.triggerPhrase}”</span>
                                 <span aria-hidden="true"> · </span>
                                 {macro.steps.length} {macro.steps.length === 1 ? 'step' : 'steps'}
                                 <span aria-hidden="true"> · </span>
@@ -1160,7 +1160,7 @@ export const VoiceMacroLibrary: React.FC<VoiceMacroLibraryProps> = ({
                               type="button"
                               onClick={() => runMacroObject(macro)}
                               data-testid={`library-run-macro-${macro.id}`}
-                              className="hw-btn hw-btn-green inline-flex min-h-[34px] shrink-0 items-center gap-1 rounded-[2px] px-3 py-1 font-mono text-[11px] font-bold uppercase tracking-wider cursor-pointer"
+                              className="border border-[#4D9A78]/65 bg-[#4D9A78]/15 hover:bg-[#4D9A78]/25 text-[#7BC4A3] inline-flex min-h-[34px] shrink-0 items-center gap-1 rounded-[2px] px-3 py-1 font-mono text-[11px] font-bold uppercase tracking-wider cursor-pointer transition-colors"
                             >
                               <Play className="w-3 h-3" aria-hidden="true" />
                               <span>Run</span>
@@ -1168,10 +1168,10 @@ export const VoiceMacroLibrary: React.FC<VoiceMacroLibraryProps> = ({
                           </div>
 
                           {macro.description && (
-                            <p className="text-xs text-slate-400 leading-snug">{macro.description}</p>
+                            <p className="text-xs text-[#AEB9C4] leading-snug">{macro.description}</p>
                           )}
 
-                          <ol className="space-y-1 border-t border-[#252c38] pt-2 font-mono text-[11px] text-slate-300">
+                          <ol className="space-y-1 border-t border-[#303D48] pt-2 font-mono text-[11px] text-[#AEB9C4]">
                             {macro.steps.map((step, idx) => {
                               const info = classifyMacroStepInstrument(step);
                               return (
@@ -1179,23 +1179,23 @@ export const VoiceMacroLibrary: React.FC<VoiceMacroLibraryProps> = ({
                                   key={`${macro.id}-step-${idx}`}
                                   className="flex items-baseline gap-2 min-w-0"
                                 >
-                                  <span className="text-slate-500 tabular-nums shrink-0">
+                                  <span className="text-[#8795A2] tabular-nums shrink-0">
                                     {String(idx + 1).padStart(2, '0')}.
                                   </span>
-                                  <span className="text-[10px] uppercase tracking-wider text-slate-400 shrink-0 w-[68px]">
+                                  <span className="text-[10px] uppercase tracking-wider text-[#B8C1CA] shrink-0 w-[68px]">
                                     {info.badgeLabel}
                                   </span>
-                                  <span className="break-words min-w-0">{step}</span>
+                                  <span className="break-words min-w-0 text-[#F0F0ED]">{step}</span>
                                 </li>
                               );
                             })}
                           </ol>
 
-                          <div className="flex items-center justify-end gap-2 border-t border-[#252c38] pt-1.5 font-mono text-[11px]">
+                          <div className="flex items-center justify-end gap-2 border-t border-[#303D48] pt-1.5 font-mono text-[11px]">
                             <button
                               type="button"
                               onClick={() => handleLoadMacroIntoEditor(macro)}
-                              className="inline-flex items-center gap-1 text-slate-300 hover:text-amber-300 px-1.5 py-0.5 rounded-[2px] cursor-pointer"
+                              className="inline-flex items-center gap-1 text-[#AEB9C4] hover:text-[#B58A58] px-1.5 py-0.5 rounded-[2px] cursor-pointer transition-colors"
                             >
                               <Pencil className="w-3 h-3" aria-hidden="true" />
                               <span>Edit</span>
@@ -1203,7 +1203,7 @@ export const VoiceMacroLibrary: React.FC<VoiceMacroLibraryProps> = ({
                             <button
                               type="button"
                               onClick={() => voiceMacroService.duplicateMacro(macro.id)}
-                              className="inline-flex items-center gap-1 text-slate-300 hover:text-cyan-300 px-1.5 py-0.5 rounded-[2px] cursor-pointer"
+                              className="inline-flex items-center gap-1 text-[#AEB9C4] hover:text-[#B8C1CA] px-1.5 py-0.5 rounded-[2px] cursor-pointer transition-colors"
                             >
                               <Copy className="w-3 h-3" aria-hidden="true" />
                               <span>Duplicate</span>
@@ -1216,7 +1216,7 @@ export const VoiceMacroLibrary: React.FC<VoiceMacroLibraryProps> = ({
                                   handleStartBlankMacro();
                                 }
                               }}
-                              className="inline-flex items-center gap-1 text-slate-400 hover:text-rose-300 px-1.5 py-0.5 rounded-[2px] cursor-pointer"
+                              className="inline-flex items-center gap-1 text-[#8795A2] hover:text-[#E59292] px-1.5 py-0.5 rounded-[2px] cursor-pointer transition-colors"
                             >
                               <Trash2 className="w-3 h-3" aria-hidden="true" />
                               <span>Delete</span>
@@ -1232,14 +1232,14 @@ export const VoiceMacroLibrary: React.FC<VoiceMacroLibraryProps> = ({
               {/* Right Column: Live Recorder Studio & Sequence Editor */}
               <section
                 aria-label="Macro Sequence Recorder and Editor"
-                className="lg:col-span-5 flex flex-col min-h-0 bg-[#12161f]"
+                className="lg:col-span-5 flex flex-col min-h-0 bg-[#18222C]"
               >
-                <div className="border-b border-[#242c38] bg-[#161b24] px-3.5 py-2.5 flex items-center justify-between gap-2 shrink-0">
+                <div className="border-b border-[#384550] bg-[#202B35] px-3.5 py-2.5 flex items-center justify-between gap-2 shrink-0">
                   <div>
-                    <h3 className="font-mono text-xs font-bold uppercase tracking-wider text-amber-300">
+                    <h3 className="font-mono text-xs font-bold uppercase tracking-wider text-[#B58A58]">
                       {editingMacroId ? 'Edit Voice Macro Sequence' : 'Record & Store Custom Sequence'}
                     </h3>
-                    <p className="font-mono text-[10.5px] text-slate-400">
+                    <p className="font-mono text-[10.5px] text-[#8795A2]">
                       Capture live clicks or compose PSU, DMM, RPM &amp; Fault steps
                     </p>
                   </div>
@@ -1247,16 +1247,16 @@ export const VoiceMacroLibrary: React.FC<VoiceMacroLibraryProps> = ({
                     <button
                       type="button"
                       onClick={() => startLiveRecording(false)}
-                      className="hw-btn border-rose-500/60 bg-rose-950/50 text-rose-200 px-2 py-1 rounded-[2px] font-mono text-[10px] font-bold uppercase inline-flex items-center gap-1 cursor-pointer"
+                      className="border border-[#CF6464]/60 bg-[#CF6464]/15 hover:bg-[#CF6464]/25 text-[#E59292] px-2 py-1 rounded-[2px] font-mono text-[10px] font-bold uppercase inline-flex items-center gap-1 cursor-pointer transition-colors"
                     >
-                      <CircleDot className="w-3 h-3 text-rose-400" aria-hidden="true" />
+                      <CircleDot className="w-3 h-3 text-[#CF6464]" aria-hidden="true" />
                       <span>Record Bench</span>
                     </button>
                     <button
                       type="button"
                       onClick={handleSnapshotFullBench}
                       title="Capture current PSU, DMM, Probes, RPM Emulator, and Active Faults into steps"
-                      className="hw-btn hw-btn-amber px-2 py-1 rounded-[2px] font-mono text-[10px] font-bold uppercase inline-flex items-center gap-1 cursor-pointer"
+                      className="border border-[#B58A58]/70 bg-[#263440] hover:bg-[#303D48] text-[#B58A58] px-2 py-1 rounded-[2px] font-mono text-[10px] font-bold uppercase inline-flex items-center gap-1 cursor-pointer transition-colors"
                     >
                       <Sparkles className="w-3 h-3" aria-hidden="true" />
                       <span>Snapshot</span>
@@ -1274,7 +1274,7 @@ export const VoiceMacroLibrary: React.FC<VoiceMacroLibraryProps> = ({
                       <div>
                         <label
                           htmlFor="library-trigger-input"
-                          className="block font-mono text-[11px] text-slate-300 mb-1"
+                          className="block font-mono text-[11px] text-[#AEB9C4] mb-1"
                         >
                           Spoken Voice Trigger Phrase *
                         </label>
@@ -1288,19 +1288,19 @@ export const VoiceMacroLibrary: React.FC<VoiceMacroLibraryProps> = ({
                               setEditorError(null);
                             }}
                             placeholder='e.g. "Perform Cold Start" or "Toggle Injector Fault"'
-                            className="flex-1 min-w-0 rounded-[2px] border border-[#323a48] bg-[#090c11] px-2.5 py-1.5 font-mono text-xs text-slate-100 placeholder:text-slate-500 focus:border-amber-400 focus:outline-none"
+                            className="flex-1 min-w-0 rounded-[2px] border border-[#384550] bg-[#111820] px-2.5 py-1.5 font-mono text-xs text-[#F0F0ED] placeholder:text-[#8795A2] focus:border-[#B58A58] focus:outline-none"
                           />
                           <button
                             type="button"
                             onClick={handleDictateTrigger}
                             title="Dictate voice trigger phrase using microphone"
-                            className={`hw-btn inline-flex min-h-[32px] items-center gap-1 rounded-[2px] px-2.5 py-1 font-mono text-[10.5px] font-bold uppercase shrink-0 cursor-pointer ${
+                            className={`inline-flex min-h-[32px] items-center gap-1 rounded-[2px] border px-2.5 py-1 font-mono text-[10.5px] font-bold uppercase shrink-0 cursor-pointer transition-colors ${
                               isDictatingTrigger
-                                ? 'border-rose-500 bg-rose-950/70 text-rose-200 animate-pulse'
-                                : 'text-slate-200'
+                                ? 'border-[#CF6464] bg-[#CF6464]/20 text-[#E59292] animate-pulse'
+                                : 'border-[#384550] bg-[#202B35] hover:bg-[#263440] text-[#F0F0ED]'
                             }`}
                           >
-                            <Mic className="w-3 h-3 text-amber-400" aria-hidden="true" />
+                            <Mic className="w-3 h-3 text-[#B58A58]" aria-hidden="true" />
                             <span>{isDictatingTrigger ? 'Listening' : 'Dictate'}</span>
                           </button>
                         </div>
@@ -1310,7 +1310,7 @@ export const VoiceMacroLibrary: React.FC<VoiceMacroLibraryProps> = ({
                         <div>
                           <label
                             htmlFor="library-name-input"
-                            className="block font-mono text-[11px] text-slate-300 mb-1"
+                            className="block font-mono text-[11px] text-[#AEB9C4] mb-1"
                           >
                             Macro Name
                           </label>
@@ -1320,13 +1320,13 @@ export const VoiceMacroLibrary: React.FC<VoiceMacroLibraryProps> = ({
                             value={draftName}
                             onChange={(e) => setDraftName(e.target.value)}
                             placeholder="Defaults to trigger phrase"
-                            className="w-full rounded-[2px] border border-[#323a48] bg-[#090c11] px-2.5 py-1.5 text-xs text-slate-100 placeholder:text-slate-500 focus:border-amber-400 focus:outline-none"
+                            className="w-full rounded-[2px] border border-[#384550] bg-[#111820] px-2.5 py-1.5 text-xs text-[#F0F0ED] placeholder:text-[#8795A2] focus:border-[#B58A58] focus:outline-none"
                           />
                         </div>
                         <div>
                           <label
                             htmlFor="library-notes-input"
-                            className="block font-mono text-[11px] text-slate-300 mb-1"
+                            className="block font-mono text-[11px] text-[#AEB9C4] mb-1"
                           >
                             Technician Notes
                           </label>
@@ -1336,15 +1336,15 @@ export const VoiceMacroLibrary: React.FC<VoiceMacroLibraryProps> = ({
                             value={draftDescription}
                             onChange={(e) => setDraftDescription(e.target.value)}
                             placeholder="Diagnostic purpose..."
-                            className="w-full rounded-[2px] border border-[#323a48] bg-[#090c11] px-2.5 py-1.5 text-xs text-slate-100 placeholder:text-slate-500 focus:border-amber-400 focus:outline-none"
+                            className="w-full rounded-[2px] border border-[#384550] bg-[#111820] px-2.5 py-1.5 text-xs text-[#F0F0ED] placeholder:text-[#8795A2] focus:border-[#B58A58] focus:outline-none"
                           />
                         </div>
                       </div>
                     </div>
 
                     {/* Quick Action Composers */}
-                    <div className="rounded-[2px] border border-[#2a3240] bg-[#0d1118] p-2.5 space-y-2">
-                      <div className="flex flex-wrap items-center gap-1 border-b border-[#222936] pb-1.5 font-mono text-[10px]">
+                    <div className="rounded-[2px] border border-[#384550] bg-[#111820] p-2.5 space-y-2">
+                      <div className="flex flex-wrap items-center gap-1 border-b border-[#303D48] pb-1.5 font-mono text-[10px]">
                         {(
                           [
                             { id: 'FAULT', label: 'Fault Actions', icon: AlertTriangle },
@@ -1360,10 +1360,10 @@ export const VoiceMacroLibrary: React.FC<VoiceMacroLibraryProps> = ({
                               key={tab.id}
                               type="button"
                               onClick={() => setComposerTab(tab.id)}
-                              className={`inline-flex items-center gap-1 rounded-[2px] px-2 py-1 uppercase cursor-pointer ${
+                              className={`inline-flex items-center gap-1 rounded-[2px] px-2 py-1 uppercase cursor-pointer transition-colors ${
                                 composerTab === tab.id
-                                  ? 'hw-btn-amber font-bold'
-                                  : 'text-slate-400 hover:text-slate-200'
+                                  ? 'border border-[#B58A58] bg-[#263440] text-[#F0F0ED] font-bold'
+                                  : 'text-[#8795A2] hover:text-[#AEB9C4]'
                               }`}
                             >
                               <Icon className="w-3 h-3" aria-hidden="true" />
@@ -1379,7 +1379,7 @@ export const VoiceMacroLibrary: React.FC<VoiceMacroLibraryProps> = ({
                             value={faultOp}
                             onChange={(e) => setFaultOp(e.target.value as 'TOGGLE' | 'INJECT' | 'REMOVE')}
                             aria-label="Fault step operation"
-                            className="rounded-[2px] border border-[#323a48] bg-[#151a24] px-2 py-1.5 text-slate-100 cursor-pointer"
+                            className="rounded-[2px] border border-[#384550] bg-[#202B35] px-2 py-1.5 text-[#F0F0ED] cursor-pointer focus:border-[#B58A58] focus:outline-none"
                           >
                             <option value="TOGGLE">Toggle Fault</option>
                             <option value="INJECT">Inject Fault</option>
@@ -1390,7 +1390,7 @@ export const VoiceMacroLibrary: React.FC<VoiceMacroLibraryProps> = ({
                             value={faultPinNum}
                             onChange={(e) => setFaultPinNum(Number(e.target.value))}
                             aria-label="Fault target ECU pin"
-                            className="rounded-[2px] border border-[#323a48] bg-[#151a24] px-2 py-1.5 text-slate-100 cursor-pointer"
+                            className="rounded-[2px] border border-[#384550] bg-[#202B35] px-2 py-1.5 text-[#F0F0ED] cursor-pointer focus:border-[#B58A58] focus:outline-none"
                           >
                             {pins.map((p) => (
                               <option key={p.id} value={p.pinNumber}>
@@ -1404,7 +1404,7 @@ export const VoiceMacroLibrary: React.FC<VoiceMacroLibraryProps> = ({
                               value={faultPhrase}
                               onChange={(e) => setFaultPhrase(e.target.value)}
                               aria-label="Fault type"
-                              className="rounded-[2px] border border-[#323a48] bg-[#151a24] px-2 py-1.5 text-slate-100 cursor-pointer"
+                              className="rounded-[2px] border border-[#384550] bg-[#202B35] px-2 py-1.5 text-[#F0F0ED] cursor-pointer focus:border-[#B58A58] focus:outline-none"
                             >
                               {FAULT_PHRASE_OPTIONS.map((opt) => (
                                 <option key={opt.phrase} value={opt.phrase}>
@@ -1413,7 +1413,7 @@ export const VoiceMacroLibrary: React.FC<VoiceMacroLibraryProps> = ({
                               ))}
                             </select>
                           ) : (
-                            <div className="flex items-center text-[10px] text-slate-400 px-1">
+                            <div className="flex items-center text-[10px] text-[#8795A2] px-1">
                               Clears pin {faultPinNum}
                             </div>
                           )}
@@ -1429,7 +1429,7 @@ export const VoiceMacroLibrary: React.FC<VoiceMacroLibraryProps> = ({
                                 appendDraftStep(`Remove fault on pin ${faultPinNum}`);
                               }
                             }}
-                            className="sm:col-span-3 hw-btn hw-btn-amber py-1.5 rounded-[2px] font-bold uppercase cursor-pointer"
+                            className="sm:col-span-3 border border-[#B58A58]/70 bg-[#263440] hover:bg-[#303D48] text-[#B58A58] py-1.5 rounded-[2px] font-bold uppercase cursor-pointer transition-colors"
                           >
                             + Add Fault Action Step
                           </button>
@@ -1449,7 +1449,7 @@ export const VoiceMacroLibrary: React.FC<VoiceMacroLibraryProps> = ({
                                 key={preset.rpm}
                                 type="button"
                                 onClick={() => appendDraftStep(`Set engine RPM to ${preset.rpm}`)}
-                                className="hw-btn px-2 py-1 rounded-[2px] text-[10.5px] text-amber-300 cursor-pointer"
+                                className="border border-[#384550] bg-[#202B35] hover:bg-[#263440] px-2 py-1 rounded-[2px] text-[10.5px] text-[#B58A58] cursor-pointer transition-colors"
                               >
                                 + {preset.label}
                               </button>
@@ -1464,7 +1464,7 @@ export const VoiceMacroLibrary: React.FC<VoiceMacroLibraryProps> = ({
                               value={rpmDraftValue}
                               onChange={(e) => setRpmDraftValue(parseInt(e.target.value, 10) || 850)}
                               aria-label="Target RPM"
-                              className="w-24 rounded-[2px] border border-[#323a48] bg-[#151a24] px-2 py-1 text-slate-100"
+                              className="w-24 rounded-[2px] border border-[#384550] bg-[#202B35] px-2 py-1 text-[#F0F0ED] focus:border-[#B58A58] focus:outline-none"
                             />
                             <button
                               type="button"
@@ -1473,14 +1473,14 @@ export const VoiceMacroLibrary: React.FC<VoiceMacroLibraryProps> = ({
                                   `Set engine RPM to ${Math.max(100, Math.min(7500, rpmDraftValue))}`
                                 )
                               }
-                              className="hw-btn hw-btn-green px-2.5 py-1 rounded-[2px] font-bold uppercase cursor-pointer"
+                              className="border border-[#4D9A78]/60 bg-[#4D9A78]/15 hover:bg-[#4D9A78]/25 text-[#7BC4A3] px-2.5 py-1 rounded-[2px] font-bold uppercase cursor-pointer transition-colors"
                             >
                               + Set RPM Step
                             </button>
                             <button
                               type="button"
                               onClick={() => appendDraftStep('Turn RPM emulator off')}
-                              className="hw-btn px-2.5 py-1 rounded-[2px] text-slate-300 cursor-pointer"
+                              className="border border-[#384550] bg-[#202B35] hover:bg-[#263440] px-2.5 py-1 rounded-[2px] text-[#AEB9C4] hover:text-[#F0F0ED] cursor-pointer transition-colors"
                             >
                               + RPM Off
                             </button>
@@ -1504,7 +1504,7 @@ export const VoiceMacroLibrary: React.FC<VoiceMacroLibraryProps> = ({
                                 key={cmd}
                                 type="button"
                                 onClick={() => appendDraftStep(cmd)}
-                                className="hw-btn px-2 py-1 rounded-[2px] text-[10.5px] text-emerald-300 cursor-pointer"
+                                className="border border-[#384550] bg-[#202B35] hover:bg-[#263440] px-2 py-1 rounded-[2px] text-[10.5px] text-[#7BC4A3] cursor-pointer transition-colors"
                               >
                                 + {cmd}
                               </button>
@@ -1516,7 +1516,7 @@ export const VoiceMacroLibrary: React.FC<VoiceMacroLibraryProps> = ({
                                 value={psuPresetChoice}
                                 onChange={(e) => setPsuPresetChoice(e.target.value as PsuPresetOption)}
                                 aria-label="PSU preset selector"
-                                className="flex-1 min-w-0 rounded-[2px] border border-[#323a48] bg-[#151a24] px-2 py-1 text-slate-100 cursor-pointer"
+                                className="flex-1 min-w-0 rounded-[2px] border border-[#384550] bg-[#202B35] px-2 py-1 text-[#F0F0ED] cursor-pointer focus:border-[#B58A58] focus:outline-none"
                               >
                                 {(Object.keys(PSU_PRESET_METADATA) as PsuPresetOption[]).map((k) => (
                                   <option key={k} value={k}>
@@ -1529,7 +1529,7 @@ export const VoiceMacroLibrary: React.FC<VoiceMacroLibraryProps> = ({
                                 onClick={() =>
                                   appendDraftStep(PSU_PRESET_METADATA[psuPresetChoice].instruction)
                                 }
-                                className="hw-btn hw-btn-green px-2 py-1 rounded-[2px] font-bold cursor-pointer"
+                                className="border border-[#4D9A78]/60 bg-[#4D9A78]/15 hover:bg-[#4D9A78]/25 text-[#7BC4A3] px-2 py-1 rounded-[2px] font-bold cursor-pointer transition-colors"
                               >
                                 +Preset
                               </button>
@@ -1543,7 +1543,7 @@ export const VoiceMacroLibrary: React.FC<VoiceMacroLibraryProps> = ({
                                 value={psuVoltChoice}
                                 onChange={(e) => setPsuVoltChoice(parseFloat(e.target.value) || 0)}
                                 aria-label="PSU voltage"
-                                className="w-16 rounded-[2px] border border-[#323a48] bg-[#151a24] px-1.5 py-1 text-amber-300"
+                                className="w-16 rounded-[2px] border border-[#384550] bg-[#202B35] px-1.5 py-1 text-[#B58A58] focus:border-[#B58A58] focus:outline-none"
                               />
                               <button
                                 type="button"
@@ -1556,7 +1556,7 @@ export const VoiceMacroLibrary: React.FC<VoiceMacroLibraryProps> = ({
                                     })
                                   )
                                 }
-                                className="hw-btn px-2 py-1 rounded-[2px] text-slate-200 cursor-pointer"
+                                className="border border-[#384550] bg-[#202B35] hover:bg-[#263440] px-2 py-1 rounded-[2px] text-[#F0F0ED] cursor-pointer transition-colors"
                               >
                                 +V
                               </button>
@@ -1568,7 +1568,7 @@ export const VoiceMacroLibrary: React.FC<VoiceMacroLibraryProps> = ({
                                 value={psuAmpChoice}
                                 onChange={(e) => setPsuAmpChoice(parseFloat(e.target.value) || 0.2)}
                                 aria-label="PSU current limit"
-                                className="w-16 rounded-[2px] border border-[#323a48] bg-[#151a24] px-1.5 py-1 text-emerald-300"
+                                className="w-16 rounded-[2px] border border-[#384550] bg-[#202B35] px-1.5 py-1 text-[#7BC4A3] focus:border-[#B58A58] focus:outline-none"
                               />
                               <button
                                 type="button"
@@ -1581,7 +1581,7 @@ export const VoiceMacroLibrary: React.FC<VoiceMacroLibraryProps> = ({
                                     })
                                   )
                                 }
-                                className="hw-btn px-2 py-1 rounded-[2px] text-slate-200 cursor-pointer"
+                                className="border border-[#384550] bg-[#202B35] hover:bg-[#263440] px-2 py-1 rounded-[2px] text-[#F0F0ED] cursor-pointer transition-colors"
                               >
                                 +A
                               </button>
@@ -1597,7 +1597,7 @@ export const VoiceMacroLibrary: React.FC<VoiceMacroLibraryProps> = ({
                               value={dmmModeChoice}
                               onChange={(e) => setDmmModeChoice(e.target.value as MultimeterMode)}
                               aria-label="DMM mode selector"
-                              className="flex-1 min-w-0 rounded-[2px] border border-[#323a48] bg-[#151a24] px-2 py-1 text-slate-100 cursor-pointer"
+                              className="flex-1 min-w-0 rounded-[2px] border border-[#384550] bg-[#202B35] px-2 py-1 text-[#F0F0ED] cursor-pointer focus:border-[#B58A58] focus:outline-none"
                             >
                               {DMM_MODES.map((m) => (
                                 <option key={m.value} value={m.value}>
@@ -1609,7 +1609,7 @@ export const VoiceMacroLibrary: React.FC<VoiceMacroLibraryProps> = ({
                               value={dmmRangeChoice}
                               onChange={(e) => setDmmRangeChoice(e.target.value)}
                               aria-label="DMM range selector"
-                              className="flex-1 min-w-0 rounded-[2px] border border-[#323a48] bg-[#151a24] px-2 py-1 text-slate-100 cursor-pointer"
+                              className="flex-1 min-w-0 rounded-[2px] border border-[#384550] bg-[#202B35] px-2 py-1 text-[#F0F0ED] cursor-pointer focus:border-[#B58A58] focus:outline-none"
                             >
                               {(DMM_MANUAL_RANGE_OPTIONS[dmmModeChoice] || []).map((opt) => (
                                 <option key={opt.value} value={opt.value}>
@@ -1630,7 +1630,7 @@ export const VoiceMacroLibrary: React.FC<VoiceMacroLibraryProps> = ({
                                   })
                                 )
                               }
-                              className="hw-btn hw-btn-amber px-2 py-1 rounded-[2px] font-bold cursor-pointer"
+                              className="border border-[#B58A58]/70 bg-[#263440] hover:bg-[#303D48] text-[#B58A58] px-2 py-1 rounded-[2px] font-bold cursor-pointer transition-colors"
                             >
                               +Mode
                             </button>
@@ -1642,7 +1642,7 @@ export const VoiceMacroLibrary: React.FC<VoiceMacroLibraryProps> = ({
                                 value={redProbeChoice}
                                 onChange={(e) => setRedProbeChoice(e.target.value)}
                                 aria-label="Red probe target"
-                                className="flex-1 min-w-0 rounded-[2px] border border-rose-500/40 bg-[#151a24] px-2 py-1 text-rose-200 cursor-pointer"
+                                className="flex-1 min-w-0 rounded-[2px] border border-rose-500/40 bg-[#202B35] px-2 py-1 text-rose-200 cursor-pointer"
                               >
                                 <option value="+12V VBat">+12V VBat Rail</option>
                                 <option value="ground">Chassis GND</option>
@@ -1657,7 +1657,7 @@ export const VoiceMacroLibrary: React.FC<VoiceMacroLibraryProps> = ({
                                 onClick={() =>
                                   appendDraftStep(`Attach red probe to ${redProbeChoice}`)
                                 }
-                                className="hw-btn px-2 py-1 rounded-[2px] text-rose-300 cursor-pointer"
+                                className="border border-rose-500/50 bg-[#202B35] hover:bg-[#263440] px-2 py-1 rounded-[2px] text-rose-300 cursor-pointer transition-colors"
                               >
                                 +Red
                               </button>
@@ -1668,7 +1668,7 @@ export const VoiceMacroLibrary: React.FC<VoiceMacroLibraryProps> = ({
                                 value={blackProbeChoice}
                                 onChange={(e) => setBlackProbeChoice(e.target.value)}
                                 aria-label="Black COM probe target"
-                                className="flex-1 min-w-0 rounded-[2px] border border-[#323a48] bg-[#151a24] px-2 py-1 text-slate-200 cursor-pointer"
+                                className="flex-1 min-w-0 rounded-[2px] border border-[#384550] bg-[#202B35] px-2 py-1 text-[#F0F0ED] cursor-pointer"
                               >
                                 <option value="ground">Chassis GND</option>
                                 {pins.map((p) => (
@@ -1682,7 +1682,7 @@ export const VoiceMacroLibrary: React.FC<VoiceMacroLibraryProps> = ({
                                 onClick={() =>
                                   appendDraftStep(`Attach black probe to ${blackProbeChoice}`)
                                 }
-                                className="hw-btn px-2 py-1 rounded-[2px] text-slate-200 cursor-pointer"
+                                className="border border-[#384550] bg-[#202B35] hover:bg-[#263440] px-2 py-1 rounded-[2px] text-[#F0F0ED] cursor-pointer transition-colors"
                               >
                                 +Blk
                               </button>
@@ -1698,7 +1698,7 @@ export const VoiceMacroLibrary: React.FC<VoiceMacroLibraryProps> = ({
                               key={snippet.label}
                               type="button"
                               onClick={() => appendDraftStep(snippet.instruction)}
-                              className="hw-btn rounded-[2px] px-2 py-1 font-mono text-[10px] text-slate-300 hover:text-amber-200 cursor-pointer"
+                              className="border border-[#384550] bg-[#202B35] hover:bg-[#263440] rounded-[2px] px-2 py-1 font-mono text-[10px] text-[#AEB9C4] hover:text-[#B58A58] cursor-pointer transition-colors"
                             >
                               + {snippet.label}
                             </button>
@@ -1710,14 +1710,14 @@ export const VoiceMacroLibrary: React.FC<VoiceMacroLibraryProps> = ({
                     {/* Sequence Steps Timeline */}
                     <div className="space-y-1.5">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-mono text-[11px] font-bold uppercase text-slate-300">
+                        <span className="font-mono text-[11px] font-bold uppercase text-[#AEB9C4]">
                           Action Sequence ({draftSteps.filter((s) => s.trim()).length} steps)
                         </span>
                         <div className="flex items-center gap-1.5">
                           <button
                             type="button"
                             onClick={() => startLiveRecording(true)}
-                            className="hw-btn px-2 py-0.5 rounded-[2px] font-mono text-[10px] text-rose-300 cursor-pointer"
+                            className="border border-[#CF6464]/50 bg-[#202B35] hover:bg-[#263440] px-2 py-0.5 rounded-[2px] font-mono text-[10px] text-[#E59292] cursor-pointer transition-colors"
                           >
                             + Record More
                           </button>
@@ -1726,7 +1726,7 @@ export const VoiceMacroLibrary: React.FC<VoiceMacroLibraryProps> = ({
                             onClick={() =>
                               setDraftSteps((prev) => (prev.length < 20 ? [...prev, ''] : prev))
                             }
-                            className="hw-btn px-2 py-0.5 rounded-[2px] font-mono text-[10px] text-amber-300 inline-flex items-center gap-1 cursor-pointer"
+                            className="border border-[#384550] bg-[#202B35] hover:bg-[#263440] px-2 py-0.5 rounded-[2px] font-mono text-[10px] text-[#B58A58] inline-flex items-center gap-1 cursor-pointer transition-colors"
                           >
                             <Plus className="w-3 h-3" aria-hidden="true" />
                             <span>Blank Step</span>
@@ -1742,10 +1742,10 @@ export const VoiceMacroLibrary: React.FC<VoiceMacroLibraryProps> = ({
                           return (
                             <div
                               key={idx}
-                              className="rounded-[2px] border border-[#28303e] bg-[#0a0d13] p-2 space-y-1"
+                              className="rounded-[2px] border border-[#384550] bg-[#111820] p-2 space-y-1"
                             >
                               <div className="flex items-center gap-1.5">
-                                <span className="w-5 font-mono text-[10.5px] tabular-nums text-slate-500 shrink-0">
+                                <span className="w-5 font-mono text-[10.5px] tabular-nums text-[#8795A2] shrink-0">
                                   {String(idx + 1).padStart(2, '0')}.
                                 </span>
                                 <input
@@ -1760,7 +1760,7 @@ export const VoiceMacroLibrary: React.FC<VoiceMacroLibraryProps> = ({
                                   }}
                                   aria-label={`Sequence step ${idx + 1}`}
                                   placeholder='e.g. "Toggle open circuit on pin 10" or "Set engine RPM to 1150"'
-                                  className="flex-1 min-w-0 rounded-[2px] border border-[#2d3544] bg-[#141923] px-2 py-1 font-mono text-xs text-slate-100 placeholder:text-slate-500 focus:border-amber-400 focus:outline-none"
+                                  className="flex-1 min-w-0 rounded-[2px] border border-[#384550] bg-[#202B35] px-2 py-1 font-mono text-xs text-[#F0F0ED] placeholder:text-[#8795A2] focus:border-[#B58A58] focus:outline-none"
                                 />
                                 <button
                                   type="button"
@@ -1774,7 +1774,7 @@ export const VoiceMacroLibrary: React.FC<VoiceMacroLibraryProps> = ({
                                     })
                                   }
                                   aria-label={`Move step ${idx + 1} up`}
-                                  className="hw-btn inline-flex h-6 w-6 items-center justify-center rounded-[2px] text-slate-400 hover:text-white disabled:opacity-30 cursor-pointer"
+                                  className="border border-[#384550] bg-[#202B35] hover:bg-[#263440] inline-flex h-6 w-6 items-center justify-center rounded-[2px] text-[#AEB9C4] hover:text-[#F0F0ED] disabled:opacity-30 cursor-pointer"
                                 >
                                   <ArrowUp className="w-3 h-3" aria-hidden="true" />
                                 </button>
@@ -1790,7 +1790,7 @@ export const VoiceMacroLibrary: React.FC<VoiceMacroLibraryProps> = ({
                                     })
                                   }
                                   aria-label={`Move step ${idx + 1} down`}
-                                  className="hw-btn inline-flex h-6 w-6 items-center justify-center rounded-[2px] text-slate-400 hover:text-white disabled:opacity-30 cursor-pointer"
+                                  className="border border-[#384550] bg-[#202B35] hover:bg-[#263440] inline-flex h-6 w-6 items-center justify-center rounded-[2px] text-[#AEB9C4] hover:text-[#F0F0ED] disabled:opacity-30 cursor-pointer"
                                 >
                                   <ArrowDown className="w-3 h-3" aria-hidden="true" />
                                 </button>
@@ -1802,7 +1802,7 @@ export const VoiceMacroLibrary: React.FC<VoiceMacroLibraryProps> = ({
                                     )
                                   }
                                   aria-label={`Remove step ${idx + 1}`}
-                                  className="hw-btn inline-flex h-6 w-6 items-center justify-center rounded-[2px] text-slate-400 hover:text-rose-300 cursor-pointer"
+                                  className="border border-[#384550] bg-[#202B35] hover:bg-[#263440] inline-flex h-6 w-6 items-center justify-center rounded-[2px] text-[#AEB9C4] hover:text-[#E59292] cursor-pointer"
                                 >
                                   <X className="w-3 h-3" aria-hidden="true" />
                                 </button>
@@ -1811,7 +1811,7 @@ export const VoiceMacroLibrary: React.FC<VoiceMacroLibraryProps> = ({
                               {hasText && (
                                 <p
                                   className={`pl-6 font-mono text-[10px] ${
-                                    isValid ? 'text-emerald-400' : 'text-amber-300'
+                                    isValid ? 'text-[#7BC4A3]' : 'text-[#E4BA75]'
                                   }`}
                                 >
                                   {isValid
@@ -1828,12 +1828,12 @@ export const VoiceMacroLibrary: React.FC<VoiceMacroLibraryProps> = ({
                     </div>
 
                     {editorError && (
-                      <p role="alert" className="font-mono text-[11px] text-amber-300">
+                      <p role="alert" className="font-mono text-[11px] text-[#E4BA75]">
                         {editorError}
                       </p>
                     )}
 
-                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#242c38] pt-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#384550] pt-2.5">
                       <button
                         type="button"
                         onClick={() => {
@@ -1845,7 +1845,7 @@ export const VoiceMacroLibrary: React.FC<VoiceMacroLibraryProps> = ({
                             steps: cleanSteps,
                           });
                         }}
-                        className="hw-btn hw-btn-amber inline-flex min-h-[34px] items-center gap-1 rounded-[2px] px-3 py-1.5 font-mono text-[11px] font-bold uppercase cursor-pointer"
+                        className="border border-[#B58A58]/70 bg-[#202B35] hover:bg-[#263440] text-[#B58A58] inline-flex min-h-[34px] items-center gap-1 rounded-[2px] px-3 py-1.5 font-mono text-[11px] font-bold uppercase cursor-pointer transition-colors"
                       >
                         <Play className="w-3.5 h-3.5" aria-hidden="true" />
                         <span>Test on Bench</span>
@@ -1856,7 +1856,7 @@ export const VoiceMacroLibrary: React.FC<VoiceMacroLibraryProps> = ({
                           <button
                             type="button"
                             onClick={handleStartBlankMacro}
-                            className="hw-btn min-h-[34px] rounded-[2px] px-2.5 py-1.5 font-mono text-[11px] text-slate-300 hover:text-white cursor-pointer"
+                            className="border border-[#384550] bg-[#202B35] hover:bg-[#263440] min-h-[34px] rounded-[2px] px-2.5 py-1.5 font-mono text-[11px] text-[#AEB9C4] hover:text-[#F0F0ED] cursor-pointer transition-colors"
                           >
                             Clear Draft
                           </button>
@@ -1864,7 +1864,7 @@ export const VoiceMacroLibrary: React.FC<VoiceMacroLibraryProps> = ({
                         <button
                           type="submit"
                           data-testid="save-library-macro-btn"
-                          className="hw-btn hw-btn-green min-h-[34px] rounded-[2px] px-3.5 py-1.5 font-mono text-[11px] font-bold uppercase tracking-wider cursor-pointer"
+                          className="border border-[#4D9A78]/65 bg-[#4D9A78]/15 hover:bg-[#4D9A78]/25 text-[#7BC4A3] min-h-[34px] rounded-[2px] px-3.5 py-1.5 font-mono text-[11px] font-bold uppercase tracking-wider cursor-pointer transition-colors"
                         >
                           {editingMacroId ? 'Update Macro' : 'Save to Library'}
                         </button>

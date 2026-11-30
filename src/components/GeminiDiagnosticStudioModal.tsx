@@ -661,24 +661,24 @@ export const GeminiDiagnosticStudioModal: React.FC<GeminiDiagnosticStudioModalPr
         aria-modal="true"
         aria-label="Diagnostic Intelligence Studio"
         onClick={(e) => e.stopPropagation()}
-        className="flex h-[92vh] w-full max-w-5xl flex-col rounded-[4px] border border-[#2b3547] bg-[#071426] shadow-2xl"
+        className="flex h-[92vh] w-full max-w-5xl flex-col rounded-lg border border-[#384550] bg-[#111820] shadow-2xl overflow-hidden"
       >
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-[#1b2535] bg-[#0c1a2d] px-4 py-3">
+        <div className="flex items-center justify-between border-b border-[#384550] bg-[#18222C] px-4 py-3">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-[3px] bg-amber-500/15 border border-amber-500/40 text-amber-400">
+            <div className="flex h-8 w-8 items-center justify-center rounded border border-[#B58A58]/55 bg-[#202B35] text-[#B58A58]">
               <Sparkles className="h-4 w-4" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <span className="font-mono text-sm font-bold tracking-wider text-slate-100 uppercase">
+                <span className="font-mono text-sm font-bold tracking-wider text-[#F0F0ED] uppercase">
                   Diagnostic Intelligence Studio
                 </span>
-                <span className="rounded-[2px] bg-emerald-500/20 border border-emerald-500/40 px-1.5 py-0.5 font-mono text-[9px] font-bold text-emerald-300">
+                <span className="rounded bg-[#4D9A78]/15 border border-[#4D9A78]/55 px-1.5 py-0.5 font-mono text-[9px] font-bold text-[#7BC4A3]">
                   ONLINE PRO
                 </span>
               </div>
-              <div className="text-[10px] text-slate-400 font-mono">
+              <div className="text-[10px] text-[#AEB9C4] font-mono">
                 Multimodal Automotive Diagnostics · Root-Cause Chat, Voice Transcription, Maps &amp; Visual Studio
               </div>
             </div>
@@ -687,65 +687,65 @@ export const GeminiDiagnosticStudioModal: React.FC<GeminiDiagnosticStudioModalPr
             type="button"
             onClick={onClose}
             aria-label="Close diagnostic intelligence studio"
-            className="rounded-[2px] p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white cursor-pointer"
+            className="rounded p-1.5 border border-[#384550] bg-[#202B35] text-[#AEB9C4] hover:bg-[#263440] hover:text-[#F0F0ED] cursor-pointer"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
         {/* Tab Navigation */}
-        <div className="flex flex-wrap items-center gap-1 border-b border-[#1a2332] bg-[#081220] px-3 py-2 font-mono text-xs">
+        <div className="flex flex-wrap items-center gap-1 border-b border-[#384550] bg-[#18222C] px-3 py-2 font-mono text-xs">
           <button
             type="button"
             onClick={() => setActiveTab('CHAT')}
-            className={`flex items-center gap-1.5 rounded-[2px] px-3 py-1.5 font-semibold transition-colors cursor-pointer ${
+            className={`flex items-center gap-1.5 rounded px-3 py-1.5 font-semibold transition-colors cursor-pointer ${
               activeTab === 'CHAT'
-                ? 'bg-amber-500/20 text-amber-300 border border-amber-500/50'
-                : 'text-slate-400 hover:text-slate-200'
+                ? 'bg-[#263440] text-[#F0F0ED] border border-[#B58A58]'
+                : 'text-[#8795A2] hover:text-[#AEB9C4] border border-transparent'
             }`}
           >
-            <Bot className="h-3.5 w-3.5" />
+            <Bot className="h-3.5 w-3.5 text-[#B8C1CA]" />
             <span>Diagnostic Chat</span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab('AUDIO_TRANSCRIBE')}
-            className={`flex items-center gap-1.5 rounded-[2px] px-3 py-1.5 font-semibold transition-colors cursor-pointer ${
+            className={`flex items-center gap-1.5 rounded px-3 py-1.5 font-semibold transition-colors cursor-pointer ${
               activeTab === 'AUDIO_TRANSCRIBE'
-                ? 'bg-amber-500/20 text-amber-300 border border-amber-500/50'
-                : 'text-slate-400 hover:text-slate-200'
+                ? 'bg-[#263440] text-[#F0F0ED] border border-[#B58A58]'
+                : 'text-[#8795A2] hover:text-[#AEB9C4] border border-transparent'
             }`}
           >
-            <Mic className="h-3.5 w-3.5" />
+            <Mic className="h-3.5 w-3.5 text-[#B8C1CA]" />
             <span>Audio Transcribe</span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab('MAPS_GROUNDING')}
-            className={`flex items-center gap-1.5 rounded-[2px] px-3 py-1.5 font-semibold transition-colors cursor-pointer ${
+            className={`flex items-center gap-1.5 rounded px-3 py-1.5 font-semibold transition-colors cursor-pointer ${
               activeTab === 'MAPS_GROUNDING'
-                ? 'bg-amber-500/20 text-amber-300 border border-amber-500/50'
-                : 'text-slate-400 hover:text-slate-200'
+                ? 'bg-[#263440] text-[#F0F0ED] border border-[#B58A58]'
+                : 'text-[#8795A2] hover:text-[#AEB9C4] border border-transparent'
             }`}
           >
-            <MapPin className="h-3.5 w-3.5" />
+            <MapPin className="h-3.5 w-3.5 text-[#B8C1CA]" />
             <span>Maps Grounding</span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab('VIDEO_ANIMATE')}
-            className={`flex items-center gap-1.5 rounded-[2px] px-3 py-1.5 font-semibold transition-colors cursor-pointer ${
+            className={`flex items-center gap-1.5 rounded px-3 py-1.5 font-semibold transition-colors cursor-pointer ${
               activeTab === 'VIDEO_ANIMATE'
-                ? 'bg-amber-500/20 text-amber-300 border border-amber-500/50'
-                : 'text-slate-400 hover:text-slate-200'
+                ? 'bg-[#263440] text-[#F0F0ED] border border-[#B58A58]'
+                : 'text-[#8795A2] hover:text-[#AEB9C4] border border-transparent'
             }`}
           >
-            <Film className="h-3.5 w-3.5" />
+            <Film className="h-3.5 w-3.5 text-[#B8C1CA]" />
             <span>Circuit Video</span>
-            <span className="rounded bg-slate-800/80 border border-slate-700 px-1 py-0.5 text-[9px] text-slate-400">
+            <span className="rounded bg-[#202B35] border border-[#384550] px-1 py-0.5 text-[9px] text-[#AEB9C4]">
               Paid Key
             </span>
           </button>
@@ -753,15 +753,15 @@ export const GeminiDiagnosticStudioModal: React.FC<GeminiDiagnosticStudioModalPr
           <button
             type="button"
             onClick={() => setActiveTab('IMAGE_STUDIO')}
-            className={`flex items-center gap-1.5 rounded-[2px] px-3 py-1.5 font-semibold transition-colors cursor-pointer ${
+            className={`flex items-center gap-1.5 rounded px-3 py-1.5 font-semibold transition-colors cursor-pointer ${
               activeTab === 'IMAGE_STUDIO'
-                ? 'bg-amber-500/20 text-amber-300 border border-amber-500/50'
-                : 'text-slate-400 hover:text-slate-200'
+                ? 'bg-[#263440] text-[#F0F0ED] border border-[#B58A58]'
+                : 'text-[#8795A2] hover:text-[#AEB9C4] border border-transparent'
             }`}
           >
-            <ImageIcon className="h-3.5 w-3.5" />
+            <ImageIcon className="h-3.5 w-3.5 text-[#B8C1CA]" />
             <span>Diagram Studio</span>
-            <span className="rounded bg-slate-800/80 border border-slate-700 px-1 py-0.5 text-[9px] text-slate-400">
+            <span className="rounded bg-[#202B35] border border-[#384550] px-1 py-0.5 text-[9px] text-[#AEB9C4]">
               Paid Key
             </span>
           </button>
@@ -769,35 +769,35 @@ export const GeminiDiagnosticStudioModal: React.FC<GeminiDiagnosticStudioModalPr
           <button
             type="button"
             onClick={() => setActiveTab('LIVE_VOICE')}
-            className={`flex items-center gap-1.5 rounded-[2px] px-3 py-1.5 font-semibold transition-colors cursor-pointer ${
+            className={`flex items-center gap-1.5 rounded px-3 py-1.5 font-semibold transition-colors cursor-pointer ${
               activeTab === 'LIVE_VOICE'
-                ? 'bg-amber-500/20 text-amber-300 border border-amber-500/50'
-                : 'text-slate-400 hover:text-slate-200'
+                ? 'bg-[#263440] text-[#F0F0ED] border border-[#B58A58]'
+                : 'text-[#8795A2] hover:text-[#AEB9C4] border border-transparent'
             }`}
           >
-            <Radio className="h-3.5 w-3.5" />
+            <Radio className="h-3.5 w-3.5 text-[#B8C1CA]" />
             <span>Voice Assistant</span>
           </button>
         </div>
 
         {/* Tab Body */}
-        <div className="flex-1 overflow-y-auto p-4 font-mono text-xs">
+        <div className="flex-1 overflow-y-auto p-4 font-mono text-xs bg-[#111820]">
           {/* =============================================================== */}
           {/* TAB 1: DIAGNOSTIC CHAT                                          */}
           {/* =============================================================== */}
           {activeTab === 'CHAT' && (
             <div className="flex h-full flex-col gap-3">
               {/* Role Selectors */}
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-[3px] border border-[#1b2636] bg-[#0c1828] p-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded border border-[#384550] bg-[#18222C] p-2.5">
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="text-[10px] text-slate-400 uppercase font-bold">Analysis Mode:</span>
+                  <span className="text-[10px] text-[#AEB9C4] uppercase font-bold">Analysis Mode:</span>
                   <button
                     type="button"
                     onClick={() => setChatRole('DEEP_REASONING')}
-                    className={`rounded-[2px] px-2 py-1 text-[10px] font-bold uppercase transition-colors cursor-pointer ${
+                    className={`rounded px-2 py-1 text-[10px] font-bold uppercase transition-colors cursor-pointer ${
                       chatRole === 'DEEP_REASONING'
-                        ? 'bg-purple-600 text-white'
-                        : 'bg-[#152030] text-slate-300 hover:bg-[#1f2e44]'
+                        ? 'bg-[#B58A58] text-[#111820]'
+                        : 'bg-[#202B35] border border-[#384550] text-[#AEB9C4] hover:bg-[#263440] hover:text-[#F0F0ED]'
                     }`}
                   >
                     Deep Root-Cause
@@ -805,10 +805,10 @@ export const GeminiDiagnosticStudioModal: React.FC<GeminiDiagnosticStudioModalPr
                   <button
                     type="button"
                     onClick={() => setChatRole('COMPLEX_INTERACTIVE')}
-                    className={`rounded-[2px] px-2 py-1 text-[10px] font-bold uppercase transition-colors cursor-pointer ${
+                    className={`rounded px-2 py-1 text-[10px] font-bold uppercase transition-colors cursor-pointer ${
                       chatRole === 'COMPLEX_INTERACTIVE'
-                        ? 'bg-blue-600 text-white'
-                        : 'bg-[#152030] text-slate-300 hover:bg-[#1f2e44]'
+                        ? 'bg-[#6D9FC4]/25 border border-[#6D9FC4]/70 text-[#96BEDD]'
+                        : 'bg-[#202B35] border border-[#384550] text-[#AEB9C4] hover:bg-[#263440] hover:text-[#F0F0ED]'
                     }`}
                   >
                     Interactive Bench
@@ -816,10 +816,10 @@ export const GeminiDiagnosticStudioModal: React.FC<GeminiDiagnosticStudioModalPr
                   <button
                     type="button"
                     onClick={() => setChatRole('GENERAL')}
-                    className={`rounded-[2px] px-2 py-1 text-[10px] font-bold uppercase transition-colors cursor-pointer ${
+                    className={`rounded px-2 py-1 text-[10px] font-bold uppercase transition-colors cursor-pointer ${
                       chatRole === 'GENERAL'
-                        ? 'bg-emerald-600 text-white'
-                        : 'bg-[#152030] text-slate-300 hover:bg-[#1f2e44]'
+                        ? 'bg-[#4D9A78]/25 border border-[#4D9A78]/70 text-[#7BC4A3]'
+                        : 'bg-[#202B35] border border-[#384550] text-[#AEB9C4] hover:bg-[#263440] hover:text-[#F0F0ED]'
                     }`}
                   >
                     General Engineering
@@ -827,10 +827,10 @@ export const GeminiDiagnosticStudioModal: React.FC<GeminiDiagnosticStudioModalPr
                   <button
                     type="button"
                     onClick={() => setChatRole('FAST')}
-                    className={`rounded-[2px] px-2 py-1 text-[10px] font-bold uppercase transition-colors cursor-pointer ${
+                    className={`rounded px-2 py-1 text-[10px] font-bold uppercase transition-colors cursor-pointer ${
                       chatRole === 'FAST'
-                        ? 'bg-amber-600 text-white'
-                        : 'bg-[#152030] text-slate-300 hover:bg-[#1f2e44]'
+                        ? 'bg-[#D2A052]/25 border border-[#D2A052]/70 text-[#E4BA75]'
+                        : 'bg-[#202B35] border border-[#384550] text-[#AEB9C4] hover:bg-[#263440] hover:text-[#F0F0ED]'
                     }`}
                   >
                     Rapid Check
@@ -843,15 +843,15 @@ export const GeminiDiagnosticStudioModal: React.FC<GeminiDiagnosticStudioModalPr
                     const benchText = buildLiveBenchSummary();
                     setChatInput((prev) => (prev ? `${prev}\n[Bench Context]: ${benchText}` : `[Bench Context]: ${benchText}\n`));
                   }}
-                  className="inline-flex items-center gap-1 rounded-[2px] border border-amber-500/40 bg-amber-500/10 px-2.5 py-1 text-[10px] font-bold text-amber-300 hover:bg-amber-500/20 cursor-pointer"
+                  className="inline-flex items-center gap-1 rounded border border-[#B58A58]/60 bg-[#B58A58]/15 px-2.5 py-1 text-[10px] font-bold text-[#F0F0ED] hover:bg-[#B58A58]/25 cursor-pointer"
                 >
-                  <Zap className="h-3 w-3" />
+                  <Zap className="h-3 w-3 text-[#B58A58]" />
                   <span>Insert Live Bench Telemetry</span>
                 </button>
               </div>
 
               {/* Chat Thread */}
-              <div className="flex-1 space-y-3 overflow-y-auto rounded-[3px] border border-[#1b2535] bg-[#060e1a] p-3.5">
+              <div className="flex-1 space-y-3 overflow-y-auto rounded border border-[#384550] bg-[#18222C] p-3.5">
                 {messages.map((m, idx) => (
                   <div
                     key={idx}
@@ -859,14 +859,14 @@ export const GeminiDiagnosticStudioModal: React.FC<GeminiDiagnosticStudioModalPr
                       m.role === 'user' ? 'items-end' : 'items-start'
                     }`}
                   >
-                    <div className="mb-0.5 text-[9px] uppercase tracking-wider text-slate-400">
+                    <div className="mb-0.5 text-[9px] uppercase tracking-wider text-[#8795A2]">
                       {m.role === 'user' ? 'Technician' : 'Gemini Engineering AI'}
                     </div>
                     <div
-                      className={`max-w-[85%] rounded-[3px] p-3 text-xs leading-relaxed whitespace-pre-wrap ${
+                      className={`max-w-[85%] rounded p-3 text-xs leading-relaxed whitespace-pre-wrap ${
                         m.role === 'user'
-                          ? 'border border-amber-500/30 bg-amber-950/25 text-amber-100'
-                          : 'border border-[#202c3e] bg-[#0c1827] text-slate-100'
+                          ? 'border border-[#B58A58]/65 bg-[#263440] text-[#F0F0ED]'
+                          : 'border border-[#384550] bg-[#202B35] text-[#F0F0ED]'
                       }`}
                     >
                       {m.text}
@@ -874,14 +874,14 @@ export const GeminiDiagnosticStudioModal: React.FC<GeminiDiagnosticStudioModalPr
                   </div>
                 ))}
                 {chatLoading && (
-                  <div className="flex items-center gap-2 text-amber-400 animate-pulse">
+                  <div className="flex items-center gap-2 text-[#B58A58] animate-pulse">
                     <RefreshCw className="h-3.5 w-3.5 animate-spin" />
                     <span>Gemini is analyzing automotive circuit telemetry...</span>
                   </div>
                 )}
                 {chatError && (
-                  <div className="flex items-center gap-2 rounded-[2px] border border-rose-500/50 bg-rose-950/40 p-2.5 text-rose-300">
-                    <AlertTriangle className="h-4 w-4 shrink-0 text-rose-400" />
+                  <div className="flex items-center gap-2 rounded border border-[#CF6464]/60 bg-[#CF6464]/12 p-2.5 text-[#E59292]">
+                    <AlertTriangle className="h-4 w-4 shrink-0 text-[#CF6464]" />
                     <span>{chatError}</span>
                   </div>
                 )}
@@ -890,13 +890,13 @@ export const GeminiDiagnosticStudioModal: React.FC<GeminiDiagnosticStudioModalPr
 
               {/* Starter Query Pills */}
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-[10px] text-slate-400">Quick Starters:</span>
+                <span className="text-[10px] text-[#8795A2]">Quick Starters:</span>
                 {STARTER_DIAGNOSTIC_QUERIES.map((q, idx) => (
                   <button
                     key={idx}
                     type="button"
                     onClick={() => handleSendChat(q)}
-                    className="rounded-[2px] border border-[#1c2838] bg-[#0d1624] px-2 py-1 text-[10px] text-slate-300 hover:border-amber-400 hover:text-white cursor-pointer"
+                    className="rounded border border-[#384550] bg-[#202B35] px-2 py-1 text-[10px] text-[#AEB9C4] hover:border-[#B58A58] hover:text-[#F0F0ED] cursor-pointer"
                   >
                     {q}
                   </button>
@@ -916,13 +916,13 @@ export const GeminiDiagnosticStudioModal: React.FC<GeminiDiagnosticStudioModalPr
                     }
                   }}
                   placeholder="Ask a technical question (e.g. TPS reference voltage, CAN H/L waveforms, injector flyback spikes)..."
-                  className="flex-1 rounded-[2px] border border-[#2b3547] bg-[#0c1726] px-3 py-2 text-xs text-white placeholder-slate-500 focus:border-amber-400 focus:outline-none"
+                  className="flex-1 rounded border border-[#384550] bg-[#18222C] px-3 py-2 text-xs text-[#F0F0ED] placeholder-[#8795A2] focus:border-[#B58A58] focus:outline-none"
                 />
                 <button
                   type="button"
                   onClick={() => handleSendChat()}
                   disabled={chatLoading || !chatInput.trim()}
-                  className="inline-flex items-center gap-1.5 rounded-[2px] border border-amber-500 bg-amber-500/20 px-4 py-2 font-bold uppercase text-amber-300 hover:bg-amber-500/30 disabled:opacity-50 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 rounded bg-[#B58A58] px-4 py-2 font-bold uppercase text-[#111820] hover:bg-[#C39866] disabled:opacity-50 cursor-pointer"
                 >
                   <Send className="h-3.5 w-3.5" />
                   <span>Send</span>
@@ -936,11 +936,11 @@ export const GeminiDiagnosticStudioModal: React.FC<GeminiDiagnosticStudioModalPr
           {/* =============================================================== */}
           {activeTab === 'AUDIO_TRANSCRIBE' && (
             <div className="space-y-4 max-w-2xl mx-auto">
-              <div className="rounded-[3px] border border-[#1d293b] bg-[#0c1726] p-4 text-center">
-                <h3 className="font-bold text-slate-200 uppercase tracking-wider mb-1">
+              <div className="rounded border border-[#384550] bg-[#18222C] p-4 text-center">
+                <h3 className="font-bold text-[#F0F0ED] uppercase tracking-wider mb-1">
                   Audio Diagnostic Transcription
                 </h3>
-                <p className="text-slate-400 text-[11px] mb-4">
+                <p className="text-[#AEB9C4] text-[11px] mb-4">
                   Speak technician observations, harness pin readings, or DTC symptoms into your microphone to convert them into formatted diagnostic text.
                 </p>
 
@@ -949,7 +949,7 @@ export const GeminiDiagnosticStudioModal: React.FC<GeminiDiagnosticStudioModalPr
                     <button
                       type="button"
                       onClick={startAudioRecording}
-                      className="inline-flex items-center gap-2 rounded-[3px] border border-rose-500 bg-rose-500/20 px-5 py-2.5 font-bold uppercase text-rose-300 hover:bg-rose-500/30 cursor-pointer"
+                      className="inline-flex items-center gap-2 rounded border border-[#CF6464]/65 bg-[#CF6464]/15 px-5 py-2.5 font-bold uppercase text-[#E59292] hover:bg-[#CF6464]/25 cursor-pointer"
                     >
                       <Mic className="h-4 w-4" />
                       <span>Start Recording</span>
@@ -958,7 +958,7 @@ export const GeminiDiagnosticStudioModal: React.FC<GeminiDiagnosticStudioModalPr
                     <button
                       type="button"
                       onClick={stopAudioRecording}
-                      className="inline-flex items-center gap-2 rounded-[3px] border border-amber-500 bg-amber-500/20 px-5 py-2.5 font-bold uppercase text-amber-300 hover:bg-amber-500/30 cursor-pointer animate-pulse"
+                      className="inline-flex items-center gap-2 rounded border border-[#D2A052]/65 bg-[#D2A052]/15 px-5 py-2.5 font-bold uppercase text-[#E4BA75] hover:bg-[#D2A052]/25 cursor-pointer animate-pulse"
                     >
                       <MicOff className="h-4 w-4" />
                       <span>Stop Recording ({recordSeconds}s)</span>
@@ -970,7 +970,7 @@ export const GeminiDiagnosticStudioModal: React.FC<GeminiDiagnosticStudioModalPr
                       type="button"
                       onClick={handleExecuteTranscription}
                       disabled={transcribeLoading}
-                      className="inline-flex items-center gap-1.5 rounded-[3px] border border-emerald-500 bg-emerald-500/20 px-4 py-2.5 font-bold uppercase text-emerald-300 hover:bg-emerald-500/30 disabled:opacity-50 cursor-pointer"
+                      className="inline-flex items-center gap-1.5 rounded border border-[#4D9A78]/65 bg-[#4D9A78]/15 px-4 py-2.5 font-bold uppercase text-[#7BC4A3] hover:bg-[#4D9A78]/25 disabled:opacity-50 cursor-pointer"
                     >
                       <Sparkles className="h-4 w-4" />
                       <span>{transcribeLoading ? 'Transcribing...' : 'Transcribe Audio'}</span>
@@ -980,27 +980,27 @@ export const GeminiDiagnosticStudioModal: React.FC<GeminiDiagnosticStudioModalPr
               </div>
 
               {transcribeError && (
-                <div className="flex items-center gap-2 rounded-[2px] border border-rose-500/50 bg-rose-950/40 p-3 text-rose-200">
-                  <AlertTriangle className="h-4 w-4 shrink-0 text-rose-400" />
+                <div className="flex items-center gap-2 rounded border border-[#CF6464]/60 bg-[#CF6464]/12 p-3 text-[#E59292]">
+                  <AlertTriangle className="h-4 w-4 shrink-0 text-[#CF6464]" />
                   <span>{transcribeError}</span>
                 </div>
               )}
 
               {transcription && (
-                <div className="rounded-[3px] border border-[#1e2a3c] bg-[#091321] p-4 space-y-3">
-                  <div className="flex items-center justify-between border-b border-[#1b2637] pb-2">
-                    <span className="font-bold text-slate-300 uppercase text-[10px]">
+                <div className="rounded border border-[#384550] bg-[#18222C] p-4 space-y-3">
+                  <div className="flex items-center justify-between border-b border-[#303D48] pb-2">
+                    <span className="font-bold text-[#AEB9C4] uppercase text-[10px]">
                       Verbatim Diagnostic Transcription
                     </span>
                     <button
                       type="button"
                       onClick={() => void handleCopyTranscription()}
-                      className="inline-flex items-center gap-1 text-slate-400 hover:text-white text-[10px] cursor-pointer"
+                      className="inline-flex items-center gap-1 text-[#AEB9C4] hover:text-[#F0F0ED] text-[10px] cursor-pointer"
                     >
                       {copiedTranscription ? (
                         <>
-                          <CheckCircle2 className="h-3 w-3 text-emerald-400" />
-                          <span className="text-emerald-300">Copied</span>
+                          <CheckCircle2 className="h-3 w-3 text-[#4D9A78]" />
+                          <span className="text-[#7BC4A3]">Copied</span>
                         </>
                       ) : (
                         <>
@@ -1010,7 +1010,7 @@ export const GeminiDiagnosticStudioModal: React.FC<GeminiDiagnosticStudioModalPr
                       )}
                     </button>
                   </div>
-                  <div className="text-slate-100 text-xs leading-relaxed whitespace-pre-wrap">
+                  <div className="text-[#F0F0ED] text-xs leading-relaxed whitespace-pre-wrap">
                     {transcription}
                   </div>
                   <div className="flex items-center gap-2 pt-2">
@@ -1020,7 +1020,7 @@ export const GeminiDiagnosticStudioModal: React.FC<GeminiDiagnosticStudioModalPr
                         setChatInput(transcription);
                         setActiveTab('CHAT');
                       }}
-                      className="rounded-[2px] border border-amber-500/40 bg-amber-500/15 px-3 py-1.5 text-amber-300 font-bold text-[10px] hover:bg-amber-500/25 cursor-pointer"
+                      className="rounded border border-[#B58A58]/60 bg-[#B58A58]/15 px-3 py-1.5 text-[#F0F0ED] font-bold text-[10px] hover:bg-[#B58A58]/25 cursor-pointer"
                     >
                       Send into Diagnostic Chat
                     </button>
@@ -1035,12 +1035,12 @@ export const GeminiDiagnosticStudioModal: React.FC<GeminiDiagnosticStudioModalPr
           {/* =============================================================== */}
           {activeTab === 'MAPS_GROUNDING' && (
             <div className="space-y-4 max-w-3xl mx-auto">
-              <form onSubmit={handleSearchMaps} className="rounded-[3px] border border-[#1d293b] bg-[#0c1726] p-4 space-y-3">
+              <form onSubmit={handleSearchMaps} className="rounded border border-[#384550] bg-[#18222C] p-4 space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="font-bold uppercase tracking-wider text-amber-300">
+                  <span className="font-bold uppercase tracking-wider text-[#B58A58]">
                     Google Maps Grounding
                   </span>
-                  <span className="text-[10px] text-slate-400">Live Location Lookup</span>
+                  <span className="text-[10px] text-[#8795A2]">Live Location Lookup</span>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                   <input
@@ -1048,7 +1048,7 @@ export const GeminiDiagnosticStudioModal: React.FC<GeminiDiagnosticStudioModalPr
                     value={mapsQuery}
                     onChange={(e) => setMapsQuery(e.target.value)}
                     placeholder="Search query (e.g. ECU repair, automotive electronics lab)..."
-                    className="sm:col-span-2 rounded-[2px] border border-[#2b3547] bg-[#060e1a] px-3 py-2 text-xs text-white focus:border-amber-400 focus:outline-none"
+                    className="sm:col-span-2 rounded border border-[#384550] bg-[#111820] px-3 py-2 text-xs text-[#F0F0ED] placeholder-[#8795A2] focus:border-[#B58A58] focus:outline-none"
                     required
                   />
                   <input
@@ -1056,13 +1056,13 @@ export const GeminiDiagnosticStudioModal: React.FC<GeminiDiagnosticStudioModalPr
                     value={mapsLocation}
                     onChange={(e) => setMapsLocation(e.target.value)}
                     placeholder="City / Region"
-                    className="rounded-[2px] border border-[#2b3547] bg-[#060e1a] px-3 py-2 text-xs text-white focus:border-amber-400 focus:outline-none"
+                    className="rounded border border-[#384550] bg-[#111820] px-3 py-2 text-xs text-[#F0F0ED] placeholder-[#8795A2] focus:border-[#B58A58] focus:outline-none"
                   />
                 </div>
                 <button
                   type="submit"
                   disabled={mapsLoading}
-                  className="inline-flex items-center gap-1.5 rounded-[2px] border border-amber-500 bg-amber-500/20 px-4 py-2 font-bold uppercase text-amber-300 hover:bg-amber-500/30 disabled:opacity-50 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 rounded bg-[#B58A58] px-4 py-2 font-bold uppercase text-[#111820] hover:bg-[#C39866] disabled:opacity-50 cursor-pointer"
                 >
                   <MapPin className="h-3.5 w-3.5" />
                   <span>{mapsLoading ? 'Searching Maps...' : 'Find Facilities via Google Maps'}</span>
@@ -1070,18 +1070,18 @@ export const GeminiDiagnosticStudioModal: React.FC<GeminiDiagnosticStudioModalPr
               </form>
 
               {mapsError && (
-                <div className="flex items-center gap-2 rounded-[2px] border border-rose-500/50 bg-rose-950/40 p-3 text-rose-200">
-                  <AlertTriangle className="h-4 w-4 shrink-0 text-rose-400" />
+                <div className="flex items-center gap-2 rounded border border-[#CF6464]/60 bg-[#CF6464]/12 p-3 text-[#E59292]">
+                  <AlertTriangle className="h-4 w-4 shrink-0 text-[#CF6464]" />
                   <span>{mapsError}</span>
                 </div>
               )}
 
               {mapsAnswer && (
-                <div className="rounded-[3px] border border-[#1e2a3c] bg-[#091321] p-4 space-y-2">
-                  <div className="text-[10px] uppercase font-bold text-amber-300">
+                <div className="rounded border border-[#384550] bg-[#18222C] p-4 space-y-2">
+                  <div className="text-[10px] uppercase font-bold text-[#B58A58]">
                     Google Maps Grounded Locations
                   </div>
-                  <div className="text-slate-100 text-xs leading-relaxed whitespace-pre-wrap">
+                  <div className="text-[#F0F0ED] text-xs leading-relaxed whitespace-pre-wrap">
                     {mapsAnswer}
                   </div>
                 </div>
@@ -1094,44 +1094,44 @@ export const GeminiDiagnosticStudioModal: React.FC<GeminiDiagnosticStudioModalPr
           {/* =============================================================== */}
           {activeTab === 'VIDEO_ANIMATE' && (
             <div className="space-y-4 max-w-3xl mx-auto">
-              <form onSubmit={handleAnimateVideo} className="rounded-[3px] border border-[#1d293b] bg-[#0c1726] p-4 space-y-3">
+              <form onSubmit={handleAnimateVideo} className="rounded border border-[#384550] bg-[#18222C] p-4 space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="font-bold uppercase tracking-wider text-amber-300">
+                  <span className="font-bold uppercase tracking-wider text-[#B58A58]">
                     Animate Circuit or Component into Video
                   </span>
-                  <span className="text-[10px] text-slate-400">Video Simulation</span>
+                  <span className="text-[10px] text-[#8795A2]">Video Simulation</span>
                 </div>
-                <div className="flex items-start gap-2 rounded-[2px] border border-blue-500/30 bg-blue-950/25 p-2.5 text-[11px] text-blue-200">
-                  <Info className="h-4 w-4 shrink-0 text-blue-400 mt-0.5" />
+                <div className="flex items-start gap-2 rounded border border-[#6D9FC4]/55 bg-[#6D9FC4]/12 p-2.5 text-[11px] text-[#96BEDD]">
+                  <Info className="h-4 w-4 shrink-0 text-[#6D9FC4] mt-0.5" />
                   <div>
-                    <span className="font-bold text-white">Paid Media Tier (Optional):</span> Circuit video generation requires a billing-enabled API key in server configuration. Diagnostic Chat, Audio Transcription, Maps Grounding, Voice Assistant, and Search Grounding remain available on standard keys.
+                    <span className="font-bold text-[#F0F0ED]">Paid Media Tier (Optional):</span> Circuit video generation requires a billing-enabled API key in server configuration. Diagnostic Chat, Audio Transcription, Maps Grounding, Voice Assistant, and Search Grounding remain available on standard keys.
                   </div>
                 </div>
-                <p className="text-[11px] text-slate-400">
+                <p className="text-[11px] text-[#AEB9C4]">
                   Upload an oscilloscope trace, PCB photo, or ECU bench schematic to generate a video simulation of current flow or signal dynamics.
                 </p>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-[10px] uppercase text-slate-400 mb-1">Upload Component Photo</label>
+                    <label className="block text-[10px] uppercase text-[#8795A2] mb-1">Upload Component Photo</label>
                     <input
                       type="file"
                       accept="image/*"
                       onChange={handleVideoImageUpload}
-                      className="w-full text-xs text-slate-300 file:mr-2 file:py-1 file:px-2 file:rounded-[2px] file:border-0 file:bg-slate-700 file:text-white"
+                      className="w-full text-xs text-[#AEB9C4] file:mr-2 file:py-1 file:px-2 file:rounded file:border file:border-[#384550] file:bg-[#202B35] file:text-[#F0F0ED]"
                       required
                     />
                   </div>
                   <div>
-                    <label className="block text-[10px] uppercase text-slate-400 mb-1">Video Aspect Ratio</label>
+                    <label className="block text-[10px] uppercase text-[#8795A2] mb-1">Video Aspect Ratio</label>
                     <div className="flex items-center gap-2">
                       <button
                         type="button"
                         onClick={() => setVideoAspect('16:9')}
-                        className={`rounded-[2px] px-3 py-1.5 font-bold text-xs cursor-pointer ${
+                        className={`rounded px-3 py-1.5 font-bold text-xs cursor-pointer ${
                           videoAspect === '16:9'
-                            ? 'bg-amber-500 text-black'
-                            : 'bg-[#152030] text-slate-300'
+                            ? 'bg-[#B58A58] text-[#111820]'
+                            : 'bg-[#202B35] border border-[#384550] text-[#AEB9C4]'
                         }`}
                       >
                         16:9 (Landscape)
@@ -1139,10 +1139,10 @@ export const GeminiDiagnosticStudioModal: React.FC<GeminiDiagnosticStudioModalPr
                       <button
                         type="button"
                         onClick={() => setVideoAspect('9:16')}
-                        className={`rounded-[2px] px-3 py-1.5 font-bold text-xs cursor-pointer ${
+                        className={`rounded px-3 py-1.5 font-bold text-xs cursor-pointer ${
                           videoAspect === '9:16'
-                            ? 'bg-amber-500 text-black'
-                            : 'bg-[#152030] text-slate-300'
+                            ? 'bg-[#B58A58] text-[#111820]'
+                            : 'bg-[#202B35] border border-[#384550] text-[#AEB9C4]'
                         }`}
                       >
                         9:16 (Portrait)
@@ -1152,19 +1152,19 @@ export const GeminiDiagnosticStudioModal: React.FC<GeminiDiagnosticStudioModalPr
                 </div>
 
                 <div>
-                  <label className="block text-[10px] uppercase text-slate-400 mb-1">Motion Prompt</label>
+                  <label className="block text-[10px] uppercase text-[#8795A2] mb-1">Motion Prompt</label>
                   <input
                     type="text"
                     value={videoPrompt}
                     onChange={(e) => setVideoPrompt(e.target.value)}
-                    className="w-full rounded-[2px] border border-[#2b3547] bg-[#060e1a] px-3 py-2 text-xs text-white focus:border-amber-400 focus:outline-none"
+                    className="w-full rounded border border-[#384550] bg-[#111820] px-3 py-2 text-xs text-[#F0F0ED] focus:border-[#B58A58] focus:outline-none"
                   />
                 </div>
 
                 <button
                   type="submit"
                   disabled={videoLoading || !videoImageBase64}
-                  className="inline-flex items-center gap-1.5 rounded-[2px] border border-amber-500 bg-amber-500/20 px-4 py-2 font-bold uppercase text-amber-300 hover:bg-amber-500/30 disabled:opacity-50 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 rounded bg-[#B58A58] px-4 py-2 font-bold uppercase text-[#111820] hover:bg-[#C39866] disabled:opacity-50 cursor-pointer"
                 >
                   <Film className="h-3.5 w-3.5" />
                   <span>{videoLoading ? 'Generating Circuit Video...' : 'Generate Circuit Video'}</span>
@@ -1172,21 +1172,21 @@ export const GeminiDiagnosticStudioModal: React.FC<GeminiDiagnosticStudioModalPr
               </form>
 
               {videoError && (
-                <div className="flex items-center gap-2 rounded-[2px] border border-rose-500/50 bg-rose-950/40 p-3 text-rose-200">
-                  <AlertTriangle className="h-4 w-4 shrink-0 text-rose-400" />
+                <div className="flex items-center gap-2 rounded border border-[#CF6464]/60 bg-[#CF6464]/12 p-3 text-[#E59292]">
+                  <AlertTriangle className="h-4 w-4 shrink-0 text-[#CF6464]" />
                   <span>{videoError}</span>
                 </div>
               )}
 
               {generatedVideoUrl && (
-                <div className="rounded-[3px] border border-[#1e2a3c] bg-[#091321] p-4 text-center">
-                  <h4 className="font-bold text-amber-300 uppercase text-xs mb-2">Generated Video</h4>
+                <div className="rounded border border-[#384550] bg-[#18222C] p-4 text-center">
+                  <h4 className="font-bold text-[#B58A58] uppercase text-xs mb-2">Generated Video</h4>
                   <video
                     src={generatedVideoUrl}
                     controls
                     autoPlay
                     loop
-                    className="max-h-80 mx-auto rounded-[3px] border border-slate-700"
+                    className="max-h-80 mx-auto rounded border border-[#384550]"
                   />
                 </div>
               )}
@@ -1198,22 +1198,22 @@ export const GeminiDiagnosticStudioModal: React.FC<GeminiDiagnosticStudioModalPr
           {/* =============================================================== */}
           {activeTab === 'IMAGE_STUDIO' && (
             <div className="space-y-4 max-w-3xl mx-auto">
-              <form onSubmit={handleGenerateImage} className="rounded-[3px] border border-[#1d293b] bg-[#0c1726] p-4 space-y-3">
+              <form onSubmit={handleGenerateImage} className="rounded border border-[#384550] bg-[#18222C] p-4 space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="font-bold uppercase tracking-wider text-amber-300">
+                  <span className="font-bold uppercase tracking-wider text-[#B58A58]">
                     Create &amp; Edit Technical Diagrams
                   </span>
-                  <span className="text-[10px] text-slate-400">Diagram Renderer</span>
+                  <span className="text-[10px] text-[#8795A2]">Diagram Renderer</span>
                 </div>
-                <div className="flex items-start gap-2 rounded-[2px] border border-blue-500/30 bg-blue-950/25 p-2.5 text-[11px] text-blue-200">
-                  <Info className="h-4 w-4 shrink-0 text-blue-400 mt-0.5" />
+                <div className="flex items-start gap-2 rounded border border-[#6D9FC4]/55 bg-[#6D9FC4]/12 p-2.5 text-[11px] text-[#96BEDD]">
+                  <Info className="h-4 w-4 shrink-0 text-[#6D9FC4] mt-0.5" />
                   <div>
-                    <span className="font-bold text-white">Paid Media Tier (Optional):</span> Technical image rendering requires a billing-enabled API key in server configuration. All other diagnostic tools remain active.
+                    <span className="font-bold text-[#F0F0ED]">Paid Media Tier (Optional):</span> Technical image rendering requires a billing-enabled API key in server configuration. All other diagnostic tools remain active.
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-[10px] uppercase text-slate-400 mb-1">
+                  <label className="block text-[10px] uppercase text-[#8795A2] mb-1">
                     Optional Reference Diagram to Edit (PNG / JPG / WEBP)
                   </label>
                   <div className="flex items-center gap-2">
@@ -1221,13 +1221,13 @@ export const GeminiDiagnosticStudioModal: React.FC<GeminiDiagnosticStudioModalPr
                       type="file"
                       accept="image/png,image/jpeg,image/webp"
                       onChange={handleDiagramBaseUpload}
-                      className="flex-1 text-xs text-slate-300 file:mr-2 file:py-1 file:px-2 file:rounded-[2px] file:border-0 file:bg-slate-700 file:text-white"
+                      className="flex-1 text-xs text-[#AEB9C4] file:mr-2 file:py-1 file:px-2 file:rounded file:border file:border-[#384550] file:bg-[#202B35] file:text-[#F0F0ED]"
                     />
                     {baseDiagramBase64 && (
                       <button
                         type="button"
                         onClick={() => setBaseDiagramBase64(null)}
-                        className="rounded-[2px] border border-slate-600 px-2 py-1 text-[10px] text-slate-300 hover:text-white cursor-pointer"
+                        className="rounded border border-[#384550] bg-[#202B35] px-2 py-1 text-[10px] text-[#AEB9C4] hover:text-[#F0F0ED] cursor-pointer"
                       >
                         Clear Base
                       </button>
@@ -1236,27 +1236,27 @@ export const GeminiDiagnosticStudioModal: React.FC<GeminiDiagnosticStudioModalPr
                 </div>
 
                 <div>
-                  <label className="block text-[10px] uppercase text-slate-400 mb-1">Image Prompt</label>
+                  <label className="block text-[10px] uppercase text-[#8795A2] mb-1">Image Prompt</label>
                   <textarea
                     rows={3}
                     value={imagePrompt}
                     onChange={(e) => setImagePrompt(e.target.value)}
-                    className="w-full rounded-[2px] border border-[#2b3547] bg-[#060e1a] p-2.5 text-xs text-white focus:border-amber-400 focus:outline-none"
+                    className="w-full rounded border border-[#384550] bg-[#111820] p-2.5 text-xs text-[#F0F0ED] focus:border-[#B58A58] focus:outline-none"
                     required
                   />
                 </div>
 
                 <div className="flex items-center gap-3">
-                  <span className="text-[10px] uppercase text-slate-400">Aspect Ratio:</span>
+                  <span className="text-[10px] uppercase text-[#8795A2]">Aspect Ratio:</span>
                   {(['1:1', '16:9', '4:3'] as const).map((aspect) => (
                     <button
                       key={aspect}
                       type="button"
                       onClick={() => setImageAspect(aspect)}
-                      className={`rounded-[2px] px-2.5 py-1 text-xs font-bold cursor-pointer ${
+                      className={`rounded px-2.5 py-1 text-xs font-bold cursor-pointer ${
                         imageAspect === aspect
-                          ? 'bg-amber-500 text-black'
-                          : 'bg-[#152030] text-slate-300'
+                          ? 'bg-[#B58A58] text-[#111820]'
+                          : 'bg-[#202B35] border border-[#384550] text-[#AEB9C4]'
                       }`}
                     >
                       {aspect}
@@ -1267,7 +1267,7 @@ export const GeminiDiagnosticStudioModal: React.FC<GeminiDiagnosticStudioModalPr
                 <button
                   type="submit"
                   disabled={imageLoading}
-                  className="inline-flex items-center gap-1.5 rounded-[2px] border border-amber-500 bg-amber-500/20 px-4 py-2 font-bold uppercase text-amber-300 hover:bg-amber-500/30 disabled:opacity-50 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 rounded bg-[#B58A58] px-4 py-2 font-bold uppercase text-[#111820] hover:bg-[#C39866] disabled:opacity-50 cursor-pointer"
                 >
                   <ImageIcon className="h-3.5 w-3.5" />
                   <span>{imageLoading ? 'Rendering Technical Diagram...' : 'Generate Image'}</span>
@@ -1275,19 +1275,19 @@ export const GeminiDiagnosticStudioModal: React.FC<GeminiDiagnosticStudioModalPr
               </form>
 
               {imageError && (
-                <div className="flex items-center gap-2 rounded-[2px] border border-rose-500/50 bg-rose-950/40 p-3 text-rose-200">
-                  <AlertTriangle className="h-4 w-4 shrink-0 text-rose-400" />
+                <div className="flex items-center gap-2 rounded border border-[#CF6464]/60 bg-[#CF6464]/12 p-3 text-[#E59292]">
+                  <AlertTriangle className="h-4 w-4 shrink-0 text-[#CF6464]" />
                   <span>{imageError}</span>
                 </div>
               )}
 
               {generatedImageUrl && (
-                <div className="rounded-[3px] border border-[#1e2a3c] bg-[#091321] p-4 text-center">
-                  <h4 className="font-bold text-amber-300 uppercase text-xs mb-2">Rendered Component Image</h4>
+                <div className="rounded border border-[#384550] bg-[#18222C] p-4 text-center">
+                  <h4 className="font-bold text-[#B58A58] uppercase text-xs mb-2">Rendered Component Image</h4>
                   <img
                     src={generatedImageUrl}
                     alt="Generated automotive circuit diagram"
-                    className="max-h-80 mx-auto rounded-[3px] border border-slate-700"
+                    className="max-h-80 mx-auto rounded border border-[#384550]"
                   />
                 </div>
               )}
@@ -1299,19 +1299,19 @@ export const GeminiDiagnosticStudioModal: React.FC<GeminiDiagnosticStudioModalPr
           {/* =============================================================== */}
           {activeTab === 'LIVE_VOICE' && (
             <div className="space-y-4 max-w-3xl mx-auto">
-              <div className="rounded-[3px] border border-[#1d293b] bg-[#0c1726] p-4 space-y-3">
+              <div className="rounded border border-[#384550] bg-[#18222C] p-4 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 text-amber-300 font-bold uppercase tracking-wider">
+                  <div className="flex items-center gap-2 text-[#B58A58] font-bold uppercase tracking-wider">
                     <Radio className="h-4 w-4" />
                     <span>Real-Time Hands-Free Bench Voice</span>
                   </div>
                   <span
-                    className={`rounded-[2px] border px-2 py-0.5 text-[10px] font-bold uppercase ${
+                    className={`rounded border px-2 py-0.5 text-[10px] font-bold uppercase ${
                       liveState === 'LIVE'
-                        ? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-300'
+                        ? 'border-[#4D9A78]/60 bg-[#4D9A78]/15 text-[#7BC4A3]'
                         : liveState === 'CONNECTING'
-                          ? 'border-amber-500/50 bg-amber-500/15 text-amber-300'
-                          : 'border-slate-700 bg-slate-900 text-slate-400'
+                          ? 'border-[#D2A052]/60 bg-[#D2A052]/12 text-[#E4BA75]'
+                          : 'border-[#384550] bg-[#202B35] text-[#8795A2]'
                     }`}
                   >
                     {liveState === 'LIVE'
@@ -1326,13 +1326,13 @@ export const GeminiDiagnosticStudioModal: React.FC<GeminiDiagnosticStudioModalPr
                   </span>
                 </div>
 
-                <p className="text-slate-400 text-[11px]">
+                <p className="text-[#AEB9C4] text-[11px]">
                   Stream hands-free voice questions directly while holding multimeter or scope probes. Interrupt anytime—speaking automatically pauses AI playback and injects your active bench PSU &amp; DMM context.
                 </p>
 
                 <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
                   <div className="flex items-center gap-1.5">
-                    <span className="text-[10px] uppercase text-slate-400">Voice:</span>
+                    <span className="text-[10px] uppercase text-[#8795A2]">Voice:</span>
                     {(['Zephyr', 'Kore', 'Puck', 'Charon', 'Fenrir'] as LiveVoicePersona[]).map(
                       (persona) => (
                         <button
@@ -1340,10 +1340,10 @@ export const GeminiDiagnosticStudioModal: React.FC<GeminiDiagnosticStudioModalPr
                           type="button"
                           disabled={liveState === 'LIVE' || liveState === 'CONNECTING'}
                           onClick={() => setLiveVoicePersona(persona)}
-                          className={`rounded-[2px] px-2 py-1 text-[10px] font-bold cursor-pointer disabled:opacity-50 ${
+                          className={`rounded px-2 py-1 text-[10px] font-bold cursor-pointer disabled:opacity-50 ${
                             liveVoicePersona === persona
-                              ? 'bg-amber-500 text-black'
-                              : 'bg-[#152030] text-slate-300 hover:bg-[#1f2e44]'
+                              ? 'bg-[#B58A58] text-[#111820]'
+                              : 'bg-[#202B35] border border-[#384550] text-[#AEB9C4] hover:bg-[#263440]'
                           }`}
                         >
                           {persona}
@@ -1357,7 +1357,7 @@ export const GeminiDiagnosticStudioModal: React.FC<GeminiDiagnosticStudioModalPr
                       <button
                         type="button"
                         onClick={() => void handleStartLiveVoice()}
-                        className="inline-flex items-center gap-2 rounded-[3px] border border-emerald-500 bg-emerald-500/20 px-4 py-2 font-bold uppercase text-emerald-300 hover:bg-emerald-500/30 cursor-pointer"
+                        className="inline-flex items-center gap-2 rounded border border-[#4D9A78]/65 bg-[#4D9A78]/15 px-4 py-2 font-bold uppercase text-[#7BC4A3] hover:bg-[#4D9A78]/25 cursor-pointer"
                       >
                         <Mic className="h-4 w-4" />
                         <span>Start Live Audio</span>
@@ -1368,10 +1368,10 @@ export const GeminiDiagnosticStudioModal: React.FC<GeminiDiagnosticStudioModalPr
                           type="button"
                           onClick={handleToggleLiveMute}
                           disabled={liveState !== 'LIVE'}
-                          className={`inline-flex items-center gap-1.5 rounded-[3px] border px-3 py-2 font-bold uppercase cursor-pointer disabled:opacity-50 ${
+                          className={`inline-flex items-center gap-1.5 rounded border px-3 py-2 font-bold uppercase cursor-pointer disabled:opacity-50 ${
                             liveMuted
-                              ? 'border-amber-500 bg-amber-500/20 text-amber-300'
-                              : 'border-slate-600 bg-[#152030] text-slate-200 hover:border-slate-400'
+                              ? 'border-[#D2A052]/65 bg-[#D2A052]/15 text-[#E4BA75]'
+                              : 'border-[#384550] bg-[#202B35] text-[#F0F0ED] hover:border-[#B8C1CA]'
                           }`}
                         >
                           {liveMuted ? <MicOff className="h-3.5 w-3.5" /> : <Mic className="h-3.5 w-3.5" />}
@@ -1380,7 +1380,7 @@ export const GeminiDiagnosticStudioModal: React.FC<GeminiDiagnosticStudioModalPr
                         <button
                           type="button"
                           onClick={handleStopLiveVoice}
-                          className="inline-flex items-center gap-1.5 rounded-[3px] border border-rose-500 bg-rose-500/20 px-4 py-2 font-bold uppercase text-rose-300 hover:bg-rose-500/30 cursor-pointer"
+                          className="inline-flex items-center gap-1.5 rounded border border-[#CF6464]/65 bg-[#CF6464]/15 px-4 py-2 font-bold uppercase text-[#E59292] hover:bg-[#CF6464]/25 cursor-pointer"
                         >
                           <X className="h-4 w-4" />
                           <span>End Stream</span>
@@ -1393,13 +1393,13 @@ export const GeminiDiagnosticStudioModal: React.FC<GeminiDiagnosticStudioModalPr
                 {/* Live 16kHz Mic Input Meter */}
                 {liveState === 'LIVE' && (
                   <div className="space-y-1 pt-1">
-                    <div className="flex items-center justify-between text-[10px] text-slate-400">
+                    <div className="flex items-center justify-between text-[10px] text-[#AEB9C4]">
                       <span>16kHz PCM Mic Input</span>
                       <span>{liveMuted ? 'MUTED' : `${Math.round(liveMicLevel * 100)}%`}</span>
                     </div>
-                    <div className="h-1.5 w-full overflow-hidden rounded-[2px] bg-[#060e1a] border border-[#1d293b]">
+                    <div className="h-1.5 w-full overflow-hidden rounded bg-[#111820] border border-[#384550]">
                       <div
-                        className="h-full bg-emerald-400 transition-all duration-75"
+                        className="h-full bg-[#4D9A78] transition-all duration-75"
                         style={{ width: `${liveMuted ? 0 : Math.min(100, Math.round(liveMicLevel * 100))}%` }}
                       />
                     </div>
@@ -1408,24 +1408,24 @@ export const GeminiDiagnosticStudioModal: React.FC<GeminiDiagnosticStudioModalPr
               </div>
 
               {liveVoiceError && (
-                <div className="flex items-center gap-2 rounded-[2px] border border-rose-500/50 bg-rose-950/40 p-3 text-rose-200">
-                  <AlertTriangle className="h-4 w-4 shrink-0 text-rose-400" />
+                <div className="flex items-center gap-2 rounded border border-[#CF6464]/60 bg-[#CF6464]/12 p-3 text-[#E59292]">
+                  <AlertTriangle className="h-4 w-4 shrink-0 text-[#CF6464]" />
                   <span>{liveVoiceError}</span>
                 </div>
               )}
 
               {/* Chronological Live Voice Transcript */}
-              <div className="rounded-[3px] border border-[#1e2a3c] bg-[#060e1a] p-3.5 space-y-2.5 max-h-64 overflow-y-auto">
-                <div className="flex items-center justify-between border-b border-[#1b2535] pb-1.5 text-[10px] uppercase font-bold text-slate-400">
+              <div className="rounded border border-[#384550] bg-[#18222C] p-3.5 space-y-2.5 max-h-64 overflow-y-auto">
+                <div className="flex items-center justify-between border-b border-[#303D48] pb-1.5 text-[10px] uppercase font-bold text-[#AEB9C4]">
                   <span className="flex items-center gap-1.5">
-                    <Volume2 className="h-3.5 w-3.5 text-amber-400" />
+                    <Volume2 className="h-3.5 w-3.5 text-[#B58A58]" />
                     <span>Live Session Transcript</span>
                   </span>
                   {liveTranscripts.length > 0 && (
                     <button
                       type="button"
                       onClick={() => setLiveTranscripts([])}
-                      className="text-slate-500 hover:text-slate-200 cursor-pointer"
+                      className="text-[#8795A2] hover:text-[#F0F0ED] cursor-pointer"
                     >
                       Clear
                     </button>
@@ -1433,7 +1433,7 @@ export const GeminiDiagnosticStudioModal: React.FC<GeminiDiagnosticStudioModalPr
                 </div>
 
                 {liveTranscripts.length === 0 ? (
-                  <p className="text-[11px] text-slate-500 py-4 text-center">
+                  <p className="text-[11px] text-[#8795A2] py-4 text-center">
                     Press &ldquo;Start Live Audio&rdquo; to speak directly with the bench voice engineer, or send a quick text prompt below.
                   </p>
                 ) : (
@@ -1444,14 +1444,14 @@ export const GeminiDiagnosticStudioModal: React.FC<GeminiDiagnosticStudioModalPr
                         entry.speaker === 'user' ? 'items-end' : 'items-start'
                       }`}
                     >
-                      <span className="text-[9px] uppercase text-slate-500 mb-0.5">
+                      <span className="text-[9px] uppercase text-[#8795A2] mb-0.5">
                         {entry.speaker === 'user' ? 'Technician' : `Voice Engineer (${liveVoicePersona})`}
                       </span>
                       <div
-                        className={`max-w-[85%] rounded-[3px] px-3 py-2 text-xs leading-relaxed whitespace-pre-wrap ${
+                        className={`max-w-[85%] rounded px-3 py-2 text-xs leading-relaxed whitespace-pre-wrap ${
                           entry.speaker === 'user'
-                            ? 'border border-amber-500/30 bg-amber-950/25 text-amber-100'
-                            : 'border border-[#202c3e] bg-[#0c1827] text-slate-100'
+                            ? 'border border-[#B58A58]/65 bg-[#263440] text-[#F0F0ED]'
+                            : 'border border-[#384550] bg-[#202B35] text-[#F0F0ED]'
                         }`}
                       >
                         {entry.text}
@@ -1473,13 +1473,13 @@ export const GeminiDiagnosticStudioModal: React.FC<GeminiDiagnosticStudioModalPr
                       ? 'Send a typed prompt into the live voice stream...'
                       : 'Or type a quick hands-free voice question...'
                   }
-                  className="flex-1 rounded-[2px] border border-[#2b3547] bg-[#060e1a] px-3 py-2 text-xs text-white focus:border-amber-400 focus:outline-none"
+                  className="flex-1 rounded border border-[#384550] bg-[#18222C] px-3 py-2 text-xs text-[#F0F0ED] placeholder-[#8795A2] focus:border-[#B58A58] focus:outline-none"
                   required
                 />
                 <button
                   type="submit"
                   disabled={liveVoiceLoading}
-                  className="inline-flex items-center gap-1.5 rounded-[2px] border border-amber-500 bg-amber-500/20 px-4 py-2 font-bold uppercase text-amber-300 hover:bg-amber-500/30 disabled:opacity-50 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 rounded bg-[#B58A58] px-4 py-2 font-bold uppercase text-[#111820] hover:bg-[#C39866] disabled:opacity-50 cursor-pointer"
                 >
                   <Volume2 className="h-3.5 w-3.5" />
                   <span>
@@ -1493,12 +1493,12 @@ export const GeminiDiagnosticStudioModal: React.FC<GeminiDiagnosticStudioModalPr
               </form>
 
               {liveVoiceReply && liveTranscripts.length === 0 && (
-                <div className="rounded-[3px] border border-[#1e2a3c] bg-[#091321] p-4 space-y-2">
-                  <div className="text-[10px] uppercase font-bold text-amber-300 flex items-center gap-1">
+                <div className="rounded border border-[#384550] bg-[#18222C] p-4 space-y-2">
+                  <div className="text-[10px] uppercase font-bold text-[#B58A58] flex items-center gap-1">
                     <Volume2 className="h-3.5 w-3.5" />
                     <span>Voice Diagnostic Response</span>
                   </div>
-                  <div className="text-slate-100 text-xs leading-relaxed whitespace-pre-wrap">
+                  <div className="text-[#F0F0ED] text-xs leading-relaxed whitespace-pre-wrap">
                     {liveVoiceReply}
                   </div>
                 </div>

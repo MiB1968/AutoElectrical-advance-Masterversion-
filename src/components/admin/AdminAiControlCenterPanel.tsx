@@ -236,12 +236,12 @@ export const AdminAiControlCenterPanel: React.FC<AdminAiControlCenterPanelProps>
   return (
     <div
       data-testid="admin-ai-control-center"
-      className="flex flex-col gap-4 text-slate-100 font-mono text-xs"
+      className="flex flex-col gap-4 text-[#F0F0ED] font-mono text-xs"
     >
-      <div className="flex items-center justify-between gap-2 border-b border-slate-700/80 pb-2">
+      <div className="flex items-center justify-between gap-2 border-b border-[#303D48] pb-2">
         <div className="flex items-center gap-2">
-          <ShieldCheck className="w-4 h-4 text-cyan-400" />
-          <h3 className="font-bold uppercase tracking-wider text-cyan-200">
+          <ShieldCheck className="w-4 h-4 text-[#B58A58]" />
+          <h3 className="font-bold uppercase tracking-wider text-[#F0F0ED]">
             Admin AI Control Center (Free-Tier Enforced)
           </h3>
         </div>
@@ -249,15 +249,15 @@ export const AdminAiControlCenterPanel: React.FC<AdminAiControlCenterPanelProps>
           type="button"
           onClick={() => void fetchOverview()}
           disabled={busy}
-          className="px-2.5 py-1 rounded border border-slate-700 bg-slate-900 hover:bg-slate-800 inline-flex items-center gap-1 cursor-pointer"
+          className="px-2.5 py-1 rounded border border-[#384550] bg-[#202B35] hover:bg-[#263440] text-[#AEB9C4] hover:text-[#F0F0ED] inline-flex items-center gap-1 cursor-pointer"
         >
-          <RefreshCw className={`w-3 h-3 ${busy ? 'animate-spin' : ''}`} />
+          <RefreshCw className={`w-3 h-3 text-[#B8C1CA] ${busy ? 'animate-spin' : ''}`} />
           <span>Refresh</span>
         </button>
       </div>
 
       {error && (
-        <div className="p-2.5 rounded border border-rose-500/60 bg-rose-950/50 text-rose-200">
+        <div className="p-2.5 rounded border border-[#CF6464]/55 bg-[#CF6464]/12 text-[#E59292]">
           {error}
         </div>
       )}
@@ -265,23 +265,23 @@ export const AdminAiControlCenterPanel: React.FC<AdminAiControlCenterPanelProps>
       {data && (
         <>
           {/* Core: Privacy Policy Notice + Emergency Cloud Shutoff */}
-          <div className="p-3 rounded-lg border border-amber-500/40 bg-amber-950/25 text-amber-200 text-[11px]">
+          <div className="p-3 rounded-lg border border-[#D2A052]/55 bg-[#D2A052]/10 text-[#E4BA75] text-[11px]">
             {data.gateway.privacyRuleNotice}
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {/* Cloud Shutoff & Quota Monitor */}
-            <div className="p-3 rounded-lg border border-slate-700 bg-slate-950/80 space-y-2.5">
+            <div className="p-3 rounded-lg border border-[#384550] bg-[#18222C] space-y-2.5">
               <div className="flex items-center justify-between">
-                <span className="font-bold text-slate-200 uppercase">Cloud Shutoff & Quota</span>
+                <span className="font-bold text-[#F0F0ED] uppercase">Cloud Shutoff & Quota</span>
                 <button
                   type="button"
                   onClick={() => void handleToggleShutoff(!data.gateway.cloudShutoffActive)}
                   disabled={busy}
-                  className={`px-2.5 py-1 rounded font-bold inline-flex items-center gap-1 cursor-pointer ${
+                  className={`px-2.5 py-1 rounded border font-bold inline-flex items-center gap-1 cursor-pointer ${
                     data.gateway.cloudShutoffActive
-                      ? 'bg-emerald-700 text-white'
-                      : 'bg-rose-700 text-white'
+                      ? 'border-[#4D9A78]/65 bg-[#4D9A78]/20 hover:bg-[#4D9A78]/30 text-[#7BC4A3]'
+                      : 'border-[#CF6464]/65 bg-[#CF6464]/20 hover:bg-[#CF6464]/30 text-[#E59292]'
                   }`}
                 >
                   <PowerOff className="w-3 h-3" />
@@ -290,10 +290,10 @@ export const AdminAiControlCenterPanel: React.FC<AdminAiControlCenterPanelProps>
                   </span>
                 </button>
               </div>
-              <div className="text-[11px] text-slate-300 space-y-1">
+              <div className="text-[11px] text-[#AEB9C4] space-y-1">
                 <div>
                   Status:{' '}
-                  <strong className={data.gateway.cloudShutoffActive ? 'text-rose-400' : 'text-emerald-400'}>
+                  <strong className={data.gateway.cloudShutoffActive ? 'text-[#CF6464]' : 'text-[#4D9A78]'}>
                     {data.gateway.cloudShutoffActive ? 'SHUT OFF' : 'ACTIVE (ALLOWLISTED ONLY)'}
                   </strong>
                 </div>
@@ -313,14 +313,14 @@ export const AdminAiControlCenterPanel: React.FC<AdminAiControlCenterPanelProps>
                   max={2000}
                   value={dailyLimitInput}
                   onChange={(e) => setDailyLimitInput(e.target.value)}
-                  className="w-24 px-2 py-1 rounded bg-slate-900 border border-slate-700 text-white"
+                  className="w-24 px-2 py-1 rounded bg-[#111820] border border-[#384550] text-[#F0F0ED] focus:border-[#B58A58] focus:outline-none"
                   aria-label="Daily RPD Limit"
                 />
                 <button
                   type="button"
                   onClick={() => void handleUpdateQuota()}
                   disabled={busy}
-                  className="px-2.5 py-1 rounded bg-cyan-800 hover:bg-cyan-700 text-white cursor-pointer"
+                  className="px-2.5 py-1 rounded border border-[#B58A58]/65 bg-[#263440] hover:bg-[#303D48] text-[#F0F0ED] cursor-pointer"
                 >
                   Save Daily Cap
                 </button>
@@ -328,22 +328,22 @@ export const AdminAiControlCenterPanel: React.FC<AdminAiControlCenterPanelProps>
             </div>
 
             {/* Local WebGPU Model Profiles */}
-            <div className="p-3 rounded-lg border border-slate-700 bg-slate-950/80 space-y-2">
-              <div className="flex items-center gap-1.5 font-bold text-slate-200 uppercase">
-                <Cpu className="w-3.5 h-3.5 text-cyan-400" />
+            <div className="p-3 rounded-lg border border-[#384550] bg-[#18222C] space-y-2">
+              <div className="flex items-center gap-1.5 font-bold text-[#F0F0ED] uppercase">
+                <Cpu className="w-3.5 h-3.5 text-[#B8C1CA]" />
                 <span>Local WebGPU AI ({localStatus.executionState})</span>
               </div>
-              <div className="text-[11px] text-slate-400">
+              <div className="text-[11px] text-[#8795A2]">
                 Storage Budget: {localStatus.storageBudgetMb} MB max · Explicit download consent required.
               </div>
               <div className="space-y-1">
                 {LOCAL_MODEL_PROFILES.map((p) => (
                   <div
                     key={p.profileId}
-                    className="flex items-center justify-between text-[11px] px-2 py-1 rounded bg-slate-900/90 border border-slate-800"
+                    className="flex items-center justify-between text-[11px] px-2 py-1 rounded bg-[#111820] border border-[#303D48] text-[#F0F0ED]"
                   >
                     <span>{p.displayName}</span>
-                    <span className="text-cyan-300">~{p.downloadSizeMb} MB</span>
+                    <span className="text-[#96BEDD]">~{p.downloadSizeMb} MB</span>
                   </div>
                 ))}
               </div>
@@ -351,28 +351,28 @@ export const AdminAiControlCenterPanel: React.FC<AdminAiControlCenterPanelProps>
           </div>
 
           {/* Core: Gemini Free-Tier Model Allowlist (Default Disabled) */}
-          <div className="p-3 rounded-lg border border-slate-700 bg-slate-950/80 space-y-2">
-            <div className="font-bold text-slate-200 uppercase">
+          <div className="p-3 rounded-lg border border-[#384550] bg-[#18222C] space-y-2">
+            <div className="font-bold text-[#F0F0ED] uppercase">
               Gemini Free-Tier Model Allowlist (Default Disabled · Paid Models Permanently Blocked)
             </div>
             <div className="space-y-1.5">
               {data.gateway.allowlist.map((entry) => (
                 <div
                   key={entry.modelId}
-                  className="flex flex-wrap items-center justify-between gap-2 p-2 rounded bg-slate-900 border border-slate-800"
+                  className="flex flex-wrap items-center justify-between gap-2 p-2 rounded bg-[#111820] border border-[#303D48]"
                 >
                   <div>
-                    <div className="font-semibold text-white">{entry.displayName}</div>
-                    <div className="text-[10px] text-slate-400">{entry.verificationNotes}</div>
+                    <div className="font-semibold text-[#F0F0ED]">{entry.displayName}</div>
+                    <div className="text-[10px] text-[#8795A2]">{entry.verificationNotes}</div>
                   </div>
                   <button
                     type="button"
                     disabled={busy}
                     onClick={() => void handleToggleModel(entry.modelId, !entry.enabled)}
-                    className={`px-2.5 py-1 rounded font-bold cursor-pointer ${
+                    className={`px-2.5 py-1 rounded border font-bold cursor-pointer ${
                       entry.enabled
-                        ? 'bg-emerald-700 text-white'
-                        : 'bg-slate-800 border border-slate-600 text-slate-200'
+                        ? 'border-[#4D9A78]/65 bg-[#4D9A78]/20 hover:bg-[#4D9A78]/30 text-[#7BC4A3]'
+                        : 'bg-[#202B35] border-[#384550] hover:bg-[#263440] text-[#AEB9C4]'
                     }`}
                   >
                     {entry.enabled ? 'Enabled (Disable)' : 'Verify Free-Tier & Enable'}
@@ -383,28 +383,28 @@ export const AdminAiControlCenterPanel: React.FC<AdminAiControlCenterPanelProps>
           </div>
 
           {/* Core: Knowledge Verification Queue & Conflict Manager */}
-          <div className="p-3 rounded-lg border border-slate-700 bg-slate-950/80 space-y-2">
+          <div className="p-3 rounded-lg border border-[#384550] bg-[#18222C] space-y-2">
             <div className="flex items-center justify-between">
-              <span className="font-bold text-slate-200 uppercase">
+              <span className="font-bold text-[#F0F0ED] uppercase">
                 Knowledge Verification Queue ({data.knowledgeAnalytics.pendingReviewCount} pending ·{' '}
                 {data.knowledgeAnalytics.conflictCount} conflicts)
               </span>
-              <span className="text-emerald-300">Trusted: {data.knowledgeAnalytics.trustedCount}</span>
+              <span className="text-[#7BC4A3]">Trusted: {data.knowledgeAnalytics.trustedCount}</span>
             </div>
             {data.knowledgeQueue.pendingReview.length === 0 ? (
-              <div className="text-slate-400 text-[11px]">No pending captured items awaiting review.</div>
+              <div className="text-[#8795A2] text-[11px]">No pending captured items awaiting review.</div>
             ) : (
               <div className="space-y-1.5">
                 {data.knowledgeQueue.pendingReview.map((item) => (
                   <div
                     key={item.id}
-                    className="flex flex-wrap items-center justify-between gap-2 p-2 rounded bg-slate-900 border border-slate-800"
+                    className="flex flex-wrap items-center justify-between gap-2 p-2 rounded bg-[#111820] border border-[#303D48]"
                   >
                     <div className="min-w-0">
-                      <div className="font-semibold text-white truncate">{item.title}</div>
+                      <div className="font-semibold text-[#F0F0ED] truncate">{item.title}</div>
                       {item.conflict && (
-                        <div className="text-[10px] text-amber-300 flex items-center gap-1">
-                          <AlertTriangle className="w-3 h-3" /> {item.conflict.reason}
+                        <div className="text-[10px] text-[#E4BA75] flex items-center gap-1">
+                          <AlertTriangle className="w-3 h-3 text-[#D2A052]" /> {item.conflict.reason}
                         </div>
                       )}
                     </div>
@@ -413,7 +413,7 @@ export const AdminAiControlCenterPanel: React.FC<AdminAiControlCenterPanelProps>
                         type="button"
                         onClick={() => void handleKnowledgeAction(item.id, 'approve')}
                         disabled={busy}
-                        className="px-2 py-1 rounded bg-emerald-700 text-white inline-flex items-center gap-1 cursor-pointer"
+                        className="px-2 py-1 rounded border border-[#4D9A78]/65 bg-[#4D9A78]/20 hover:bg-[#4D9A78]/30 text-[#7BC4A3] inline-flex items-center gap-1 cursor-pointer"
                       >
                         <CheckCircle2 className="w-3 h-3" /> Approve
                       </button>
@@ -421,7 +421,7 @@ export const AdminAiControlCenterPanel: React.FC<AdminAiControlCenterPanelProps>
                         type="button"
                         onClick={() => void handleKnowledgeAction(item.id, 'reject')}
                         disabled={busy}
-                        className="px-2 py-1 rounded bg-rose-700 text-white inline-flex items-center gap-1 cursor-pointer"
+                        className="px-2 py-1 rounded border border-[#CF6464]/65 bg-[#CF6464]/20 hover:bg-[#CF6464]/30 text-[#E59292] inline-flex items-center gap-1 cursor-pointer"
                       >
                         <XCircle className="w-3 h-3" /> Reject
                       </button>
@@ -434,15 +434,15 @@ export const AdminAiControlCenterPanel: React.FC<AdminAiControlCenterPanelProps>
 
           {/* Secondary: Credential Rotation (90-day checklist) & Audit Log */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <div className="p-3 rounded-lg border border-slate-700 bg-slate-950/80 space-y-2">
-              <div className="flex items-center gap-1.5 font-bold text-slate-200 uppercase">
-                <KeyRound className="w-3.5 h-3.5 text-amber-400" />
+            <div className="p-3 rounded-lg border border-[#384550] bg-[#18222C] space-y-2">
+              <div className="flex items-center gap-1.5 font-bold text-[#F0F0ED] uppercase">
+                <KeyRound className="w-3.5 h-3.5 text-[#B58A58]" />
                 <span>Credential Rotation ({data.gateway.credentialRotation.rotationIntervalDays}d)</span>
               </div>
-              <div className="text-[11px] text-slate-300">
+              <div className="text-[11px] text-[#AEB9C4]">
                 Key: {data.gateway.credentialRotation.keyFingerprintMasked}
               </div>
-              <ol className="text-[10px] text-slate-400 space-y-0.5 list-none">
+              <ol className="text-[10px] text-[#8795A2] space-y-0.5 list-none">
                 {data.gateway.credentialRotation.checklistSteps.map((step) => (
                   <li key={step}>{step}</li>
                 ))}
@@ -453,30 +453,30 @@ export const AdminAiControlCenterPanel: React.FC<AdminAiControlCenterPanelProps>
                   value={rotationNote}
                   onChange={(e) => setRotationNote(e.target.value)}
                   placeholder="Rotation note..."
-                  className="flex-1 px-2 py-1 rounded bg-slate-900 border border-slate-700 text-white"
+                  className="flex-1 px-2 py-1 rounded bg-[#111820] border border-[#384550] text-[#F0F0ED] placeholder:text-[#8795A2] focus:border-[#B58A58] focus:outline-none"
                 />
                 <button
                   type="button"
                   onClick={() => void handleRecordRotation()}
                   disabled={busy}
-                  className="px-2.5 py-1 rounded bg-amber-700 text-white cursor-pointer"
+                  className="px-2.5 py-1 rounded border border-[#D2A052]/65 bg-[#D2A052]/15 hover:bg-[#D2A052]/25 text-[#E4BA75] font-semibold cursor-pointer"
                 >
                   Log Rotation
                 </button>
               </div>
             </div>
 
-            <div className="p-3 rounded-lg border border-slate-700 bg-slate-950/80 space-y-2">
-              <div className="flex items-center gap-1.5 font-bold text-slate-200 uppercase">
-                <ShieldAlert className="w-3.5 h-3.5 text-cyan-400" />
+            <div className="p-3 rounded-lg border border-[#384550] bg-[#18222C] space-y-2">
+              <div className="flex items-center gap-1.5 font-bold text-[#F0F0ED] uppercase">
+                <ShieldAlert className="w-3.5 h-3.5 text-[#6D9FC4]" />
                 <span>Backend Audit Trail ({data.auditLog.length})</span>
               </div>
               <div className="max-h-48 overflow-y-auto space-y-1 text-[10px]">
                 {data.auditLog.slice(0, 15).map((entry) => (
-                  <div key={entry.id} className="p-1.5 rounded bg-slate-900 border border-slate-800">
-                    <span className="text-cyan-300 font-bold">{entry.action}</span> · {entry.target}{' '}
-                    <span className="text-slate-400">({entry.actor})</span>
-                    <div className="text-slate-400">{entry.detail}</div>
+                  <div key={entry.id} className="p-1.5 rounded bg-[#111820] border border-[#303D48]">
+                    <span className="text-[#96BEDD] font-bold">{entry.action}</span> · <span className="text-[#F0F0ED]">{entry.target}</span>{' '}
+                    <span className="text-[#8795A2]">({entry.actor})</span>
+                    <div className="text-[#AEB9C4]">{entry.detail}</div>
                   </div>
                 ))}
               </div>

@@ -74,16 +74,16 @@ export const OscilloscopeZoomControls: React.FC<OscilloscopeZoomControlsProps> =
   const lensLeftPct = viewport.panX * 100;
   const lensWidthPct = Math.max(4, windowFraction * 100);
 
-  const borderCls = theme === 'crt' ? 'border-[#203653]' : 'border-[#2b323e]';
-  const railBgCls = theme === 'crt' ? 'bg-[#050A12]' : 'bg-[#090d0b]';
+  const borderCls = theme === 'crt' ? 'border-[#384550]' : 'border-[#384550]';
+  const railBgCls = theme === 'crt' ? 'bg-[#111820]' : 'bg-[#111820]';
   const activeAccentBtn =
     theme === 'crt'
-      ? 'bg-[#1677FF]/25 border-[#19C8F5]/65 text-[#19C8F5] font-bold'
-      : 'hw-btn-amber text-amber-300 font-bold';
+      ? 'bg-[#263440] border-[#B58A58] text-[#B58A58] font-bold'
+      : 'hw-btn-amber text-[#E4BA75] font-bold';
   const inactiveBtn =
     theme === 'crt'
-      ? 'bg-[#0b1320] border-[#203653] text-[#CBD8EA] hover:text-[#EAF3FF] hover:border-[#34547d]'
-      : 'hw-btn text-slate-300 hover:text-white';
+      ? 'bg-[#18222C] border-[#384550] text-[#AEB9C4] hover:text-[#F0F0ED] hover:border-[#4A5A67]'
+      : 'hw-btn text-[#AEB9C4] hover:text-[#F0F0ED]';
 
   const handleRailPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     const rail = railRef.current;
@@ -154,7 +154,7 @@ export const OscilloscopeZoomControls: React.FC<OscilloscopeZoomControlsProps> =
       <div className="flex flex-wrap items-center justify-between gap-x-2.5 gap-y-1.5">
         {/* Horizontal Magnification Controls */}
         <div className="flex flex-wrap items-center gap-1">
-          <span className="text-[9.5px] font-bold uppercase tracking-wider text-slate-400 mr-0.5 whitespace-nowrap">
+          <span className="text-[9.5px] font-bold uppercase tracking-wider text-[#AEB9C4] mr-0.5 whitespace-nowrap">
             H-ZOOM
           </span>
 
@@ -164,7 +164,7 @@ export const OscilloscopeZoomControls: React.FC<OscilloscopeZoomControlsProps> =
             disabled={viewport.zoomX <= SCOPE_ZOOM_X_MIN}
             aria-label="Zoom out horizontally"
             title="Zoom out timebase (or scroll wheel down on waveform)"
-            className={`px-1.5 py-0.5 rounded-[2px] border transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-cyan-400 ${inactiveBtn}`}
+            className={`px-1.5 py-0.5 rounded-[2px] border transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#B58A58] ${inactiveBtn}`}
           >
             <ZoomOut className="w-3 h-3" aria-hidden="true" />
           </button>
@@ -184,7 +184,7 @@ export const OscilloscopeZoomControls: React.FC<OscilloscopeZoomControlsProps> =
                     onChangeViewport(zoomHorizontalAtAnchor(viewport, preset, 0.5))
                   }
                   aria-pressed={isSelected}
-                  className={`px-1.5 py-0.5 rounded-[2px] border tabular-nums transition cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-cyan-400 ${
+                  className={`px-1.5 py-0.5 rounded-[2px] border tabular-nums transition cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#B58A58] ${
                     isSelected ? activeAccentBtn : inactiveBtn
                   }`}
                 >
@@ -200,7 +200,7 @@ export const OscilloscopeZoomControls: React.FC<OscilloscopeZoomControlsProps> =
             disabled={viewport.zoomX >= SCOPE_ZOOM_X_MAX}
             aria-label="Zoom in horizontally"
             title="Zoom in timebase (or scroll wheel up on waveform)"
-            className={`px-1.5 py-0.5 rounded-[2px] border transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-cyan-400 ${inactiveBtn}`}
+            className={`px-1.5 py-0.5 rounded-[2px] border transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#B58A58] ${inactiveBtn}`}
           >
             <ZoomIn className="w-3 h-3" aria-hidden="true" />
           </button>
@@ -214,7 +214,7 @@ export const OscilloscopeZoomControls: React.FC<OscilloscopeZoomControlsProps> =
             aria-label="Vertical Voltage Magnification"
             className="inline-flex items-center gap-0.5"
           >
-            <span className="text-[9.5px] font-bold uppercase tracking-wider text-slate-400 mr-0.5 whitespace-nowrap">
+            <span className="text-[9.5px] font-bold uppercase tracking-wider text-[#AEB9C4] mr-0.5 whitespace-nowrap">
               V-ZOOM
             </span>
             <button
@@ -223,13 +223,13 @@ export const OscilloscopeZoomControls: React.FC<OscilloscopeZoomControlsProps> =
               disabled={viewport.zoomY <= SCOPE_ZOOM_Y_MIN}
               aria-label="Decrease vertical magnification"
               title="Decrease vertical voltage magnification"
-              className={`px-1.5 py-0.5 rounded-[2px] border transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-cyan-400 ${inactiveBtn}`}
+              className={`px-1.5 py-0.5 rounded-[2px] border transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#B58A58] ${inactiveBtn}`}
             >
               −
             </button>
             <span
               data-testid="scope-vzoom-readout"
-              className="min-w-[30px] text-center font-bold tabular-nums text-amber-300"
+              className="min-w-[30px] text-center font-bold tabular-nums text-[#E4BA75]"
             >
               {formatZoomFactor(viewport.zoomY)}
             </span>
@@ -239,7 +239,7 @@ export const OscilloscopeZoomControls: React.FC<OscilloscopeZoomControlsProps> =
               disabled={viewport.zoomY >= SCOPE_ZOOM_Y_MAX}
               aria-label="Increase vertical magnification"
               title="Magnify voltage axis to inspect ripple & transient spikes"
-              className={`px-1.5 py-0.5 rounded-[2px] border transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-cyan-400 ${inactiveBtn}`}
+              className={`px-1.5 py-0.5 rounded-[2px] border transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#B58A58] ${inactiveBtn}`}
             >
               +
             </button>
@@ -256,7 +256,7 @@ export const OscilloscopeZoomControls: React.FC<OscilloscopeZoomControlsProps> =
               onClick={() => onChangeInteractionMode('ZOOM_BOX')}
               aria-pressed={interactionMode === 'ZOOM_BOX'}
               title="Drag across waveform to zoom directly into a transient window"
-              className={`px-1.5 py-0.5 rounded-[2px] border flex items-center gap-1 transition cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-cyan-400 ${
+              className={`px-1.5 py-0.5 rounded-[2px] border flex items-center gap-1 transition cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#B58A58] ${
                 interactionMode === 'ZOOM_BOX' ? activeAccentBtn : inactiveBtn
               }`}
             >
@@ -268,7 +268,7 @@ export const OscilloscopeZoomControls: React.FC<OscilloscopeZoomControlsProps> =
               onClick={() => onChangeInteractionMode('PAN')}
               aria-pressed={interactionMode === 'PAN'}
               title="Drag waveform to pan horizontally and vertically while zoomed"
-              className={`px-1.5 py-0.5 rounded-[2px] border flex items-center gap-1 transition cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-cyan-400 ${
+              className={`px-1.5 py-0.5 rounded-[2px] border flex items-center gap-1 transition cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#B58A58] ${
                 interactionMode === 'PAN' ? activeAccentBtn : inactiveBtn
               }`}
             >
@@ -284,7 +284,7 @@ export const OscilloscopeZoomControls: React.FC<OscilloscopeZoomControlsProps> =
             disabled={!zoomed}
             aria-label="Reset oscilloscope zoom to 1x"
             title="Reset horizontal and vertical zoom to 1× (or double-click screen)"
-            className={`px-1.5 py-0.5 rounded-[2px] border flex items-center gap-1 transition cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-cyan-400 ${inactiveBtn}`}
+            className={`px-1.5 py-0.5 rounded-[2px] border flex items-center gap-1 transition cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#B58A58] ${inactiveBtn}`}
           >
             <RotateCcw className="w-3 h-3" aria-hidden="true" />
             <span>1×</span>
@@ -293,18 +293,18 @@ export const OscilloscopeZoomControls: React.FC<OscilloscopeZoomControlsProps> =
       </div>
 
       {/* Calibrated Inline Zoom Telemetry Line (zero decorative pills, strict tabular monospace) */}
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 text-[9.5px] text-slate-400 tabular-nums">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 text-[9.5px] text-[#AEB9C4] tabular-nums">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
           <span>
             SCALE:{' '}
-            <strong className="text-emerald-300">
+            <strong className="text-[#7BC4A3]">
               {formatScopeTimeUnit(visibleWindow.msPerDiv)}/div
             </strong>
           </span>
           <span aria-hidden="true">·</span>
           <span>
             WINDOW:{' '}
-            <strong className="text-slate-200">
+            <strong className="text-[#F0F0ED]">
               {formatScopeTimeUnit(visibleWindow.startMs)}–{formatScopeTimeUnit(visibleWindow.endMs)}
             </strong>{' '}
             ({formatScopeTimeUnit(visibleWindow.spanMs)})
@@ -312,13 +312,13 @@ export const OscilloscopeZoomControls: React.FC<OscilloscopeZoomControlsProps> =
           {zoomed && (
             <>
               <span aria-hidden="true">·</span>
-              <span className="text-cyan-300 font-semibold">
+              <span className="text-[#B58A58] font-semibold">
                 MAG {formatZoomFactor(viewport.zoomX)} H / {formatZoomFactor(viewport.zoomY)} V
               </span>
             </>
           )}
         </div>
-        <span className="hidden md:inline text-slate-500">
+        <span className="hidden md:inline text-[#8795A2]">
           Wheel: Zoom · Drag: {interactionMode === 'ZOOM_BOX' ? 'Select Transient' : 'Pan View'} · Dbl-Click: Reset
         </span>
       </div>
@@ -368,7 +368,7 @@ export const OscilloscopeZoomControls: React.FC<OscilloscopeZoomControlsProps> =
                 });
               }
             }}
-            className={`relative flex-1 h-5 rounded-[2px] border ${borderCls} bg-[#03070b] overflow-hidden cursor-ew-resize select-none touch-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-cyan-400`}
+            className={`relative flex-1 h-5 rounded-[2px] border ${borderCls} bg-[#0B1117] overflow-hidden cursor-ew-resize select-none touch-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#B58A58]`}
           >
             {/* Optional miniature full-capture waveform preview */}
             {overviewPolylinePoints && (
@@ -400,7 +400,7 @@ export const OscilloscopeZoomControls: React.FC<OscilloscopeZoomControlsProps> =
 
             {/* Highlighted active zoom viewport lens */}
             <div
-              className="absolute inset-y-0 border-x-2 border-y border-cyan-400 bg-cyan-400/15 pointer-events-none"
+              className="absolute inset-y-0 border-x-2 border-y border-[#B58A58] bg-[#B58A58]/15 pointer-events-none"
               style={{
                 left: `${lensLeftPct}%`,
                 width: `${lensWidthPct}%`,

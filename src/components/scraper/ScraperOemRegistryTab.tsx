@@ -142,8 +142,8 @@ export const ScraperOemRegistryTab: React.FC<ScraperOemRegistryTabProps> = ({
           role="status"
           className={`rounded-lg border px-3.5 py-2 font-mono text-xs ${
             feedback.tone === 'ok'
-              ? 'border-[#20D889]/50 bg-[#072017] text-[#86EFAC]'
-              : 'border-[#FF4D62]/50 bg-[#260D14] text-[#FFA8B2]'
+              ? 'border-[#4D9A78]/55 bg-[#4D9A78]/10 text-[#7BC4A3]'
+              : 'border-[#CF6464]/55 bg-[#CF6464]/10 text-[#E59292]'
           }`}
         >
           {feedback.text}
@@ -151,9 +151,9 @@ export const ScraperOemRegistryTab: React.FC<ScraperOemRegistryTabProps> = ({
       )}
 
       {/* URL Allowlist Tester */}
-      <div className="rounded-xl border border-[#1E3350] bg-[#08111F] p-4 space-y-2.5">
-        <h3 className="text-sm font-bold text-white flex items-center gap-2">
-          <ShieldCheck className="h-4 w-4 text-[#20D889]" />
+      <div className="rounded-xl border border-[#384550] bg-[#18222C] p-4 space-y-2.5">
+        <h3 className="text-sm font-bold text-[#F0F0ED] flex items-center gap-2">
+          <ShieldCheck className="h-4 w-4 text-[#4D9A78]" />
           <span>URL Allowlist Governance Tester</span>
         </h3>
         <div className="flex flex-col sm:flex-row gap-2">
@@ -163,14 +163,14 @@ export const ScraperOemRegistryTab: React.FC<ScraperOemRegistryTabProps> = ({
             value={testUrl}
             onChange={(e) => setTestUrl(e.target.value)}
             placeholder="https://nhtsa.gov/..."
-            className="flex-1 rounded-lg border border-[#223857] bg-[#050A14] px-3 py-2 font-mono text-xs text-[#EAF3FF] focus:border-[#19C8F5] focus:outline-none"
+            className="flex-1 rounded-lg border border-[#384550] bg-[#111820] px-3 py-2 font-mono text-xs text-[#F0F0ED] placeholder-[#8795A2] focus:border-[#B58A58] focus:outline-none"
           />
           <button
             type="button"
             data-testid="scraper-test-allowlist-btn"
             disabled={busy || !testUrl.trim()}
             onClick={handleTestUrl}
-            className="rounded-lg border border-[#19C8F5]/60 bg-[#0E2946] px-4 py-2 font-mono text-xs font-semibold text-[#7EE2FF] hover:bg-[#13365B] disabled:opacity-50 cursor-pointer shrink-0"
+            className="rounded-lg border border-[#B58A58]/70 bg-[#263440] px-4 py-2 font-mono text-xs font-semibold text-[#F0F0ED] hover:bg-[#303D48] disabled:opacity-50 cursor-pointer shrink-0"
           >
             Test Authorization
           </button>
@@ -179,7 +179,7 @@ export const ScraperOemRegistryTab: React.FC<ScraperOemRegistryTabProps> = ({
           <p
             data-testid="scraper-allowlist-result"
             className={`font-mono text-xs ${
-              testResult.allowed ? 'text-[#20D889]' : 'text-[#FF4D62]'
+              testResult.allowed ? 'text-[#4D9A78]' : 'text-[#CF6464]'
             }`}
           >
             {testResult.allowed ? 'AUTHORIZED' : 'DENIED'} · {testResult.reason}
@@ -188,16 +188,16 @@ export const ScraperOemRegistryTab: React.FC<ScraperOemRegistryTabProps> = ({
       </div>
 
       {/* Authorized Domain Table */}
-      <div className="rounded-xl border border-[#1E3350] bg-[#08111F] overflow-hidden">
-        <div className="px-4 py-2.5 border-b border-[#172842] flex items-center justify-between font-mono text-[11px] text-[#8FA4C0]">
+      <div className="rounded-xl border border-[#384550] bg-[#18222C] overflow-hidden">
+        <div className="px-4 py-2.5 border-b border-[#303D48] flex items-center justify-between font-mono text-[11px] text-[#AEB9C4]">
           <span>AUTHORIZED OEM & PUBLIC TECHNICAL DOMAINS</span>
-          <span className="tabular-nums text-[#EAF3FF] font-semibold">
+          <span className="tabular-nums text-[#F0F0ED] font-semibold">
             {domains.filter((d) => d.enabled).length} / {domains.length} active
           </span>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left font-mono text-[11px] tabular-nums">
-            <thead className="bg-[#050A14] text-[#8FA4C0] border-b border-[#172842]">
+            <thead className="bg-[#111820] text-[#8795A2] border-b border-[#303D48]">
               <tr>
                 <th className="px-3 py-2">Domain</th>
                 <th className="px-3 py-2">Publisher / OEM Family</th>
@@ -207,20 +207,20 @@ export const ScraperOemRegistryTab: React.FC<ScraperOemRegistryTabProps> = ({
                 <th className="px-3 py-2 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#15253E]">
+            <tbody className="divide-y divide-[#303D48]">
               {domains.map((entry) => (
-                <tr key={entry.domain} className="hover:bg-[#0C192D]">
-                  <td className="px-3 py-2 font-semibold text-[#7EE2FF]">{entry.domain}</td>
+                <tr key={entry.domain} className="hover:bg-[#202B35]">
+                  <td className="px-3 py-2 font-semibold text-[#B58A58]">{entry.domain}</td>
                   <td className="px-3 py-2">
-                    <div className="text-[#EAF3FF]">{entry.label}</div>
-                    <div className="text-[10px] text-[#8FA4C0]">
+                    <div className="text-[#F0F0ED]">{entry.label}</div>
+                    <div className="text-[10px] text-[#8795A2]">
                       {entry.manufacturer_family} · {entry.source_tier}
                     </div>
                   </td>
-                  <td className="px-3 py-2 text-[#9FB2CC]">
+                  <td className="px-3 py-2 text-[#AEB9C4]">
                     {entry.allowed_path_prefixes.join(', ')}
                   </td>
-                  <td className="px-3 py-2 text-[#CFE0F5]">
+                  <td className="px-3 py-2 text-[#AEB9C4]">
                     {entry.requests_per_second} RPS · {entry.crawl_delay_sec ?? 2}s
                   </td>
                   <td className="px-3 py-2">
@@ -230,8 +230,8 @@ export const ScraperOemRegistryTab: React.FC<ScraperOemRegistryTabProps> = ({
                       onClick={() => handleToggleEnabled(entry)}
                       className={`rounded border px-2 py-0.5 text-[10.5px] font-semibold cursor-pointer ${
                         entry.enabled
-                          ? 'border-[#20D889]/55 bg-[#09241A] text-[#86EFAC]'
-                          : 'border-[#2A3F5F] bg-[#050A14] text-[#8FA4C0]'
+                          ? 'border-[#4D9A78]/55 bg-[#4D9A78]/15 text-[#7BC4A3]'
+                          : 'border-[#384550] bg-[#111820] text-[#8795A2]'
                       }`}
                     >
                       {entry.enabled ? 'ENABLED' : 'PAUSED'}
@@ -243,7 +243,7 @@ export const ScraperOemRegistryTab: React.FC<ScraperOemRegistryTabProps> = ({
                       aria-label={`Remove ${entry.domain}`}
                       disabled={busy}
                       onClick={() => handleDelete(entry.domain)}
-                      className="inline-flex items-center rounded border border-[#2A3F5F] bg-[#050A14] p-1 text-[#91A4BD] hover:text-[#FF4D62] hover:border-[#FF4D62]/60 cursor-pointer"
+                      className="inline-flex items-center rounded border border-[#384550] bg-[#111820] p-1 text-[#8795A2] hover:text-[#CF6464] hover:border-[#CF6464]/60 cursor-pointer"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
@@ -258,10 +258,10 @@ export const ScraperOemRegistryTab: React.FC<ScraperOemRegistryTabProps> = ({
       {/* Register Authorized OEM Domain Form */}
       <form
         onSubmit={handleAddDomain}
-        className="rounded-xl border border-[#1E3350] bg-[#08111F] p-4 space-y-3"
+        className="rounded-xl border border-[#384550] bg-[#18222C] p-4 space-y-3"
       >
-        <h3 className="text-sm font-bold text-white flex items-center gap-2">
-          <Globe className="h-4 w-4 text-[#19C8F5]" />
+        <h3 className="text-sm font-bold text-[#F0F0ED] flex items-center gap-2">
+          <Globe className="h-4 w-4 text-[#B58A58]" />
           <span>Register Authorized OEM Domain</span>
         </h3>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
@@ -271,7 +271,7 @@ export const ScraperOemRegistryTab: React.FC<ScraperOemRegistryTabProps> = ({
             placeholder="Domain (e.g. serviceinfo.gm.com)"
             value={newDomain}
             onChange={(e) => setNewDomain(e.target.value)}
-            className="rounded-lg border border-[#223857] bg-[#050A14] px-3 py-2 font-mono text-xs text-[#EAF3FF] focus:border-[#19C8F5] focus:outline-none"
+            className="rounded-lg border border-[#384550] bg-[#111820] px-3 py-2 font-mono text-xs text-[#F0F0ED] placeholder-[#8795A2] focus:border-[#B58A58] focus:outline-none"
           />
           <input
             type="text"
@@ -279,7 +279,7 @@ export const ScraperOemRegistryTab: React.FC<ScraperOemRegistryTabProps> = ({
             placeholder="Display Label (e.g. GM Service Information)"
             value={label}
             onChange={(e) => setLabel(e.target.value)}
-            className="rounded-lg border border-[#223857] bg-[#050A14] px-3 py-2 text-xs text-[#EAF3FF] focus:border-[#19C8F5] focus:outline-none"
+            className="rounded-lg border border-[#384550] bg-[#111820] px-3 py-2 text-xs text-[#F0F0ED] placeholder-[#8795A2] focus:border-[#B58A58] focus:outline-none"
           />
           <input
             type="text"
@@ -287,13 +287,13 @@ export const ScraperOemRegistryTab: React.FC<ScraperOemRegistryTabProps> = ({
             placeholder="Manufacturer Family (e.g. General Motors)"
             value={manufacturerFamily}
             onChange={(e) => setManufacturerFamily(e.target.value)}
-            className="rounded-lg border border-[#223857] bg-[#050A14] px-3 py-2 text-xs text-[#EAF3FF] focus:border-[#19C8F5] focus:outline-none"
+            className="rounded-lg border border-[#384550] bg-[#111820] px-3 py-2 text-xs text-[#F0F0ED] placeholder-[#8795A2] focus:border-[#B58A58] focus:outline-none"
           />
           <select
             aria-label="Domain Source Tier"
             value={sourceTier}
             onChange={(e) => setSourceTier(e.target.value as ScraperSourceTier)}
-            className="rounded-lg border border-[#223857] bg-[#050A14] px-3 py-2 text-xs text-[#EAF3FF] focus:border-[#19C8F5] focus:outline-none cursor-pointer"
+            className="rounded-lg border border-[#384550] bg-[#111820] px-3 py-2 text-xs text-[#F0F0ED] focus:border-[#B58A58] focus:outline-none cursor-pointer"
           >
             <option value="oem_verified">OEM Verified</option>
             <option value="aftermarket_reference">Aftermarket Reference</option>
@@ -304,7 +304,7 @@ export const ScraperOemRegistryTab: React.FC<ScraperOemRegistryTabProps> = ({
             placeholder="Allowed Path Prefixes (e.g. /, /library)"
             value={prefixes}
             onChange={(e) => setPrefixes(e.target.value)}
-            className="rounded-lg border border-[#223857] bg-[#050A14] px-3 py-2 font-mono text-xs text-[#EAF3FF] focus:border-[#19C8F5] focus:outline-none"
+            className="rounded-lg border border-[#384550] bg-[#111820] px-3 py-2 font-mono text-xs text-[#F0F0ED] placeholder-[#8795A2] focus:border-[#B58A58] focus:outline-none"
           />
           <div className="grid grid-cols-2 gap-2">
             <input
@@ -316,7 +316,7 @@ export const ScraperOemRegistryTab: React.FC<ScraperOemRegistryTabProps> = ({
               value={maxRps}
               onChange={(e) => setMaxRps(e.target.value)}
               placeholder="Max RPS"
-              className="rounded-lg border border-[#223857] bg-[#050A14] px-3 py-2 font-mono text-xs tabular-nums text-[#EAF3FF] focus:border-[#19C8F5] focus:outline-none"
+              className="rounded-lg border border-[#384550] bg-[#111820] px-3 py-2 font-mono text-xs tabular-nums text-[#F0F0ED] focus:border-[#B58A58] focus:outline-none"
             />
             <input
               type="number"
@@ -327,7 +327,7 @@ export const ScraperOemRegistryTab: React.FC<ScraperOemRegistryTabProps> = ({
               value={crawlDelaySec}
               onChange={(e) => setCrawlDelaySec(e.target.value)}
               placeholder="Delay sec"
-              className="rounded-lg border border-[#223857] bg-[#050A14] px-3 py-2 font-mono text-xs tabular-nums text-[#EAF3FF] focus:border-[#19C8F5] focus:outline-none"
+              className="rounded-lg border border-[#384550] bg-[#111820] px-3 py-2 font-mono text-xs tabular-nums text-[#F0F0ED] focus:border-[#B58A58] focus:outline-none"
             />
           </div>
           <input
@@ -335,13 +335,13 @@ export const ScraperOemRegistryTab: React.FC<ScraperOemRegistryTabProps> = ({
             placeholder="Governance notes (optional)"
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
-            className="sm:col-span-2 lg:col-span-3 rounded-lg border border-[#223857] bg-[#050A14] px-3 py-2 text-xs text-[#EAF3FF] focus:border-[#19C8F5] focus:outline-none"
+            className="sm:col-span-2 lg:col-span-3 rounded-lg border border-[#384550] bg-[#111820] px-3 py-2 text-xs text-[#F0F0ED] placeholder-[#8795A2] focus:border-[#B58A58] focus:outline-none"
           />
         </div>
         <button
           type="submit"
           disabled={busy}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-[#20D889]/55 bg-[#09241A] px-3.5 py-2 font-mono text-xs font-semibold text-[#86EFAC] hover:bg-[#0D3225] disabled:opacity-50 cursor-pointer"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-[#4D9A78]/55 bg-[#4D9A78]/15 px-3.5 py-2 font-mono text-xs font-semibold text-[#7BC4A3] hover:bg-[#4D9A78]/25 disabled:opacity-50 cursor-pointer"
         >
           <Plus className="h-3.5 w-3.5" />
           <span>Add Authorized Domain</span>

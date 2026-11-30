@@ -144,7 +144,7 @@ const MiniRpmDial: React.FC<{
 
   return (
     <div
-      className={`flex flex-col items-center justify-center ${wellClass} border border-[#2a313e] rounded-[2px] px-1.5 py-1 shrink-0 transition-colors`}
+      className={`flex flex-col items-center justify-center ${wellClass} border border-[#384550] rounded-[2px] px-1.5 py-1 shrink-0 transition-colors`}
     >
       <svg viewBox="0 0 88 88" className="w-[70px] h-[70px]" aria-label={`Engine RPM ${rpm}`}>
         <circle cx="44" cy="44" r="39" fill="#0b0e13" stroke="#2c3444" strokeWidth="2" />
@@ -306,17 +306,17 @@ const ThreeBenchTwinComponent: React.FC<ThreeBenchTwinProps> = ({
         return {
           percentLabel: '35%',
           panelSurface:
-            'bg-[#0C1524]/40 border-[#203653]/85 [text-shadow:0_1px_2px_rgba(0,0,0,0.95)]',
-          wellSurface: 'bg-[#050A12]/45 border-[#203653]/85',
-          tabSurface: 'bg-[#0C1524]/50 border-[#203653]/85',
+            'bg-[#18222C]/45 border-[#384550]/90 [text-shadow:0_1px_2px_rgba(0,0,0,0.95)]',
+          wellSurface: 'bg-[#111820]/50 border-[#384550]/90',
+          tabSurface: 'bg-[#18222C]/55 border-[#384550]/90',
           nextTitle: 'Overlay 35% (Clear) — Click for 94% Solid HUD',
         };
       case 'SOLID':
         return {
           percentLabel: '94%',
-          panelSurface: 'bg-[#0C1524]/95 border-[#203653]',
-          wellSurface: 'bg-[#050A12]/95 border-[#203653]',
-          tabSurface: 'bg-[#0C1524]/96 border-[#203653]',
+          panelSurface: 'bg-[#18222C]/96 border-[#384550]',
+          wellSurface: 'bg-[#111820]/96 border-[#384550]',
+          tabSurface: 'bg-[#18222C]/98 border-[#384550]',
           nextTitle: 'Overlay 94% (Solid) — Click for 82% Translucent HUD',
         };
       case 'GLASS':
@@ -324,9 +324,9 @@ const ThreeBenchTwinComponent: React.FC<ThreeBenchTwinProps> = ({
         return {
           percentLabel: '82%',
           panelSurface:
-            'bg-[#0C1524]/84 border-[#203653]/95 [text-shadow:0_1px_2px_rgba(0,0,0,0.85)]',
-          wellSurface: 'bg-[#050A12]/80 border-[#203653]/90',
-          tabSurface: 'bg-[#0C1524]/88 border-[#203653]/95',
+            'bg-[#18222C]/86 border-[#384550]/95 [text-shadow:0_1px_2px_rgba(0,0,0,0.85)]',
+          wellSurface: 'bg-[#111820]/82 border-[#384550]/90',
+          tabSurface: 'bg-[#18222C]/90 border-[#384550]/95',
           nextTitle: 'Overlay 82% (Translucent) — Click for 35% Clear View',
         };
     }
@@ -661,7 +661,7 @@ const ThreeBenchTwinComponent: React.FC<ThreeBenchTwinProps> = ({
     projectedCallout!.y > 140;
 
   return (
-    <div className="relative flex-1 w-full h-full rounded-[3px] overflow-hidden border border-[#2f3745] bg-[#0b111b]">
+    <div className="relative flex-1 w-full h-full rounded-[3px] overflow-hidden border border-[#384550] bg-[#111820]">
       {/* Isolated WebGL Canvas Container */}
       <div ref={mountRef} className="w-full h-full" />
 
@@ -672,18 +672,18 @@ const ThreeBenchTwinComponent: React.FC<ThreeBenchTwinProps> = ({
             <polyline
               points={`${projectedCallout.x},${projectedCallout.y} ${projectedCallout.x},${Math.max(96, projectedCallout.y - 44)} ${projectedCallout.x + 28},${Math.max(96, projectedCallout.y - 44)}`}
               fill="none"
-              stroke="#f59e0b"
+              stroke="#B58A58"
               strokeWidth="1.25"
               strokeDasharray="2,2"
             />
-            <circle cx={projectedCallout.x} cy={projectedCallout.y} r="3" fill="#f59e0b" />
+            <circle cx={projectedCallout.x} cy={projectedCallout.y} r="3" fill="#B58A58" />
           </svg>
           <div
             style={{
               left: `${projectedCallout.x + 30}px`,
               top: `${Math.max(84, projectedCallout.y - 56)}px`,
             }}
-            className="absolute bg-[#0C1524]/95 border border-[#19C8F5]/55 rounded-md px-2 py-0.5 text-[9.5px] font-mono font-bold text-[#EAF3FF] whitespace-nowrap shadow-lg"
+            className="absolute bg-[#18222C]/96 border border-[#B58A58]/70 rounded-md px-2 py-0.5 text-[9.5px] font-mono font-bold text-[#F0F0ED] whitespace-nowrap shadow-lg"
           >
             {projectedCallout.label}
           </div>
@@ -692,13 +692,13 @@ const ThreeBenchTwinComponent: React.FC<ThreeBenchTwinProps> = ({
 
       {/* WebGL Error / Context Loss Fallback */}
       {(initError || contextLost) && (
-        <div className="absolute inset-0 z-30 flex items-center justify-center bg-[#060B14]/95 p-6">
-          <div className="max-w-md rounded-xl border border-[#FFB020]/45 bg-[#0E192A] p-5 text-center font-mono">
-            <AlertTriangle className="w-8 h-8 text-[#FFB020] mx-auto mb-2" />
-            <h3 className="font-hud text-sm font-bold text-[#EAF3FF] uppercase tracking-wider">
+        <div className="absolute inset-0 z-30 flex items-center justify-center bg-[#111820]/95 p-6">
+          <div className="max-w-md rounded-xl border border-[#D2A052]/55 bg-[#202B35] p-5 text-center font-mono">
+            <AlertTriangle className="w-8 h-8 text-[#D2A052] mx-auto mb-2" />
+            <h3 className="font-hud text-sm font-bold text-[#F0F0ED] uppercase tracking-wider">
               {contextLost ? 'WebGL Context Interrupted' : '3D EMS Viewport Unavailable'}
             </h3>
-            <p className="mt-1.5 text-xs font-sans text-[#91A4BD]">
+            <p className="mt-1.5 text-xs font-sans text-[#AEB9C4]">
               {initError ||
                 'Your browser temporarily paused the 3D GPU context. Switch tabs or reload to restore live EMS hardware rendering.'}
             </p>
@@ -712,24 +712,24 @@ const ThreeBenchTwinComponent: React.FC<ThreeBenchTwinProps> = ({
       >
         <div
           className={`flex items-center justify-between gap-1.5 ${
-            topHudCollapsed ? '' : 'border-b border-[#203653]/90 pb-1.5 mb-1.5'
+            topHudCollapsed ? '' : 'border-b border-[#303D48] pb-1.5 mb-1.5'
           }`}
         >
           <div className="flex items-center gap-1.5 min-w-0">
             <span
               className={`inline-block w-2 h-2 rounded-full shrink-0 ${
                 twinSyncMode === 'MANUAL_REVIEW'
-                  ? 'bg-amber-400'
+                  ? 'bg-[#D2A052]'
                   : displayedEmsState.isSupplyTripped
-                    ? 'bg-rose-500'
+                    ? 'bg-[#CF6464]'
                     : displayedEmsState.isPowerActive
-                      ? 'bg-emerald-400'
-                      : 'bg-slate-500'
+                      ? 'bg-[#4D9A78]'
+                      : 'bg-[#8795A2]'
               }`}
               title="Physical ECU Digital Twin Sync Status"
             />
-            <Cpu className="w-3.5 h-3.5 text-[#19C8F5] shrink-0" />
-            <span className="font-hud text-[11px] font-bold tracking-wider uppercase text-[#EAF3FF] truncate">
+            <Cpu className="w-3.5 h-3.5 text-[#B8C1CA] shrink-0" />
+            <span className="font-hud text-[11px] font-bold tracking-wider uppercase text-[#F0F0ED] truncate">
               {emsProfile.modelCode} · {emsProfile.powertrainMode === 'DIESEL_CRDI' ? 'CRDi' : '4-Cyl EFI'}
             </span>
           </div>
@@ -791,14 +791,14 @@ const ThreeBenchTwinComponent: React.FC<ThreeBenchTwinProps> = ({
               className={`grid grid-cols-4 gap-1 rounded-[3px] border px-2 py-1 mb-1.5 font-mono text-[9.5px] ${hudStyleTokens.wellSurface}`}
             >
               <div>
-                <div className="text-[8px] text-slate-400 uppercase">KL30 / Load</div>
+                <div className="text-[8px] text-[#8795A2] uppercase">KL30 / Load</div>
                 <div
                   className={`font-bold tabular-nums ${
                     displayedEmsState.isSupplyTripped
-                      ? 'text-rose-400'
+                      ? 'text-[#E59292]'
                       : displayedEmsState.isPowerActive
-                        ? 'text-amber-300'
-                        : 'text-slate-500'
+                        ? 'text-[#E4BA75]'
+                        : 'text-[#8795A2]'
                   }`}
                 >
                   {displayedEmsState.isSupplyTripped
@@ -807,11 +807,11 @@ const ThreeBenchTwinComponent: React.FC<ThreeBenchTwinProps> = ({
                 </div>
               </div>
               <div>
-                <div className="text-[8px] text-slate-400 uppercase">Relays</div>
-                <div className="font-bold text-slate-200 tabular-nums">
+                <div className="text-[8px] text-[#8795A2] uppercase">Relays</div>
+                <div className="font-bold text-[#F0F0ED] tabular-nums">
                   <span
                     className={
-                      displayedEmsState.mainRelay.isLatched ? 'text-emerald-400' : 'text-slate-500'
+                      displayedEmsState.mainRelay.isLatched ? 'text-[#7BC4A3]' : 'text-[#8795A2]'
                     }
                   >
                     MR
@@ -819,7 +819,7 @@ const ThreeBenchTwinComponent: React.FC<ThreeBenchTwinProps> = ({
                   {' / '}
                   <span
                     className={
-                      displayedEmsState.fuelPumpRelay.isLatched ? 'text-cyan-300' : 'text-slate-500'
+                      displayedEmsState.fuelPumpRelay.isLatched ? 'text-[#96BEDD]' : 'text-[#8795A2]'
                     }
                   >
                     FP
@@ -827,16 +827,16 @@ const ThreeBenchTwinComponent: React.FC<ThreeBenchTwinProps> = ({
                 </div>
               </div>
               <div>
-                <div className="text-[8px] text-slate-400 uppercase">Fuel Rail</div>
-                <div className="font-bold text-cyan-300 tabular-nums">
+                <div className="text-[8px] text-[#8795A2] uppercase">Fuel Rail</div>
+                <div className="font-bold text-[#96BEDD] tabular-nums">
                   {displayedEmsState.fuelSystem.railPressureBar} bar
                 </div>
               </div>
               <div>
-                <div className="text-[8px] text-slate-400 uppercase">SGND Δ</div>
+                <div className="text-[8px] text-[#8795A2] uppercase">SGND Δ</div>
                 <div
                   className={`font-bold tabular-nums ${
-                    displayedEmsState.grounds.hasGroundFault ? 'text-rose-400' : 'text-emerald-300'
+                    displayedEmsState.grounds.hasGroundFault ? 'text-[#E59292]' : 'text-[#7BC4A3]'
                   }`}
                 >
                   {displayedEmsState.grounds.groundOffsetMv} mV
@@ -847,26 +847,26 @@ const ThreeBenchTwinComponent: React.FC<ThreeBenchTwinProps> = ({
             {/* Active Selected / Hovered 3D Node Details */}
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
-                <div className="text-xs font-mono font-bold text-emerald-300 truncate">
+                <div className="text-xs font-mono font-bold text-[#7BC4A3] truncate">
                   {inspectedLabel}
                 </div>
-                <div className="text-[10px] font-sans text-slate-300 truncate mt-0.5">
+                <div className="text-[10px] font-sans text-[#AEB9C4] truncate mt-0.5">
                   {activeMeta?.subtitle ||
                     inspectedEcuPin?.description ||
                     `${emsProfile.brandLabel} · ${emsProfile.vehicleModel} (${emsProfile.firingOrder.join('-')})`}
                 </div>
                 {inspectedOemMapNote && (
-                  <div className="text-[9.5px] font-mono text-sky-300 truncate mt-0.5">
+                  <div className="text-[9.5px] font-mono text-[#96BEDD] truncate mt-0.5">
                     {inspectedOemMapNote}
                   </div>
                 )}
               </div>
               {inspectedVoltage !== null && (
                 <div className="text-right shrink-0 font-mono">
-                  <div className="text-xs sm:text-sm font-bold text-amber-400 tabular-nums">
+                  <div className="text-xs sm:text-sm font-bold text-[#E4BA75] tabular-nums">
                     {inspectedVoltage.toFixed(2)} V
                   </div>
-                  <div className="text-[8.5px] text-slate-400 uppercase">
+                  <div className="text-[8.5px] text-[#8795A2] uppercase">
                     {inspectedFuse
                       ? inspectedFuse.isBlown
                         ? 'BLOWN'
@@ -878,12 +878,12 @@ const ThreeBenchTwinComponent: React.FC<ThreeBenchTwinProps> = ({
             </div>
 
             {inspectedFault && inspectedFault.faultType !== 'NONE' && (
-              <div className="mt-1.5 rounded-[2px] border border-rose-500/40 bg-rose-950/70 px-2.5 py-1 text-[10px] font-mono text-rose-200 flex items-center justify-between gap-2">
+              <div className="mt-1.5 rounded-[2px] border border-[#CF6464]/60 bg-[#CF6464]/15 px-2.5 py-1 text-[10px] font-mono text-[#E59292] flex items-center justify-between gap-2">
                 <span className="truncate font-semibold">
                   FAULT: {inspectedFault.faultType.replace(/_/g, ' ')}
                 </span>
                 {inspectedDtc && (
-                  <span className="text-amber-300 font-bold shrink-0">{inspectedDtc.code}</span>
+                  <span className="text-[#E4BA75] font-bold shrink-0">{inspectedDtc.code}</span>
                 )}
               </div>
             )}
@@ -901,7 +901,7 @@ const ThreeBenchTwinComponent: React.FC<ThreeBenchTwinProps> = ({
                 <button
                   type="button"
                   onClick={() => onAttachProbe('black', inspectedPinId, inspectedLabel)}
-                  className="hw-btn flex-1 px-2 py-1 rounded-[2px] text-[10px] font-mono font-semibold text-slate-200 transition cursor-pointer whitespace-nowrap"
+                  className="hw-btn flex-1 px-2 py-1 rounded-[2px] text-[10px] font-mono font-semibold text-[#F0F0ED] transition cursor-pointer whitespace-nowrap"
                 >
                   Probe Black (-)
                 </button>
@@ -922,10 +922,10 @@ const ThreeBenchTwinComponent: React.FC<ThreeBenchTwinProps> = ({
                     onClick={() =>
                       onOpenGroundedSearch(`${inspectedDtc.code} automotive diagnostic`, inspectedDtc.code)
                     }
-                    className="hw-btn px-2 py-1 rounded-[2px] text-[10px] font-mono text-slate-200 flex items-center gap-1 transition cursor-pointer"
+                    className="hw-btn px-2 py-1 rounded-[2px] text-[10px] font-mono text-[#F0F0ED] flex items-center gap-1 transition cursor-pointer"
                     title="Search OEM TSBs"
                   >
-                    <Globe className="w-3 h-3 text-emerald-400" />
+                    <Globe className="w-3 h-3 text-[#4D9A78]" />
                   </button>
                 )}
               </div>
@@ -933,7 +933,7 @@ const ThreeBenchTwinComponent: React.FC<ThreeBenchTwinProps> = ({
 
             {/* Collapsible Synced Telemetry & 3D Throttle Encoder Row */}
             {showTpsQuickSlider && (
-              <div className="mt-2 pt-2 border-t border-[#203653]/90 flex items-center justify-between gap-2">
+              <div className="mt-2 pt-2 border-t border-[#303D48] flex items-center justify-between gap-2">
                 {showSyncedGauges && (
                   <MiniRpmDial
                     rpm={syncedTelemetry.rpm}
@@ -1016,7 +1016,7 @@ const ThreeBenchTwinComponent: React.FC<ThreeBenchTwinProps> = ({
           type="button"
           onClick={() => setDockCollapsed((prev) => !prev)}
           title="Toggle 3D EMS Controls (H)"
-          className={`px-3 py-1 rounded-t-[2px] border border-b-0 ${hudStyleTokens.tabSurface} text-[10px] font-mono font-semibold text-amber-300 hover:text-white flex items-center gap-1.5 transition cursor-pointer`}
+          className={`px-3 py-1 rounded-t-[2px] border border-b-0 ${hudStyleTokens.tabSurface} text-[10px] font-mono font-semibold text-[#B58A58] hover:text-[#F0F0ED] flex items-center gap-1.5 transition cursor-pointer`}
         >
           {dockCollapsed ? (
             <>
@@ -1040,7 +1040,7 @@ const ThreeBenchTwinComponent: React.FC<ThreeBenchTwinProps> = ({
               <div
                 className={`flex items-center gap-1 ${hudStyleTokens.wellSurface} p-1 rounded-[2px] border overflow-x-auto scrollbar-none max-w-full`}
               >
-                <Crosshair className="w-3.5 h-3.5 text-amber-400 mx-1 shrink-0" />
+                <Crosshair className="w-3.5 h-3.5 text-[#B58A58] mx-1 shrink-0" />
                 {(
                   [
                     ['OVERVIEW', 'Overview'],
@@ -1057,7 +1057,7 @@ const ThreeBenchTwinComponent: React.FC<ThreeBenchTwinProps> = ({
                     className={`hw-btn px-2 py-1 rounded-[2px] text-[10px] transition whitespace-nowrap shrink-0 cursor-pointer ${
                       activePreset === key
                         ? 'hw-btn-amber font-bold'
-                        : 'text-slate-300 hover:text-white'
+                        : 'text-[#AEB9C4] hover:text-[#F0F0ED]'
                     }`}
                   >
                     {label}
@@ -1070,7 +1070,7 @@ const ThreeBenchTwinComponent: React.FC<ThreeBenchTwinProps> = ({
                 type="button"
                 onClick={handleToggleEngineBlock}
                 className={`hw-btn px-2.5 py-1.5 rounded-[2px] text-[10px] flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap ${
-                  showEngineBlock ? 'hw-btn-green font-bold' : 'text-slate-200 hover:text-white'
+                  showEngineBlock ? 'hw-btn-green font-bold' : 'text-[#F0F0ED] hover:text-white'
                 }`}
                 title="Toggle 4-Cylinder DOHC Engine Block Bay alongside Bench Assembly"
               >
@@ -1095,9 +1095,9 @@ const ThreeBenchTwinComponent: React.FC<ThreeBenchTwinProps> = ({
                 className={`hw-btn px-2.5 py-1.5 rounded-[2px] text-[10px] flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap ${
                   showFaultWireOverlay && showEngineBlock
                     ? engineBlockFaultOverlay.hasActiveFault
-                      ? 'border-rose-500 bg-rose-950/90 text-rose-200 font-bold'
+                      ? 'border-[#CF6464] bg-[#CF6464]/20 text-[#E59292] font-bold'
                       : 'hw-btn-amber font-bold'
-                    : 'text-slate-200 hover:text-white'
+                    : 'text-[#F0F0ED] hover:text-white'
                 }`}
                 title="Toggle 3D Engine Block Wire-Mesh Fault Overlay"
               >
@@ -1115,7 +1115,7 @@ const ThreeBenchTwinComponent: React.FC<ThreeBenchTwinProps> = ({
                   className={`hw-btn px-2.5 py-1.5 rounded-[2px] text-[10px] flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap ${
                     emsState.isPowerActive
                       ? 'hw-btn-amber font-bold'
-                      : 'text-slate-300 hover:text-white'
+                      : 'text-[#AEB9C4] hover:text-[#F0F0ED]'
                   }`}
                   title="Toggle Bench Power & KL15 Ignition Key Switch"
                 >
@@ -1130,7 +1130,7 @@ const ThreeBenchTwinComponent: React.FC<ThreeBenchTwinProps> = ({
                 onClick={handleToggleAudio}
                 aria-pressed={audioEnabled}
                 className={`hw-btn px-2.5 py-1.5 rounded-[2px] text-[10px] flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap ${
-                  audioEnabled ? 'hw-btn-green font-bold' : 'text-slate-300 hover:text-white'
+                  audioEnabled ? 'hw-btn-green font-bold' : 'text-[#AEB9C4] hover:text-[#F0F0ED]'
                 }`}
                 title="Toggle Realistic EMS Procedural Sound Effects"
               >
@@ -1142,10 +1142,10 @@ const ThreeBenchTwinComponent: React.FC<ThreeBenchTwinProps> = ({
                 <button
                   type="button"
                   onClick={onOpenVoiceGuide}
-                  className="hw-btn px-2.5 py-1.5 rounded-[2px] text-[10px] text-cyan-200 border-cyan-600/60 hover:text-white flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap"
+                  className="hw-btn px-2.5 py-1.5 rounded-[2px] text-[10px] text-[#F0F0ED] border-[#B58A58]/60 hover:border-[#B58A58] flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap"
                   title="Open Hands-Free AI Voice Guide"
                 >
-                  <Headphones className="w-3.5 h-3.5 text-cyan-300" />
+                  <Headphones className="w-3.5 h-3.5 text-[#B58A58]" />
                   <span>Voice AI</span>
                 </button>
               )}
@@ -1154,7 +1154,7 @@ const ThreeBenchTwinComponent: React.FC<ThreeBenchTwinProps> = ({
               <div
                 className={`flex items-center gap-1.5 ${hudStyleTokens.wellSurface} px-2 py-0.5 rounded-[2px] border`}
               >
-                <Layers className="w-3 h-3 text-amber-400 shrink-0" />
+                <Layers className="w-3 h-3 text-[#B58A58] shrink-0" />
                 <RotaryEncoderDial
                   label="EXPLODE"
                   value={Math.round(explodeAmount * 100)}
@@ -1180,7 +1180,7 @@ const ThreeBenchTwinComponent: React.FC<ThreeBenchTwinProps> = ({
                   setOverlayMode('WIRE_ID');
                   handlePresetClick(showEngineBlock ? 'ENGINE_BAY' : 'OVERVIEW');
                 }}
-                className="hw-btn px-2 py-1.5 rounded-[2px] text-[10px] text-slate-200 flex items-center gap-1 transition cursor-pointer whitespace-nowrap"
+                className="hw-btn px-2 py-1.5 rounded-[2px] text-[10px] text-[#F0F0ED] flex items-center gap-1 transition cursor-pointer whitespace-nowrap"
                 title="Reset 3D Camera, Filters & ECU Lid"
               >
                 <RotateCcw className="w-3 h-3" />
@@ -1193,7 +1193,7 @@ const ThreeBenchTwinComponent: React.FC<ThreeBenchTwinProps> = ({
               <div
                 className={`flex items-center gap-1 ${hudStyleTokens.wellSurface} p-1 rounded-[2px] border overflow-x-auto scrollbar-none max-w-full`}
               >
-                <Filter className="w-3 h-3 text-sky-400 mx-1 shrink-0" />
+                <Filter className="w-3 h-3 text-[#B8C1CA] mx-1 shrink-0" />
                 {CIRCUIT_LAYER_OPTIONS.map(([layerKey, label]) => (
                   <button
                     key={layerKey}
@@ -1202,7 +1202,7 @@ const ThreeBenchTwinComponent: React.FC<ThreeBenchTwinProps> = ({
                     className={`hw-btn px-2 py-0.5 rounded-[2px] text-[9.5px] transition whitespace-nowrap shrink-0 cursor-pointer ${
                       circuitLayerFilter === layerKey
                         ? 'hw-btn-amber font-bold'
-                        : 'text-slate-300 hover:text-white'
+                        : 'text-[#AEB9C4] hover:text-[#F0F0ED]'
                     }`}
                   >
                     {label}
@@ -1219,7 +1219,7 @@ const ThreeBenchTwinComponent: React.FC<ThreeBenchTwinProps> = ({
                   className={`hw-btn px-2 py-0.5 rounded-[2px] text-[9.5px] flex items-center gap-1 transition whitespace-nowrap cursor-pointer ${
                     overlayMode === 'WIRE_ID'
                       ? 'hw-btn-amber font-bold'
-                      : 'text-slate-300 hover:text-white'
+                      : 'text-[#AEB9C4] hover:text-[#F0F0ED]'
                   }`}
                 >
                   <Sliders className="w-3 h-3" />
@@ -1231,7 +1231,7 @@ const ThreeBenchTwinComponent: React.FC<ThreeBenchTwinProps> = ({
                   className={`hw-btn px-2 py-0.5 rounded-[2px] text-[9.5px] flex items-center gap-1 transition whitespace-nowrap cursor-pointer ${
                     overlayMode === 'VOLTAGE'
                       ? 'hw-btn-green font-bold'
-                      : 'text-slate-300 hover:text-white'
+                      : 'text-[#AEB9C4] hover:text-[#F0F0ED]'
                   }`}
                 >
                   <Zap className="w-3 h-3" />
@@ -1242,8 +1242,8 @@ const ThreeBenchTwinComponent: React.FC<ThreeBenchTwinProps> = ({
                   onClick={() => setOverlayMode('THERMAL')}
                   className={`hw-btn px-2 py-0.5 rounded-[2px] text-[9.5px] flex items-center gap-1 transition whitespace-nowrap cursor-pointer ${
                     overlayMode === 'THERMAL'
-                      ? 'bg-rose-950/90 border-rose-500 text-rose-200 font-bold'
-                      : 'text-slate-300 hover:text-white'
+                      ? 'bg-[#CF6464]/20 border-[#CF6464] text-[#E59292] font-bold'
+                      : 'text-[#AEB9C4] hover:text-[#F0F0ED]'
                   }`}
                 >
                   <Flame className="w-3 h-3" />

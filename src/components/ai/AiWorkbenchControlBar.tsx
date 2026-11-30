@@ -104,18 +104,18 @@ interface AiWorkbenchControlBarProps {
 
 function getTierBadgeStyle(tier: AiTierId, isOfflineFallback: boolean): string {
   if (tier === 'OFFLINE_AI' || isOfflineFallback) {
-    return 'border-amber-500/60 bg-amber-950/60 text-amber-200';
+    return 'border-[#D2A052]/60 bg-[#D2A052]/12 text-[#E4BA75]';
   }
   if (tier === 'CARBON') {
-    return 'border-emerald-500/60 bg-emerald-950/60 text-emerald-200';
+    return 'border-[#4D9A78]/60 bg-[#4D9A78]/12 text-[#7BC4A3]';
   }
   if (tier === 'HYDROGEN') {
-    return 'border-cyan-500/60 bg-cyan-950/60 text-cyan-200';
+    return 'border-[#6D9FC4]/60 bg-[#6D9FC4]/15 text-[#96BEDD]';
   }
   if (tier === 'ARGON') {
-    return 'border-sky-500/60 bg-sky-950/60 text-sky-200';
+    return 'border-[#B8C1CA]/55 bg-[#263440] text-[#B8C1CA]';
   }
-  return 'border-indigo-500/60 bg-indigo-950/60 text-indigo-200';
+  return 'border-[#B58A58]/60 bg-[#B58A58]/15 text-[#F0F0ED]';
 }
 
 export const AiWorkbenchControlBar: React.FC<AiWorkbenchControlBarProps> = ({
@@ -243,17 +243,17 @@ export const AiWorkbenchControlBar: React.FC<AiWorkbenchControlBarProps> = ({
   return (
     <div
       data-testid="ai-workbench-control-bar"
-      className="w-full shrink-0 border-b border-slate-800/80 bg-[#08101E]/95 px-2 sm:px-3 py-1.5 flex flex-wrap items-center justify-between gap-2 text-xs"
+      className="w-full shrink-0 border-b border-[#384550] bg-[#18222C] px-2 sm:px-3 py-1.5 flex flex-wrap items-center justify-between gap-2 text-xs"
     >
       {/* Left: Bilingual Toggle + Voice Mic */}
       <div className="flex items-center gap-2 flex-wrap">
         <div
-          className="inline-flex items-center rounded-[3px] border border-slate-700/80 bg-slate-900/90 p-0.5"
+          className="inline-flex items-center rounded-[3px] border border-[#384550] bg-[#111820] p-0.5"
           role="group"
           aria-label="Assistant language toggle"
         >
-          <span className="px-1.5 text-[10px] font-mono text-slate-400 hidden sm:inline-flex items-center gap-1">
-            <Globe className="w-3 h-3 text-cyan-400" />
+          <span className="px-1.5 text-[10px] font-mono text-[#8795A2] hidden sm:inline-flex items-center gap-1">
+            <Globe className="w-3 h-3 text-[#B8C1CA]" />
             LANG
           </span>
           <button
@@ -262,8 +262,8 @@ export const AiWorkbenchControlBar: React.FC<AiWorkbenchControlBarProps> = ({
             aria-pressed={lang === 'TL'}
             className={`px-2 py-0.5 rounded-[2px] font-mono text-[11px] font-semibold transition-colors cursor-pointer ${
               lang === 'TL'
-                ? 'bg-cyan-500/25 text-cyan-200 border border-cyan-400/50'
-                : 'text-slate-400 hover:text-slate-200'
+                ? 'bg-[#263440] text-[#F0F0ED] border border-[#B58A58]/70'
+                : 'text-[#AEB9C4] hover:text-[#F0F0ED]'
             }`}
           >
             TL
@@ -274,8 +274,8 @@ export const AiWorkbenchControlBar: React.FC<AiWorkbenchControlBarProps> = ({
             aria-pressed={lang === 'EN'}
             className={`px-2 py-0.5 rounded-[2px] font-mono text-[11px] font-semibold transition-colors cursor-pointer ${
               lang === 'EN'
-                ? 'bg-cyan-500/25 text-cyan-200 border border-cyan-400/50'
-                : 'text-slate-400 hover:text-slate-200'
+                ? 'bg-[#263440] text-[#F0F0ED] border border-[#B58A58]/70'
+                : 'text-[#AEB9C4] hover:text-[#F0F0ED]'
             }`}
           >
             EN
@@ -287,8 +287,8 @@ export const AiWorkbenchControlBar: React.FC<AiWorkbenchControlBarProps> = ({
           onClick={handleToggleVoiceMic}
           className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[3px] border font-mono text-[11px] font-medium transition-colors cursor-pointer ${
             isListening
-              ? 'border-rose-500/80 bg-rose-950/70 text-rose-200 animate-pulse'
-              : 'border-slate-700 bg-slate-900/90 text-slate-200 hover:border-cyan-500/60 hover:text-cyan-200'
+              ? 'border-[#CF6464]/80 bg-[#CF6464]/15 text-[#E59292] animate-pulse'
+              : 'border-[#384550] bg-[#202B35] text-[#F0F0ED] hover:border-[#B58A58]/70 hover:bg-[#263440]'
           }`}
           title={
             lang === 'TL'
@@ -297,9 +297,9 @@ export const AiWorkbenchControlBar: React.FC<AiWorkbenchControlBarProps> = ({
           }
         >
           {isListening ? (
-            <MicOff className="w-3.5 h-3.5 text-rose-400" />
+            <MicOff className="w-3.5 h-3.5 text-[#CF6464]" />
           ) : (
-            <Mic className="w-3.5 h-3.5 text-cyan-400" />
+            <Mic className="w-3.5 h-3.5 text-[#B58A58]" />
           )}
           <span>
             {isListening
@@ -318,12 +318,12 @@ export const AiWorkbenchControlBar: React.FC<AiWorkbenchControlBarProps> = ({
             onClick={onOpenHandsFreeCoach}
             className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[3px] border font-mono text-[11px] font-medium transition-colors cursor-pointer ${
               isHandsFreeOpen
-                ? 'border-emerald-400 bg-emerald-500/25 text-emerald-100'
-                : 'border-emerald-500/60 bg-emerald-950/50 text-emerald-200 hover:bg-emerald-900/60'
+                ? 'border-[#4D9A78] bg-[#4D9A78]/20 text-[#F0F0ED]'
+                : 'border-[#4D9A78]/55 bg-[#4D9A78]/12 text-[#7BC4A3] hover:bg-[#4D9A78]/20'
             }`}
             title="Hands-Free Local AI Voice Coach (Natural Taglish — Full System DB)"
           >
-            <Headphones className="w-3.5 h-3.5 text-emerald-400" />
+            <Headphones className="w-3.5 h-3.5 text-[#4D9A78]" />
             <span>{lang === 'TL' ? 'Hands-Free Coach' : 'Hands-Free Coach'}</span>
           </button>
         )}
@@ -332,16 +332,16 @@ export const AiWorkbenchControlBar: React.FC<AiWorkbenchControlBarProps> = ({
           <button
             type="button"
             onClick={onOpenAcademyCurriculum}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[3px] border border-indigo-500/60 bg-indigo-950/50 text-indigo-200 hover:bg-indigo-900/60 font-mono text-[11px] font-medium transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[3px] border border-[#6D9FC4]/55 bg-[#6D9FC4]/15 text-[#96BEDD] hover:bg-[#6D9FC4]/25 font-mono text-[11px] font-medium transition-colors cursor-pointer"
             title="University 3-Tier Curriculum Matrix & SHA-256 Exam PDF"
           >
-            <GraduationCap className="w-3.5 h-3.5 text-indigo-300" />
+            <GraduationCap className="w-3.5 h-3.5 text-[#6D9FC4]" />
             <span>Academy Lab</span>
           </button>
         )}
 
         {voiceNotice && (
-          <span className="text-[11px] font-mono text-amber-300 truncate max-w-[260px]">
+          <span className="text-[11px] font-mono text-[#E4BA75] truncate max-w-[260px]">
             {voiceNotice}
           </span>
         )}
@@ -360,7 +360,7 @@ export const AiWorkbenchControlBar: React.FC<AiWorkbenchControlBarProps> = ({
           <button
             type="button"
             onClick={onOpenAdminBillingModal}
-            className="inline-flex items-center gap-1 px-2 py-1 rounded-[3px] border border-amber-500/60 bg-amber-950/50 text-amber-200 hover:bg-amber-900/60 font-mono text-[10.5px] font-semibold cursor-pointer"
+            className="inline-flex items-center gap-1 px-2 py-1 rounded-[3px] border border-[#D2A052]/60 bg-[#D2A052]/12 text-[#E4BA75] hover:bg-[#D2A052]/22 font-mono text-[10.5px] font-semibold cursor-pointer"
             title="Master Admin Offline PIN Generator & GCash/Maya QR Uploader"
           >
             <KeyRound className="w-3 h-3" />
@@ -386,8 +386,8 @@ export const AiWorkbenchControlBar: React.FC<AiWorkbenchControlBarProps> = ({
           </span>
         </div>
 
-        <div className="hidden md:inline-flex items-center gap-1.5 px-2 py-1 rounded-[3px] border border-slate-700/80 bg-slate-900/80 font-mono text-[10px] text-slate-300">
-          <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+        <div className="hidden md:inline-flex items-center gap-1.5 px-2 py-1 rounded-[3px] border border-[#384550] bg-[#202B35] font-mono text-[10px] text-[#AEB9C4]">
+          <ShieldCheck className="w-3.5 h-3.5 text-[#4D9A78] shrink-0" />
           <span>
             PSU {telemetry.isOcpTripped ? 'OCP TRIP' : telemetry.psuEnabled ? `${telemetry.psuVoltageSetting.toFixed(1)}V` : 'OFF'}
             {' · '}
@@ -400,11 +400,11 @@ export const AiWorkbenchControlBar: React.FC<AiWorkbenchControlBarProps> = ({
           onClick={() => onOpenAssistant()}
           className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-[3px] border font-mono text-[11px] font-semibold transition-colors cursor-pointer ${
             isAssistantOpen
-              ? 'border-cyan-400 bg-cyan-500/25 text-cyan-100'
-              : 'border-cyan-600/60 bg-cyan-950/60 text-cyan-200 hover:bg-cyan-900/70'
+              ? 'border-[#B58A58] bg-[#B58A58]/25 text-[#F0F0ED]'
+              : 'border-[#B58A58]/70 bg-[#263440] text-[#F0F0ED] hover:bg-[#303D48]'
           }`}
         >
-          <Bot className="w-3.5 h-3.5" />
+          <Bot className="w-3.5 h-3.5 text-[#B58A58]" />
           <span>
             {lang === 'TL' ? 'AI Bench Assistant' : 'AI Bench Assistant'}
           </span>

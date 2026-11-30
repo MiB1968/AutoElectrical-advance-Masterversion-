@@ -28,6 +28,7 @@ import type {
   TokenUsageBreakdown,
 } from '../types/scraperPlugin';
 import {
+  buildAdminApiHeaders,
   buildUnifiedApiHeaders,
   inspectAndHandleTrialErrorPayload,
 } from './trialPinClientService';
@@ -39,10 +40,12 @@ async function scraperRequest<T>(
   options: {
     method?: 'GET' | 'POST' | 'DELETE';
     body?: unknown;
+    adminOnly?: boolean;
   } = {}
 ): Promise<T> {
   const method = options.method ?? 'GET';
-  const headers = await buildUnifiedApiHeaders({
+  const headerBuilder = options.adminOnly ? buildAdminApiHeaders : buildUnifiedApiHeaders;
+  const headers = await headerBuilder({
     Accept: 'application/json',
     ...(options.body !== undefined ? { 'Content-Type': 'application/json' } : {}),
   });
@@ -202,12 +205,14 @@ export async function upsertOemRegistryDomain(payload: {
   return scraperRequest('/oem-registry', {
     method: 'POST',
     body: payload,
+    adminOnly: true,
   });
 }
 
 export async function deleteOemRegistryDomain(domain: string): Promise<void> {
   await scraperRequest(`/oem-registry/${encodeURIComponent(domain)}`, {
     method: 'DELETE',
+    adminOnly: true,
   });
 }
 
@@ -242,12 +247,14 @@ export async function promoteQuarantineEntry(
   return scraperRequest(`/quarantine/${encodeURIComponent(quarantineId)}/promote`, {
     method: 'POST',
     body: payload ? { payload } : {},
+    adminOnly: true,
   });
 }
 
 export async function purgeQuarantineEntry(quarantineId: string): Promise<void> {
   await scraperRequest(`/quarantine/${encodeURIComponent(quarantineId)}/purge`, {
     method: 'POST',
+    adminOnly: true,
   });
 }
 
@@ -263,6 +270,7 @@ export async function resolveSpecConflictEntry(
   return scraperRequest(`/conflicts/${encodeURIComponent(conflictId)}/resolve`, {
     method: 'POST',
     body: { resolution },
+    adminOnly: true,
   });
 }
 
@@ -361,6 +369,7 @@ export async function resetScraperTokenLedger(): Promise<{
 }> {
   return scraperRequest('/token-ledger/reset', {
     method: 'POST',
+    adminOnly: true,
   });
 }
 
@@ -433,7 +442,7 @@ export async function fetchAutoScraperRotationStatus(): Promise<{
 export async function skipCuratedAutoScrapeTarget(): Promise<AutoScraperRotationStatus> {
   const res = await scraperRequest<{ rotationStatus: AutoScraperRotationStatus }>(
     '/rotation/skip-target',
-    { method: 'POST' }
+    { method: 'POST', adminOnly: true }
   );
   return res.rotationStatus;
 }
@@ -511,6 +520,7 @@ export async function deleteScraperHistoryEntry(runId: string): Promise<{
 }> {
   return scraperRequest(`/history/${encodeURIComponent(runId)}`, {
     method: 'DELETE',
+    adminOnly: true,
   });
 }
 
@@ -576,6 +586,7 @@ export async function resolveDuplicateFlagEntry(
   return scraperRequest(`/duplicates/${encodeURIComponent(flagId)}/resolve`, {
     method: 'POST',
     body: { action },
+    adminOnly: true,
   });
 }
 

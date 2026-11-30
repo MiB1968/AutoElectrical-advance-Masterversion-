@@ -207,11 +207,37 @@ export async function getClientBearerToken(forceRefresh = false): Promise<string
   return null;
 }
 
+export async function getAdminBearerToken(forceRefresh = false): Promise<string | null> {
+  if (inMemoryAdminToken) {
+    return inMemoryAdminToken;
+  }
+  if (firebaseAuth?.currentUser) {
+    try {
+      return await firebaseAuth.currentUser.getIdToken(forceRefresh);
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
 export async function buildUnifiedApiHeaders(
   extra: Record<string, string> = {},
   forceRefresh = false
 ): Promise<Record<string, string>> {
   const bearer = await getClientBearerToken(forceRefresh);
+  return {
+    'X-VECL-Device-Id': getOrCreateWorkstationDeviceId(),
+    ...(bearer ? { Authorization: `Bearer ${bearer}` } : {}),
+    ...extra,
+  };
+}
+
+export async function buildAdminApiHeaders(
+  extra: Record<string, string> = {},
+  forceRefresh = false
+): Promise<Record<string, string>> {
+  const bearer = await getAdminBearerToken(forceRefresh);
   return {
     'X-VECL-Device-Id': getOrCreateWorkstationDeviceId(),
     ...(bearer ? { Authorization: `Bearer ${bearer}` } : {}),

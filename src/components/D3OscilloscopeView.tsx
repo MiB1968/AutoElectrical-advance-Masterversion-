@@ -672,20 +672,20 @@ export const D3OscilloscopeView: React.FC<D3OscilloscopeViewProps> = ({
   };
 
   return (
-    <div className="relative hud-panel rounded-[3px] px-3.5 py-3 text-slate-100 flex flex-col gap-3 font-mono">
+    <div className="relative hud-panel rounded-[3px] px-3.5 py-3 text-[#F0F0ED] flex flex-col gap-3 font-mono">
       <RackCornerScrews />
 
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between border-b border-[#2b313c] pb-2 gap-2">
+      <div className="flex flex-wrap items-center justify-between border-b border-[#384550] pb-2 gap-2">
         <div className="flex items-center gap-2 min-w-0">
           <Activity className="w-4 h-4 text-[#4ade80] shrink-0" aria-hidden="true" />
-          <h3 className="text-xs sm:text-sm font-mono font-bold tracking-[0.08em] text-slate-100 uppercase truncate">
+          <h3 className="text-xs sm:text-sm font-mono font-bold tracking-[0.08em] text-[#F0F0ED] uppercase truncate">
             VECTOR SVG DIAGNOSTIC SCOPE
           </h3>
-          <span className="hidden sm:inline text-[10px] font-mono px-1.5 py-0.5 rounded-[2px] bg-[#141820] text-slate-300 border border-[#343c4b]">
+          <span className="hidden sm:inline text-[10px] font-mono px-1.5 py-0.5 rounded-[2px] bg-[#18222C] text-[#AEB9C4] border border-[#384550]">
             D3.js Engine
           </span>
-          <span className="text-[9.5px] font-mono font-bold px-1.5 py-0.5 rounded-[2px] bg-amber-500/10 text-amber-400 border border-amber-500/45 uppercase">
+          <span className="text-[9.5px] font-mono font-bold px-1.5 py-0.5 rounded-[2px] bg-[#D2A052]/10 text-[#D2A052] border border-[#D2A052]/45 uppercase">
             SIMULATED
           </span>
         </div>
@@ -696,8 +696,8 @@ export const D3OscilloscopeView: React.FC<D3OscilloscopeViewProps> = ({
             onClick={() => setIsRunning(!isRunning)}
             className={`px-2.5 py-1 text-[10px] font-mono rounded-[2px] border flex items-center gap-1.5 font-bold uppercase transition cursor-pointer whitespace-nowrap ${
               isRunning
-                ? 'hw-btn-green text-emerald-300'
-                : 'hw-btn-amber text-amber-300'
+                ? 'hw-btn-green text-[#86CBB0]'
+                : 'hw-btn-amber text-[#E8C587]'
             }`}
           >
             {isRunning ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
@@ -708,7 +708,7 @@ export const D3OscilloscopeView: React.FC<D3OscilloscopeViewProps> = ({
 
       {/* Signal Mode Tabs */}
       <div className="flex flex-wrap items-center gap-1.5 text-[10px]">
-        <span className="text-slate-400 uppercase font-bold tracking-wider mr-1">MODE:</span>
+        <span className="text-[#8795A2] uppercase font-bold tracking-wider mr-1">MODE:</span>
         {(
           [
             { id: 'DUAL', label: 'Dual Pin A/B' },
@@ -723,8 +723,8 @@ export const D3OscilloscopeView: React.FC<D3OscilloscopeViewProps> = ({
             onClick={() => setSignalMode(m.id)}
             className={`px-2.5 py-1 rounded-[2px] transition cursor-pointer whitespace-nowrap ${
               signalMode === m.id
-                ? 'hw-btn-amber text-amber-300 font-bold'
-                : 'hw-btn text-slate-300'
+                ? 'hw-btn-amber text-[#B58A58] font-bold'
+                : 'hw-btn text-[#AEB9C4]'
             }`}
           >
             {m.label}
@@ -732,7 +732,7 @@ export const D3OscilloscopeView: React.FC<D3OscilloscopeViewProps> = ({
         ))}
       </div>
 
-      {/* Recessed SVG CRT Container */}
+      {/* Recessed SVG CRT Container (Signal CRT & traces strictly preserved) */}
       <div
         ref={containerRef}
         onPointerDown={handleSvgPointerDown}
@@ -743,7 +743,7 @@ export const D3OscilloscopeView: React.FC<D3OscilloscopeViewProps> = ({
           if (!pointerDragRef.current?.active) setHoverRatioX(null);
         }}
         onDoubleClick={() => setZoomViewport(DEFAULT_SCOPE_ZOOM)}
-        className={`relative hw-lcd-well border border-[#2b313c] rounded-[2px] overflow-hidden bg-[#040907] h-[220px] sm:h-[260px] w-full select-none touch-none ${
+        className={`relative hw-lcd-well border border-[#384550] rounded-[2px] overflow-hidden bg-[#040907] h-[220px] sm:h-[260px] w-full select-none touch-none ${
           interactionMode === 'PAN'
             ? isScopeZoomed(zoomViewport)
               ? 'cursor-grab active:cursor-grabbing'
@@ -765,20 +765,20 @@ export const D3OscilloscopeView: React.FC<D3OscilloscopeViewProps> = ({
         >
           {hoverRatioX !== null && !dragSelection && (
             <div
-              className="absolute inset-y-0 border-l border-cyan-400/45"
+              className="absolute inset-y-0 border-l border-[#B58A58]/55"
               style={{ left: `${hoverRatioX * 100}%` }}
             />
           )}
           {dragSelection &&
             Math.abs(dragSelection.currentRatio - dragSelection.startRatio) >= 0.01 && (
               <div
-                className="absolute inset-y-0 border-x border-cyan-300 bg-cyan-400/15"
+                className="absolute inset-y-0 border-x border-[#B58A58] bg-[#B58A58]/15"
                 style={{
                   left: `${Math.min(dragSelection.startRatio, dragSelection.currentRatio) * 100}%`,
                   width: `${Math.abs(dragSelection.currentRatio - dragSelection.startRatio) * 100}%`,
                 }}
               >
-                <span className="absolute top-6 left-1/2 -translate-x-1/2 px-1.5 py-0.5 rounded-[2px] bg-[#040907]/95 border border-cyan-400/60 text-[9px] font-mono font-bold text-cyan-200 whitespace-nowrap tabular-nums">
+                <span className="absolute top-6 left-1/2 -translate-x-1/2 px-1.5 py-0.5 rounded-[2px] bg-[#040907]/95 border border-[#B58A58]/60 text-[9px] font-mono font-bold text-[#F0F0ED] whitespace-nowrap tabular-nums">
                   Δt{' '}
                   {formatScopeTimeUnit(
                     Math.abs(dragSelection.currentRatio - dragSelection.startRatio) *
@@ -803,7 +803,7 @@ export const D3OscilloscopeView: React.FC<D3OscilloscopeViewProps> = ({
 
         {/* Live Crosshair Coordinate HUD */}
         {hoveredSample && isPowerOn && (
-          <div className="absolute bottom-7 right-7 text-[9px] font-mono text-cyan-200 bg-[#040907]/92 border border-cyan-500/45 px-1.5 py-0.5 rounded-[2px] pointer-events-none tabular-nums">
+          <div className="absolute bottom-7 right-7 text-[9px] font-mono text-[#F0F0ED] bg-[#040907]/92 border border-[#B58A58]/50 px-1.5 py-0.5 rounded-[2px] pointer-events-none tabular-nums">
             t={formatScopeTimeUnit(hoveredSample.timeMs)} · CH1 {hoveredSample.ch1.toFixed(2)}V
             {(signalMode === 'DUAL' || signalMode === 'CKP_CMP' || signalMode === 'CAN_BUS')
               ? ` · CH2 ${hoveredSample.ch2.toFixed(2)}V`
@@ -825,7 +825,7 @@ export const D3OscilloscopeView: React.FC<D3OscilloscopeViewProps> = ({
       />
 
       {/* Channel Selectors & Rotary Scale Controls */}
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5 items-center pt-1 border-t border-[#2b313c]">
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5 items-center pt-1 border-t border-[#384550]">
         <div className="md:col-span-5 flex flex-wrap items-center gap-2 text-[10px]">
           {signalMode === 'DUAL' ? (
             <>
@@ -834,7 +834,7 @@ export const D3OscilloscopeView: React.FC<D3OscilloscopeViewProps> = ({
                 <select
                   value={ch1Pin?.id || ''}
                   onChange={(e) => onSelectPin(e.target.value)}
-                  className="bg-[#0c0f14] border border-[#343c4b] rounded-[2px] px-1.5 py-1 text-emerald-200 text-[10px] cursor-pointer"
+                  className="bg-[#18222C] border border-[#384550] rounded-[2px] px-1.5 py-1 text-emerald-200 text-[10px] cursor-pointer"
                 >
                   {pins.map((p) => (
                     <option key={p.id} value={p.id}>
@@ -849,7 +849,7 @@ export const D3OscilloscopeView: React.FC<D3OscilloscopeViewProps> = ({
                 <select
                   value={ch2PinId || ''}
                   onChange={(e) => setCh2PinId(e.target.value)}
-                  className="bg-[#0c0f14] border border-[#343c4b] rounded-[2px] px-1.5 py-1 text-amber-200 text-[10px] cursor-pointer"
+                  className="bg-[#18222C] border border-[#384550] rounded-[2px] px-1.5 py-1 text-amber-200 text-[10px] cursor-pointer"
                 >
                   {pins.map((p) => (
                     <option key={p.id} value={p.id}>
@@ -860,7 +860,7 @@ export const D3OscilloscopeView: React.FC<D3OscilloscopeViewProps> = ({
               </label>
             </>
           ) : (
-            <span className="text-[10px] text-slate-400">
+            <span className="text-[10px] text-[#AEB9C4]">
               TIMEBASE PRESETS:
               <span className="inline-flex ml-2 gap-1">
                 {[10, 40, 100, 500].map((ms) => (
@@ -870,8 +870,8 @@ export const D3OscilloscopeView: React.FC<D3OscilloscopeViewProps> = ({
                     onClick={() => setTimebaseMs(ms)}
                     className={`px-2 py-0.5 rounded-[2px] cursor-pointer transition ${
                       timebaseMs === ms
-                        ? 'hw-btn-amber text-amber-300 font-bold'
-                        : 'hw-btn text-slate-300'
+                        ? 'hw-btn-amber text-[#B58A58] font-bold'
+                        : 'hw-btn text-[#AEB9C4]'
                     }`}
                   >
                     {ms}ms
@@ -882,7 +882,7 @@ export const D3OscilloscopeView: React.FC<D3OscilloscopeViewProps> = ({
           )}
         </div>
 
-        <div className="md:col-span-7 grid grid-cols-2 gap-3 rounded-[2px] border border-[#2b313c] bg-[#141820] p-2">
+        <div className="md:col-span-7 grid grid-cols-2 gap-3 rounded-[2px] border border-[#384550] bg-[#18222C] p-2">
           <RotaryEncoderDial
             label="TIMEBASE"
             value={timebaseMs}
@@ -915,21 +915,21 @@ export const D3OscilloscopeView: React.FC<D3OscilloscopeViewProps> = ({
 
       {/* Bottom 3-Column Recessed Telemetry Strip */}
       <div className="grid grid-cols-3 gap-2 text-[10px] font-mono">
-        <div className="hw-lcd-well rounded-[2px] border border-[#2b313c] px-2.5 py-2 flex flex-col">
-          <span className="text-slate-400 uppercase tracking-wider">Vpk-pk</span>
+        <div className="hw-lcd-well rounded-[2px] border border-[#384550] px-2.5 py-2 flex flex-col">
+          <span className="text-[#8795A2] uppercase tracking-wider">Vpk-pk</span>
           <strong className="text-sm sm:text-base font-bold text-[#4ade80] tabular-nums mt-0.5">
             {waveformData.stats.vpp.toFixed(2)} V
           </strong>
         </div>
-        <div className="hw-lcd-well rounded-[2px] border border-[#2b313c] px-2.5 py-2 flex flex-col">
-          <span className="text-slate-400 uppercase tracking-wider">Freq</span>
+        <div className="hw-lcd-well rounded-[2px] border border-[#384550] px-2.5 py-2 flex flex-col">
+          <span className="text-[#8795A2] uppercase tracking-wider">Freq</span>
           <strong className="text-sm sm:text-base font-bold text-[#4ade80] tabular-nums mt-0.5">
             {formatFreq(waveformData.stats.freqHz)}
           </strong>
         </div>
-        <div className="hw-lcd-well rounded-[2px] border border-[#2b313c] px-2.5 py-2 flex flex-col">
-          <span className="text-slate-400 uppercase tracking-wider">Engine Speed</span>
-          <strong className="text-sm sm:text-base font-bold text-amber-400 tabular-nums mt-0.5">
+        <div className="hw-lcd-well rounded-[2px] border border-[#384550] px-2.5 py-2 flex flex-col">
+          <span className="text-[#8795A2] uppercase tracking-wider">Engine Speed</span>
+          <strong className="text-sm sm:text-base font-bold text-[#D2A052] tabular-nums mt-0.5">
             {rpm} RPM
           </strong>
         </div>

@@ -122,7 +122,7 @@ const InteractiveStepSchematic: React.FC<InteractiveStepSchematicProps> = ({
   return (
     <div
       data-testid="step-tutorial-interactive-schematic"
-      className="relative h-full w-full select-none overflow-hidden bg-[#040912]"
+      className="relative h-full w-full select-none overflow-hidden bg-[#111820]"
     >
       <svg
         viewBox="0 0 960 540"
@@ -135,13 +135,13 @@ const InteractiveStepSchematic: React.FC<InteractiveStepSchematicProps> = ({
             <path
               d="M 32 0 L 0 0 0 32"
               fill="none"
-              stroke="rgba(32,54,83,0.45)"
+              stroke="rgba(56,69,80,0.45)"
               strokeWidth="1"
             />
           </pattern>
           <linearGradient id="tut-ecu-body" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#16263d" />
-            <stop offset="100%" stopColor="#0a1322" />
+            <stop offset="0%" stopColor="#263440" />
+            <stop offset="100%" stopColor="#18222C" />
           </linearGradient>
         </defs>
 
@@ -152,7 +152,7 @@ const InteractiveStepSchematic: React.FC<InteractiveStepSchematicProps> = ({
         <text
           x="32"
           y="36"
-          fill="#91A4BD"
+          fill="#AEB9C4"
           fontSize="13"
           fontFamily="JetBrains Mono, monospace"
         >
@@ -162,7 +162,7 @@ const InteractiveStepSchematic: React.FC<InteractiveStepSchematicProps> = ({
           x="928"
           y="36"
           textAnchor="end"
-          fill="#19C8F5"
+          fill="#B58A58"
           fontSize="13"
           fontFamily="JetBrains Mono, monospace"
         >
@@ -175,28 +175,28 @@ const InteractiveStepSchematic: React.FC<InteractiveStepSchematicProps> = ({
             width="230"
             height="156"
             rx="10"
-            fill="#0A1220"
-            stroke={focusArea === 'PSU' ? '#19C8F5' : '#203653'}
+            fill="#18222C"
+            stroke={focusArea === 'PSU' ? '#B58A58' : '#384550'}
             strokeWidth={focusArea === 'PSU' ? '2.5' : '1.5'}
           />
-          <text x="16" y="28" fill="#EAF3FF" fontSize="13" fontWeight="700" fontFamily="Rajdhani, sans-serif">
+          <text x="16" y="28" fill="#F0F0ED" fontSize="13" fontWeight="700" fontFamily="Rajdhani, sans-serif">
             BENCH POWER SUPPLY
           </text>
-          <rect x="16" y="42" width="198" height="54" rx="6" fill="#050A12" stroke="#203653" />
+          <rect x="16" y="42" width="198" height="54" rx="6" fill="#111820" stroke="#384550" />
           <text
             x="28"
             y="75"
-            fill={psuActive ? '#20D889' : '#FFB020'}
+            fill={psuActive ? '#4D9A78' : '#D2A052'}
             fontSize="24"
             fontWeight="700"
             fontFamily="JetBrains Mono, monospace"
           >
             {psuActive ? `${spec.psuVoltageSetting.toFixed(1)} V · ON` : '0.0 V · OFF'}
           </text>
-          <text x="16" y="122" fill="#91A4BD" fontSize="11.5" fontFamily="JetBrains Mono, monospace">
+          <text x="16" y="122" fill="#AEB9C4" fontSize="11.5" fontFamily="JetBrains Mono, monospace">
             REQ STATE: {spec.requiredPsuState}
           </text>
-          <text x="16" y="140" fill="#6F849F" fontSize="10.5" fontFamily="JetBrains Mono, monospace">
+          <text x="16" y="140" fill="#8795A2" fontSize="10.5" fontFamily="JetBrains Mono, monospace">
             {psuActive ? 'KL30/KL15 Rail Energized' : 'Cold Safety Resistance Mode'}
           </text>
         </g>
@@ -207,36 +207,36 @@ const InteractiveStepSchematic: React.FC<InteractiveStepSchematicProps> = ({
             width="250"
             height="196"
             rx="10"
-            fill="#0A1220"
-            stroke={focusArea === 'DMM_DIAL' || focusArea === 'READING' ? '#FFB020' : '#203653'}
+            fill="#18222C"
+            stroke={focusArea === 'DMM_DIAL' || focusArea === 'READING' ? '#D2A052' : '#384550'}
             strokeWidth={focusArea === 'DMM_DIAL' || focusArea === 'READING' ? '2.5' : '1.5'}
           />
-          <text x="16" y="28" fill="#EAF3FF" fontSize="13" fontWeight="700" fontFamily="Rajdhani, sans-serif">
+          <text x="16" y="28" fill="#F0F0ED" fontSize="13" fontWeight="700" fontFamily="Rajdhani, sans-serif">
             DIGITAL MULTIMETER (DMM)
           </text>
-          <rect x="16" y="42" width="218" height="62" rx="6" fill="#050A12" stroke="#203653" />
+          <rect x="16" y="42" width="218" height="62" rx="6" fill="#111820" stroke="#384550" />
           <text
             x="28"
             y="80"
-            fill={readingSettled ? '#20D889' : '#19C8F5'}
+            fill={readingSettled ? '#4D9A78' : '#B8C1CA'}
             fontSize="21"
             fontWeight="700"
             fontFamily="JetBrains Mono, monospace"
           >
             {readingSettled ? spec.expectedReadingLabel : 'SETTLING...'}
           </text>
-          <text x="16" y="126" fill="#FFB020" fontSize="12" fontWeight="600" fontFamily="JetBrains Mono, monospace">
+          <text x="16" y="126" fill="#D2A052" fontSize="12" fontWeight="600" fontFamily="JetBrains Mono, monospace">
             MODE: {spec.dmmModeDisplay}
           </text>
-          <text x="16" y="146" fill="#91A4BD" fontSize="11" fontFamily="JetBrains Mono, monospace">
+          <text x="16" y="146" fill="#AEB9C4" fontSize="11" fontFamily="JetBrains Mono, monospace">
             TOLERANCE: {spec.toleranceLabel}
           </text>
           <circle cx="54" cy="172" r="7" fill="#FF4D62" />
-          <text x="68" y="176" fill="#EAF3FF" fontSize="11" fontFamily="JetBrains Mono, monospace">
+          <text x="68" y="176" fill="#F0F0ED" fontSize="11" fontFamily="JetBrains Mono, monospace">
             RED (+)
           </text>
           <circle cx="152" cy="172" r="7" fill="#64748B" />
-          <text x="166" y="176" fill="#EAF3FF" fontSize="11" fontFamily="JetBrains Mono, monospace">
+          <text x="166" y="176" fill="#F0F0ED" fontSize="11" fontFamily="JetBrains Mono, monospace">
             COM (-)
           </text>
         </g>
@@ -248,13 +248,13 @@ const InteractiveStepSchematic: React.FC<InteractiveStepSchematicProps> = ({
             height="240"
             rx="12"
             fill="url(#tut-ecu-body)"
-            stroke="#2D4B73"
+            stroke="#4A5A67"
             strokeWidth="2"
           />
-          <text x="170" y="34" textAnchor="middle" fill="#EAF3FF" fontSize="16" fontWeight="700" fontFamily="Rajdhani, sans-serif">
+          <text x="170" y="34" textAnchor="middle" fill="#F0F0ED" fontSize="16" fontWeight="700" fontFamily="Rajdhani, sans-serif">
             ECU BREAKOUT TERMINAL HEADER
           </text>
-          <text x="170" y="54" textAnchor="middle" fill="#91A4BD" fontSize="11.5" fontFamily="JetBrains Mono, monospace">
+          <text x="170" y="54" textAnchor="middle" fill="#AEB9C4" fontSize="11.5" fontFamily="JetBrains Mono, monospace">
             {spec.focusPinDetail}
           </text>
 
@@ -265,15 +265,15 @@ const InteractiveStepSchematic: React.FC<InteractiveStepSchematicProps> = ({
             width="292"
             height="58"
             rx="8"
-            fill="#071222"
-            stroke="#19C8F5"
+            fill="#111820"
+            stroke="#B58A58"
             strokeWidth={focusArea === 'PROBES' || focusArea === 'READING' ? '2.5' : '1.5'}
           />
           <circle cx="48" cy="111" r="9" fill="#FF4D62" />
-          <text x="68" y="106" fill="#19C8F5" fontSize="12" fontWeight="700" fontFamily="JetBrains Mono, monospace">
+          <text x="68" y="106" fill="#B58A58" fontSize="12" fontWeight="700" fontFamily="JetBrains Mono, monospace">
             RED (+) → {spec.redProbeLabel}
           </text>
-          <text x="68" y="125" fill="#91A4BD" fontSize="11" fontFamily="JetBrains Mono, monospace">
+          <text x="68" y="125" fill="#AEB9C4" fontSize="11" fontFamily="JetBrains Mono, monospace">
             Focus Pin: {spec.focusPinLabel}
           </text>
 
@@ -284,15 +284,15 @@ const InteractiveStepSchematic: React.FC<InteractiveStepSchematicProps> = ({
             width="292"
             height="54"
             rx="8"
-            fill="#071222"
-            stroke="#334155"
+            fill="#111820"
+            stroke="#384550"
             strokeWidth="1.5"
           />
           <circle cx="48" cy="183" r="9" fill="#94A3B8" />
-          <text x="68" y="179" fill="#EAF3FF" fontSize="12" fontWeight="700" fontFamily="JetBrains Mono, monospace">
+          <text x="68" y="179" fill="#F0F0ED" fontSize="12" fontWeight="700" fontFamily="JetBrains Mono, monospace">
             BLACK (-) → {spec.blackProbeLabel}
           </text>
-          <text x="68" y="197" fill="#91A4BD" fontSize="11" fontFamily="JetBrains Mono, monospace">
+          <text x="68" y="197" fill="#AEB9C4" fontSize="11" fontFamily="JetBrains Mono, monospace">
             Signal Reference / Return Path
           </text>
         </g>
@@ -335,11 +335,11 @@ const InteractiveStepSchematic: React.FC<InteractiveStepSchematicProps> = ({
 
         {/* Bottom Schematic Signal Strip */}
         <g transform="translate(36, 392)">
-          <rect width="888" height="58" rx="8" fill="#0A1220" stroke="#203653" />
-          <text x="16" y="24" fill="#91A4BD" fontSize="11" fontFamily="JetBrains Mono, monospace">
+          <rect width="888" height="58" rx="8" fill="#18222C" stroke="#384550" />
+          <text x="16" y="24" fill="#AEB9C4" fontSize="11" fontFamily="JetBrains Mono, monospace">
             VERIFIED PINS: {spec.verifiedPinNames.join('  ·  ')}
           </text>
-          <text x="16" y="44" fill="#20D889" fontSize="11.5" fontFamily="JetBrains Mono, monospace">
+          <text x="16" y="44" fill="#7BC4A3" fontSize="11.5" fontFamily="JetBrains Mono, monospace">
             PASS CRITERION: {spec.expectedReadingLabel} ({spec.toleranceLabel}) · SIGNAL: {spec.oscilloscopeSignal}
           </text>
         </g>
@@ -611,26 +611,26 @@ export const StepTutorialVideoModal: React.FC<StepTutorialVideoModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
-      className="fixed inset-0 z-[105] flex items-center justify-center bg-[#02050B]/85 p-3 sm:p-5 backdrop-blur-[30px]"
+      className="fixed inset-0 z-[105] flex items-center justify-center bg-black/80 p-3 sm:p-5 backdrop-blur-md"
     >
-      <div className="flex max-h-[92dvh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-[#BCCDEF]/30 bg-[#0A1220]/88 text-[#EAF3FF] backdrop-blur-[30px] shadow-[0_24px_80px_rgba(2,6,14,0.94)]">
+      <div className="flex max-h-[92dvh] w-full max-w-4xl flex-col overflow-hidden rounded-xl border border-[#384550] bg-[#111820] text-[#F0F0ED] shadow-2xl">
         {/* Header with RAMTi Emblem Badge */}
-        <header className="flex items-center justify-between gap-3 border-b border-[#203653] bg-[#0E192A]/95 px-4 py-3">
+        <header className="flex items-center justify-between gap-3 border-b border-[#384550] bg-[#18222C] px-4 py-3">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#19C8F5]/45 bg-[#050A12] shadow-[0_0_16px_rgba(25,200,245,0.2)]">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#B58A58]/50 bg-[#202B35]">
               <RamtiVectorEmblem size={28} variant="flat-white" />
             </div>
             <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] text-[#91A4BD]">
-                <span className="font-extrabold tracking-widest text-[#EAF3FF]">RAMTi</span>
+              <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] text-[#8795A2]">
+                <span className="font-extrabold tracking-widest text-[#F0F0ED]">RAMTi</span>
                 <span aria-hidden="true">·</span>
-                <span className="font-bold text-[#19C8F5]">{module.exerciseCode}</span>
+                <span className="font-bold text-[#B58A58]">{module.exerciseCode}</span>
                 <span aria-hidden="true">·</span>
                 <span>Step {step.stepNumber}</span>
                 <span aria-hidden="true">·</span>
-                <span className="text-[#20D889]">{activeChapter.label}</span>
+                <span className="text-[#7BC4A3]">{activeChapter.label}</span>
               </div>
-              <h2 id={titleId} className="truncate font-hud text-base sm:text-lg font-bold text-[#EAF3FF]">
+              <h2 id={titleId} className="truncate font-hud text-base sm:text-lg font-bold text-[#F0F0ED]">
                 {step.titleTaglish}
               </h2>
             </div>
@@ -647,11 +647,11 @@ export const StepTutorialVideoModal: React.FC<StepTutorialVideoModalProps> = ({
               }}
               className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border px-3 py-1.5 font-mono text-xs font-semibold transition cursor-pointer ${
                 isChapterMenuOpen
-                  ? 'border-[#19C8F5] bg-[#132944] text-white shadow-[0_0_14px_rgba(25,200,245,0.28)]'
-                  : 'border-[#203653] bg-[#0A1220] text-[#EAF3FF] hover:border-[#19C8F5]'
+                  ? 'border-[#B58A58] bg-[#263440] text-[#F0F0ED]'
+                  : 'border-[#384550] bg-[#202B35] text-[#F0F0ED] hover:border-[#B58A58] hover:bg-[#263440]'
               }`}
             >
-              <ListOrdered className="h-3.5 w-3.5 text-[#19C8F5]" aria-hidden="true" />
+              <ListOrdered className="h-3.5 w-3.5 text-[#B58A58]" aria-hidden="true" />
               <span>Chapters (1–5)</span>
             </button>
 
@@ -659,7 +659,7 @@ export const StepTutorialVideoModal: React.FC<StepTutorialVideoModalProps> = ({
               type="button"
               onClick={onClose}
               aria-label="Close step tutorial modal"
-              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#203653] bg-[#0A1220] text-[#91A4BD] hover:border-[#19C8F5] hover:text-white cursor-pointer"
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#384550] bg-[#202B35] text-[#AEB9C4] hover:border-[#B8C1CA] hover:bg-[#263440] hover:text-[#F0F0ED] cursor-pointer"
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -672,10 +672,10 @@ export const StepTutorialVideoModal: React.FC<StepTutorialVideoModalProps> = ({
           {entry?.mode === 'INTERACTIVE_SCHEMATIC' && entry.fallbackReason && (
             <div
               data-testid="step-tutorial-fallback-banner"
-              className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-500/40 bg-amber-950/25 px-3 py-2 text-xs text-amber-200"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#D2A052]/55 bg-[#D2A052]/12 px-3 py-2 text-xs text-[#E4BA75]"
             >
               <div className="flex items-center gap-2 min-w-0">
-                <AlertTriangle className="h-4 w-4 shrink-0 text-amber-400" aria-hidden="true" />
+                <AlertTriangle className="h-4 w-4 shrink-0 text-[#D2A052]" aria-hidden="true" />
                 <span className="truncate">
                   Interactive Schematic Fallback Active · {entry.fallbackReason}
                 </span>
@@ -684,7 +684,7 @@ export const StepTutorialVideoModal: React.FC<StepTutorialVideoModalProps> = ({
                 type="button"
                 disabled={isLoading}
                 onClick={() => void loadTutorial(true)}
-                className="inline-flex items-center gap-1 rounded border border-amber-400/50 bg-[#0E192A] px-2.5 py-1 font-mono text-[11px] font-semibold text-amber-100 hover:bg-[#162740] cursor-pointer whitespace-nowrap"
+                className="inline-flex items-center gap-1 rounded border border-[#D2A052]/55 bg-[#202B35] px-2.5 py-1 font-mono text-[11px] font-semibold text-[#E4BA75] hover:bg-[#263440] cursor-pointer whitespace-nowrap"
               >
                 <RefreshCw className={`h-3 w-3 ${isLoading ? 'animate-spin' : ''}`} aria-hidden="true" />
                 <span>Retry AI Video</span>
@@ -693,21 +693,21 @@ export const StepTutorialVideoModal: React.FC<StepTutorialVideoModalProps> = ({
           )}
 
           {/* 16:9 Viewport Stage (Storyboards 1, 2 & 3) */}
-          <div className="relative aspect-video w-full overflow-hidden rounded-xl border border-[#203653] bg-[#040912]">
+          <div className="relative aspect-video w-full overflow-hidden rounded-lg border border-[#384550] bg-[#111820]">
             {isLoading ? (
               /* Storyboard 1. Launching State with Centered RAMTi Crest */
               <div
                 data-testid="step-tutorial-launching-stage"
-                className="flex h-full w-full flex-col items-center justify-center gap-3 text-center p-6 bg-[#060C16]/90 backdrop-blur-[30px]"
+                className="flex h-full w-full flex-col items-center justify-center gap-3 text-center p-6 bg-[#111820]/95"
               >
-                <div className="rounded-2xl border border-[#BCCDEF]/35 bg-[#0A1322]/90 px-5 py-4 shadow-[0_0_32px_rgba(25,200,245,0.2)]">
+                <div className="rounded-xl border border-[#384550] bg-[#18222C] px-5 py-4">
                   <RamtiVectorEmblem size={54} variant="flat-white" showWordmark showSubtitle compactSubtitle />
                 </div>
-                <div className="flex items-center gap-2 font-hud text-base font-bold text-[#EAF3FF]">
-                  <RefreshCw className="h-4 w-4 animate-spin text-[#19C8F5]" aria-hidden="true" />
+                <div className="flex items-center gap-2 font-hud text-base font-bold text-[#F0F0ED]">
+                  <RefreshCw className="h-4 w-4 animate-spin text-[#B58A58]" aria-hidden="true" />
                   <span>Constructing Grounded Step Tutorial ({durationSec}s · 16:9)...</span>
                 </div>
-                <p className="max-w-md font-mono text-xs text-[#91A4BD]">
+                <p className="max-w-md font-mono text-xs text-[#AEB9C4]">
                   Binding verified pin {activeSpec.focusPinLabel}, DMM mode {activeSpec.dmmModeDisplay}, and PSU {activeSpec.requiredPsuState}.
                 </p>
               </div>
@@ -731,18 +731,18 @@ export const StepTutorialVideoModal: React.FC<StepTutorialVideoModalProps> = ({
               />
             )}
 
-            {/* Storyboard 3. Interactive Glassmorphic Chapter Selector Overlay (Chapter 1 – Chapter 5) */}
+            {/* Storyboard 3. Chapter Selector Overlay (Chapter 1 – Chapter 5) */}
             {isChapterMenuOpen && (
               <div
                 data-testid="step-tutorial-chapter-selector"
                 role="region"
                 aria-label="Tutorial Chapter Selector"
-                className="absolute right-3 top-3 bottom-3 z-20 flex w-72 sm:w-80 flex-col overflow-hidden rounded-xl border border-[#BCCDEF]/35 bg-[#091220]/88 backdrop-blur-[30px] shadow-[0_18px_50px_rgba(2,6,14,0.92)]"
+                className="absolute right-3 top-3 bottom-3 z-20 flex w-72 sm:w-80 flex-col overflow-hidden rounded-lg border border-[#384550] bg-[#18222C]/95 backdrop-blur-md shadow-2xl"
               >
-                <div className="flex items-center justify-between border-b border-[#203653] px-3.5 py-2.5">
+                <div className="flex items-center justify-between border-b border-[#384550] bg-[#202B35] px-3.5 py-2.5">
                   <div className="flex items-center gap-2">
                     <RamtiVectorEmblem size={20} variant="flat-white" />
-                    <span className="font-hud text-sm font-bold tracking-wide text-[#EAF3FF]">
+                    <span className="font-hud text-sm font-bold tracking-wide text-[#F0F0ED]">
                       Chapter Selector
                     </span>
                   </div>
@@ -750,7 +750,7 @@ export const StepTutorialVideoModal: React.FC<StepTutorialVideoModalProps> = ({
                     type="button"
                     onClick={() => setIsChapterMenuOpen(false)}
                     aria-label="Close chapter selector"
-                    className="rounded-md p-1 text-[#91A4BD] hover:bg-[#13243B] hover:text-white cursor-pointer"
+                    className="rounded-md p-1 text-[#AEB9C4] hover:bg-[#263440] hover:text-[#F0F0ED] cursor-pointer"
                   >
                     <X className="h-4 w-4" aria-hidden="true" />
                   </button>
@@ -767,20 +767,20 @@ export const StepTutorialVideoModal: React.FC<StepTutorialVideoModalProps> = ({
                         onClick={() => handleSelectChapter(chapter)}
                         className={`w-full rounded-lg border px-3 py-2 text-left transition cursor-pointer ${
                           isCurrent
-                            ? 'border-[#19C8F5] bg-[#132944]/95 text-white shadow-[0_0_16px_rgba(25,200,245,0.2)]'
-                            : 'border-[#203653]/80 bg-[#060C16]/75 text-[#BCCDEF] hover:border-[#19C8F5]/60 hover:bg-[#0E1B2E]'
+                            ? 'border-[#B58A58] bg-[#263440] text-[#F0F0ED]'
+                            : 'border-[#384550] bg-[#111820] text-[#AEB9C4] hover:border-[#B8C1CA] hover:bg-[#202B35]'
                         }`}
                       >
                         <div className="flex items-center justify-between font-mono text-[11px]">
-                          <span className="font-bold text-[#19C8F5]">{chapter.label}</span>
-                          <span className="text-[#91A4BD] tabular-nums">
+                          <span className="font-bold text-[#B58A58]">{chapter.label}</span>
+                          <span className="text-[#8795A2] tabular-nums">
                             {(chapter.startRatio * durationSec).toFixed(1)}s
                           </span>
                         </div>
-                        <div className="mt-0.5 font-hud text-xs font-bold text-[#EAF3FF]">
+                        <div className="mt-0.5 font-hud text-xs font-bold text-[#F0F0ED]">
                           {chapter.title}
                         </div>
-                        <div className="mt-0.5 truncate font-mono text-[10px] text-[#91A4BD]">
+                        <div className="mt-0.5 truncate font-mono text-[10px] text-[#AEB9C4]">
                           {chapter.detail}
                         </div>
                       </button>
@@ -796,15 +796,15 @@ export const StepTutorialVideoModal: React.FC<StepTutorialVideoModalProps> = ({
                 data-testid="step-tutorial-subtitle"
                 className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/65 to-transparent px-4 pb-3 pt-8 text-center"
               >
-                <p className="mx-auto max-w-2xl rounded-md bg-[#050A12]/80 px-3 py-1.5 font-body text-xs sm:text-sm font-medium text-[#EAF3FF] border border-white/10">
+                <p className="mx-auto max-w-2xl rounded-md bg-[#111820]/90 px-3 py-1.5 font-body text-xs sm:text-sm font-medium text-[#F0F0ED] border border-[#384550]">
                   {activeCue.text}
                 </p>
               </div>
             )}
           </div>
 
-          {/* Storyboard 2. Glassmorphic Playback Transport Interface Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#203653] bg-[#0E192A]/90 px-3 py-2 backdrop-blur-md">
+          {/* Storyboard 2. Playback Transport Interface Bar */}
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#384550] bg-[#18222C] px-3 py-2">
             <div className="flex items-center gap-1.5">
               {/* Shuffle / Cue Jump */}
               <button
@@ -814,8 +814,8 @@ export const StepTutorialVideoModal: React.FC<StepTutorialVideoModalProps> = ({
                 aria-label="Toggle chapter selector"
                 className={`inline-flex h-9 w-9 items-center justify-center rounded-lg border transition cursor-pointer ${
                   isChapterMenuOpen
-                    ? 'border-[#19C8F5] bg-[#132944] text-[#19C8F5]'
-                    : 'border-[#203653] bg-[#0A1220] text-[#91A4BD] hover:text-white'
+                    ? 'border-[#B58A58] bg-[#263440] text-[#B58A58]'
+                    : 'border-[#384550] bg-[#202B35] text-[#AEB9C4] hover:text-[#F0F0ED]'
                 }`}
               >
                 <Shuffle className="h-3.5 w-3.5" aria-hidden="true" />
@@ -827,7 +827,7 @@ export const StepTutorialVideoModal: React.FC<StepTutorialVideoModalProps> = ({
                 onClick={handlePrevChapter}
                 title="Previous Chapter"
                 aria-label="Previous tutorial chapter"
-                className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#203653] bg-[#0A1220] text-[#91A4BD] hover:border-[#19C8F5] hover:text-white cursor-pointer"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#384550] bg-[#202B35] text-[#AEB9C4] hover:border-[#B58A58] hover:text-[#F0F0ED] cursor-pointer"
               >
                 <SkipBack className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
@@ -837,16 +837,16 @@ export const StepTutorialVideoModal: React.FC<StepTutorialVideoModalProps> = ({
                 type="button"
                 onClick={handleTogglePlay}
                 aria-label={isPlaying ? 'Pause tutorial' : 'Play tutorial'}
-                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-[#19C8F5]/55 bg-[#0E2238] px-3 py-1.5 font-mono text-xs font-semibold text-[#EAF3FF] hover:bg-[#14304E] cursor-pointer whitespace-nowrap"
+                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-[#B58A58] bg-[#B58A58] hover:bg-[#C39866] px-3 py-1.5 font-mono text-xs font-semibold text-[#111820] cursor-pointer whitespace-nowrap transition-colors"
               >
                 {isPlaying ? (
                   <>
-                    <Pause className="h-3.5 w-3.5 text-[#19C8F5]" aria-hidden="true" />
+                    <Pause className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>Pause</span>
                   </>
                 ) : (
                   <>
-                    <Play className="h-3.5 w-3.5 text-[#19C8F5]" aria-hidden="true" />
+                    <Play className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>Play</span>
                   </>
                 )}
@@ -858,7 +858,7 @@ export const StepTutorialVideoModal: React.FC<StepTutorialVideoModalProps> = ({
                 onClick={handleNextChapter}
                 title="Next Chapter"
                 aria-label="Next tutorial chapter"
-                className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#203653] bg-[#0A1220] text-[#91A4BD] hover:border-[#19C8F5] hover:text-white cursor-pointer"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#384550] bg-[#202B35] text-[#AEB9C4] hover:border-[#B58A58] hover:text-[#F0F0ED] cursor-pointer"
               >
                 <SkipForward className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
@@ -875,8 +875,8 @@ export const StepTutorialVideoModal: React.FC<StepTutorialVideoModalProps> = ({
                 aria-pressed={isLooping}
                 className={`inline-flex h-9 w-9 items-center justify-center rounded-lg border transition cursor-pointer ${
                   isLooping
-                    ? 'border-[#19C8F5] bg-[#132944] text-[#19C8F5]'
-                    : 'border-[#203653] bg-[#0A1220] text-[#91A4BD] hover:text-white'
+                    ? 'border-[#B58A58] bg-[#263440] text-[#B58A58]'
+                    : 'border-[#384550] bg-[#202B35] text-[#AEB9C4] hover:text-[#F0F0ED]'
                 }`}
               >
                 <Repeat className="h-3.5 w-3.5" aria-hidden="true" />
@@ -886,7 +886,7 @@ export const StepTutorialVideoModal: React.FC<StepTutorialVideoModalProps> = ({
                 type="button"
                 onClick={handleRestart}
                 aria-label="Restart tutorial"
-                className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-[#203653] bg-[#0A1220] px-2.5 py-1.5 font-mono text-xs text-[#91A4BD] hover:text-white cursor-pointer whitespace-nowrap"
+                className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-[#384550] bg-[#202B35] px-2.5 py-1.5 font-mono text-xs text-[#AEB9C4] hover:bg-[#263440] hover:text-[#F0F0ED] cursor-pointer whitespace-nowrap"
               >
                 <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                 <span className="hidden sm:inline">Restart</span>
@@ -903,10 +903,10 @@ export const StepTutorialVideoModal: React.FC<StepTutorialVideoModalProps> = ({
                   });
                 }}
                 aria-label={voiceEnabled ? 'Mute voice guidance' : 'Enable voice guidance'}
-                className={`inline-flex min-h-[36px] items-center gap-1 rounded-lg border px-2.5 py-1.5 font-mono text-xs cursor-pointer whitespace-nowrap ${
+                className={`inline-flex min-h-[36px] items-center gap-1 rounded-lg border px-2.5 py-1.5 font-mono text-xs cursor-pointer whitespace-nowrap transition-colors ${
                   voiceEnabled
-                    ? 'border-[#20D889]/50 bg-[#0A261B] text-[#8DF0C1]'
-                    : 'border-[#203653] bg-[#0A1220] text-[#91A4BD]'
+                    ? 'border-[#4D9A78]/60 bg-[#4D9A78]/15 text-[#7BC4A3]'
+                    : 'border-[#384550] bg-[#202B35] text-[#8795A2]'
                 }`}
               >
                 {voiceEnabled ? (
@@ -920,7 +920,7 @@ export const StepTutorialVideoModal: React.FC<StepTutorialVideoModalProps> = ({
 
             {/* Scrubber */}
             <div className="flex min-w-[160px] flex-1 items-center gap-2 px-1">
-              <span className="font-mono text-[11px] text-[#91A4BD] tabular-nums">
+              <span className="font-mono text-[11px] text-[#AEB9C4] tabular-nums">
                 {currentTimeSec.toFixed(1)}s
               </span>
               <input
@@ -931,9 +931,9 @@ export const StepTutorialVideoModal: React.FC<StepTutorialVideoModalProps> = ({
                 step={0.1}
                 value={Math.min(durationSec, currentTimeSec)}
                 onChange={(e) => handleSeek(Number(e.target.value))}
-                className="h-1.5 flex-1 accent-[#19C8F5] cursor-pointer"
+                className="h-1.5 flex-1 accent-[#B58A58] cursor-pointer"
               />
-              <span className="font-mono text-[11px] text-[#91A4BD] tabular-nums">
+              <span className="font-mono text-[11px] text-[#AEB9C4] tabular-nums">
                 {durationSec.toFixed(1)}s
               </span>
             </div>
@@ -947,8 +947,8 @@ export const StepTutorialVideoModal: React.FC<StepTutorialVideoModalProps> = ({
                   onClick={() => setPlaybackSpeed(spd)}
                   className={`min-h-[32px] rounded border px-2 font-mono text-[11px] tabular-nums cursor-pointer ${
                     playbackSpeed === spd
-                      ? 'border-[#19C8F5]/70 bg-[#0E2238] text-[#19C8F5] font-bold'
-                      : 'border-[#203653] bg-[#0A1220] text-[#91A4BD] hover:text-white'
+                      ? 'border-[#B58A58] bg-[#263440] text-[#B58A58] font-bold'
+                      : 'border-[#384550] bg-[#202B35] text-[#AEB9C4] hover:text-[#F0F0ED]'
                   }`}
                 >
                   {spd}x
@@ -959,16 +959,16 @@ export const StepTutorialVideoModal: React.FC<StepTutorialVideoModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setPreferSchematic((p) => !p)}
-                  className="inline-flex min-h-[32px] items-center gap-1 rounded border border-[#203653] bg-[#0A1220] px-2.5 font-mono text-[11px] text-[#EAF3FF] hover:border-[#19C8F5] cursor-pointer whitespace-nowrap"
+                  className="inline-flex min-h-[32px] items-center gap-1 rounded border border-[#384550] bg-[#202B35] px-2.5 font-mono text-[11px] text-[#F0F0ED] hover:border-[#B58A58] cursor-pointer whitespace-nowrap"
                 >
                   {preferSchematic ? (
                     <>
-                      <Film className="h-3.5 w-3.5 text-[#19C8F5]" aria-hidden="true" />
+                      <Film className="h-3.5 w-3.5 text-[#B58A58]" aria-hidden="true" />
                       <span>AI Video</span>
                     </>
                   ) : (
                     <>
-                      <Cpu className="h-3.5 w-3.5 text-[#FFB020]" aria-hidden="true" />
+                      <Cpu className="h-3.5 w-3.5 text-[#D2A052]" aria-hidden="true" />
                       <span>Schematic</span>
                     </>
                   )}
@@ -978,23 +978,23 @@ export const StepTutorialVideoModal: React.FC<StepTutorialVideoModalProps> = ({
           </div>
 
           {/* Grounded Pin & Tool Metadata Footer */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 rounded-xl border border-[#203653] bg-[#050A12] p-3 font-mono text-[11px] tabular-nums">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 rounded-lg border border-[#384550] bg-[#18222C] p-3 font-mono text-[11px] tabular-nums">
             <div>
-              <div className="text-[#91A4BD]">Verified Probes &amp; Pin</div>
-              <div className="mt-0.5 text-[#EAF3FF]">
+              <div className="text-[#8795A2]">Verified Probes &amp; Pin</div>
+              <div className="mt-0.5 text-[#F0F0ED]">
                 Red (+) {activeSpec.redProbeLabel} → Black (-) {activeSpec.blackProbeLabel}
               </div>
             </div>
             <div>
-              <div className="text-[#91A4BD]">Grounded Instrument Setup</div>
-              <div className="mt-0.5 text-[#FFB020]">
+              <div className="text-[#8795A2]">Grounded Instrument Setup</div>
+              <div className="mt-0.5 text-[#E4BA75]">
                 DMM: {activeSpec.dmmModeDisplay} · PSU: {activeSpec.requiredPsuState} ({activeSpec.psuVoltageSetting.toFixed(1)}V)
               </div>
             </div>
             <div className="flex items-center justify-between gap-2">
               <div>
-                <div className="text-[#91A4BD]">Target Tolerance</div>
-                <div className="mt-0.5 text-[#20D889]">
+                <div className="text-[#8795A2]">Target Tolerance</div>
+                <div className="mt-0.5 text-[#7BC4A3]">
                   {activeSpec.expectedReadingLabel} ({activeSpec.toleranceLabel})
                 </div>
               </div>
@@ -1005,7 +1005,7 @@ export const StepTutorialVideoModal: React.FC<StepTutorialVideoModalProps> = ({
                     onFocusProbePin(step.focusPinId, step.focusPinLabel, false);
                     onClose();
                   }}
-                  className="rounded border border-[#19C8F5]/55 bg-[#0E2238] px-2.5 py-1.5 text-[11px] font-semibold text-[#19C8F5] hover:bg-[#14304E] cursor-pointer whitespace-nowrap"
+                  className="rounded border border-[#B58A58]/70 bg-[#202B35] px-2.5 py-1.5 text-[11px] font-semibold text-[#B58A58] hover:bg-[#263440] cursor-pointer whitespace-nowrap"
                 >
                   Snap Probes
                 </button>

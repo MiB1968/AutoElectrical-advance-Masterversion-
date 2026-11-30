@@ -40,7 +40,7 @@ export const GaugeTransportControls: React.FC<GaugeTransportControlsProps> = ({
     : null;
 
   return (
-    <div className="flex flex-col gap-2 pt-2 border-t border-[#203653]/80 font-mono">
+    <div className="flex flex-col gap-2 pt-2 border-t border-[#384550]/80 font-mono">
       <div className="flex flex-wrap items-center gap-1.5">
         <button
           type="button"
@@ -62,7 +62,7 @@ export const GaugeTransportControls: React.FC<GaugeTransportControlsProps> = ({
           onClick={onPause}
           disabled={transportMode !== 'LIVE'}
           className={`hw-btn min-h-[38px] px-2.5 py-1.5 rounded-lg text-[10.5px] font-bold flex items-center gap-1 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
-            transportMode === 'PAUSED' ? 'hw-btn-amber' : 'text-[#eaf3ff]'
+            transportMode === 'PAUSED' ? 'hw-btn-amber' : 'text-[#F0F0ED]'
           }`}
         >
           <Pause className="w-3.5 h-3.5 shrink-0" />
@@ -73,7 +73,7 @@ export const GaugeTransportControls: React.FC<GaugeTransportControlsProps> = ({
           type="button"
           onClick={onStop}
           disabled={transportMode === 'STOPPED'}
-          className="hw-btn min-h-[38px] px-2.5 py-1.5 rounded-lg text-[10.5px] font-bold flex items-center gap-1 text-[#eaf3ff] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+          className="hw-btn min-h-[38px] px-2.5 py-1.5 rounded-lg text-[10.5px] font-bold flex items-center gap-1 text-[#F0F0ED] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
         >
           <Square className="w-3 h-3 shrink-0" />
           <span>Stop</span>
@@ -85,7 +85,7 @@ export const GaugeTransportControls: React.FC<GaugeTransportControlsProps> = ({
             onClick={onToggleShowPeaks}
             aria-pressed={showPeakHold}
             className={`hw-btn min-h-[38px] px-2.5 py-1.5 rounded-lg text-[9.5px] font-bold cursor-pointer ${
-              showPeakHold ? 'hw-btn-blue' : 'text-[#91a4bd]'
+              showPeakHold ? 'hw-btn-blue' : 'text-[#AEB9C4]'
             }`}
           >
             Peak
@@ -94,7 +94,7 @@ export const GaugeTransportControls: React.FC<GaugeTransportControlsProps> = ({
             type="button"
             onClick={onResetPeaks}
             title="Clear all captured Peak-Hold extrema"
-            className="hw-btn min-h-[38px] px-2.5 py-1.5 rounded-lg text-[9.5px] font-bold text-[#d4e3f6] hover:text-[#19c8f5] flex items-center gap-1 cursor-pointer"
+            className="hw-btn min-h-[38px] px-2.5 py-1.5 rounded-lg text-[9.5px] font-bold text-[#AEB9C4] hover:text-[#F0F0ED] flex items-center gap-1 cursor-pointer"
           >
             <RotateCcw className="w-3 h-3" />
             <span>Reset</span>
@@ -103,12 +103,12 @@ export const GaugeTransportControls: React.FC<GaugeTransportControlsProps> = ({
       </div>
 
       {startBlockedMsg && (
-        <div className="text-[10px] font-sans text-[#ffb020] bg-[#1c1508] border border-[#ffb020]/45 rounded-lg px-2.5 py-1.5 leading-snug">
+        <div className="text-[10px] font-sans text-[#D2A052] bg-[#D2A052]/10 border border-[#D2A052]/45 rounded-lg px-2.5 py-1.5 leading-snug">
           {startBlockedMsg}
         </div>
       )}
 
-      <p className="text-[9px] font-sans text-[#7c93b2] leading-tight">
+      <p className="text-[9px] font-sans text-[#8795A2] leading-tight">
         Simulated MNA &amp; Speed-Density telemetry — MAF &amp; Speed are calculated model outputs, not physical vehicle gauges.
       </p>
     </div>

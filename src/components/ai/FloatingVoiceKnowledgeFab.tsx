@@ -178,15 +178,15 @@ export const FloatingVoiceKnowledgeFab: React.FC<FloatingVoiceKnowledgeFabProps>
           role="status"
           className={
             dockedInline
-              ? 'pointer-events-auto absolute bottom-full right-0 mb-2 w-[260px] rounded-lg border border-amber-500/60 bg-[#0B1528] px-2.5 py-1.5 font-mono text-[10px] text-amber-200 shadow-xl flex items-center justify-between gap-2 z-50'
-              : 'pointer-events-auto max-w-[280px] rounded border border-amber-500/60 bg-[#0B1528] px-2.5 py-1.5 font-mono text-[10px] text-amber-200 shadow-lg flex items-center justify-between gap-2'
+              ? 'pointer-events-auto absolute bottom-full right-0 mb-2 w-[260px] rounded-lg border border-[#D2A052]/60 bg-[#18222C] px-2.5 py-1.5 font-mono text-[10px] text-[#E4BA75] shadow-xl flex items-center justify-between gap-2 z-50'
+              : 'pointer-events-auto max-w-[280px] rounded border border-[#D2A052]/60 bg-[#18222C] px-2.5 py-1.5 font-mono text-[10px] text-[#E4BA75] shadow-lg flex items-center justify-between gap-2'
           }
         >
           <span>{micFallbackNotice}</span>
           <button
             type="button"
             onClick={() => setMicFallbackNotice(null)}
-            className="text-amber-300 hover:text-white cursor-pointer shrink-0"
+            className="text-[#E4BA75] hover:text-[#F0F0ED] cursor-pointer shrink-0"
             aria-label="Dismiss microphone notice"
           >
             ×
@@ -194,7 +194,7 @@ export const FloatingVoiceKnowledgeFab: React.FC<FloatingVoiceKnowledgeFabProps>
         </div>
       )}
 
-      <div className="pointer-events-auto flex items-center rounded-lg border border-cyan-500/55 bg-[#070E1B]/95 shadow-[0_0_14px_rgba(25,200,245,0.14)] overflow-hidden">
+      <div className="pointer-events-auto flex items-center rounded-lg border border-[#384550] bg-[#18222C] shadow-[0_8px_24px_rgba(0,0,0,0.45)] overflow-hidden">
         <button
           type="button"
           data-testid="floating-fab-quick-mic"
@@ -209,10 +209,10 @@ export const FloatingVoiceKnowledgeFab: React.FC<FloatingVoiceKnowledgeFabProps>
               ? 'Magsalita para magtanong sa AI at Knowledge DB'
               : 'Speak to query Voice Coach & Knowledge DB'
           }
-          className={`${buttonHeightClass} px-2 sm:px-2.5 flex items-center justify-center border-r border-slate-800 transition-colors cursor-pointer whitespace-nowrap ${
+          className={`${buttonHeightClass} px-2 sm:px-2.5 flex items-center justify-center border-r border-[#303D48] transition-colors cursor-pointer whitespace-nowrap ${
             isListening
-              ? 'bg-rose-950/80 text-rose-200'
-              : 'bg-[#0B1528] text-cyan-300 hover:bg-cyan-950/60 hover:text-cyan-100'
+              ? 'bg-[#CF6464]/20 text-[#E59292]'
+              : 'bg-[#202B35] text-[#B8C1CA] hover:bg-[#263440] hover:text-[#F0F0ED]'
           }`}
         >
           {isListening ? <MicOff className="w-3.5 h-3.5" /> : <Mic className="w-3.5 h-3.5" />}
@@ -227,10 +227,10 @@ export const FloatingVoiceKnowledgeFab: React.FC<FloatingVoiceKnowledgeFabProps>
           }}
           aria-label="Open Voice Coach and End-to-End Knowledge Database"
           title="Open Unified Voice Coach, Diagnostic AI & Knowledge DB"
-          className={`${buttonHeightClass} px-2.5 sm:px-3 flex items-center gap-1.5 bg-[#070E1B] hover:bg-[#0D1A30] text-slate-100 transition-colors cursor-pointer whitespace-nowrap`}
+          className={`${buttonHeightClass} px-2.5 sm:px-3 flex items-center gap-1.5 bg-[#18222C] hover:bg-[#263440] text-[#F0F0ED] transition-colors cursor-pointer whitespace-nowrap`}
         >
           <div className="relative flex items-center justify-center shrink-0">
-            <Headphones className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+            <Headphones className="w-3.5 h-3.5 text-[#B58A58] shrink-0" />
             {isTelemetryStreaming && (
               <span
                 data-testid="fab-telemetry-streaming-indicator"
@@ -241,8 +241,8 @@ export const FloatingVoiceKnowledgeFab: React.FC<FloatingVoiceKnowledgeFabProps>
                     : 'Live Telemetry: Actively streaming to AI'
                 }
               >
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400"></span>
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#4D9A78] opacity-75"></span>
+                <span className="relative inline-flex rounded-full h-2 w-2 bg-[#4D9A78]"></span>
               </span>
             )}
           </div>
@@ -260,7 +260,7 @@ export const FloatingVoiceKnowledgeFab: React.FC<FloatingVoiceKnowledgeFabProps>
           }}
           aria-label="Open End-to-End Knowledge Database"
           title="Open End-to-End Verified Knowledge DB & Safety Audit"
-          className={`${buttonHeightClass} px-2 sm:px-2.5 flex items-center gap-1 border-l border-slate-800 bg-[#0B1528] hover:bg-cyan-950/60 text-emerald-300 hover:text-emerald-200 transition-colors cursor-pointer whitespace-nowrap`}
+          className={`${buttonHeightClass} px-2 sm:px-2.5 flex items-center gap-1 border-l border-[#303D48] bg-[#202B35] hover:bg-[#263440] text-[#7BC4A3] hover:text-[#F0F0ED] transition-colors cursor-pointer whitespace-nowrap`}
         >
           <Database className="w-3 h-3 shrink-0" />
           <span className="font-mono text-[10px] font-semibold tabular-nums">

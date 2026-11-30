@@ -605,58 +605,58 @@ export const OfflineAssistantModal: React.FC<OfflineAssistantModalProps> = ({
   const renderBadgeIcon = (kind: AssistantCitation['kind']) => {
     switch (kind) {
       case 'OEM_MANUAL':
-        return <BookOpen className="w-3 h-3 text-amber-400" />;
+        return <BookOpen className="w-3 h-3 text-[#B58A58]" />;
       case 'ECU_PINOUT':
-        return <Cpu className="w-3 h-3 text-amber-300" />;
+        return <Cpu className="w-3 h-3 text-[#B8C1CA]" />;
       case 'PCB_HOTSPOT':
-        return <Layers className="w-3 h-3 text-amber-400" />;
+        return <Layers className="w-3 h-3 text-[#D2A052]" />;
       case 'PH_SCENARIO':
-        return <Database className="w-3 h-3 text-cyan-300" />;
+        return <Database className="w-3 h-3 text-[#6D9FC4]" />;
       case 'SAVED_DB_LOG':
       case 'SAVED_BENCH':
-        return <Database className="w-3 h-3 text-emerald-400" />;
+        return <Database className="w-3 h-3 text-[#4D9A78]" />;
       default:
-        return <Activity className="w-3 h-3 text-slate-300" />;
+        return <Activity className="w-3 h-3 text-[#AEB9C4]" />;
     }
   };
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-5 bg-black/80">
-      <div className="relative w-full max-w-4xl h-[88vh] flex flex-col hud-panel rounded-[3px] border-[#3c4554] shadow-2xl overflow-hidden font-mono text-slate-100">
+      <div className="relative w-full max-w-4xl h-[88vh] flex flex-col rounded-lg border border-[#384550] bg-[#111820] shadow-2xl overflow-hidden font-mono text-[#F0F0ED]">
         {/* Header */}
-        <div className="flex items-center justify-between px-4 py-3 hud-header shrink-0">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-[2px] hw-lcd-well border-emerald-700/60 flex items-center justify-center">
-              <Bot className="w-4 h-4 text-emerald-400" />
+        <div className="flex items-center justify-between px-4 py-3 border-b border-[#384550] bg-[#18222C] shrink-0 gap-2">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-8 h-8 rounded border border-[#4D9A78]/55 bg-[#202B35] flex items-center justify-center shrink-0">
+              <Bot className="w-4 h-4 text-[#4D9A78]" />
             </div>
-            <div>
+            <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
-                <h2 className="text-base font-hud font-bold text-slate-100 tracking-wide uppercase">
+                <h2 className="text-base font-hud font-bold text-[#F0F0ED] tracking-wide uppercase">
                   Diagnostic Intelligence & Local-First Knowledge Center
                 </h2>
-                <span className="text-[9px] font-bold px-2 py-0.5 rounded-[2px] bg-[#0c1a12] border border-emerald-700/70 text-emerald-300 flex items-center gap-1">
+                <span className="text-[9px] font-bold px-2 py-0.5 rounded bg-[#4D9A78]/12 border border-[#4D9A78]/55 text-[#7BC4A3] flex items-center gap-1">
                   <WifiOff className="w-2.5 h-2.5" />
                   LOCAL-FIRST READY
                 </span>
-                <span className="text-[9px] font-bold px-2 py-0.5 rounded-[2px] bg-[#0e1624] border border-cyan-700/70 text-cyan-300 flex items-center gap-1">
-                  <ShieldCheck className="w-2.5 h-2.5 text-cyan-400" />
+                <span className="text-[9px] font-bold px-2 py-0.5 rounded bg-[#6D9FC4]/15 border border-[#6D9FC4]/55 text-[#96BEDD] flex items-center gap-1">
+                  <ShieldCheck className="w-2.5 h-2.5 text-[#6D9FC4]" />
                   SIMULATION MODE · SAFETY INTERLOCK ON
                 </span>
               </div>
-              <p className="text-[10px] text-slate-400 font-sans mt-0.5">
+              <p className="text-[10px] text-[#AEB9C4] font-sans mt-0.5">
                 {botEngine.indexedCount} Static + {knowledgeStats.approvedCount} Learned Verified Records · {knowledgeStats.totalReuseHits} Offline Reuse Hits
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1.5 shrink-0">
             <LocalAiStatusBadge variant="drawer" lang={loadPersistedBilingualLang()} />
             <button
               onClick={handleToggleAutoSpeak}
-              className={`hw-btn p-1.5 rounded-[2px] transition flex items-center gap-1 text-[11px] font-mono ${
+              className={`p-1.5 rounded border transition flex items-center gap-1 text-[11px] font-mono cursor-pointer ${
                 voiceState.autoSpeakReplies
-                  ? 'hw-btn-green'
-                  : 'text-slate-400 hover:text-white'
+                  ? 'border-[#4D9A78]/60 bg-[#4D9A78]/15 text-[#7BC4A3]'
+                  : 'border-[#384550] bg-[#202B35] text-[#AEB9C4] hover:text-[#F0F0ED]'
               }`}
               title={
                 voiceState.autoSpeakReplies
@@ -665,9 +665,9 @@ export const OfflineAssistantModal: React.FC<OfflineAssistantModalProps> = ({
               }
             >
               {voiceState.autoSpeakReplies ? (
-                <Volume2 className="w-4 h-4 text-emerald-400" />
+                <Volume2 className="w-4 h-4 text-[#4D9A78]" />
               ) : (
-                <VolumeX className="w-4 h-4 text-slate-400" />
+                <VolumeX className="w-4 h-4 text-[#8795A2]" />
               )}
               <span className="hidden sm:inline text-[10px]">
                 {voiceState.autoSpeakReplies ? 'Voice ON' : 'Muted'}
@@ -676,14 +676,14 @@ export const OfflineAssistantModal: React.FC<OfflineAssistantModalProps> = ({
 
             <button
               onClick={handleResetChat}
-              className="hw-btn p-1.5 rounded-[2px] text-slate-400 hover:text-white transition"
+              className="p-1.5 rounded border border-[#384550] bg-[#202B35] hover:bg-[#263440] text-[#AEB9C4] hover:text-[#F0F0ED] transition cursor-pointer"
               title="Reset Chat"
             >
               <RotateCcw className="w-4 h-4" />
             </button>
             <button
               onClick={onClose}
-              className="hw-btn p-1.5 rounded-[2px] text-slate-400 hover:text-white transition"
+              className="p-1.5 rounded border border-[#384550] bg-[#202B35] hover:bg-[#263440] text-[#AEB9C4] hover:text-[#F0F0ED] transition cursor-pointer"
               title="Close Assistant"
             >
               <X className="w-5 h-5" />
@@ -692,33 +692,33 @@ export const OfflineAssistantModal: React.FC<OfflineAssistantModalProps> = ({
         </div>
 
         {/* Navigation Section Tabs (Section 10) */}
-        <div className="px-4 py-1.5 bg-[#0e1218] border-b border-[#2b313c] flex items-center justify-between gap-2 flex-wrap shrink-0">
+        <div className="px-4 py-1.5 bg-[#18222C] border-b border-[#384550] flex items-center justify-between gap-2 flex-wrap shrink-0">
           <div className="flex items-center gap-1.5">
             <button
               type="button"
               onClick={() => setActiveSection('ASSISTANT_BRIDGE')}
-              className={`px-2.5 py-1 rounded-[2px] text-[10px] font-bold uppercase tracking-wider transition flex items-center gap-1.5 ${
+              className={`px-2.5 py-1 rounded text-[10px] font-bold uppercase tracking-wider transition flex items-center gap-1.5 cursor-pointer ${
                 activeSection === 'ASSISTANT_BRIDGE'
-                  ? 'bg-amber-500/20 border border-amber-500/70 text-amber-200'
-                  : 'bg-[#151a22] border border-[#2b313c] text-slate-400 hover:text-slate-200'
+                  ? 'bg-[#263440] border border-[#B58A58] text-[#F0F0ED]'
+                  : 'bg-[#202B35] border border-[#384550] text-[#8795A2] hover:text-[#AEB9C4]'
               }`}
             >
-              <Zap className="w-3 h-3" />
+              <Zap className="w-3 h-3 text-[#B58A58]" />
               <span>Voice & Diagnostic Bridge</span>
             </button>
             <button
               type="button"
               onClick={() => setActiveSection('KNOWLEDGE_CENTER')}
-              className={`px-2.5 py-1 rounded-[2px] text-[10px] font-bold uppercase tracking-wider transition flex items-center gap-1.5 ${
+              className={`px-2.5 py-1 rounded text-[10px] font-bold uppercase tracking-wider transition flex items-center gap-1.5 cursor-pointer ${
                 activeSection === 'KNOWLEDGE_CENTER'
-                  ? 'bg-emerald-500/20 border border-emerald-500/70 text-emerald-200'
-                  : 'bg-[#151a22] border border-[#2b313c] text-slate-400 hover:text-slate-200'
+                  ? 'bg-[#263440] border border-[#4D9A78]/70 text-[#7BC4A3]'
+                  : 'bg-[#202B35] border border-[#384550] text-[#8795A2] hover:text-[#AEB9C4]'
               }`}
             >
               <Database className="w-3 h-3" />
               <span>Knowledge Center ({knowledgeStats.totalRecords})</span>
               {knowledgeStats.conflictCount > 0 && (
-                <span className="px-1.5 py-0.2 bg-rose-900/70 border border-rose-500/60 text-rose-200 rounded-[2px] text-[9px]">
+                <span className="px-1.5 py-0.2 bg-[#CF6464]/15 border border-[#CF6464]/60 text-[#E59292] rounded text-[9px]">
                   {knowledgeStats.conflictCount} Conflict
                 </span>
               )}
@@ -726,10 +726,10 @@ export const OfflineAssistantModal: React.FC<OfflineAssistantModalProps> = ({
             <button
               type="button"
               onClick={() => setActiveSection('SAFETY_AUDIT')}
-              className={`px-2.5 py-1 rounded-[2px] text-[10px] font-bold uppercase tracking-wider transition flex items-center gap-1.5 ${
+              className={`px-2.5 py-1 rounded text-[10px] font-bold uppercase tracking-wider transition flex items-center gap-1.5 cursor-pointer ${
                 activeSection === 'SAFETY_AUDIT'
-                  ? 'bg-cyan-500/20 border border-cyan-500/70 text-cyan-200'
-                  : 'bg-[#151a22] border border-[#2b313c] text-slate-400 hover:text-slate-200'
+                  ? 'bg-[#263440] border border-[#6D9FC4]/70 text-[#96BEDD]'
+                  : 'bg-[#202B35] border border-[#384550] text-[#8795A2] hover:text-[#AEB9C4]'
               }`}
             >
               <ShieldCheck className="w-3 h-3" />
@@ -737,19 +737,19 @@ export const OfflineAssistantModal: React.FC<OfflineAssistantModalProps> = ({
             </button>
           </div>
 
-          <div className="flex items-center gap-3 text-[10px] text-slate-300 tabular-nums">
+          <div className="flex items-center gap-3 text-[10px] text-[#AEB9C4] tabular-nums">
             <span>
               PSU:{' '}
-              <strong className={liveContext.powerSupply.isOutputEnabled ? 'text-emerald-400' : 'text-rose-400'}>
+              <strong className={liveContext.powerSupply.isOutputEnabled ? 'text-[#4D9A78]' : 'text-[#CF6464]'}>
                 {liveContext.powerSupply.isOutputEnabled ? `${liveContext.powerSupply.voltageSetting.toFixed(1)}V ON` : 'OFF'}
               </strong>
             </span>
             <span>
-              DRAW: <strong className="text-amber-300">{liveContext.supplyCurrentDrawAmps.toFixed(2)}A</strong>
+              DRAW: <strong className="text-[#D2A052]">{liveContext.supplyCurrentDrawAmps.toFixed(2)}A</strong>
             </span>
             <span>
               DTCs:{' '}
-              <strong className={liveContext.activeDTCs.length > 0 ? 'text-rose-400' : 'text-emerald-400'}>
+              <strong className={liveContext.activeDTCs.length > 0 ? 'text-[#CF6464]' : 'text-[#4D9A78]'}>
                 {liveContext.activeDTCs.length > 0
                   ? liveContext.activeDTCs.map((d) => d.code).join(', ')
                   : 'NONE'}
@@ -760,9 +760,9 @@ export const OfflineAssistantModal: React.FC<OfflineAssistantModalProps> = ({
 
         {/* Pending Safety Confirmation Bar */}
         {voiceState.pendingAction && (
-          <div className="px-4 py-2 bg-[#231908] border-b border-amber-500/80 flex items-center justify-between gap-2 flex-wrap shrink-0">
-            <div className="flex items-center gap-2 text-[11px] text-amber-200">
-              <ShieldAlert className="w-4 h-4 text-amber-400 shrink-0" />
+          <div className="px-4 py-2 bg-[#D2A052]/12 border-b border-[#D2A052]/65 flex items-center justify-between gap-2 flex-wrap shrink-0">
+            <div className="flex items-center gap-2 text-[11px] text-[#E4BA75]">
+              <ShieldAlert className="w-4 h-4 text-[#D2A052] shrink-0" />
               <div>
                 <span className="font-bold uppercase">Safety Authorization Pending: </span>
                 <span>{voiceState.pendingAction.actionSummary}</span>
@@ -772,14 +772,14 @@ export const OfflineAssistantModal: React.FC<OfflineAssistantModalProps> = ({
               <button
                 type="button"
                 onClick={handleConfirmPendingAction}
-                className="hw-btn hw-btn-green px-2.5 py-1 rounded-[2px] text-[10px] font-bold uppercase"
+                className="px-2.5 py-1 rounded border border-[#4D9A78]/65 bg-[#4D9A78]/15 hover:bg-[#4D9A78]/25 text-[#7BC4A3] text-[10px] font-bold uppercase cursor-pointer"
               >
                 Confirm & Execute
               </button>
               <button
                 type="button"
                 onClick={handleCancelPendingAction}
-                className="hw-btn px-2.5 py-1 rounded-[2px] text-[10px] text-rose-300 border-rose-700/70 uppercase"
+                className="px-2.5 py-1 rounded border border-[#CF6464]/65 bg-[#CF6464]/12 hover:bg-[#CF6464]/20 text-[10px] text-[#E59292] uppercase cursor-pointer"
               >
                 Cancel
               </button>
@@ -790,13 +790,13 @@ export const OfflineAssistantModal: React.FC<OfflineAssistantModalProps> = ({
         {/* TAB 1: VOICE & DIAGNOSTIC BRIDGE */}
         {activeSection === 'ASSISTANT_BRIDGE' && (
           <>
-            <div className="px-4 py-2 bg-[#0e1116] border-b border-[#2b313c] flex items-center justify-between gap-2 overflow-x-auto scrollbar-none shrink-0">
+            <div className="px-4 py-2 bg-[#18222C] border-b border-[#384550] flex items-center justify-between gap-2 overflow-x-auto scrollbar-none shrink-0">
               <div className="flex items-center gap-1.5">
                 {STARTER_PROMPTS.map((p, idx) => (
                   <button
                     key={idx}
                     onClick={() => sendQuery(p)}
-                    className="hw-btn text-[10px] px-2.5 py-1 rounded-[2px] text-slate-300 hover:text-amber-200 hover:border-amber-500/60 whitespace-nowrap transition"
+                    className="border border-[#384550] bg-[#202B35] hover:bg-[#263440] hover:border-[#B58A58] text-[10px] px-2.5 py-1 rounded text-[#AEB9C4] hover:text-[#F0F0ED] whitespace-nowrap transition cursor-pointer"
                   >
                     {p}
                   </button>
@@ -804,14 +804,14 @@ export const OfflineAssistantModal: React.FC<OfflineAssistantModalProps> = ({
               </div>
               <button
                 onClick={() => sendQuery('Diagnose my current bench')}
-                className="hw-btn hw-btn-green px-2 py-0.5 rounded-[2px] text-[10px] font-bold flex items-center gap-1 shrink-0 transition"
+                className="border border-[#4D9A78]/65 bg-[#4D9A78]/15 hover:bg-[#4D9A78]/25 text-[#7BC4A3] px-2.5 py-1 rounded text-[10px] font-bold flex items-center gap-1 shrink-0 transition cursor-pointer"
               >
                 <Sparkles className="w-3 h-3" />
                 <span>Diagnose Live Bench</span>
               </button>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-4 bg-[#0a0c10]">
+            <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-4 bg-[#111820]">
               {messages.map((msg) => (
                 <div
                   key={msg.id}
@@ -821,10 +821,10 @@ export const OfflineAssistantModal: React.FC<OfflineAssistantModalProps> = ({
                 >
                   <div className="flex items-center gap-2">
                     <div
-                      className={`rounded-[2px] px-3.5 py-2.5 text-xs font-sans leading-relaxed whitespace-pre-wrap border ${
+                      className={`rounded px-3.5 py-2.5 text-xs font-sans leading-relaxed whitespace-pre-wrap border ${
                         msg.role === 'user'
-                          ? 'bg-[#241b0c] border-amber-500/60 text-amber-100'
-                          : 'bg-[#151920] border-[#2b313c] text-slate-200'
+                          ? 'bg-[#263440] border-[#B58A58]/70 text-[#F0F0ED]'
+                          : 'bg-[#202B35] border-[#384550] text-[#F0F0ED]'
                       }`}
                     >
                       {msg.text}
@@ -833,37 +833,37 @@ export const OfflineAssistantModal: React.FC<OfflineAssistantModalProps> = ({
                     {msg.role === 'assistant' && voiceState.hasSpeechSynthesis && (
                       <button
                         onClick={() => handleSpeakMessage(msg.text)}
-                        className="hw-btn p-1 rounded-[2px] text-slate-400 hover:text-emerald-400 transition shrink-0"
+                        className="p-1.5 rounded border border-[#384550] bg-[#202B35] hover:bg-[#263440] text-[#AEB9C4] hover:text-[#4D9A78] transition shrink-0 cursor-pointer"
                         title={voiceState.isSpeaking ? 'Stop speaking' : 'Read message aloud (offline voice)'}
                       >
-                        <Volume2 className={`w-3.5 h-3.5 ${voiceState.isSpeaking ? 'text-emerald-400' : ''}`} />
+                        <Volume2 className={`w-3.5 h-3.5 ${voiceState.isSpeaking ? 'text-[#4D9A78]' : ''}`} />
                       </button>
                     )}
                   </div>
 
                   {msg.citations && msg.citations.length > 0 && (
                     <div className="w-full flex flex-col gap-1.5 mt-0.5">
-                      <span className="text-[9px] text-slate-500 uppercase tracking-wider font-mono">
+                      <span className="text-[9px] text-[#8795A2] uppercase tracking-wider font-mono">
                         Matched Knowledge Sources ({msg.citations.length}):
                       </span>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
                         {msg.citations.slice(0, 4).map((cit) => (
                           <div
                             key={cit.id}
-                            className="hw-lcd-well rounded-[2px] p-2 flex flex-col justify-between gap-1.5"
+                            className="rounded border border-[#384550] bg-[#18222C] p-2.5 flex flex-col justify-between gap-1.5"
                           >
                             <div className="flex items-start justify-between gap-2">
                               <div className="flex items-center gap-1.5 min-w-0">
                                 {renderBadgeIcon(cit.kind)}
-                                <span className="text-[10px] font-bold text-slate-200 truncate">
+                                <span className="text-[10px] font-bold text-[#F0F0ED] truncate">
                                   {cit.title}
                                 </span>
                               </div>
-                              <span className="text-[9px] text-slate-500 font-mono shrink-0">
+                              <span className="text-[9px] text-[#8795A2] font-mono shrink-0">
                                 {cit.kind.replace(/_/g, ' ')}
                               </span>
                             </div>
-                            <p className="text-[10px] text-slate-400 font-sans line-clamp-2">
+                            <p className="text-[10px] text-[#AEB9C4] font-sans line-clamp-2">
                               {cit.snippet}
                             </p>
                             {cit.actionTab && (
@@ -872,7 +872,7 @@ export const OfflineAssistantModal: React.FC<OfflineAssistantModalProps> = ({
                                   onNavigateTab(cit.actionTab!, cit.targetPinId);
                                   onClose();
                                 }}
-                                className="self-start text-[10px] text-amber-300 hover:text-amber-200 flex items-center gap-1 font-mono font-semibold"
+                                className="self-start text-[10px] text-[#B58A58] hover:text-[#C39866] flex items-center gap-1 font-mono font-semibold cursor-pointer"
                               >
                                 <span>Open {cit.actionTab.replace('_', ' ')}</span>
                                 <ArrowRight className="w-3 h-3" />
@@ -890,7 +890,7 @@ export const OfflineAssistantModal: React.FC<OfflineAssistantModalProps> = ({
                         <button
                           key={i}
                           onClick={() => sendQuery(sp)}
-                          className="hw-btn text-[10px] px-2 py-0.5 rounded-[2px] text-amber-200 transition font-sans"
+                          className="border border-[#384550] bg-[#202B35] hover:border-[#B58A58] hover:bg-[#263440] text-[10px] px-2 py-0.5 rounded text-[#AEB9C4] hover:text-[#F0F0ED] transition font-sans cursor-pointer"
                         >
                           {sp}
                         </button>
@@ -918,11 +918,11 @@ export const OfflineAssistantModal: React.FC<OfflineAssistantModalProps> = ({
 
         {/* Voice Listening Wave & Live Interim Transcript Indicator */}
         {voiceState.isListening && (
-          <div className="px-4 py-1.5 bg-[#1c1507] border-t border-amber-500/60 flex items-center justify-between text-[11px] text-amber-200 shrink-0 animate-in fade-in">
+          <div className="px-4 py-1.5 bg-[#D2A052]/12 border-t border-[#D2A052]/60 flex items-center justify-between text-[11px] text-[#E4BA75] shrink-0 animate-in fade-in">
             <div className="flex items-center gap-2 min-w-0">
-              <span className="w-2.5 h-2.5 rounded-full bg-amber-400 animate-ping shrink-0" />
+              <span className="w-2.5 h-2.5 rounded-full bg-[#D2A052] animate-ping shrink-0" />
               <span className="font-bold shrink-0">Listening:</span>
-              <span className="text-slate-200 font-mono text-[10px] truncate">
+              <span className="text-[#F0F0ED] font-mono text-[10px] truncate">
                 {voiceState.interimTranscript
                   ? `"${voiceState.interimTranscript}"`
                   : '(Try: "Attach black probe to ground", "Set multimeter to 20 volts")'}
@@ -931,19 +931,19 @@ export const OfflineAssistantModal: React.FC<OfflineAssistantModalProps> = ({
             <button
               type="button"
               onClick={() => offlineVoiceAssistant.stopListening()}
-              className="hw-btn text-[10px] text-rose-300 hover:text-white px-2 py-0.5 rounded-[2px] border-rose-700/70 shrink-0"
+              className="border border-[#CF6464]/65 bg-[#CF6464]/12 hover:bg-[#CF6464]/20 text-[10px] text-[#E59292] hover:text-[#F0F0ED] px-2 py-0.5 rounded shrink-0 cursor-pointer"
             >
               Cancel
             </button>
           </div>
         )}
         {voiceState.error && (
-          <div className="px-4 py-1.5 bg-[#1c1507] border-t border-amber-500/50 flex items-center justify-between text-[10px] text-amber-200 shrink-0">
+          <div className="px-4 py-1.5 bg-[#D2A052]/12 border-t border-[#D2A052]/55 flex items-center justify-between text-[10px] text-[#E4BA75] shrink-0">
             <span>{voiceState.error}</span>
             <button
               type="button"
               onClick={() => offlineVoiceAssistant.clearError()}
-              className="text-amber-300 hover:text-white px-1.5"
+              className="text-[#E4BA75] hover:text-[#F0F0ED] px-1.5 cursor-pointer"
             >
               Dismiss
             </button>
@@ -956,16 +956,16 @@ export const OfflineAssistantModal: React.FC<OfflineAssistantModalProps> = ({
             e.preventDefault();
             sendQuery(input);
           }}
-          className="p-3 bg-[#13171e] border-t border-[#2b313c] flex items-center gap-2 shrink-0"
+          className="p-3 bg-[#18222C] border-t border-[#384550] flex items-center gap-2 shrink-0"
         >
           {voiceState.hasSpeechRecognition && (
             <button
               type="button"
               onClick={handleToggleVoiceInput}
-              className={`hw-btn p-2 rounded-[2px] transition flex items-center justify-center ${
+              className={`p-2 rounded border transition flex items-center justify-center cursor-pointer ${
                 voiceState.isListening
-                  ? 'hw-btn-amber animate-pulse'
-                  : 'text-slate-300 hover:text-amber-300'
+                  ? 'border-[#D2A052] bg-[#D2A052]/20 text-[#E4BA75] animate-pulse'
+                  : 'border-[#384550] bg-[#202B35] text-[#AEB9C4] hover:text-[#F0F0ED] hover:border-[#B58A58]'
               }`}
               title={
                 voiceState.isListening
@@ -986,12 +986,12 @@ export const OfflineAssistantModal: React.FC<OfflineAssistantModalProps> = ({
                 ? 'Listening to your voice command...'
                 : 'Type or speak command ("Set voltage to 12V", "Attach probe to pin 7", "Confirm")...'
             }
-            className="hw-lcd-well flex-1 rounded-[2px] px-3.5 py-2 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-amber-500 font-sans"
+            className="flex-1 rounded border border-[#384550] bg-[#111820] px-3.5 py-2 text-xs text-[#F0F0ED] placeholder-[#8795A2] focus:outline-none focus:border-[#B58A58] font-sans"
           />
           <button
             type="submit"
             disabled={!input.trim()}
-            className="hw-btn hw-btn-amber px-4 py-2 disabled:opacity-50 rounded-[2px] text-xs font-bold flex items-center gap-1.5 transition"
+            className="px-4 py-2 rounded bg-[#B58A58] hover:bg-[#C39866] disabled:opacity-50 text-[#111820] text-xs font-bold flex items-center gap-1.5 transition cursor-pointer"
           >
             <Send className="w-3.5 h-3.5" />
             <span>Send</span>

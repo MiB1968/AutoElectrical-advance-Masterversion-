@@ -109,15 +109,15 @@ function getCylinderChipTone(
   isFiring: boolean
 ): string {
   if (injStatus === 'SHORT' || coilStatus === 'SHORT' || injStatus === 'FAULT' || coilStatus === 'FAULT') {
-    return 'border-rose-500/80 bg-rose-950/90 text-rose-200';
+    return 'border-[#CF6464]/80 bg-[#CF6464]/20 text-[#E59292]';
   }
   if (injStatus === 'OPEN' || coilStatus === 'OPEN' || injStatus === 'HIGH_R' || coilStatus === 'HIGH_R') {
-    return 'border-amber-500/80 bg-amber-950/90 text-amber-200';
+    return 'border-[#D2A052]/80 bg-[#D2A052]/20 text-[#E4BA75]';
   }
   if (isFiring) {
-    return 'border-emerald-500/60 bg-emerald-950/75 text-emerald-200';
+    return 'border-[#4D9A78]/65 bg-[#4D9A78]/20 text-[#7BC4A3]';
   }
-  return 'border-[#203653] bg-[#07101d] text-slate-300';
+  return 'border-[#384550] bg-[#111820] text-[#AEB9C4]';
 }
 
 const ThreeDViewportComponent: React.FC<ThreeDViewportProps> = ({
@@ -418,7 +418,7 @@ const ThreeDViewportComponent: React.FC<ThreeDViewportProps> = ({
       data-fault-mesh={showFaultWireOverlay ? 'on' : 'off'}
       data-fault-severity={engineBlockFaultOverlay.overallSeverity}
       data-sync-mode={twinSyncMode}
-      className="relative flex-1 min-h-[240px] w-full h-full rounded-[3px] overflow-hidden border border-[#2f3745] bg-[#0b111b]"
+      className="relative flex-1 min-h-[240px] w-full h-full rounded-[3px] overflow-hidden border border-[#384550] bg-[#111820]"
     >
       {/* Isolated WebGL Canvas Mount pinned to 100% viewport bounds */}
       <div ref={mountRef} className="absolute inset-0 w-full h-full" />
@@ -430,18 +430,18 @@ const ThreeDViewportComponent: React.FC<ThreeDViewportProps> = ({
             <polyline
               points={`${projectedCallout.x},${projectedCallout.y} ${projectedCallout.x},${Math.max(60, projectedCallout.y - 34)} ${projectedCallout.x + 22},${Math.max(60, projectedCallout.y - 34)}`}
               fill="none"
-              stroke="#f59e0b"
+              stroke="#B58A58"
               strokeWidth="1.25"
               strokeDasharray="2,2"
             />
-            <circle cx={projectedCallout.x} cy={projectedCallout.y} r="3" fill="#f59e0b" />
+            <circle cx={projectedCallout.x} cy={projectedCallout.y} r="3" fill="#B58A58" />
           </svg>
           <div
             style={{
               left: `${projectedCallout.x + 24}px`,
               top: `${Math.max(48, projectedCallout.y - 45)}px`,
             }}
-            className="absolute bg-[#0C1524] border border-[#19C8F5]/60 rounded px-1.5 py-0.5 text-[9.5px] font-mono font-bold text-[#EAF3FF] whitespace-nowrap shadow-lg"
+            className="absolute bg-[#18222C] border border-[#B58A58]/70 rounded px-1.5 py-0.5 text-[9.5px] font-mono font-bold text-[#F0F0ED] whitespace-nowrap shadow-lg"
           >
             {projectedCallout.label}
           </div>
@@ -450,13 +450,13 @@ const ThreeDViewportComponent: React.FC<ThreeDViewportProps> = ({
 
       {/* WebGL Error / Context Loss Fallback */}
       {(initError || contextLost) && (
-        <div className="absolute inset-0 z-30 flex items-center justify-center bg-[#060B14]/95 p-4">
-          <div className="max-w-sm rounded-lg border border-[#FFB020]/50 bg-[#0E192A] p-4 text-center font-mono">
-            <AlertTriangle className="w-7 h-7 text-[#FFB020] mx-auto mb-2" />
-            <h3 className="font-hud text-xs font-bold text-[#EAF3FF] uppercase tracking-wider">
+        <div className="absolute inset-0 z-30 flex items-center justify-center bg-[#111820]/95 p-4">
+          <div className="max-w-sm rounded-lg border border-[#D2A052]/55 bg-[#18222C] p-4 text-center font-mono">
+            <AlertTriangle className="w-7 h-7 text-[#D2A052] mx-auto mb-2" />
+            <h3 className="font-hud text-xs font-bold text-[#F0F0ED] uppercase tracking-wider">
               {contextLost ? 'WebGL Context Interrupted' : '3D EMS Viewport Unavailable'}
             </h3>
-            <p className="mt-1.5 text-[11px] font-sans text-[#91A4BD]">
+            <p className="mt-1.5 text-[11px] font-sans text-[#AEB9C4]">
               {initError || 'GPU context paused. Switch view or reload to restore 3D rendering.'}
             </p>
           </div>
@@ -471,40 +471,40 @@ const ThreeDViewportComponent: React.FC<ThreeDViewportProps> = ({
             : compact
               ? 'sm:w-[350px]'
               : 'sm:w-[395px]'
-        } rounded-md border border-[#203653] bg-[#0C1524]/92 px-2 py-1.5 shadow-xl pointer-events-auto`}
+        } rounded-md border border-[#384550] bg-[#18222C]/92 px-2 py-1.5 shadow-xl pointer-events-auto`}
       >
         <div
           className={`flex items-center justify-between gap-2 ${
-            hudCollapsed ? '' : 'border-b border-[#203653]/85 pb-1.5 mb-1.5'
+            hudCollapsed ? '' : 'border-b border-[#384550] pb-1.5 mb-1.5'
           }`}
         >
           <div className="flex items-center gap-1.5 min-w-0">
             <span
               className={`inline-block w-2 h-2 rounded-full shrink-0 ${
                 isManualReview
-                  ? 'bg-amber-400'
+                  ? 'bg-[#D2A052]'
                   : engineBlockFaultOverlay.overallSeverity === 'CRITICAL'
-                    ? 'bg-rose-500'
+                    ? 'bg-[#CF6464]'
                     : displayedEmsState.isPowerActive
-                      ? 'bg-emerald-400'
-                      : 'bg-slate-500'
+                      ? 'bg-[#4D9A78]'
+                      : 'bg-[#8795A2]'
               }`}
               aria-hidden="true"
             />
-            <Cpu className="w-3.5 h-3.5 text-[#19C8F5] shrink-0" aria-hidden="true" />
-            <span className="font-hud text-[10px] font-bold tracking-wider uppercase text-[#EAF3FF] truncate">
+            <Cpu className="w-3.5 h-3.5 text-[#B8C1CA] shrink-0" aria-hidden="true" />
+            <span className="font-hud text-[10px] font-bold tracking-wider uppercase text-[#F0F0ED] truncate">
               {emsProfile.modelCode}
               {!hudCollapsed &&
                 ` · ${emsProfile.powertrainMode === 'DIESEL_CRDI' ? 'CRDi' : '4-Cyl EFI'}`}
             </span>
             {hudCollapsed && (
-              <span className="hidden sm:inline font-mono text-[9.5px] text-slate-300 tabular-nums whitespace-nowrap">
+              <span className="hidden sm:inline font-mono text-[9.5px] text-[#AEB9C4] tabular-nums whitespace-nowrap">
                 · 1-3-4-2 ·{' '}
-                <strong className={firingOrder.isFiring ? 'text-emerald-300' : 'text-slate-400'}>
+                <strong className={firingOrder.isFiring ? 'text-[#7BC4A3]' : 'text-[#8795A2]'}>
                   {firingOrder.rpm} RPM
                 </strong>{' '}
                 ·{' '}
-                <strong className="text-amber-300">
+                <strong className="text-[#B58A58]">
                   {displayedEmsState.batteryVoltageV.toFixed(1)}V
                 </strong>
               </span>
@@ -527,7 +527,7 @@ const ThreeDViewportComponent: React.FC<ThreeDViewportProps> = ({
                 onClick={onExpandFullView}
                 title="Open full-screen 3D ECU Twin tab"
                 aria-label="Open full-screen 3D ECU Twin tab"
-                className="hw-btn p-1 rounded-[2px] text-slate-300 hover:text-amber-300 cursor-pointer"
+                className="hw-btn p-1 rounded-[2px] text-[#AEB9C4] hover:text-[#B58A58] cursor-pointer"
               >
                 <Maximize2 className="w-3 h-3" />
               </button>
@@ -537,7 +537,7 @@ const ThreeDViewportComponent: React.FC<ThreeDViewportProps> = ({
               onClick={() => setHudCollapsed((prev) => !prev)}
               aria-expanded={!hudCollapsed}
               aria-label={hudCollapsed ? 'Expand EMS telemetry HUD' : 'Collapse EMS telemetry HUD'}
-              className="hw-btn p-0.5 rounded-[2px] text-slate-300 hover:text-amber-300 cursor-pointer"
+              className="hw-btn p-0.5 rounded-[2px] text-[#AEB9C4] hover:text-[#B58A58] cursor-pointer"
             >
               {hudCollapsed ? (
                 <ChevronDown className="w-3.5 h-3.5" />
@@ -554,8 +554,8 @@ const ThreeDViewportComponent: React.FC<ThreeDViewportProps> = ({
             data-testid="engine-fault-overlay-banner"
             className={`mt-1.5 rounded-[2px] border px-2 py-0.5 text-[9.5px] font-mono flex items-center justify-between gap-2 ${
               engineBlockFaultOverlay.overallSeverity === 'CRITICAL'
-                ? 'border-rose-500/70 bg-rose-950/85 text-rose-100'
-                : 'border-amber-500/70 bg-amber-950/85 text-amber-100'
+                ? 'border-[#CF6464]/70 bg-[#CF6464]/18 text-[#E59292]'
+                : 'border-[#D2A052]/70 bg-[#D2A052]/18 text-[#E4BA75]'
             }`}
           >
             <div className="flex items-center gap-1.5 min-w-0">
@@ -583,9 +583,9 @@ const ThreeDViewportComponent: React.FC<ThreeDViewportProps> = ({
         {!hudCollapsed && (
           <div className="space-y-1.5 font-mono">
             {/* Live Firing Order (1-3-4-2) + RPM & Sensor Signal Telemetry Strip */}
-            <div className="flex items-center justify-between gap-1.5 rounded-[2px] border border-[#203653] bg-[#060d18] px-2 py-1 text-[9.5px]">
+            <div className="flex items-center justify-between gap-1.5 rounded-[2px] border border-[#384550] bg-[#111820] px-2 py-1 text-[9.5px]">
               <div className="flex items-center gap-1">
-                <span className="text-[8.5px] uppercase text-slate-400 mr-0.5">Order</span>
+                <span className="text-[8.5px] uppercase text-[#8795A2] mr-0.5">Order</span>
                 {firingOrder.sequence.map((cylNum) => {
                   const cyl = firingOrder.cylinders.find((c) => c.cylinder === cylNum);
                   const tone = getCylinderChipTone(
@@ -605,36 +605,36 @@ const ThreeDViewportComponent: React.FC<ThreeDViewportProps> = ({
                 })}
               </div>
               <div className="flex items-center gap-2 tabular-nums">
-                <span className={firingOrder.isFiring ? 'text-emerald-300 font-bold' : 'text-slate-400'}>
+                <span className={firingOrder.isFiring ? 'text-[#7BC4A3] font-bold' : 'text-[#8795A2]'}>
                   {firingOrder.rpm} RPM
                 </span>
-                <span className="text-amber-300 font-bold">
+                <span className="text-[#B58A58] font-bold">
                   {displayedEmsState.batteryVoltageV.toFixed(1)}V
                 </span>
               </div>
             </div>
 
             {/* Synchronized Sensor Signal Bus Readout */}
-            <div className="grid grid-cols-4 gap-1 rounded-[2px] border border-[#203653] bg-[#060d18] px-2 py-1 text-[9px] tabular-nums">
+            <div className="grid grid-cols-4 gap-1 rounded-[2px] border border-[#384550] bg-[#111820] px-2 py-1 text-[9px] tabular-nums">
               <div>
-                <div className="text-[8px] text-slate-400 uppercase">TPS</div>
-                <div className="text-sky-300 font-bold">{sensorSignals.tpsVoltageV.toFixed(2)}V</div>
+                <div className="text-[8px] text-[#8795A2] uppercase">TPS</div>
+                <div className="text-[#96BEDD] font-bold">{sensorSignals.tpsVoltageV.toFixed(2)}V</div>
               </div>
               <div>
-                <div className="text-[8px] text-slate-400 uppercase">MAP</div>
-                <div className="text-sky-300 font-bold">{sensorSignals.mapVoltageV.toFixed(2)}V</div>
+                <div className="text-[8px] text-[#8795A2] uppercase">MAP</div>
+                <div className="text-[#96BEDD] font-bold">{sensorSignals.mapVoltageV.toFixed(2)}V</div>
               </div>
               <div>
-                <div className="text-[8px] text-slate-400 uppercase">VREF</div>
-                <div className="text-emerald-300 font-bold">{sensorSignals.vrefVoltageV.toFixed(2)}V</div>
+                <div className="text-[8px] text-[#8795A2] uppercase">VREF</div>
+                <div className="text-[#7BC4A3] font-bold">{sensorSignals.vrefVoltageV.toFixed(2)}V</div>
               </div>
               <div>
-                <div className="text-[8px] text-slate-400 uppercase">SGND Δ</div>
+                <div className="text-[8px] text-[#8795A2] uppercase">SGND Δ</div>
                 <div
                   className={
                     displayedEmsState.grounds.hasGroundFault
-                      ? 'text-rose-400 font-bold'
-                      : 'text-emerald-300 font-bold'
+                      ? 'text-[#E59292] font-bold'
+                      : 'text-[#7BC4A3] font-bold'
                   }
                 >
                   {displayedEmsState.grounds.groundOffsetMv}mV
@@ -648,8 +648,8 @@ const ThreeDViewportComponent: React.FC<ThreeDViewportProps> = ({
                 data-testid="engine-fault-overlay-banner"
                 className={`rounded-[2px] border px-2 py-1 text-[9.5px] flex items-center justify-between gap-2 ${
                   engineBlockFaultOverlay.overallSeverity === 'CRITICAL'
-                    ? 'border-rose-500/70 bg-rose-950/85 text-rose-100'
-                    : 'border-amber-500/70 bg-amber-950/85 text-amber-100'
+                    ? 'border-[#CF6464]/70 bg-[#CF6464]/18 text-[#E59292]'
+                    : 'border-[#D2A052]/70 bg-[#D2A052]/18 text-[#E4BA75]'
                 }`}
               >
                 <div className="flex items-center gap-1.5 min-w-0">
@@ -676,11 +676,11 @@ const ThreeDViewportComponent: React.FC<ThreeDViewportProps> = ({
 
             {/* Selected / Hovered 3D Node Inspection + Standardized CHK-02 Tag */}
             <div className="flex items-center justify-between gap-2 text-[10px]">
-              <span className="text-emerald-300 font-bold truncate" title={inspectedStandardTag ?? inspectedLabel}>
+              <span className="text-[#7BC4A3] font-bold truncate" title={inspectedStandardTag ?? inspectedLabel}>
                 {inspectedStandardTag ?? inspectedLabel}
               </span>
               {inspectedVoltage !== null && (
-                <span className="text-amber-300 font-bold tabular-nums shrink-0">
+                <span className="text-[#B58A58] font-bold tabular-nums shrink-0">
                   {inspectedVoltage.toFixed(2)} V
                 </span>
               )}
@@ -691,14 +691,14 @@ const ThreeDViewportComponent: React.FC<ThreeDViewportProps> = ({
                 <button
                   type="button"
                   onClick={() => onAttachProbe('red', inspectedPinId, inspectedLabel)}
-                  className="hw-btn flex-1 px-2 py-0.5 rounded-[2px] border-rose-700/80 text-[9.5px] font-semibold text-rose-200 cursor-pointer whitespace-nowrap"
+                  className="hw-btn flex-1 px-2 py-0.5 rounded-[2px] border-[#CF6464]/75 text-[9.5px] font-semibold text-[#E59292] cursor-pointer whitespace-nowrap"
                 >
                   Probe Red (+)
                 </button>
                 <button
                   type="button"
                   onClick={() => onAttachProbe('black', inspectedPinId, inspectedLabel)}
-                  className="hw-btn flex-1 px-2 py-0.5 rounded-[2px] text-[9.5px] font-semibold text-slate-200 cursor-pointer whitespace-nowrap"
+                  className="hw-btn flex-1 px-2 py-0.5 rounded-[2px] text-[9.5px] font-semibold text-[#F0F0ED] cursor-pointer whitespace-nowrap"
                 >
                   Probe Black (-)
                 </button>
@@ -714,7 +714,7 @@ const ThreeDViewportComponent: React.FC<ThreeDViewportProps> = ({
           type="button"
           onClick={() => setDockCollapsed((prev) => !prev)}
           aria-expanded={!dockCollapsed}
-          className="pointer-events-auto px-2 py-0.5 rounded-t-[2px] border border-b-0 border-[#203653] bg-[#0C1524]/92 text-[9px] font-mono font-semibold text-amber-300 hover:text-white flex items-center gap-1 cursor-pointer"
+          className="pointer-events-auto px-2 py-0.5 rounded-t-[2px] border border-b-0 border-[#384550] bg-[#18222C]/92 text-[9px] font-mono font-semibold text-[#B58A58] hover:text-[#F0F0ED] flex items-center gap-1 cursor-pointer"
         >
           {dockCollapsed ? (
             <>
@@ -730,11 +730,11 @@ const ThreeDViewportComponent: React.FC<ThreeDViewportProps> = ({
         </button>
 
         {!dockCollapsed && (
-          <div className="pointer-events-auto max-w-full rounded-[3px] border border-[#203653] bg-[#0C1524]/94 px-1.5 py-1 shadow-2xl flex flex-col gap-1 text-[9.5px] font-mono">
+          <div className="pointer-events-auto max-w-full rounded-[3px] border border-[#384550] bg-[#18222C]/95 px-1.5 py-1 shadow-2xl flex flex-col gap-1 text-[9.5px] font-mono">
             {/* Row 1: Responsive compact strip for camera + 4-Cyl Block + Fault Mesh + Explode + IGN + SFX + Voice + Reset */}
             <div className="flex flex-wrap items-center justify-center gap-1 max-w-full">
-              <div className="flex items-center gap-0.5 bg-[#060d18] p-0.5 rounded-[2px] border border-[#203653] shrink-0">
-                <Crosshair className="w-3 h-3 text-amber-400 mx-0.5 shrink-0" aria-hidden="true" />
+              <div className="flex items-center gap-0.5 bg-[#111820] p-0.5 rounded-[2px] border border-[#384550] shrink-0">
+                <Crosshair className="w-3 h-3 text-[#B58A58] mx-0.5 shrink-0" aria-hidden="true" />
                 {(compact
                   ? CAMERA_PRESET_OPTIONS.filter(([k]) => k === 'OVERVIEW' || k === 'ENGINE_BAY' || k === 'FUEL_IGNITION')
                   : CAMERA_PRESET_OPTIONS
@@ -744,7 +744,7 @@ const ThreeDViewportComponent: React.FC<ThreeDViewportProps> = ({
                     type="button"
                     onClick={() => handlePresetClick(key)}
                     className={`hw-btn px-1.5 py-0.5 rounded-[2px] text-[9px] whitespace-nowrap shrink-0 cursor-pointer ${
-                      activePreset === key ? 'hw-btn-amber font-bold' : 'text-slate-300 hover:text-white'
+                      activePreset === key ? 'hw-btn-amber font-bold' : 'text-[#AEB9C4] hover:text-[#F0F0ED]'
                     }`}
                   >
                     {compact && key === 'ENGINE_BAY' ? 'Engine' : label}
@@ -757,7 +757,7 @@ const ThreeDViewportComponent: React.FC<ThreeDViewportProps> = ({
                 onClick={handleToggleEngineBlock}
                 aria-pressed={showEngineBlock}
                 className={`hw-btn px-1.5 py-0.5 rounded-[2px] text-[9px] flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0 ${
-                  showEngineBlock ? 'hw-btn-green font-bold' : 'text-slate-200 hover:text-white'
+                  showEngineBlock ? 'hw-btn-green font-bold' : 'text-[#F0F0ED] hover:text-white'
                 }`}
                 title="Toggle 4-Cylinder DOHC Engine Block alongside Bench Assembly"
               >
@@ -780,9 +780,9 @@ const ThreeDViewportComponent: React.FC<ThreeDViewportProps> = ({
                 className={`hw-btn px-1.5 py-0.5 rounded-[2px] text-[9px] flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0 ${
                   showFaultWireOverlay && showEngineBlock
                     ? engineBlockFaultOverlay.hasActiveFault
-                      ? 'border-rose-500 bg-rose-950/90 text-rose-200 font-bold'
+                      ? 'border-[#CF6464] bg-[#CF6464]/20 text-[#E59292] font-bold'
                       : 'hw-btn-amber font-bold'
-                    : 'text-slate-300 hover:text-white'
+                    : 'text-[#AEB9C4] hover:text-[#F0F0ED]'
                 }`}
                 title="Toggle 3D Engine Block Wire-Mesh Electrical Fault Overlay"
               >
@@ -803,7 +803,7 @@ const ThreeDViewportComponent: React.FC<ThreeDViewportProps> = ({
                 onClick={() => setExplodeAmount((prev) => (prev > 0.2 ? 0 : 0.85))}
                 aria-pressed={explodeAmount > 0.2}
                 className={`hw-btn px-1.5 py-0.5 rounded-[2px] text-[9px] flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0 ${
-                  explodeAmount > 0.2 ? 'hw-btn-amber font-bold' : 'text-slate-300 hover:text-white'
+                  explodeAmount > 0.2 ? 'hw-btn-amber font-bold' : 'text-[#AEB9C4] hover:text-[#F0F0ED]'
                 }`}
                 title="Toggle ECU Exploded Housing View"
               >
@@ -818,7 +818,7 @@ const ThreeDViewportComponent: React.FC<ThreeDViewportProps> = ({
                   className={`hw-btn px-1.5 py-0.5 rounded-[2px] text-[9px] flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0 ${
                     displayedEmsState.isPowerActive
                       ? 'hw-btn-amber font-bold'
-                      : 'text-slate-300 hover:text-white'
+                      : 'text-[#AEB9C4] hover:text-[#F0F0ED]'
                   }`}
                   title="Toggle Bench Power & KL15 Ignition Key Switch"
                 >
@@ -833,7 +833,7 @@ const ThreeDViewportComponent: React.FC<ThreeDViewportProps> = ({
                 aria-pressed={audioEnabled}
                 data-testid="ems-audio-fx-toggle"
                 className={`hw-btn px-1.5 py-0.5 rounded-[2px] text-[9px] flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0 ${
-                  audioEnabled ? 'hw-btn-green font-bold' : 'text-slate-300 hover:text-white'
+                  audioEnabled ? 'hw-btn-green font-bold' : 'text-[#AEB9C4] hover:text-[#F0F0ED]'
                 }`}
                 title="Toggle Realistic EMS Sound FX (Combustion, Injectors, Sparks, Fuel Pump, Relays)"
               >
@@ -846,10 +846,10 @@ const ThreeDViewportComponent: React.FC<ThreeDViewportProps> = ({
                   type="button"
                   onClick={onOpenVoiceGuide}
                   data-testid="ems-voice-guide-trigger"
-                  className="hw-btn px-1.5 py-0.5 rounded-[2px] text-[9px] text-cyan-200 border-cyan-600/60 hover:text-white flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
+                  className="hw-btn px-1.5 py-0.5 rounded-[2px] text-[9px] text-[#F0F0ED] border-[#B8C1CA]/45 hover:border-[#B58A58] hover:text-[#B58A58] flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
                   title="Open Hands-Free AI Voice Guide (Ask any question or control 3D EMS by voice)"
                 >
-                  <Headphones className="w-3 h-3 shrink-0 text-cyan-300" />
+                  <Headphones className="w-3 h-3 shrink-0 text-[#B8C1CA]" />
                   <span>{compact ? 'Voice' : 'Voice AI'}</span>
                 </button>
               )}
@@ -861,7 +861,7 @@ const ThreeDViewportComponent: React.FC<ThreeDViewportProps> = ({
                   aria-pressed={showCompactFilters}
                   title="Toggle circuit layer and thermal/voltage overlay filters"
                   className={`hw-btn px-1.5 py-0.5 rounded-[2px] text-[9px] flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0 ${
-                    showCompactFilters ? 'hw-btn-blue font-bold' : 'text-slate-300 hover:text-white'
+                    showCompactFilters ? 'hw-btn-blue font-bold' : 'text-[#AEB9C4] hover:text-[#F0F0ED]'
                   }`}
                 >
                   <Filter className="w-2.5 h-2.5 shrink-0" />
@@ -879,7 +879,7 @@ const ThreeDViewportComponent: React.FC<ThreeDViewportProps> = ({
                 }}
                 aria-label="Reset 3D viewport camera and filters"
                 title="Reset 3D Camera & Filters"
-                className="hw-btn px-1.5 py-0.5 rounded-[2px] text-[9px] text-slate-200 flex items-center cursor-pointer whitespace-nowrap shrink-0"
+                className="hw-btn px-1.5 py-0.5 rounded-[2px] text-[9px] text-[#AEB9C4] hover:text-[#F0F0ED] flex items-center cursor-pointer whitespace-nowrap shrink-0"
               >
                 <RotateCcw className="w-3 h-3" />
               </button>
@@ -888,8 +888,8 @@ const ThreeDViewportComponent: React.FC<ThreeDViewportProps> = ({
             {/* Row 2: Circuit Layer Filter + Wire/Voltage/Thermal Overlay (expanded in full 3D or on demand in Split) */}
             {(!compact || showCompactFilters) && (
               <div className="flex flex-nowrap items-center justify-center gap-1 overflow-x-auto scrollbar-none max-w-full">
-                <div className="flex items-center gap-0.5 bg-[#060d18] p-0.5 rounded-[2px] border border-[#203653] shrink-0">
-                  <Filter className="w-3 h-3 text-sky-400 mx-0.5 shrink-0" aria-hidden="true" />
+                <div className="flex items-center gap-0.5 bg-[#111820] p-0.5 rounded-[2px] border border-[#384550] shrink-0">
+                  <Filter className="w-3 h-3 text-[#6D9FC4] mx-0.5 shrink-0" aria-hidden="true" />
                   {CIRCUIT_LAYER_OPTIONS.map(([layerKey, label]) => (
                     <button
                       key={layerKey}
@@ -898,7 +898,7 @@ const ThreeDViewportComponent: React.FC<ThreeDViewportProps> = ({
                       className={`hw-btn px-1.5 py-0.5 rounded-[2px] text-[9px] whitespace-nowrap shrink-0 cursor-pointer ${
                         circuitLayerFilter === layerKey
                           ? 'hw-btn-amber font-bold'
-                          : 'text-slate-300 hover:text-white'
+                          : 'text-[#AEB9C4] hover:text-[#F0F0ED]'
                       }`}
                     >
                       {label}
@@ -906,12 +906,12 @@ const ThreeDViewportComponent: React.FC<ThreeDViewportProps> = ({
                   ))}
                 </div>
 
-                <div className="flex items-center gap-0.5 bg-[#060d18] p-0.5 rounded-[2px] border border-[#203653] shrink-0">
+                <div className="flex items-center gap-0.5 bg-[#111820] p-0.5 rounded-[2px] border border-[#384550] shrink-0">
                   <button
                     type="button"
                     onClick={() => setOverlayMode('WIRE_ID')}
                     className={`hw-btn px-1.5 py-0.5 rounded-[2px] text-[9px] flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0 ${
-                      overlayMode === 'WIRE_ID' ? 'hw-btn-amber font-bold' : 'text-slate-300'
+                      overlayMode === 'WIRE_ID' ? 'hw-btn-amber font-bold' : 'text-[#AEB9C4]'
                     }`}
                   >
                     <Sliders className="w-2.5 h-2.5" />
@@ -921,7 +921,7 @@ const ThreeDViewportComponent: React.FC<ThreeDViewportProps> = ({
                     type="button"
                     onClick={() => setOverlayMode('VOLTAGE')}
                     className={`hw-btn px-1.5 py-0.5 rounded-[2px] text-[9px] flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0 ${
-                      overlayMode === 'VOLTAGE' ? 'hw-btn-green font-bold' : 'text-slate-300'
+                      overlayMode === 'VOLTAGE' ? 'hw-btn-green font-bold' : 'text-[#AEB9C4]'
                     }`}
                   >
                     <Zap className="w-2.5 h-2.5" />
@@ -932,8 +932,8 @@ const ThreeDViewportComponent: React.FC<ThreeDViewportProps> = ({
                     onClick={() => setOverlayMode('THERMAL')}
                     className={`hw-btn px-1.5 py-0.5 rounded-[2px] text-[9px] flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0 ${
                       overlayMode === 'THERMAL'
-                        ? 'bg-rose-950/90 border-rose-500 text-rose-200 font-bold'
-                        : 'text-slate-300'
+                        ? 'bg-[#CF6464]/20 border-[#CF6464] text-[#E59292] font-bold'
+                        : 'text-[#AEB9C4]'
                     }`}
                   >
                     <Flame className="w-2.5 h-2.5" />

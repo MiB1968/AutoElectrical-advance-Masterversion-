@@ -558,8 +558,8 @@ export const VisualTopologyGraph: React.FC<VisualTopologyGraphProps> = ({
                 <span className="font-bold text-rose-400">{topology.summary.cutWires} Cut</span>
               </>
             )}
-            <span className="text-slate-600">·</span>
-            <span className="font-bold text-cyan-300">{topology.summary.independentNets}</span>
+            <span className="text-[#8795A2]">·</span>
+            <span className="font-bold text-[#6D9FC4]">{topology.summary.independentNets}</span>
             <span>Nets</span>
           </div>
 
@@ -1121,9 +1121,9 @@ export const VisualTopologyGraph: React.FC<VisualTopologyGraphProps> = ({
                 <button
                   type="button"
                   onClick={() => onAttachProbe('black', inspectedNode.id, inspectedNode.label)}
-                  className="flex-1 hw-btn flex items-center justify-center gap-1 rounded-[2px] border border-slate-600 bg-slate-900/60 px-2 py-1.5 text-[10px] font-bold text-slate-300 hover:bg-slate-800 cursor-pointer"
+                  className="flex-1 hw-btn flex items-center justify-center gap-1 rounded-[2px] border border-[#384550] bg-[#18222C] px-2 py-1.5 text-[10px] font-bold text-[#AEB9C4] hover:bg-[#263440] cursor-pointer"
                 >
-                  <Zap className="h-3 w-3 text-slate-400" />
+                  <Zap className="h-3 w-3 text-[#AEB9C4]" />
                   Attach Black Probe
                 </button>
               </div>

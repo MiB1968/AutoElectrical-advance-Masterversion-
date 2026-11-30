@@ -1179,13 +1179,13 @@ export const PinWaveformOscilloscope: React.FC<PinWaveformOscilloscopeProps> = R
         {dragSelection &&
           Math.abs(dragSelection.currentRatio - dragSelection.startRatio) >= 0.01 && (
             <div
-              className="pointer-events-none absolute inset-y-1.5 border-x border-cyan-300 bg-cyan-400/15"
+              className="pointer-events-none absolute inset-y-1.5 border-x border-[#B58A58] bg-[#B58A58]/15"
               style={{
                 left: `${Math.min(dragSelection.startRatio, dragSelection.currentRatio) * 100}%`,
                 width: `${Math.abs(dragSelection.currentRatio - dragSelection.startRatio) * 100}%`,
               }}
             >
-              <span className="absolute top-3 left-1/2 -translate-x-1/2 px-1.5 py-0.5 rounded-[2px] bg-[#0b1014]/95 border border-cyan-400/60 text-[9px] font-mono font-bold text-cyan-200 whitespace-nowrap tabular-nums">
+              <span className="absolute top-3 left-1/2 -translate-x-1/2 px-1.5 py-0.5 rounded-[2px] bg-[#0b1014]/95 border border-[#B58A58]/60 text-[9px] font-mono font-bold text-[#F0F0ED] whitespace-nowrap tabular-nums">
                 Δt{' '}
                 {formatScopeTimeUnit(
                   Math.abs(dragSelection.currentRatio - dragSelection.startRatio) *

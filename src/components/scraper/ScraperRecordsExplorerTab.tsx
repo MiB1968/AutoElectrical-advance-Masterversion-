@@ -50,15 +50,15 @@ const TYPE_ICONS: Record<ScraperRecordType, React.FC<{ className?: string }>> = 
 };
 
 const TRUST_TEXT_CLASSES: Record<TrustClassificationTier, string> = {
-  'OEM Verified': 'text-[#20D889]',
-  Unverified: 'text-[#FFB020]',
-  'Low Rating': 'text-[#FF4D62]',
+  'OEM Verified': 'text-[#4D9A78]',
+  Unverified: 'text-[#D2A052]',
+  'Low Rating': 'text-[#CF6464]',
 };
 
 const INFO_CATEGORY_CLASSES: Record<InformationCategory, string> = {
-  OEM: 'text-[#20D889]',
-  'Aftermarket information': 'text-[#FFB020]',
-  Unverified: 'text-[#CBD5E1]',
+  OEM: 'text-[#4D9A78]',
+  'Aftermarket information': 'text-[#D2A052]',
+  Unverified: 'text-[#AEB9C4]',
 };
 
 export const ScraperRecordsExplorerTab: React.FC<ScraperRecordsExplorerTabProps> = ({
@@ -153,12 +153,12 @@ export const ScraperRecordsExplorerTab: React.FC<ScraperRecordsExplorerTabProps>
   return (
     <div className="space-y-4">
       {/* Search, Filters & Unit Display Toggle */}
-      <div className="rounded-xl border border-[#1E3350] bg-[#08111F] p-3.5 space-y-3">
+      <div className="rounded-xl border border-[#384550] bg-[#18222C] p-3.5 space-y-3">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5">
           <div className="relative md:col-span-5">
             <Search
               aria-hidden="true"
-              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#7D92AE]"
+              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#8795A2]"
             />
             <input
               type="search"
@@ -166,7 +166,7 @@ export const ScraperRecordsExplorerTab: React.FC<ScraperRecordsExplorerTabProps>
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search ECU part number, DTC code, pinout, sensor, CAN waveform..."
-              className="w-full rounded-lg border border-[#223857] bg-[#050A14] pl-9 pr-3 py-2 text-xs text-[#EAF3FF] placeholder-[#6B829F] focus:border-[#19C8F5] focus:outline-none"
+              className="w-full rounded-lg border border-[#384550] bg-[#111820] pl-9 pr-3 py-2 text-xs text-[#F0F0ED] placeholder-[#8795A2] focus:border-[#B58A58] focus:outline-none"
             />
           </div>
 
@@ -174,7 +174,7 @@ export const ScraperRecordsExplorerTab: React.FC<ScraperRecordsExplorerTabProps>
             aria-label="Filter by OEM Brand"
             value={brandFilter}
             onChange={(e) => setBrandFilter(e.target.value)}
-            className="md:col-span-2 rounded-lg border border-[#223857] bg-[#050A14] px-2.5 py-2 text-xs text-[#EAF3FF] focus:border-[#19C8F5] focus:outline-none cursor-pointer"
+            className="md:col-span-2 rounded-lg border border-[#384550] bg-[#111820] px-2.5 py-2 text-xs text-[#F0F0ED] focus:border-[#B58A58] focus:outline-none cursor-pointer"
           >
             <option value="all">All Brands ({brands.length})</option>
             {brands.map((b) => (
@@ -188,7 +188,7 @@ export const ScraperRecordsExplorerTab: React.FC<ScraperRecordsExplorerTabProps>
             aria-label="Filter by Trust Classification"
             value={trustFilter}
             onChange={(e) => setTrustFilter(e.target.value as TrustClassificationTier | 'all')}
-            className="md:col-span-2 rounded-lg border border-[#223857] bg-[#050A14] px-2.5 py-2 text-xs text-[#EAF3FF] focus:border-[#19C8F5] focus:outline-none cursor-pointer"
+            className="md:col-span-2 rounded-lg border border-[#384550] bg-[#111820] px-2.5 py-2 text-xs text-[#F0F0ED] focus:border-[#B58A58] focus:outline-none cursor-pointer"
           >
             <option value="all">All Trust Tiers</option>
             <option value="OEM Verified">OEM Verified</option>
@@ -199,7 +199,7 @@ export const ScraperRecordsExplorerTab: React.FC<ScraperRecordsExplorerTabProps>
           <div
             role="group"
             aria-label="Unit Normalization Display System"
-            className="md:col-span-3 grid grid-cols-3 rounded-lg border border-[#223857] bg-[#050A14] p-0.5 font-mono text-[11px]"
+            className="md:col-span-3 grid grid-cols-3 rounded-lg border border-[#384550] bg-[#111820] p-0.5 font-mono text-[11px]"
           >
             {(['dual', 'si', 'imperial'] as const).map((mode) => (
               <button
@@ -210,8 +210,8 @@ export const ScraperRecordsExplorerTab: React.FC<ScraperRecordsExplorerTabProps>
                 onClick={() => setUnitMode(mode)}
                 className={`rounded-md py-1.5 font-semibold uppercase tracking-wide transition cursor-pointer ${
                   unitMode === mode
-                    ? 'bg-[#102844] text-[#7EE2FF] border border-[#19C8F5]/50'
-                    : 'text-[#8FA4C0] hover:text-[#EAF3FF]'
+                    ? 'bg-[#263440] text-[#F0F0ED] border border-[#B58A58]/70'
+                    : 'text-[#8795A2] hover:text-[#F0F0ED]'
                 }`}
               >
                 {mode === 'dual' ? 'Dual' : mode === 'si' ? 'SI' : 'Imp'}
@@ -221,14 +221,14 @@ export const ScraperRecordsExplorerTab: React.FC<ScraperRecordsExplorerTabProps>
         </div>
 
         {/* 7-Category Filter Bar */}
-        <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-[#172842]">
+        <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-[#303D48]">
           <button
             type="button"
             onClick={() => setTypeFilter('all')}
             className={`px-2.5 py-1.5 rounded-md font-mono text-[11px] tabular-nums transition cursor-pointer ${
               typeFilter === 'all'
-                ? 'bg-[#102844] text-[#7EE2FF] border border-[#19C8F5]/55 font-semibold'
-                : 'text-[#91A4BD] hover:text-[#EAF3FF] border border-transparent hover:border-[#1E3350]'
+                ? 'bg-[#263440] text-[#F0F0ED] border border-[#B58A58]/70 font-semibold'
+                : 'text-[#8795A2] hover:text-[#F0F0ED] border border-transparent hover:border-[#384550]'
             }`}
           >
             All Categories ({countsByType.all ?? 0})
@@ -243,29 +243,29 @@ export const ScraperRecordsExplorerTab: React.FC<ScraperRecordsExplorerTabProps>
                 onClick={() => setTypeFilter(rt)}
                 className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md font-mono text-[11px] tabular-nums transition cursor-pointer ${
                   isSelected
-                    ? 'bg-[#102844] text-[#7EE2FF] border border-[#19C8F5]/55 font-semibold'
-                    : 'text-[#91A4BD] hover:text-[#EAF3FF] border border-transparent hover:border-[#1E3350]'
+                    ? 'bg-[#263440] text-[#F0F0ED] border border-[#B58A58]/70 font-semibold'
+                    : 'text-[#8795A2] hover:text-[#F0F0ED] border border-transparent hover:border-[#384550]'
                 }`}
               >
                 <Icon className="h-3.5 w-3.5 shrink-0" />
                 <span>{SCRAPER_RECORD_TYPE_LABELS[rt]}</span>
-                <span className="text-[#6F86A6]">({countsByType[rt] ?? 0})</span>
+                <span className="text-[#8795A2]">({countsByType[rt] ?? 0})</span>
               </button>
             );
           })}
         </div>
 
         {/* 3-Category Information Classification & Duplication Filter Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#172842] font-mono text-[11px]">
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#303D48] font-mono text-[11px]">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-[#7D92AE] mr-1">Information Category:</span>
+            <span className="text-[#8795A2] mr-1">Information Category:</span>
             <button
               type="button"
               onClick={() => setInfoCategoryFilter('all')}
               className={`px-2.5 py-1 rounded-md tabular-nums transition cursor-pointer ${
                 infoCategoryFilter === 'all'
-                  ? 'bg-[#102844] text-[#7EE2FF] border border-[#19C8F5]/55 font-semibold'
-                  : 'text-[#91A4BD] hover:text-[#EAF3FF] border border-transparent hover:border-[#1E3350]'
+                  ? 'bg-[#263440] text-[#F0F0ED] border border-[#B58A58]/70 font-semibold'
+                  : 'text-[#8795A2] hover:text-[#F0F0ED] border border-transparent hover:border-[#384550]'
               }`}
             >
               All ({records.length})
@@ -278,22 +278,22 @@ export const ScraperRecordsExplorerTab: React.FC<ScraperRecordsExplorerTabProps>
                 onClick={() => setInfoCategoryFilter(cat)}
                 className={`px-2.5 py-1 rounded-md tabular-nums transition cursor-pointer ${
                   infoCategoryFilter === cat
-                    ? 'bg-[#102844] text-[#EAF3FF] border border-[#19C8F5]/55 font-semibold'
-                    : 'text-[#91A4BD] hover:text-[#EAF3FF] border border-transparent hover:border-[#1E3350]'
+                    ? 'bg-[#263440] text-[#F0F0ED] border border-[#B58A58]/70 font-semibold'
+                    : 'text-[#8795A2] hover:text-[#F0F0ED] border border-transparent hover:border-[#384550]'
                 }`}
               >
                 <span className={INFO_CATEGORY_CLASSES[cat]}>{cat}</span>{' '}
-                <span className="text-[#6F86A6]">({infoCategoryCounts[cat]})</span>
+                <span className="text-[#8795A2]">({infoCategoryCounts[cat]})</span>
               </button>
             ))}
           </div>
 
-          <label className="inline-flex items-center gap-2 text-[#CFE0F5] cursor-pointer select-none">
+          <label className="inline-flex items-center gap-2 text-[#AEB9C4] cursor-pointer select-none">
             <input
               type="checkbox"
               checked={duplicatesOnly}
               onChange={(e) => setDuplicatesOnly(e.target.checked)}
-              className="accent-[#19C8F5]"
+              className="accent-[#B58A58]"
             />
             <span className="tabular-nums">
               Duplicates Flagged Only ({infoCategoryCounts.duplicates})
@@ -305,17 +305,17 @@ export const ScraperRecordsExplorerTab: React.FC<ScraperRecordsExplorerTabProps>
       {/* Master-Detail Workspace */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         {/* Left List */}
-        <div className="lg:col-span-5 rounded-xl border border-[#1E3350] bg-[#08111F] overflow-hidden flex flex-col">
-          <div className="px-3.5 py-2.5 border-b border-[#172842] flex items-center justify-between font-mono text-[11px] text-[#8FA4C0]">
+        <div className="lg:col-span-5 rounded-xl border border-[#384550] bg-[#18222C] overflow-hidden flex flex-col">
+          <div className="px-3.5 py-2.5 border-b border-[#303D48] flex items-center justify-between font-mono text-[11px] text-[#AEB9C4]">
             <span>EXTRACTED RECORDS</span>
-            <span className="tabular-nums text-[#EAF3FF] font-semibold">
+            <span className="tabular-nums text-[#F0F0ED] font-semibold">
               {loading ? 'Syncing…' : `${filtered.length} shown`}
             </span>
           </div>
 
-          <div className="divide-y divide-[#15253E] max-h-[560px] overflow-y-auto">
+          <div className="divide-y divide-[#303D48] max-h-[560px] overflow-y-auto">
             {filtered.length === 0 ? (
-              <div className="p-6 text-center text-xs text-[#8FA4C0]">
+              <div className="p-6 text-center text-xs text-[#AEB9C4]">
                 No technical records match the active filters.
               </div>
             ) : (
@@ -330,32 +330,32 @@ export const ScraperRecordsExplorerTab: React.FC<ScraperRecordsExplorerTabProps>
                     onClick={() => setSelectedId(record.record_id)}
                     className={`w-full text-left px-3.5 py-3 transition cursor-pointer ${
                       isSelected
-                        ? 'bg-[#0F233D] border-l-2 border-l-[#19C8F5]'
-                        : 'hover:bg-[#0C192D] border-l-2 border-l-transparent'
+                        ? 'bg-[#263440] border-l-2 border-l-[#B58A58]'
+                        : 'hover:bg-[#202B35] border-l-2 border-l-transparent'
                     }`}
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <div className="flex items-center gap-1.5 text-[11px] font-mono text-[#7EE2FF]">
+                        <div className="flex items-center gap-1.5 text-[11px] font-mono text-[#B58A58]">
                           <Icon className="h-3.5 w-3.5 shrink-0" />
                           <span className="truncate">
                             {SCRAPER_RECORD_TYPE_LABELS[record.record_type]}
                           </span>
                         </div>
-                        <p className="mt-1 text-xs font-semibold text-[#EAF3FF] leading-snug">
+                        <p className="mt-1 text-xs font-semibold text-[#F0F0ED] leading-snug">
                           {headline}
                         </p>
                       </div>
-                      <span className="shrink-0 font-mono text-[11px] tabular-nums text-[#91A4BD]">
+                      <span className="shrink-0 font-mono text-[11px] tabular-nums text-[#8795A2]">
                         {classification.folderPath.yearModel}
                       </span>
                     </div>
-                    <p className="mt-1.5 font-mono text-[10.5px] text-[#8FA4C0] truncate tabular-nums">
+                    <p className="mt-1.5 font-mono text-[10.5px] text-[#AEB9C4] truncate tabular-nums">
                       {classification.folderPath.brand} · {classification.folderPath.model} ·{' '}
                       <span className={INFO_CATEGORY_CLASSES[infoCategory]}>{infoCategory}</span> ·{' '}
                       {classification.score}%
                       {record.data_quality?.is_duplicate ? (
-                        <span className="text-[#FFB020]"> · Duplicate flagged</span>
+                        <span className="text-[#D2A052]"> · Duplicate flagged</span>
                       ) : null}
                     </p>
                   </button>
@@ -366,42 +366,42 @@ export const ScraperRecordsExplorerTab: React.FC<ScraperRecordsExplorerTabProps>
         </div>
 
         {/* Right Detail Inspector */}
-        <div className="lg:col-span-7 rounded-xl border border-[#1E3350] bg-[#08111F] p-4 sm:p-5">
+        <div className="lg:col-span-7 rounded-xl border border-[#384550] bg-[#18222C] p-4 sm:p-5">
           {!activeEntry ? (
-            <div className="h-full min-h-[260px] flex items-center justify-center text-xs text-[#8FA4C0]">
+            <div className="h-full min-h-[260px] flex items-center justify-center text-xs text-[#AEB9C4]">
               Select a technical record to inspect normalized electrical parameters and provenance.
             </div>
           ) : (
             <div className="space-y-4">
               {/* Record Header */}
-              <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 pb-3.5 border-b border-[#172842]">
+              <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 pb-3.5 border-b border-[#303D48]">
                 <div className="min-w-0">
-                  <p className="font-mono text-[11px] text-[#8FA4C0] tabular-nums">
+                  <p className="font-mono text-[11px] text-[#AEB9C4] tabular-nums">
                     {activeEntry.classification.folderPath.fullPath}
                   </p>
-                  <h3 className="mt-1 text-base sm:text-lg font-bold text-white leading-tight">
+                  <h3 className="mt-1 text-base sm:text-lg font-bold text-[#F0F0ED] leading-tight">
                     {getRecordHeadline(activeEntry.record)}
                   </h3>
                   <p className="mt-1 font-mono text-[11px] tabular-nums">
                     <span className={INFO_CATEGORY_CLASSES[activeEntry.infoCategory]}>
                       {activeEntry.infoCategory}
                     </span>
-                    <span className="text-[#566C8B]"> · </span>
+                    <span className="text-[#384550]"> · </span>
                     <span className={TRUST_TEXT_CLASSES[activeEntry.classification.tier]}>
                       {activeEntry.classification.tier}
                     </span>
-                    <span className="text-[#566C8B]"> · </span>
-                    <span className="text-[#91A4BD]">
+                    <span className="text-[#384550]"> · </span>
+                    <span className="text-[#8795A2]">
                       Score {activeEntry.classification.score}%
                     </span>
-                    <span className="text-[#566C8B]"> · </span>
-                    <span className="text-[#91A4BD]">
+                    <span className="text-[#384550]"> · </span>
+                    <span className="text-[#8795A2]">
                       {activeEntry.record.source.source_name || activeEntry.record.source.source_tier}
                     </span>
                   </p>
                   {(activeEntry.record.data_quality?.duplication_note ||
                     activeEntry.record.data_quality?.is_duplicate) && (
-                    <p className="mt-1.5 font-mono text-[11px] text-[#FFB020]">
+                    <p className="mt-1.5 font-mono text-[11px] text-[#D2A052]">
                       {activeEntry.record.data_quality.is_duplicate
                         ? `Duplicate flagged · ${activeEntry.record.data_quality.duplication_note ?? 'information duplication'}${activeEntry.record.data_quality.duplicate_match_reason ? ` — ${activeEntry.record.data_quality.duplicate_match_reason}` : ''}`
                         : `Note: ${activeEntry.record.data_quality.duplication_note}`}
@@ -423,9 +423,9 @@ export const ScraperRecordsExplorerTab: React.FC<ScraperRecordsExplorerTabProps>
                             activeEntry.record.vehicle.model || 'Corolla'
                           )
                         }
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-[#19C8F5]/60 bg-[#0D243E] px-3 py-1.5 font-mono text-[11px] font-semibold text-[#EAF3FF] hover:bg-[#133256] transition cursor-pointer"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-[#B58A58]/70 bg-[#263440] px-3 py-1.5 font-mono text-[11px] font-semibold text-[#F0F0ED] hover:bg-[#303D48] transition cursor-pointer"
                       >
-                        <Car className="h-3.5 w-3.5 text-[#19C8F5]" />
+                        <Car className="h-3.5 w-3.5 text-[#B58A58]" />
                         <span>Load Vehicle on Bench</span>
                       </button>
                     )}
@@ -434,7 +434,7 @@ export const ScraperRecordsExplorerTab: React.FC<ScraperRecordsExplorerTabProps>
                       href={activeEntry.record.source.source_url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#223857] bg-[#050A14] px-3 py-1.5 font-mono text-[11px] text-[#91A4BD] hover:text-[#EAF3FF] hover:border-[#19C8F5]/50 transition"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#384550] bg-[#111820] px-3 py-1.5 font-mono text-[11px] text-[#AEB9C4] hover:text-[#F0F0ED] hover:border-[#B58A58]/60 transition"
                     >
                       <ExternalLink className="h-3.5 w-3.5" />
                       <span>Source</span>
@@ -476,7 +476,7 @@ export const ScraperRecordsExplorerTab: React.FC<ScraperRecordsExplorerTabProps>
 
               {/* Normalized Electrical Specifications */}
               <div className="space-y-2">
-                <div className="font-mono text-[10.5px] uppercase tracking-wider text-[#7EE2FF]">
+                <div className="font-mono text-[10.5px] uppercase tracking-wider text-[#B58A58]">
                   Normalized Electrical & Environmental Specifications
                 </div>
                 <dl className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 font-mono text-xs">
@@ -581,12 +581,12 @@ export const ScraperRecordsExplorerTab: React.FC<ScraperRecordsExplorerTabProps>
               {/* ECU Pinout Matrix */}
               {activeEntry.record.pin_configuration.length > 0 && (
                 <div className="space-y-2">
-                  <div className="font-mono text-[10.5px] uppercase tracking-wider text-[#7EE2FF]">
+                  <div className="font-mono text-[10.5px] uppercase tracking-wider text-[#B58A58]">
                     Pinout Matrix ({activeEntry.record.pin_configuration.length} terminals)
                   </div>
-                  <div className="overflow-x-auto rounded-lg border border-[#172842]">
+                  <div className="overflow-x-auto rounded-lg border border-[#384550]">
                     <table className="w-full text-left font-mono text-[11px] tabular-nums">
-                      <thead className="bg-[#050A14] text-[#8FA4C0] border-b border-[#172842]">
+                      <thead className="bg-[#111820] text-[#8795A2] border-b border-[#303D48]">
                         <tr>
                           <th className="px-2.5 py-2">Pin</th>
                           <th className="px-2.5 py-2">Terminal</th>
@@ -595,18 +595,18 @@ export const ScraperRecordsExplorerTab: React.FC<ScraperRecordsExplorerTabProps>
                           <th className="px-2.5 py-2">Wire</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-[#15253E] text-[#EAF3FF]">
+                      <tbody className="divide-y divide-[#303D48] text-[#F0F0ED]">
                         {activeEntry.record.pin_configuration.map((pin, idx) => (
                           <tr
                             key={`${pin.pin_number || pin.pin || idx}-${pin.function}`}
-                            className="hover:bg-[#0D1A2E]"
+                            className="hover:bg-[#202B35]"
                           >
-                            <td className="px-2.5 py-2 font-semibold text-[#7EE2FF]">
+                            <td className="px-2.5 py-2 font-semibold text-[#B58A58]">
                               {[pin.connector_id, pin.pin_number || pin.pin]
                                 .filter(Boolean)
                                 .join('-') || String(idx + 1)}
                             </td>
-                            <td className="px-2.5 py-2 text-[#9FB2CC]">
+                            <td className="px-2.5 py-2 text-[#AEB9C4]">
                               {pin.terminal_id || pin.terminal || '—'}
                             </td>
                             <td className="px-2.5 py-2">{pin.function}</td>
@@ -617,7 +617,7 @@ export const ScraperRecordsExplorerTab: React.FC<ScraperRecordsExplorerTabProps>
                                   pin.expected_voltage_idle
                               )}
                             </td>
-                            <td className="px-2.5 py-2 text-[#9FB2CC]">
+                            <td className="px-2.5 py-2 text-[#AEB9C4]">
                               {pin.wire_color || '—'}
                             </td>
                           </tr>
@@ -631,24 +631,24 @@ export const ScraperRecordsExplorerTab: React.FC<ScraperRecordsExplorerTabProps>
               {/* Expected Measurements Table */}
               {activeEntry.record.expected_measurements.length > 0 && (
                 <div className="space-y-2">
-                  <div className="font-mono text-[10.5px] uppercase tracking-wider text-[#20D889]">
+                  <div className="font-mono text-[10.5px] uppercase tracking-wider text-[#4D9A78]">
                     Expected Test Measurements
                   </div>
-                  <div className="overflow-x-auto rounded-lg border border-[#172842]">
+                  <div className="overflow-x-auto rounded-lg border border-[#384550]">
                     <table className="w-full text-left font-mono text-[11px] tabular-nums">
-                      <thead className="bg-[#050A14] text-[#8FA4C0] border-b border-[#172842]">
+                      <thead className="bg-[#111820] text-[#8795A2] border-b border-[#303D48]">
                         <tr>
                           <th className="px-2.5 py-2">Condition</th>
                           <th className="px-2.5 py-2">Parameter</th>
                           <th className="px-2.5 py-2">Expected Value</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-[#15253E] text-[#EAF3FF]">
+                      <tbody className="divide-y divide-[#303D48] text-[#F0F0ED]">
                         {activeEntry.record.expected_measurements.map((m, idx) => (
-                          <tr key={`${m.parameter}-${idx}`} className="hover:bg-[#0D1A2E]">
-                            <td className="px-2.5 py-2 text-[#9FB2CC]">{fmt(m.condition)}</td>
+                          <tr key={`${m.parameter}-${idx}`} className="hover:bg-[#202B35]">
+                            <td className="px-2.5 py-2 text-[#AEB9C4]">{fmt(m.condition)}</td>
                             <td className="px-2.5 py-2">{m.parameter}</td>
-                            <td className="px-2.5 py-2 font-semibold text-[#86EFAC]">
+                            <td className="px-2.5 py-2 font-semibold text-[#4D9A78]">
                               {fmt(
                                 m.unit && !m.expected_value.includes(m.unit)
                                   ? `${m.expected_value} ${m.unit}`
@@ -665,24 +665,24 @@ export const ScraperRecordsExplorerTab: React.FC<ScraperRecordsExplorerTabProps>
 
               {/* Waveform Profile */}
               {activeEntry.record.waveform_profile && (
-                <div className="rounded-lg border border-[#172842] bg-[#050A14] p-3 space-y-2.5 text-xs">
-                  <div className="font-mono text-[10.5px] uppercase tracking-wider text-[#7EE2FF]">
+                <div className="rounded-lg border border-[#384550] bg-[#111820] p-3 space-y-2.5 text-xs">
+                  <div className="font-mono text-[10.5px] uppercase tracking-wider text-[#B58A58]">
                     Oscilloscope Waveform Profile ·{' '}
                     {activeEntry.record.waveform_profile.signal_type}
                   </div>
-                  <p className="font-mono text-[11px] text-[#CFE0F5] tabular-nums">
+                  <p className="font-mono text-[11px] text-[#AEB9C4] tabular-nums">
                     Amplitude:{' '}
                     {fmt(activeEntry.record.waveform_profile.expected_amplitude)} · Timebase:{' '}
                     {fmt(activeEntry.record.waveform_profile.time_base)} · Voltage Scale:{' '}
                     {fmt(activeEntry.record.waveform_profile.voltage_scale)} · Freq:{' '}
                     {fmt(activeEntry.record.waveform_profile.frequency)}
                   </p>
-                  <p className="text-[#EAF3FF] leading-relaxed">
+                  <p className="text-[#F0F0ED] leading-relaxed">
                     {activeEntry.record.waveform_profile.normal_waveform_description}
                   </p>
                   {activeEntry.record.waveform_profile.abnormal_waveform_characteristics.length >
                     0 && (
-                    <ul className="list-disc pl-4 space-y-1 text-[#FFB020]">
+                    <ul className="list-disc pl-4 space-y-1 text-[#D2A052]">
                       {activeEntry.record.waveform_profile.abnormal_waveform_characteristics.map(
                         (item) => (
                           <li key={item}>{item}</li>
@@ -695,13 +695,13 @@ export const ScraperRecordsExplorerTab: React.FC<ScraperRecordsExplorerTabProps>
 
               {/* DTC Details */}
               {activeEntry.record.dtc_details && (
-                <div className="rounded-lg border border-[#172842] bg-[#050A14] p-3 space-y-2 text-xs">
-                  <div className="font-mono text-[11px] font-bold text-[#FFB020]">
+                <div className="rounded-lg border border-[#384550] bg-[#111820] p-3 space-y-2 text-xs">
+                  <div className="font-mono text-[11px] font-bold text-[#D2A052]">
                     {activeEntry.record.dtc_details.obd2_code} ·{' '}
                     {activeEntry.record.dtc_details.description}
                   </div>
                   {activeEntry.record.dtc_details.possible_causes.length > 0 && (
-                    <ul className="list-disc pl-4 space-y-1 text-[#CFE0F5]">
+                    <ul className="list-disc pl-4 space-y-1 text-[#AEB9C4]">
                       {activeEntry.record.dtc_details.possible_causes.map((cause) => (
                         <li key={cause}>{cause}</li>
                       ))}
@@ -712,11 +712,11 @@ export const ScraperRecordsExplorerTab: React.FC<ScraperRecordsExplorerTabProps>
 
               {/* Diagnostic Procedure Steps */}
               {activeEntry.record.diagnostic_procedure.length > 0 && (
-                <div className="rounded-lg border border-[#172842] bg-[#050A14] p-3 space-y-1.5 text-xs">
-                  <div className="font-mono text-[10.5px] uppercase tracking-wider text-[#20D889]">
+                <div className="rounded-lg border border-[#384550] bg-[#111820] p-3 space-y-1.5 text-xs">
+                  <div className="font-mono text-[10.5px] uppercase tracking-wider text-[#4D9A78]">
                     Step-by-Step Diagnostic Procedure
                   </div>
-                  <ol className="list-decimal pl-4 space-y-1 text-[#CFE0F5]">
+                  <ol className="list-decimal pl-4 space-y-1 text-[#AEB9C4]">
                     {activeEntry.record.diagnostic_procedure.map((step) => (
                       <li key={step}>{step}</li>
                     ))}
@@ -733,9 +733,9 @@ export const ScraperRecordsExplorerTab: React.FC<ScraperRecordsExplorerTabProps>
 
 function SpecCell({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-lg border border-[#172842] bg-[#050A14] px-3 py-2">
-      <dt className="text-[10px] uppercase tracking-wider text-[#7D92AE]">{label}</dt>
-      <dd className="mt-0.5 text-xs text-[#EAF3FF] font-medium tabular-nums break-words">
+    <div className="rounded-lg border border-[#384550] bg-[#111820] px-3 py-2">
+      <dt className="text-[10px] uppercase tracking-wider text-[#8795A2]">{label}</dt>
+      <dd className="mt-0.5 text-xs text-[#F0F0ED] font-medium tabular-nums break-words">
         {value}
       </dd>
     </div>

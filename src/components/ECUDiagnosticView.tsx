@@ -357,10 +357,10 @@ export const ECUDiagnosticView: React.FC<ECUDiagnosticViewProps> = ({
             if (activeMode !== 'WORKFLOW') playCockpitTabDetent();
             handleModeChange('WORKFLOW');
           }}
-          className={`h-full flex items-center justify-center gap-1 rounded-lg px-1.5 text-[10px] xl:text-[10.5px] font-mono transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#19c8f5] cursor-pointer ${
+          className={`h-full flex items-center justify-center gap-1 rounded-lg px-1.5 text-[10px] xl:text-[10.5px] font-mono transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B58A58] cursor-pointer ${
             activeMode === 'WORKFLOW'
-              ? 'hw-btn-blue font-bold text-white'
-              : 'border border-transparent text-[#91a4bd] hover:text-[#eaf3ff]'
+              ? 'hw-btn-blue font-bold text-[#F0F0ED]'
+              : 'border border-transparent text-[#AEB9C4] hover:text-[#F0F0ED]'
           }`}
         >
           <LabDrawerIcon name="tray-stack" size={24} className="w-3.5 h-3.5 shrink-0" />
@@ -380,14 +380,14 @@ export const ECUDiagnosticView: React.FC<ECUDiagnosticViewProps> = ({
             if (activeMode !== 'LOGIC_CHECK') playCockpitTabDetent();
             handleModeChange('LOGIC_CHECK');
           }}
-          className={`h-full flex items-center justify-center gap-1 rounded-lg px-1.5 text-[10px] xl:text-[10.5px] font-mono transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#19c8f5] cursor-pointer ${
+          className={`h-full flex items-center justify-center gap-1 rounded-lg px-1.5 text-[10px] xl:text-[10.5px] font-mono transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B58A58] cursor-pointer ${
             activeMode === 'LOGIC_CHECK'
               ? activeLogicSnapshot.overallStatus === 'CRITICAL'
-                ? 'bg-rose-950/90 border border-[#ff4d62] text-rose-200 font-bold'
-                : 'hw-btn-blue font-bold text-white'
+                ? 'bg-[#CF6464]/20 border border-[#CF6464] text-[#E8A0A0] font-bold'
+                : 'hw-btn-blue font-bold text-[#F0F0ED]'
               : activeLogicSnapshot.overallStatus === 'CRITICAL'
-              ? 'border border-[#ff4d62]/55 bg-rose-950/35 text-rose-300 hover:text-rose-100'
-              : 'border border-transparent text-[#91a4bd] hover:text-[#eaf3ff]'
+              ? 'border border-[#CF6464]/55 bg-[#CF6464]/10 text-[#E8A0A0] hover:text-[#F0F0ED]'
+              : 'border border-transparent text-[#AEB9C4] hover:text-[#F0F0ED]'
           }`}
         >
           {activeLogicSnapshot.overallStatus === 'CRITICAL' ? (
@@ -412,10 +412,10 @@ export const ECUDiagnosticView: React.FC<ECUDiagnosticViewProps> = ({
             if (activeMode !== 'MNA_GUIDE') playCockpitTabDetent();
             handleModeChange('MNA_GUIDE');
           }}
-          className={`h-full flex items-center justify-center gap-1 rounded-lg px-1.5 text-[10px] xl:text-[10.5px] font-mono transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#19c8f5] cursor-pointer ${
+          className={`h-full flex items-center justify-center gap-1 rounded-lg px-1.5 text-[10px] xl:text-[10.5px] font-mono transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B58A58] cursor-pointer ${
             activeMode === 'MNA_GUIDE'
-              ? 'hw-btn-blue font-bold text-white'
-              : 'border border-transparent text-[#91a4bd] hover:text-[#eaf3ff]'
+              ? 'hw-btn-blue font-bold text-[#F0F0ED]'
+              : 'border border-transparent text-[#AEB9C4] hover:text-[#F0F0ED]'
           }`}
         >
           <LabDrawerIcon name="slide-out" size={24} className="w-3.5 h-3.5 shrink-0" />

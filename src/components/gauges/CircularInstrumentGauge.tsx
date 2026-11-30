@@ -126,26 +126,26 @@ export const CircularInstrumentGauge: React.FC<CircularInstrumentGaugeProps> = (
   const isPaused = statusCode === 'PAUSED';
 
   const statusColorClass = isLive
-    ? 'text-[#20d889]'
+    ? 'text-[#4D9A78]'
     : isFaulted
-    ? 'text-[#ff4d62]'
+    ? 'text-[#CF6464]'
     : isPaused
-    ? 'text-[#ffb020]'
-    : 'text-[#91a4bd]';
+    ? 'text-[#D2A052]'
+    : 'text-[#8795A2]';
 
   const needleColor = isFaulted
-    ? '#ff4d62'
+    ? '#CF6464'
     : accent === 'cyan'
-    ? '#19c8f5'
+    ? '#6D9FC4'
     : accent === 'amber'
-    ? '#ffb020'
-    : '#20d889';
+    ? '#D2A052'
+    : '#4D9A78';
 
   const arcColor = isFaulted
-    ? '#ff4d62'
+    ? '#CF6464'
     : isLive
-    ? '#19c8f5'
-    : '#1677ff';
+    ? '#6D9FC4'
+    : '#B8C1CA';
 
   return (
     <div
@@ -166,16 +166,16 @@ export const CircularInstrumentGauge: React.FC<CircularInstrumentGaugeProps> = (
           cx="90"
           cy="88"
           r="80"
-          fill="#0a1324"
-          stroke="#203653"
+          fill="#18222C"
+          stroke="#384550"
           strokeWidth="2.5"
         />
         <circle
           cx="90"
           cy="88"
           r="75"
-          fill="#050a12"
-          stroke="#192c47"
+          fill="#111820"
+          stroke="#303D48"
           strokeWidth="1"
         />
 
@@ -183,7 +183,7 @@ export const CircularInstrumentGauge: React.FC<CircularInstrumentGaugeProps> = (
         <path
           d={FULL_TRACK_ARC_PATH}
           fill="none"
-          stroke="#14233b"
+          stroke="#263440"
           strokeWidth="4.8"
           strokeLinecap="round"
         />
@@ -207,7 +207,7 @@ export const CircularInstrumentGauge: React.FC<CircularInstrumentGaugeProps> = (
           <path
             d={arcPath(90, 88, 70.5, redlineStartAngle, START_ANGLE_DEG + SWEEP_ANGLE_DEG)}
             fill="none"
-            stroke="#ff4d62"
+            stroke="#CF6464"
             strokeWidth="2.5"
             strokeOpacity="0.92"
           />
@@ -225,14 +225,14 @@ export const CircularInstrumentGauge: React.FC<CircularInstrumentGaugeProps> = (
                 y1={outer.y}
                 x2={inner.x}
                 y2={inner.y}
-                stroke={tick.isRedline ? '#ff4d62' : tick.major ? '#d9e8fa' : '#4a6282'}
+                stroke={tick.isRedline ? '#CF6464' : tick.major ? '#B8C1CA' : '#5E6E7D'}
                 strokeWidth={tick.major ? 1.6 : 1}
               />
               {textPos && tick.label && (
                 <text
                   x={textPos.x}
                   y={textPos.y}
-                  fill={tick.isRedline ? '#ff8594' : '#eaf3ff'}
+                  fill={tick.isRedline ? '#E8A0A0' : '#F0F0ED'}
                   fontSize={majorCountTextSize(labelDivisor)}
                   fontWeight="700"
                   fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
@@ -252,7 +252,7 @@ export const CircularInstrumentGauge: React.FC<CircularInstrumentGaugeProps> = (
             className="gauge-peak-marker"
             style={{ transform: `rotate(${peakAngle}deg)`, transformOrigin: '90px 88px' }}
           >
-            <polygon points="90,15 86.5,22 93.5,22" fill="#ffb020" />
+            <polygon points="90,15 86.5,22 93.5,22" fill="#D2A052" />
           </g>
         )}
 
@@ -260,7 +260,7 @@ export const CircularInstrumentGauge: React.FC<CircularInstrumentGaugeProps> = (
         <text
           x="90"
           y="60"
-          fill="#91a4bd"
+          fill="#AEB9C4"
           fontSize="8.5"
           fontWeight="700"
           letterSpacing="0.8"
@@ -273,7 +273,7 @@ export const CircularInstrumentGauge: React.FC<CircularInstrumentGaugeProps> = (
           <text
             x="90"
             y="70"
-            fill="#6f87a6"
+            fill="#8795A2"
             fontSize="6.5"
             fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
             textAnchor="middle"
@@ -298,8 +298,8 @@ export const CircularInstrumentGauge: React.FC<CircularInstrumentGaugeProps> = (
         </g>
 
         {/* Center Hub Cap */}
-        <circle cx="90" cy="88" r="6.5" fill="#132238" stroke="#3b5b84" strokeWidth="1.2" />
-        <circle cx="90" cy="88" r="2.2" fill="#19c8f5" />
+        <circle cx="90" cy="88" r="6.5" fill="#202B35" stroke="#384550" strokeWidth="1.2" />
+        <circle cx="90" cy="88" r="2.2" fill="#B58A58" />
 
         {/* Digital Monospace LCD Readout Well */}
         <rect
@@ -308,14 +308,14 @@ export const CircularInstrumentGauge: React.FC<CircularInstrumentGaugeProps> = (
           width="76"
           height="24"
           rx="4"
-          fill="#050a12"
-          stroke="#203653"
+          fill="#111820"
+          stroke="#384550"
           strokeWidth="1"
         />
         <text
           x="90"
           y="120.5"
-          fill={isFaulted ? '#ff8594' : '#eaf3ff'}
+          fill={isFaulted ? '#E8A0A0' : '#F0F0ED'}
           fontSize={decimals > 0 ? '14.5' : '16'}
           fontWeight="700"
           fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
@@ -330,7 +330,7 @@ export const CircularInstrumentGauge: React.FC<CircularInstrumentGaugeProps> = (
         <text
           x="90"
           y="142"
-          fill="#91a4bd"
+          fill="#AEB9C4"
           fontSize="7.5"
           fontWeight="600"
           fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
@@ -341,12 +341,12 @@ export const CircularInstrumentGauge: React.FC<CircularInstrumentGaugeProps> = (
       </svg>
 
       {/* Bottom Dial Status / Peak-Hold Line */}
-      <div className="w-full flex items-center justify-between gap-1 px-1.5 pt-1.5 border-t border-[#203653]/80 text-[9.5px] font-mono tabular-nums">
+      <div className="w-full flex items-center justify-between gap-1 px-1.5 pt-1.5 border-t border-[#384550]/80 text-[9.5px] font-mono tabular-nums">
         <span className={`font-bold uppercase tracking-wider truncate ${statusColorClass}`}>
           {statusFooterLabel}
         </span>
         {showPeakHold && peakValue !== null && Number.isFinite(peakValue) && (
-          <span className="text-[#ffb020] shrink-0" title="Valid Peak-Hold">
+          <span className="text-[#D2A052] shrink-0" title="Valid Peak-Hold">
             PK {decimals > 0 ? peakValue.toFixed(decimals) : Math.round(peakValue)}
           </span>
         )}

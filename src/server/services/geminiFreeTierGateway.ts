@@ -3,8 +3,11 @@
  * Copyright (c) 2026 RMATi- Ruben Modern Auto-motive-electrical Technology innovations
  */
 
+import fs from 'node:fs';
+import path from 'node:path';
 import { GoogleGenAI } from '@google/genai';
 import { scrubSensitiveDataForCloud } from '../../services/ai/privacyFilter';
+import { loadConfiguredGeminiKeysFromEnv } from './quotaManager';
 
 /**
  * Gemini Free-Tier Gateway (Master Developer Instruction v1.1, Sections 4 & 10).
@@ -165,6 +168,159 @@ let credentialRotationIntervalDays = 90;
 let lastKeyRotatedAt: string | null = null;
 const rotationHistory: Array<{ rotatedAt: string; actor: string; note: string }> = [];
 
+export interface GatewayPersistenceSnapshot {
+  cloudShutoffActive: boolean;
+  shutoffReason: string | null;
+  dailyQuotaLimit: number;
+  globalRpmLimit: number;
+  minuteTimestamps: number[];
+  dailyTimestamps: number[];
+  blockedPaidAttempts: number;
+  blockedUnallowlistedAttempts: number;
+  privacyRedactionsCount: number;
+  credentialRotationIntervalDays: number;
+  lastKeyRotatedAt: string | null;
+  allowlist: FreeTierAllowlistEntry[];
+  auditLog: GatewayAuditEntry[];
+  adminNotifications: Array<{
+    id: string;
+    timestamp: string;
+    severity: 'WARNING' | 'CRITICAL';
+    message: string;
+  }>;
+  rotationHistory: Array<{ rotatedAt: string; actor: string; note: string }>;
+}
+
+const GATEWAY_STATE_DIR = path.resolve(process.cwd(), 'data');
+const GATEWAY_STATE_FILE = path.join(GATEWAY_STATE_DIR, 'gemini_gateway_state.json');
+let gatewayPersistenceDisabled = false;
+let gatewaySqlSyncHook: ((snapshot: GatewayPersistenceSnapshot) => Promise<void> | void) | null = null;
+
+export function registerGatewaySqlSyncHook(
+  hook: ((snapshot: GatewayPersistenceSnapshot) => Promise<void> | void) | null
+): void {
+  gatewaySqlSyncHook = hook;
+}
+
+export function exportGatewayStateSnapshot(): GatewayPersistenceSnapshot {
+  return {
+    cloudShutoffActive,
+    shutoffReason,
+    dailyQuotaLimit,
+    globalRpmLimit,
+    minuteTimestamps: [...minuteTimestamps],
+    dailyTimestamps: [...dailyTimestamps],
+    blockedPaidAttempts,
+    blockedUnallowlistedAttempts,
+    privacyRedactionsCount,
+    credentialRotationIntervalDays,
+    lastKeyRotatedAt,
+    allowlist: Array.from(allowlistMap.values()).map((e) => ({ ...e })),
+    auditLog: auditLog.map((a) => ({ ...a })),
+    adminNotifications: adminNotifications.map((n) => ({ ...n })),
+    rotationHistory: rotationHistory.map((r) => ({ ...r })),
+  };
+}
+
+export function hydrateGatewayStateFromSnapshot(snapshot: Partial<GatewayPersistenceSnapshot>): void {
+  if (!snapshot || typeof snapshot !== 'object') return;
+  if (typeof snapshot.cloudShutoffActive === 'boolean') {
+    cloudShutoffActive = snapshot.cloudShutoffActive;
+  }
+  if (snapshot.shutoffReason === null || typeof snapshot.shutoffReason === 'string') {
+    shutoffReason = snapshot.shutoffReason;
+  }
+  if (typeof snapshot.dailyQuotaLimit === 'number' && snapshot.dailyQuotaLimit >= 1) {
+    dailyQuotaLimit = Math.min(2000, Math.floor(snapshot.dailyQuotaLimit));
+  }
+  if (typeof snapshot.globalRpmLimit === 'number' && snapshot.globalRpmLimit >= 1) {
+    globalRpmLimit = Math.min(60, Math.floor(snapshot.globalRpmLimit));
+  }
+  if (Array.isArray(snapshot.minuteTimestamps)) {
+    minuteTimestamps = snapshot.minuteTimestamps.filter((n) => typeof n === 'number' && Number.isFinite(n));
+  }
+  if (Array.isArray(snapshot.dailyTimestamps)) {
+    dailyTimestamps = snapshot.dailyTimestamps.filter((n) => typeof n === 'number' && Number.isFinite(n));
+  }
+  if (typeof snapshot.blockedPaidAttempts === 'number') {
+    blockedPaidAttempts = Math.max(0, Math.floor(snapshot.blockedPaidAttempts));
+  }
+  if (typeof snapshot.blockedUnallowlistedAttempts === 'number') {
+    blockedUnallowlistedAttempts = Math.max(0, Math.floor(snapshot.blockedUnallowlistedAttempts));
+  }
+  if (typeof snapshot.privacyRedactionsCount === 'number') {
+    privacyRedactionsCount = Math.max(0, Math.floor(snapshot.privacyRedactionsCount));
+  }
+  if (
+    typeof snapshot.credentialRotationIntervalDays === 'number' &&
+    snapshot.credentialRotationIntervalDays >= 7
+  ) {
+    credentialRotationIntervalDays = Math.min(365, Math.floor(snapshot.credentialRotationIntervalDays));
+  }
+  if (snapshot.lastKeyRotatedAt === null || typeof snapshot.lastKeyRotatedAt === 'string') {
+    lastKeyRotatedAt = snapshot.lastKeyRotatedAt;
+  }
+  if (Array.isArray(snapshot.allowlist)) {
+    const fresh = createInitialAllowlist();
+    for (const item of snapshot.allowlist) {
+      if (item && typeof item.modelId === 'string' && fresh.has(item.modelId) && !isProhibitedPaidModel(item.modelId)) {
+        fresh.set(item.modelId, { ...fresh.get(item.modelId)!, ...item });
+      }
+    }
+    allowlistMap = fresh;
+  }
+  if (Array.isArray(snapshot.auditLog)) {
+    auditLog.length = 0;
+    auditLog.push(...snapshot.auditLog.slice(0, 500));
+  }
+  if (Array.isArray(snapshot.adminNotifications)) {
+    adminNotifications.length = 0;
+    adminNotifications.push(...snapshot.adminNotifications.slice(0, 50));
+  }
+  if (Array.isArray(snapshot.rotationHistory)) {
+    rotationHistory.length = 0;
+    rotationHistory.push(...snapshot.rotationHistory.slice(0, 100));
+  }
+}
+
+function persistGatewayState(): void {
+  const snapshot = exportGatewayStateSnapshot();
+  if (gatewaySqlSyncHook) {
+    Promise.resolve(gatewaySqlSyncHook(snapshot)).catch(() => {
+      // Non-fatal: JSON fallback handles durability if SQL is unavailable
+    });
+  }
+  if (gatewayPersistenceDisabled || process.env.NODE_ENV === 'test' || process.env.VERCEL) {
+    return;
+  }
+  try {
+    if (!fs.existsSync(GATEWAY_STATE_DIR)) {
+      fs.mkdirSync(GATEWAY_STATE_DIR, { recursive: true });
+    }
+    const tmp = `${GATEWAY_STATE_FILE}.tmp`;
+    fs.writeFileSync(tmp, JSON.stringify(snapshot, null, 2), 'utf8');
+    fs.renameSync(tmp, GATEWAY_STATE_FILE);
+  } catch {
+    gatewayPersistenceDisabled = true;
+  }
+}
+
+function loadPersistedGatewayStateOnStartup(): void {
+  if (process.env.NODE_ENV === 'test' || process.env.VERCEL) {
+    return;
+  }
+  try {
+    if (!fs.existsSync(GATEWAY_STATE_FILE)) return;
+    const raw = fs.readFileSync(GATEWAY_STATE_FILE, 'utf8');
+    const parsed = JSON.parse(raw) as Partial<GatewayPersistenceSnapshot>;
+    hydrateGatewayStateFromSnapshot(parsed);
+  } catch {
+    // Fallback cleanly to defaults
+  }
+}
+
+loadPersistedGatewayStateOnStartup();
+
 function appendAudit(entry: Omit<GatewayAuditEntry, 'id' | 'timestamp'>): GatewayAuditEntry {
   const rec: GatewayAuditEntry = {
     id: `aud-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
@@ -300,6 +456,7 @@ export function setFreeTierModelAllowlistState(params: {
     detail: updated.verificationNotes,
   });
 
+  persistGatewayState();
   return { ok: true, statusCode: 200, entry: updated };
 }
 
@@ -322,6 +479,7 @@ export function setEmergencyCloudShutoff(params: {
   if (params.active) {
     pushAdminNotification('CRITICAL', shutoffReason!);
   }
+  persistGatewayState();
 }
 
 export function setGatewayQuotaLimits(params: {
@@ -342,6 +500,7 @@ export function setGatewayQuotaLimits(params: {
     outcome: 'UPDATED',
     detail: `Updated limits: daily=${dailyQuotaLimit} RPD, rpm=${globalRpmLimit} RPM.`,
   });
+  persistGatewayState();
 }
 
 export function recordCredentialRotationAudit(params: {
@@ -366,6 +525,7 @@ export function recordCredentialRotationAudit(params: {
     outcome: 'UPDATED',
     detail: `Key rotation recorded (schedule: ${credentialRotationIntervalDays} days). Raw secret never logged.`,
   });
+  persistGatewayState();
   return getGatewayUsageSnapshot().credentialRotation;
 }
 
@@ -375,13 +535,15 @@ export function recordAdminKnowledgeAuditEvent(params: {
   targetId: string;
   detail: string;
 }): GatewayAuditEntry {
-  return appendAudit({
+  const entry = appendAudit({
     actor: params.actor,
     action: params.action,
     target: params.targetId,
     outcome: 'UPDATED',
     detail: params.detail,
   });
+  persistGatewayState();
+  return entry;
 }
 
 export function getGatewayAuditLog(): GatewayAuditEntry[] {
@@ -436,17 +598,26 @@ export interface GatewayPolicyCheckResult {
   privacyRedactions?: number;
 }
 
+export function isCloudShutoffActive(): boolean {
+  return cloudShutoffActive;
+}
+
 /**
- * Evaluates all Section 4 & Section 10 policies BEFORE making any upstream Gemini call.
+ * Unified gateway policy gate applied across all Gemini HTTP, WebSocket, Vision, and Auto-Scraper
+ * routes. Enforces emergency cloud shutoff, permanent paid-model blocklist, daily RPD quota cap,
+ * server key presence (single or configured pool), and PII scrubbing while allowing configured
+ * multi-key / multi-model free-tier rotation unless `requireAllowlist` is explicitly true.
  */
-export function evaluateGatewayRequestPolicy(params: {
+export function evaluateUnifiedGatewayExecution(params: {
   modelId: string;
-  prompt: string;
+  prompt?: string;
   actor: string;
   nowMs?: number;
   env?: NodeJS.ProcessEnv;
+  requireAllowlist?: boolean;
 }): GatewayPolicyCheckResult {
   const nowMs = params.nowMs ?? Date.now();
+  const env = params.env ?? process.env;
   const cleanModel = (params.modelId || '').trim().replace(/^models\//i, '');
 
   // 1. Hard paid-model blocklist (non-overridable)
@@ -459,6 +630,7 @@ export function evaluateGatewayRequestPolicy(params: {
       outcome: 'BLOCKED',
       detail: 'Rejected prohibited paid or non-free model identifier.',
     });
+    persistGatewayState();
     return {
       allowed: false,
       statusCode: 403,
@@ -486,9 +658,9 @@ export function evaluateGatewayRequestPolicy(params: {
     };
   }
 
-  // 3. Default-disabled admin-verified allowlist check
+  // 3. Optional strict admin allowlist enforcement (default for /ai/gateway)
   const entry = allowlistMap.get(cleanModel);
-  if (!entry || !entry.enabled || !entry.freeTierEligibilityVerified) {
+  if (params.requireAllowlist && (!entry || !entry.enabled || !entry.freeTierEligibilityVerified)) {
     blockedUnallowlistedAttempts += 1;
     appendAudit({
       actor: params.actor,
@@ -497,6 +669,7 @@ export function evaluateGatewayRequestPolicy(params: {
       outcome: 'BLOCKED',
       detail: 'Model is not enabled on the admin-verified free-tier allowlist.',
     });
+    persistGatewayState();
     return {
       allowed: false,
       statusCode: 403,
@@ -506,7 +679,7 @@ export function evaluateGatewayRequestPolicy(params: {
     };
   }
 
-  // 4. Quota check (RPM + Daily RPD) -> automatic shutoff on daily exhaustion
+  // 4. Daily RPD + RPM quota guard -> automatic shutoff on daily exhaustion
   pruneUsageWindows(nowMs);
   if (dailyTimestamps.length >= dailyQuotaLimit) {
     cloudShutoffActive = true;
@@ -519,6 +692,7 @@ export function evaluateGatewayRequestPolicy(params: {
       outcome: 'SHUTOFF',
       detail: shutoffReason,
     });
+    persistGatewayState();
     return {
       allowed: false,
       statusCode: 429,
@@ -528,7 +702,10 @@ export function evaluateGatewayRequestPolicy(params: {
     };
   }
 
-  if (minuteTimestamps.length >= Math.min(globalRpmLimit, entry.rpmLimit)) {
+  const effectiveRpm = params.requireAllowlist && entry
+    ? Math.min(globalRpmLimit, entry.rpmLimit)
+    : globalRpmLimit;
+  if (params.requireAllowlist && minuteTimestamps.length >= effectiveRpm) {
     return {
       allowed: false,
       statusCode: 429,
@@ -538,9 +715,10 @@ export function evaluateGatewayRequestPolicy(params: {
     };
   }
 
-  // 5. Single primary server-side API key check
-  const apiKey = getSinglePrimaryGeminiApiKey(params.env);
-  if (!apiKey) {
+  // 5. Server-side configured key check (pool-aware for unified routes, single-primary compatible)
+  const configuredKeys = loadConfiguredGeminiKeysFromEnv(env);
+  const primaryKey = getSinglePrimaryGeminiApiKey(env);
+  if (configuredKeys.length === 0 && !primaryKey) {
     return {
       allowed: false,
       statusCode: 503,
@@ -551,7 +729,7 @@ export function evaluateGatewayRequestPolicy(params: {
   }
 
   // 6. Mandatory server-side privacy scrubbing
-  const scrubbed = scrubSensitiveDataForCloud(params.prompt);
+  const scrubbed = scrubSensitiveDataForCloud(params.prompt || '');
   privacyRedactionsCount += scrubbed.redactedCount;
 
   return {
@@ -562,6 +740,45 @@ export function evaluateGatewayRequestPolicy(params: {
     sanitizedPrompt: scrubbed.sanitizedText,
     privacyRedactions: scrubbed.redactedCount,
   };
+}
+
+export function recordUnifiedGatewayOutcome(params: {
+  modelId: string;
+  actor: string;
+  outcome: 'ALLOWED' | 'BLOCKED' | 'SHUTOFF';
+  detail?: string;
+  nowMs?: number;
+}): void {
+  const nowMs = params.nowMs ?? Date.now();
+  pruneUsageWindows(nowMs);
+  if (params.outcome === 'ALLOWED') {
+    minuteTimestamps.push(nowMs);
+    dailyTimestamps.push(nowMs);
+  }
+  appendAudit({
+    actor: params.actor,
+    action: params.outcome === 'ALLOWED' ? 'GATEWAY_REQUEST_SUCCEEDED' : 'GATEWAY_UPSTREAM_FAILED',
+    target: params.modelId,
+    outcome: params.outcome,
+    detail: (params.detail || (params.outcome === 'ALLOWED' ? 'Completed free-tier request.' : 'Upstream failure.')).slice(0, 220),
+  });
+  persistGatewayState();
+}
+
+/**
+ * Evaluates all Section 4 & Section 10 policies BEFORE making any upstream Gemini call.
+ */
+export function evaluateGatewayRequestPolicy(params: {
+  modelId: string;
+  prompt: string;
+  actor: string;
+  nowMs?: number;
+  env?: NodeJS.ProcessEnv;
+}): GatewayPolicyCheckResult {
+  return evaluateUnifiedGatewayExecution({
+    ...params,
+    requireAllowlist: true,
+  });
 }
 
 export async function executeFreeTierGatewayPrompt(params: {
@@ -627,6 +844,7 @@ export async function executeFreeTierGatewayPrompt(params: {
       outcome: 'ALLOWED',
       detail: `Completed free-tier request (privacyRedactions=${policy.privacyRedactions ?? 0}).`,
     });
+    persistGatewayState();
 
     return {
       ok: true,
@@ -646,6 +864,7 @@ export async function executeFreeTierGatewayPrompt(params: {
       outcome: 'BLOCKED',
       detail: msg.slice(0, 180),
     });
+    persistGatewayState();
     return {
       ok: false,
       statusCode: 502,

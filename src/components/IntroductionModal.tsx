@@ -129,18 +129,18 @@ export const IntroductionModal: React.FC<IntroductionModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-labelledby="intro-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-[#090b0e]/95 font-body select-none"
+      className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-[#111820]/95 font-body select-none"
     >
-      <div className="relative w-full max-w-6xl rounded-[3px] border border-[#343c4b] bg-[#101318] shadow-[0_24px_70px_rgba(0,0,0,0.85)] overflow-hidden flex flex-col max-h-[95dvh]">
+      <div className="relative w-full max-w-6xl rounded-[3px] border border-[#384550] bg-[#18222C] shadow-[0_24px_70px_rgba(0,0,0,0.85)] overflow-hidden flex flex-col max-h-[95dvh]">
         <RackCornerScrews />
 
         {/* Clean Instrument Console Header */}
-        <header className="relative z-10 border-b border-[#2b313c] bg-[#161a21] px-4 py-2.5 sm:px-5 flex flex-wrap items-center justify-between gap-3 shrink-0">
+        <header className="relative z-10 border-b border-[#384550] bg-[#202B35] px-4 py-2.5 sm:px-5 flex flex-wrap items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
-            <Cpu className="w-4 h-4 text-amber-400 shrink-0" aria-hidden="true" />
+            <Cpu className="w-4 h-4 text-[#B58A58] shrink-0" aria-hidden="true" />
             <h1
               id="intro-modal-title"
-              className="text-xs sm:text-sm font-mono font-bold tracking-wider uppercase text-slate-100 truncate"
+              className="text-xs sm:text-sm font-mono font-bold tracking-wider uppercase text-[#F0F0ED] truncate"
             >
               AutoElectric Lab Pro · Technician Walkthrough &amp; Credentials
             </h1>
@@ -151,7 +151,7 @@ export const IntroductionModal: React.FC<IntroductionModalProps> = ({
             <div
               role="group"
               aria-label="Briefing display mode"
-              className="inline-flex items-center rounded-[2px] border border-[#2d3544] bg-[#0d1015] p-0.5"
+              className="inline-flex items-center rounded-[2px] border border-[#384550] bg-[#111820] p-0.5"
             >
               <button
                 type="button"
@@ -159,8 +159,8 @@ export const IntroductionModal: React.FC<IntroductionModalProps> = ({
                 aria-pressed={viewMode === 'SLIDES'}
                 className={`min-h-[32px] px-2.5 py-1 rounded-[1px] font-mono text-[10.5px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer ${
                   viewMode === 'SLIDES'
-                    ? 'bg-[#212834] text-amber-300'
-                    : 'text-slate-400 hover:text-slate-200'
+                    ? 'bg-[#263440] text-[#B58A58]'
+                    : 'text-[#8795A2] hover:text-[#F0F0ED]'
                 }`}
               >
                 <MonitorPlay className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -172,8 +172,8 @@ export const IntroductionModal: React.FC<IntroductionModalProps> = ({
                 aria-pressed={viewMode === 'OVERVIEW'}
                 className={`min-h-[32px] px-2.5 py-1 rounded-[1px] font-mono text-[10.5px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer ${
                   viewMode === 'OVERVIEW'
-                    ? 'bg-[#212834] text-amber-300'
-                    : 'text-slate-400 hover:text-slate-200'
+                    ? 'bg-[#263440] text-[#B58A58]'
+                    : 'text-[#8795A2] hover:text-[#F0F0ED]'
                 }`}
               >
                 <LayoutGrid className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -185,7 +185,7 @@ export const IntroductionModal: React.FC<IntroductionModalProps> = ({
               type="button"
               onClick={onClose}
               aria-label="Close walkthrough panel"
-              className="hw-btn min-h-[34px] min-w-[34px] rounded-[2px] text-slate-400 hover:text-white flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+              className="hw-btn min-h-[34px] min-w-[34px] rounded-[2px] text-[#AEB9C4] hover:text-[#F0F0ED] flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B58A58]"
             >
               <X className="w-4 h-4" aria-hidden="true" />
             </button>
@@ -193,7 +193,7 @@ export const IntroductionModal: React.FC<IntroductionModalProps> = ({
         </header>
 
         {/* Scrollable Content Body */}
-        <div className="relative z-10 flex-1 overflow-y-auto p-3.5 sm:p-5 flex flex-col gap-4 text-slate-200">
+        <div className="relative z-10 flex-1 overflow-y-auto p-3.5 sm:p-5 flex flex-col gap-4 text-[#F0F0ED]">
           {viewMode === 'SLIDES' ? (
             <WalkthroughSlideDeck
               onNavigateTab={handleQuickJump}
@@ -210,7 +210,7 @@ export const IntroductionModal: React.FC<IntroductionModalProps> = ({
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-center gap-3.5 min-w-0">
-                    <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-[3px] border border-[#3a4354] bg-[#0c0f14] p-1 flex items-center justify-center shrink-0">
+                    <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-[3px] border border-[#384550] bg-[#111820] p-1 flex items-center justify-center shrink-0">
                       {!logoLoadError ? (
                         <img
                           src={APP_LOGO_SRC}
@@ -220,34 +220,34 @@ export const IntroductionModal: React.FC<IntroductionModalProps> = ({
                           className="h-full w-full object-contain rounded-[2px]"
                         />
                       ) : (
-                        <Cpu className="w-6 h-6 text-amber-400" aria-hidden="true" />
+                        <Cpu className="w-6 h-6 text-[#B58A58]" aria-hidden="true" />
                       )}
                     </div>
 
                     <div className="min-w-0">
-                      <div className="text-[11px] font-mono font-semibold uppercase tracking-[0.14em] text-amber-400">
+                      <div className="text-[11px] font-mono font-semibold uppercase tracking-[0.14em] text-[#B58A58]">
                         System Overview
                       </div>
-                      <h2 className="text-lg sm:text-2xl font-bold tracking-tight text-slate-100 leading-tight mt-0.5">
+                      <h2 className="text-lg sm:text-2xl font-bold tracking-tight text-[#F0F0ED] leading-tight mt-0.5">
                         AutoElectric Lab Pro
                       </h2>
                     </div>
                   </div>
 
-                  <div className="hidden sm:flex items-center gap-1.5 text-amber-400/80 shrink-0 pt-1">
+                  <div className="hidden sm:flex items-center gap-1.5 text-[#B58A58]/80 shrink-0 pt-1">
                     <Layers className="w-7 h-7 stroke-[1.5]" aria-hidden="true" />
                   </div>
                 </div>
 
-                <div className="text-xs sm:text-[13px] text-slate-300 leading-relaxed space-y-1">
+                <div className="text-xs sm:text-[13px] text-[#AEB9C4] leading-relaxed space-y-1">
                   <p>
                     The complete Virtual ECU Workbench. Harness Wiring, Visual Topology Graph, 3D
                     Bench Twin, Pinouts, PCB Scanner, and Fault Emulation from one interface.
                   </p>
-                  <p className="text-slate-200 font-medium">
-                    Lead Systems Architect: <span className="text-amber-300">Ruben Llego</span> ·
+                  <p className="text-[#F0F0ED] font-medium">
+                    Lead Systems Architect: <span className="text-[#B58A58]">Ruben Llego</span> ·
                     VIP Investor &amp; Co-Owner:{' '}
-                    <span className="text-amber-300">Elnombre Danong</span>
+                    <span className="text-[#B58A58]">Elnombre Danong</span>
                   </p>
                 </div>
 
@@ -255,25 +255,25 @@ export const IntroductionModal: React.FC<IntroductionModalProps> = ({
                   <button
                     type="button"
                     onClick={() => handleQuickJump('WIRING_DIAGRAM')}
-                    className="hw-btn min-h-[38px] px-3 py-1.5 rounded-[2px] text-xs font-mono font-medium text-slate-200 hover:text-amber-300 flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
+                    className="hw-btn min-h-[38px] px-3 py-1.5 rounded-[2px] text-xs font-mono font-medium text-[#F0F0ED] hover:text-[#B58A58] flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
                   >
-                    <GitBranch className="w-3.5 h-3.5 text-amber-400 shrink-0" aria-hidden="true" />
+                    <GitBranch className="w-3.5 h-3.5 text-[#B58A58] shrink-0" aria-hidden="true" />
                     <span>Harness Wiring</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => handleQuickJump('THREE_D_TWIN')}
-                    className="hw-btn min-h-[38px] px-3 py-1.5 rounded-[2px] text-xs font-mono font-medium text-slate-200 hover:text-amber-300 flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
+                    className="hw-btn min-h-[38px] px-3 py-1.5 rounded-[2px] text-xs font-mono font-medium text-[#F0F0ED] hover:text-[#B58A58] flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
                   >
-                    <Cpu className="w-3.5 h-3.5 text-amber-400 shrink-0" aria-hidden="true" />
+                    <Cpu className="w-3.5 h-3.5 text-[#B58A58] shrink-0" aria-hidden="true" />
                     <span>3D Bench Twin</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => handleQuickJump('ECU_PINOUT')}
-                    className="hw-btn min-h-[38px] px-3 py-1.5 rounded-[2px] text-xs font-mono font-medium text-slate-200 hover:text-amber-300 flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
+                    className="hw-btn min-h-[38px] px-3 py-1.5 rounded-[2px] text-xs font-mono font-medium text-[#F0F0ED] hover:text-[#B58A58] flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
                   >
-                    <Plug className="w-3.5 h-3.5 text-amber-400 shrink-0" aria-hidden="true" />
+                    <Plug className="w-3.5 h-3.5 text-[#B58A58] shrink-0" aria-hidden="true" />
                     <span>Pinouts</span>
                   </button>
                 </div>
@@ -284,26 +284,26 @@ export const IntroductionModal: React.FC<IntroductionModalProps> = ({
                 <article className="hud-panel rounded-[3px] p-4 flex flex-col gap-3">
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-11 h-11 rounded-[2px] border border-amber-500/45 bg-[#12151b] flex items-center justify-center shrink-0">
-                        <Cpu className="w-5 h-5 text-amber-400" aria-hidden="true" />
+                      <div className="w-11 h-11 rounded-[2px] border border-[#B58A58]/45 bg-[#111820] flex items-center justify-center shrink-0">
+                        <Cpu className="w-5 h-5 text-[#B58A58]" aria-hidden="true" />
                       </div>
                       <div className="min-w-0">
-                        <div className="text-[10.5px] font-mono font-semibold uppercase tracking-[0.14em] text-amber-400">
+                        <div className="text-[10.5px] font-mono font-semibold uppercase tracking-[0.14em] text-[#B58A58]">
                           Lead Architect Profile · Owner &amp; Head Dev
                         </div>
-                        <h3 className="text-sm sm:text-base font-bold text-slate-100 uppercase tracking-wide mt-0.5">
+                        <h3 className="text-sm sm:text-base font-bold text-[#F0F0ED] uppercase tracking-wide mt-0.5">
                           RUBEN LLEGO
                         </h3>
                       </div>
                     </div>
                   </div>
 
-                  <div className="text-xs text-slate-300 leading-relaxed space-y-1.5">
+                  <div className="text-xs text-[#AEB9C4] leading-relaxed space-y-1.5">
                     <p>
                       Ruben Llego, Lead Systems Architect. Designed the MNA circuit solver matrix,
                       ECU pinout diagnostics engine, and real-time bench telemetry framework.
                     </p>
-                    <p className="italic text-slate-400">
+                    <p className="italic text-[#8795A2]">
                       A pioneer in scalable virtual bench architectures.
                     </p>
                   </div>
@@ -312,27 +312,27 @@ export const IntroductionModal: React.FC<IntroductionModalProps> = ({
                 <article className="hud-panel rounded-[3px] p-4 flex flex-col gap-3">
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-11 h-11 rounded-[2px] border border-amber-500/45 bg-[#12151b] flex items-center justify-center shrink-0">
-                        <TrendingUp className="w-5 h-5 text-amber-400" aria-hidden="true" />
+                      <div className="w-11 h-11 rounded-[2px] border border-[#B58A58]/45 bg-[#111820] flex items-center justify-center shrink-0">
+                        <TrendingUp className="w-5 h-5 text-[#B58A58]" aria-hidden="true" />
                       </div>
                       <div className="min-w-0">
-                        <div className="text-[10.5px] font-mono font-semibold uppercase tracking-[0.14em] text-amber-400">
+                        <div className="text-[10.5px] font-mono font-semibold uppercase tracking-[0.14em] text-[#B58A58]">
                           VIP Investor Brief · Co-Owner
                         </div>
-                        <h3 className="text-sm sm:text-base font-bold text-slate-100 uppercase tracking-wide mt-0.5">
+                        <h3 className="text-sm sm:text-base font-bold text-[#F0F0ED] uppercase tracking-wide mt-0.5">
                           ELNOMBRE DANONG
                         </h3>
                       </div>
                     </div>
                   </div>
 
-                  <div className="text-xs text-slate-300 leading-relaxed space-y-1.5">
+                  <div className="text-xs text-[#AEB9C4] leading-relaxed space-y-1.5">
                     <p>
                       Elnombre Danong, VIP Investor &amp; Co-Owner. An early backer whose foresight
                       into EV technology and software diagnostics propelled AutoElectric Lab
                       PRO&apos;s growth.
                     </p>
-                    <p className="text-slate-400">
+                    <p className="text-[#8795A2]">
                       Dedicated support for hardware lab expansion &amp; global scale.
                     </p>
                   </div>
@@ -344,11 +344,11 @@ export const IntroductionModal: React.FC<IntroductionModalProps> = ({
                 aria-label="Laboratory workstation capabilities"
                 className="hud-panel rounded-[3px] p-3.5 sm:p-4 flex flex-col gap-2.5"
               >
-                <div className="flex items-center justify-between gap-2 border-b border-[#2b313c] pb-2">
-                  <span className="text-[11px] font-mono font-bold uppercase tracking-[0.12em] text-slate-300">
+                <div className="flex items-center justify-between gap-2 border-b border-[#384550] pb-2">
+                  <span className="text-[11px] font-mono font-bold uppercase tracking-[0.12em] text-[#AEB9C4]">
                     Workstation Module Architecture
                   </span>
-                  <span className="text-[11px] font-mono text-emerald-400 tabular-nums">
+                  <span className="text-[11px] font-mono text-[#4D9A78] tabular-nums">
                     6 Core Subsystems Ready
                   </span>
                 </div>
@@ -357,19 +357,19 @@ export const IntroductionModal: React.FC<IntroductionModalProps> = ({
                     const Icon = card.icon;
                     const accentText =
                       card.tone === 'amber'
-                        ? 'text-amber-400'
+                        ? 'text-[#B58A58]'
                         : card.tone === 'green'
-                          ? 'text-emerald-400'
-                          : 'text-slate-300';
+                          ? 'text-[#4D9A78]'
+                          : 'text-[#B8C1CA]';
                     return (
                       <article
                         key={card.number}
-                        className="rounded-[2px] border border-[#2a303b] bg-[#12161d] p-2.5 flex flex-col gap-1.5"
+                        className="rounded-[2px] border border-[#384550] bg-[#18222C] p-2.5 flex flex-col gap-1.5"
                       >
                         <div className="flex items-center justify-between gap-2">
                           <div className="flex items-center gap-2 min-w-0">
                             <Icon className={`w-3.5 h-3.5 shrink-0 ${accentText}`} aria-hidden={true} />
-                            <h4 className="text-xs font-semibold text-slate-100 truncate">
+                            <h4 className="text-xs font-semibold text-[#F0F0ED] truncate">
                               {card.title}
                             </h4>
                           </div>
@@ -377,7 +377,7 @@ export const IntroductionModal: React.FC<IntroductionModalProps> = ({
                             {card.number}
                           </span>
                         </div>
-                        <p className="text-[11px] text-slate-400 leading-snug">{card.description}</p>
+                        <p className="text-[11px] text-[#8795A2] leading-snug">{card.description}</p>
                       </article>
                     );
                   })}
@@ -390,11 +390,11 @@ export const IntroductionModal: React.FC<IntroductionModalProps> = ({
                 className="hud-panel rounded-[3px] p-4 flex flex-col gap-3"
               >
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                  <h2 className="text-sm sm:text-base font-bold uppercase tracking-wide text-slate-100">
+                  <h2 className="text-sm sm:text-base font-bold uppercase tracking-wide text-[#F0F0ED]">
                     Start Your Virtual Bench Session
                   </h2>
-                  <div className="flex items-center gap-1.5 text-[11px] font-mono text-slate-400">
-                    <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" aria-hidden="true" />
+                  <div className="flex items-center gap-1.5 text-[11px] font-mono text-[#AEB9C4]">
+                    <ShieldCheck className="w-3.5 h-3.5 text-[#4D9A78] shrink-0" aria-hidden="true" />
                     <span>Bosch ME7.5 ECU Reference Architecture</span>
                   </div>
                 </div>
@@ -402,7 +402,7 @@ export const IntroductionModal: React.FC<IntroductionModalProps> = ({
                 <button
                   type="button"
                   onClick={onClose}
-                  className="w-full min-h-[44px] px-5 py-2.5 rounded-[3px] border border-emerald-400 bg-[#4ade80] hover:bg-[#22c55e] text-[#07140c] font-mono text-xs sm:text-sm font-bold uppercase tracking-[0.1em] transition-colors duration-150 flex items-center justify-center gap-2 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 cursor-pointer"
+                  className="w-full min-h-[44px] px-5 py-2.5 rounded-[3px] border border-[#4D9A78] bg-[#4D9A78] hover:bg-[#3F8465] text-[#111820] font-mono text-xs sm:text-sm font-bold uppercase tracking-[0.1em] transition-colors duration-150 flex items-center justify-center gap-2 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B8C1CA] cursor-pointer"
                 >
                   <span>LAUNCH VIRTUAL BENCH</span>
                   <ArrowRight className="w-4 h-4" aria-hidden="true" />

@@ -96,31 +96,31 @@ export const CurriculumSelectorDrawer: React.FC<CurriculumSelectorDrawerProps> =
 
   const roleBadgeStyle =
     permissions.roleBadgeTone === 'amber'
-      ? 'border-amber-400/60 bg-amber-950/60 text-amber-200'
+      ? 'border-[#D2A052]/60 bg-[#D2A052]/12 text-[#E4BA75]'
       : permissions.roleBadgeTone === 'cyan'
-      ? 'border-cyan-400/60 bg-cyan-950/60 text-cyan-200'
+      ? 'border-[#6D9FC4]/60 bg-[#6D9FC4]/15 text-[#96BEDD]'
       : permissions.roleBadgeTone === 'emerald'
-      ? 'border-emerald-400/60 bg-emerald-950/60 text-emerald-200'
-      : 'border-slate-600 bg-slate-900 text-slate-300';
+      ? 'border-[#4D9A78]/60 bg-[#4D9A78]/12 text-[#7BC4A3]'
+      : 'border-[#384550] bg-[#202B35] text-[#AEB9C4]';
 
   return (
     <div
       data-testid="curriculum-selector-drawer"
-      className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-2 sm:p-4"
+      className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-2 sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-label="Academy Bench Role-Based Curriculum & Assessment Matrix"
     >
-      <div className="w-full max-w-6xl max-h-[92dvh] rounded-xl aelp-instrument-panel shadow-2xl flex flex-col overflow-hidden text-slate-100">
+      <div className="w-full max-w-6xl max-h-[92dvh] rounded-xl aelp-instrument-panel shadow-2xl flex flex-col overflow-hidden text-[#F0F0ED]">
         {/* Header */}
-        <div className="flex flex-wrap items-center justify-between px-4 py-3 border-b border-slate-800 bg-[#08101E] gap-3 shrink-0">
+        <div className="flex flex-wrap items-center justify-between px-4 py-3 border-b border-[#384550] bg-[#18222C] gap-3 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 rounded-lg border border-cyan-500/50 bg-cyan-950/60 flex items-center justify-center shrink-0">
-              <GraduationCap className="w-5 h-5 text-cyan-300" />
+            <div className="w-9 h-9 rounded-lg border border-[#384550] bg-[#202B35] flex items-center justify-center shrink-0">
+              <GraduationCap className="w-5 h-5 text-[#B58A58]" />
             </div>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="font-hud text-sm sm:text-base font-bold tracking-wide text-slate-100 truncate">
+                <h2 className="font-hud text-sm sm:text-base font-bold tracking-wide text-[#F0F0ED] truncate">
                   Academy Bench — Role-Based Training &amp; Assessment
                 </h2>
                 <span
@@ -131,7 +131,7 @@ export const CurriculumSelectorDrawer: React.FC<CurriculumSelectorDrawerProps> =
                   <span>{permissions.roleLabel}</span>
                 </span>
               </div>
-              <p className="font-mono text-[10.5px] text-slate-400 truncate">
+              <p className="font-mono text-[10.5px] text-[#8795A2] truncate">
                 Verified MNA Physics · Cold-Check Safety Order · Anti-Cheating SHA-256 Exam PDF
               </p>
             </div>
@@ -156,9 +156,9 @@ export const CurriculumSelectorDrawer: React.FC<CurriculumSelectorDrawerProps> =
                 className="hw-btn px-2.5 py-1.5 rounded-md font-mono text-[10.5px] inline-flex items-center gap-1.5 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
               >
                 {permissions.canAccessProtectedRepairGuides ? (
-                  <FileText className="w-3.5 h-3.5 text-cyan-300" />
+                  <FileText className="w-3.5 h-3.5 text-[#B8C1CA]" />
                 ) : (
-                  <Lock className="w-3.5 h-3.5 text-slate-400" />
+                  <Lock className="w-3.5 h-3.5 text-[#8795A2]" />
                 )}
                 <span>Repair Guides</span>
               </button>
@@ -186,7 +186,7 @@ export const CurriculumSelectorDrawer: React.FC<CurriculumSelectorDrawerProps> =
                 {permissions.canUseInstructorQrVerifier ? (
                   <ShieldCheck className="w-3.5 h-3.5" />
                 ) : (
-                  <Lock className="w-3.5 h-3.5 text-slate-400" />
+                  <Lock className="w-3.5 h-3.5 text-[#8795A2]" />
                 )}
                 <span>Instructor QR Verifier</span>
               </button>
@@ -200,9 +200,9 @@ export const CurriculumSelectorDrawer: React.FC<CurriculumSelectorDrawerProps> =
                   onClose();
                   onOpenAdminUserManager();
                 }}
-                className="hw-btn px-2.5 py-1.5 rounded-md border-amber-400/55 text-amber-200 font-mono text-[10.5px] inline-flex items-center gap-1.5 cursor-pointer"
+                className="hw-btn px-2.5 py-1.5 rounded-md border-[#B58A58]/70 text-[#B58A58] font-mono text-[10.5px] inline-flex items-center gap-1.5 cursor-pointer"
               >
-                <KeyRound className="w-3.5 h-3.5 text-amber-300" />
+                <KeyRound className="w-3.5 h-3.5 text-[#B58A58]" />
                 <span>Manage Users &amp; PINs</span>
               </button>
             )}
@@ -210,7 +210,7 @@ export const CurriculumSelectorDrawer: React.FC<CurriculumSelectorDrawerProps> =
             <button
               type="button"
               onClick={onClose}
-              className="p-1.5 rounded-md border border-slate-700 bg-slate-900 hover:bg-slate-800 text-slate-300 cursor-pointer"
+              className="p-1.5 rounded-md border border-[#384550] bg-[#202B35] hover:bg-[#303D48] text-[#AEB9C4] hover:text-[#F0F0ED] cursor-pointer"
               aria-label="Close Curriculum Selector"
             >
               <X className="w-4 h-4" />
@@ -219,11 +219,11 @@ export const CurriculumSelectorDrawer: React.FC<CurriculumSelectorDrawerProps> =
         </div>
 
         {/* Role Permissions & Training Progress Summary Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800/90 bg-[#060B15] px-4 py-2 font-mono text-[10.5px]">
-          <div className="flex flex-wrap items-center gap-3 text-slate-300">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#384550] bg-[#111820] px-4 py-2 font-mono text-[10.5px]">
+          <div className="flex flex-wrap items-center gap-3 text-[#AEB9C4]">
             <span>
               Role Scope:{' '}
-              <strong className="text-cyan-300">
+              <strong className="text-[#F0F0ED]">
                 {permissions.role === 'ADMINISTRATOR'
                   ? 'Full Lab + Instructor Verifier + User/PIN Admin'
                   : permissions.role === 'INSTRUCTOR'
@@ -234,15 +234,15 @@ export const CurriculumSelectorDrawer: React.FC<CurriculumSelectorDrawerProps> =
               </strong>
             </span>
             {permissions.serverVerified && (
-              <span className="rounded border border-emerald-500/40 bg-emerald-950/50 px-1.5 py-0.5 text-[9px] text-emerald-300">
+              <span className="rounded border border-[#4D9A78]/55 bg-[#4D9A78]/12 px-1.5 py-0.5 text-[9px] text-[#7BC4A3]">
                 Backend RBAC Verified
               </span>
             )}
           </div>
 
           <div className="flex items-center gap-2">
-            <span className="text-slate-400">Training Progress:</span>
-            <span className="font-bold text-emerald-300 tabular-nums">
+            <span className="text-[#8795A2]">Training Progress:</span>
+            <span className="font-bold text-[#7BC4A3] tabular-nums">
               {completedCount} / {ACADEMY_CURRICULUM_MODULES.length} Assessed
             </span>
           </div>
@@ -254,16 +254,16 @@ export const CurriculumSelectorDrawer: React.FC<CurriculumSelectorDrawerProps> =
             const tierModules = ACADEMY_CURRICULUM_MODULES.filter((m) => m.level === tier.id);
             const accentBorder =
               tier.accentTone === 'emerald'
-                ? 'border-emerald-500/45 bg-emerald-950/15'
+                ? 'border-[#4D9A78]/45 bg-[#18222C]'
                 : tier.accentTone === 'amber'
-                  ? 'border-amber-500/45 bg-amber-950/15'
-                  : 'border-rose-500/45 bg-rose-950/15';
+                  ? 'border-[#D2A052]/45 bg-[#18222C]'
+                  : 'border-[#CF6464]/45 bg-[#18222C]';
             const badgeClass =
               tier.accentTone === 'emerald'
-                ? 'bg-emerald-500/20 text-emerald-200 border-emerald-500/50'
+                ? 'bg-[#4D9A78]/15 text-[#7BC4A3] border-[#4D9A78]/55'
                 : tier.accentTone === 'amber'
-                  ? 'bg-amber-500/20 text-amber-200 border-amber-500/50'
-                  : 'bg-rose-500/20 text-rose-200 border-rose-500/50';
+                  ? 'bg-[#D2A052]/15 text-[#E4BA75] border-[#D2A052]/55'
+                  : 'bg-[#CF6464]/15 text-[#E59292] border-[#CF6464]/55';
 
             return (
               <section
@@ -271,21 +271,21 @@ export const CurriculumSelectorDrawer: React.FC<CurriculumSelectorDrawerProps> =
                 data-tier-column={tier.id}
                 className={`rounded-xl border p-3 flex flex-col gap-3 ${accentBorder}`}
               >
-                <div className="space-y-1 border-b border-slate-800/80 pb-2.5">
+                <div className="space-y-1 border-b border-[#303D48] pb-2.5">
                   <div className="flex items-center justify-between gap-2">
                     <span
                       className={`px-2 py-0.5 rounded border font-mono text-[10px] font-bold uppercase ${badgeClass}`}
                     >
                       {tier.shortLabel}
                     </span>
-                    <span className="font-mono text-[10px] text-slate-400">
+                    <span className="font-mono text-[10px] text-[#8795A2]">
                       {tierModules.length} Modules
                     </span>
                   </div>
-                  <h3 className="font-hud text-sm font-bold text-slate-100">
+                  <h3 className="font-hud text-sm font-bold text-[#F0F0ED]">
                     {tier.titleTaglish}
                   </h3>
-                  <p className="text-[11px] text-slate-400 leading-snug">
+                  <p className="text-[11px] text-[#AEB9C4] leading-snug">
                     {tier.subtitleTaglish}
                   </p>
                 </div>
@@ -299,32 +299,32 @@ export const CurriculumSelectorDrawer: React.FC<CurriculumSelectorDrawerProps> =
                         key={mod.id}
                         className={`rounded-lg border p-3 space-y-2 transition-colors ${
                           isActive
-                            ? 'border-cyan-400 bg-cyan-950/35'
-                            : 'border-slate-800 bg-slate-900/75 hover:border-slate-600'
+                            ? 'border-[#B58A58] bg-[#263440]'
+                            : 'border-[#384550] bg-[#202B35] hover:border-[#4A5A67]'
                         }`}
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span className="inline-flex items-center gap-1 font-mono text-[10px] font-bold text-cyan-300">
+                          <span className="inline-flex items-center gap-1 font-mono text-[10px] font-bold text-[#B58A58]">
                             {isCompleted && (
-                              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                              <CheckCircle2 className="w-3.5 h-3.5 text-[#4D9A78] shrink-0" />
                             )}
                             <span>{mod.exerciseCode}</span>
                           </span>
-                          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border border-slate-700 bg-slate-950 font-mono text-[9.5px] text-slate-300 truncate max-w-[170px]">
-                            <Cpu className="w-3 h-3 text-cyan-400 shrink-0" />
+                          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border border-[#384550] bg-[#18222C] font-mono text-[9.5px] text-[#AEB9C4] truncate max-w-[170px]">
+                            <Cpu className="w-3 h-3 text-[#B8C1CA] shrink-0" />
                             <span className="truncate">{mod.targetUnit}</span>
                           </span>
                         </div>
 
-                        <h4 className="font-hud text-xs font-bold text-slate-100 leading-snug">
+                        <h4 className="font-hud text-xs font-bold text-[#F0F0ED] leading-snug">
                           {mod.titleTaglish}
                         </h4>
-                        <p className="text-[11px] text-slate-400 leading-relaxed line-clamp-2">
+                        <p className="text-[11px] text-[#AEB9C4] leading-relaxed line-clamp-2">
                           {mod.objectiveTaglish}
                         </p>
 
                         <div className="flex items-center justify-between gap-2 pt-1">
-                          <span className="font-mono text-[10px] text-slate-400 inline-flex items-center gap-1">
+                          <span className="font-mono text-[10px] text-[#8795A2] inline-flex items-center gap-1">
                             <BookOpen className="w-3 h-3" />
                             {mod.steps.length} steps
                           </span>
@@ -334,7 +334,7 @@ export const CurriculumSelectorDrawer: React.FC<CurriculumSelectorDrawerProps> =
                               onStartLabExercise(mod);
                               onClose();
                             }}
-                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-cyan-500/70 bg-cyan-600/25 hover:bg-cyan-500/35 text-cyan-100 font-mono text-[10.5px] font-semibold cursor-pointer"
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-[#B58A58] bg-[#B58A58] hover:bg-[#C39866] text-[#111820] font-mono text-[10.5px] font-bold cursor-pointer"
                           >
                             <Play className="w-3 h-3" />
                             <span>

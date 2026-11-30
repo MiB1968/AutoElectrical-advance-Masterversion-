@@ -33,12 +33,12 @@ export const TelemetryCards: React.FC<TelemetryCardsProps> = ({
     ? 'LIVE · EST.'
     : telemetry.statusLabel;
   const mafStatusColor = isPsuOff
-    ? 'text-[#748aa8]'
+    ? 'text-[#8795A2]'
     : mafFaulted
-    ? 'text-[#ff4d62]'
+    ? 'text-[#CF6464]'
     : telemetry.statusCode === 'LIVE_SIMULATED'
-    ? 'text-[#20d889]'
-    : 'text-[#91a4bd]';
+    ? 'text-[#4D9A78]'
+    : 'text-[#AEB9C4]';
 
   const ectFaulted =
     telemetry.coolantValidity === 'FAULT_OPEN' ||
@@ -61,12 +61,12 @@ export const TelemetryCards: React.FC<TelemetryCardsProps> = ({
     ? 'INVALID SOURCE'
     : `MNA Pin 9 · ${telemetry.coolantVoltage.toFixed(2)}V`;
   const ectStatusColor = isPsuOff
-    ? 'text-[#748aa8]'
+    ? 'text-[#8795A2]'
     : ectFaulted
-    ? 'text-[#ff4d62]'
+    ? 'text-[#CF6464]'
     : telemetry.statusCode === 'LIVE_SIMULATED'
-    ? 'text-[#20d889]'
-    : 'text-[#b7c8dd]';
+    ? 'text-[#4D9A78]'
+    : 'text-[#AEB9C4]';
 
   const supplyFaulted =
     telemetry.supplyValidity === 'FAULT_OPEN' ||
@@ -85,23 +85,23 @@ export const TelemetryCards: React.FC<TelemetryCardsProps> = ({
     ? 'LOW VOLTAGE'
     : 'KL30 PIN 3 · MNA';
   const supplyStatusColor = isPsuOff
-    ? 'text-[#748aa8]'
+    ? 'text-[#8795A2]'
     : supplyFaulted
-    ? 'text-[#ff4d62]'
+    ? 'text-[#CF6464]'
     : telemetry.supplyVoltageV !== null && telemetry.supplyVoltageV < 10.5
-    ? 'text-[#ffb020]'
-    : 'text-[#20d889]';
+    ? 'text-[#D2A052]'
+    : 'text-[#4D9A78]';
 
   return (
     <div className="grid grid-cols-2 gap-2 font-mono tabular-nums">
       {/* Card 1: ESTIMATED MAF */}
-      <div className="hw-lcd-well rounded-xl p-2.5 border border-[#203653] flex flex-col justify-between gap-1">
+      <div className="hw-lcd-well rounded-xl p-2.5 border border-[#384550] flex flex-col justify-between gap-1">
         <div className="flex items-center justify-between gap-1">
-          <span className="text-[9.5px] font-bold uppercase tracking-wider text-[#91a4bd] truncate">
+          <span className="text-[9.5px] font-bold uppercase tracking-wider text-[#AEB9C4] truncate">
             ESTIMATED MAF
           </span>
           {showPeakHold && peakHold.maxMafGps !== null && (
-            <span className="text-[8.5px] text-[#ffb020] shrink-0">
+            <span className="text-[8.5px] text-[#D2A052] shrink-0">
               PK {peakHold.maxMafGps.toFixed(1)}
             </span>
           )}
@@ -109,12 +109,12 @@ export const TelemetryCards: React.FC<TelemetryCardsProps> = ({
         <div className="flex items-baseline gap-1">
           <span
             className={`text-lg font-bold leading-none ${
-              mafFaulted ? 'text-[#ff4d62]' : isPsuOff ? 'text-[#748aa8]' : 'text-[#eaf3ff]'
+              mafFaulted ? 'text-[#CF6464]' : isPsuOff ? 'text-[#8795A2]' : 'text-[#F0F0ED]'
             }`}
           >
             {mafDisplay}
           </span>
-          <span className="text-[10px] text-[#91a4bd]">g/s</span>
+          <span className="text-[10px] text-[#AEB9C4]">g/s</span>
         </div>
         <span className={`text-[9px] font-bold uppercase truncate ${mafStatusColor}`}>
           {mafStatusText}
@@ -122,13 +122,13 @@ export const TelemetryCards: React.FC<TelemetryCardsProps> = ({
       </div>
 
       {/* Card 2: Coolant temperature */}
-      <div className="hw-lcd-well rounded-xl p-2.5 border border-[#203653] flex flex-col justify-between gap-1">
+      <div className="hw-lcd-well rounded-xl p-2.5 border border-[#384550] flex flex-col justify-between gap-1">
         <div className="flex items-center justify-between gap-1">
-          <span className="text-[9.5px] font-bold uppercase tracking-wider text-[#91a4bd] truncate">
+          <span className="text-[9.5px] font-bold uppercase tracking-wider text-[#AEB9C4] truncate">
             Coolant temp
           </span>
           {showPeakHold && peakHold.maxCoolantC !== null && (
-            <span className="text-[8.5px] text-[#ffb020] shrink-0">
+            <span className="text-[8.5px] text-[#D2A052] shrink-0">
               PK {peakHold.maxCoolantC.toFixed(0)}°C
             </span>
           )}
@@ -136,12 +136,12 @@ export const TelemetryCards: React.FC<TelemetryCardsProps> = ({
         <div className="flex items-baseline gap-1">
           <span
             className={`text-lg font-bold leading-none ${
-              ectFaulted ? 'text-[#ff4d62]' : isPsuOff ? 'text-[#748aa8]' : 'text-[#eaf3ff]'
+              ectFaulted ? 'text-[#CF6464]' : isPsuOff ? 'text-[#8795A2]' : 'text-[#F0F0ED]'
             }`}
           >
             {ectDisplay}
           </span>
-          <span className="text-[10px] text-[#91a4bd]">°C</span>
+          <span className="text-[10px] text-[#AEB9C4]">°C</span>
         </div>
         <span
           className={`text-[9px] font-bold uppercase truncate ${ectStatusColor}`}
@@ -152,29 +152,29 @@ export const TelemetryCards: React.FC<TelemetryCardsProps> = ({
       </div>
 
       {/* Card 3: Intake temperature */}
-      <div className="hw-lcd-well rounded-xl p-2.5 border border-[#203653] flex flex-col justify-between gap-1">
-        <span className="text-[9.5px] font-bold uppercase tracking-wider text-[#91a4bd] truncate">
+      <div className="hw-lcd-well rounded-xl p-2.5 border border-[#384550] flex flex-col justify-between gap-1">
+        <span className="text-[9.5px] font-bold uppercase tracking-wider text-[#AEB9C4] truncate">
           Intake temp
         </span>
         <div className="flex items-baseline gap-1">
-          <span className="text-lg font-bold leading-none text-[#eaf3ff]">
+          <span className="text-lg font-bold leading-none text-[#F0F0ED]">
             {telemetry.intakeTempC.toFixed(1)}
           </span>
-          <span className="text-[10px] text-[#91a4bd]">°C</span>
+          <span className="text-[10px] text-[#AEB9C4]">°C</span>
         </div>
-        <span className="text-[9px] font-bold uppercase truncate text-[#20d889]">
+        <span className="text-[9px] font-bold uppercase truncate text-[#4D9A78]">
           {telemetry.statusCode === 'LIVE_SIMULATED' ? 'LIVE · IAT CONFIG' : 'IAT CONFIG'}
         </span>
       </div>
 
       {/* Card 4: ECU supply voltage */}
-      <div className="hw-lcd-well rounded-xl p-2.5 border border-[#203653] flex flex-col justify-between gap-1">
+      <div className="hw-lcd-well rounded-xl p-2.5 border border-[#384550] flex flex-col justify-between gap-1">
         <div className="flex items-center justify-between gap-1">
-          <span className="text-[9.5px] font-bold uppercase tracking-wider text-[#91a4bd] truncate">
+          <span className="text-[9.5px] font-bold uppercase tracking-wider text-[#AEB9C4] truncate">
             ECU supply V
           </span>
           {showPeakHold && peakHold.minSupplyV !== null && peakHold.maxSupplyV !== null && (
-            <span className="text-[8.5px] text-[#ffb020] shrink-0">
+            <span className="text-[8.5px] text-[#D2A052] shrink-0">
               {peakHold.minSupplyV.toFixed(1)}–{peakHold.maxSupplyV.toFixed(1)}V
             </span>
           )}
@@ -183,15 +183,15 @@ export const TelemetryCards: React.FC<TelemetryCardsProps> = ({
           <span
             className={`text-lg font-bold leading-none ${
               supplyFaulted
-                ? 'text-[#ff4d62]'
+                ? 'text-[#CF6464]'
                 : isPsuOff
-                ? 'text-[#748aa8]'
-                : 'text-[#19c8f5]'
+                ? 'text-[#8795A2]'
+                : 'text-[#6D9FC4]'
             }`}
           >
             {supplyDisplay}
           </span>
-          <span className="text-[10px] text-[#91a4bd]">V</span>
+          <span className="text-[10px] text-[#AEB9C4]">V</span>
         </div>
         <span className={`text-[9px] font-bold uppercase truncate ${supplyStatusColor}`}>
           {supplyStatusText}

@@ -239,5 +239,15 @@ export interface VerifiedKnowledgeRecord {
   conflictReason?: string;
   syncStatus?: KnowledgeSyncStatus;
   hitCount?: number;
+  originProvenance?:
+    | 'ONLINE_AI_DRAFT'
+    | 'HUMAN_VERIFIED'
+    | 'LEGACY_UNVERIFIED'
+    | 'OEM_SCRAPER_VERIFIED';
+  approvedBy?: string;
+  approvedRole?: 'PIN_ADMIN' | 'FIREBASE_ADMIN' | 'ADMIN' | 'TECHNICIAN';
+  approvalEvidence?: string;
+  legacyDowngradedAtMs?: number;
+  rejectedAutoApprovalAttempt?: boolean;
 }
 

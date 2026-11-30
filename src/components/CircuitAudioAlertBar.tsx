@@ -218,10 +218,10 @@ export const CircuitAudioAlertBar: React.FC<CircuitAudioAlertBarProps> = ({
       aria-label="Circuit acoustic anomaly monitor"
       className={`w-full shrink-0 border-b px-3 py-2 font-mono text-xs transition-colors ${
         filteredAlerts.length === 0
-          ? 'bg-[#0A1220] border-[#203653] text-[#EAF3FF]'
+          ? 'bg-[#18222C] border-[#384550] text-[#F0F0ED]'
           : isCritical
-            ? 'bg-[#FF4D62]/15 border-[#FF4D62]/65 text-rose-100'
-            : 'bg-[#FFB020]/15 border-[#FFB020]/60 text-amber-100'
+            ? 'bg-[#CF6464]/15 border-[#CF6464]/65 text-[#E59292]'
+            : 'bg-[#D2A052]/15 border-[#D2A052]/65 text-[#E4BA75]'
       }`}
     >
       {/* Top Summary Bar */}
@@ -230,10 +230,10 @@ export const CircuitAudioAlertBar: React.FC<CircuitAudioAlertBarProps> = ({
           <div
             className={`w-7 h-7 rounded-[2px] flex items-center justify-center shrink-0 border ${
               filteredAlerts.length === 0
-                ? 'bg-emerald-950/60 border-emerald-600/60 text-emerald-400'
+                ? 'bg-[#4D9A78]/15 border-[#4D9A78]/60 text-[#7BC4A3]'
                 : isCritical
-                  ? 'bg-rose-900/80 border-rose-400 text-rose-200 animate-pulse'
-                  : 'bg-amber-900/70 border-amber-400 text-amber-200'
+                  ? 'bg-[#CF6464]/20 border-[#CF6464] text-[#E59292] animate-pulse'
+                  : 'bg-[#D2A052]/20 border-[#D2A052] text-[#E4BA75]'
             }`}
           >
             {filteredAlerts.length === 0 ? (
@@ -260,17 +260,17 @@ export const CircuitAudioAlertBar: React.FC<CircuitAudioAlertBarProps> = ({
               </span>
 
               {shortCount > 0 && (
-                <span className="px-1.5 py-0.5 rounded-[2px] bg-rose-800/80 border border-rose-400/70 text-[10px] font-bold text-white">
+                <span className="px-1.5 py-0.5 rounded-[2px] bg-[#CF6464]/25 border border-[#CF6464]/75 text-[10px] font-bold text-[#F0F0ED]">
                   {shortCount} SHORT{shortCount > 1 ? 'S' : ''}
                 </span>
               )}
               {vdropCount > 0 && (
-                <span className="px-1.5 py-0.5 rounded-[2px] bg-amber-800/80 border border-amber-400/70 text-[10px] font-bold text-amber-100">
+                <span className="px-1.5 py-0.5 rounded-[2px] bg-[#D2A052]/25 border border-[#D2A052]/75 text-[10px] font-bold text-[#E4BA75]">
                   {vdropCount} V-DROP{vdropCount > 1 ? 'S' : ''}
                 </span>
               )}
               {abnormalCount > 0 && (
-                <span className="px-1.5 py-0.5 rounded-[2px] bg-sky-900/80 border border-sky-400/70 text-[10px] font-bold text-sky-100">
+                <span className="px-1.5 py-0.5 rounded-[2px] bg-[#6D9FC4]/25 border border-[#6D9FC4]/75 text-[10px] font-bold text-[#96BEDD]">
                   {abnormalCount} ABNORMAL
                 </span>
               )}
@@ -282,7 +282,7 @@ export const CircuitAudioAlertBar: React.FC<CircuitAudioAlertBarProps> = ({
                 {filteredAlerts[0].detail}
               </p>
             ) : (
-              <p className="text-[11px] text-slate-400 font-sans mt-0.5">
+              <p className="text-[11px] text-[#AEB9C4] font-sans mt-0.5">
                 Real-time MNA acoustic synthesis armed for short circuits, rail voltage sag, ground offsets, and live DMM lockouts.
               </p>
             )}
@@ -300,7 +300,7 @@ export const CircuitAudioAlertBar: React.FC<CircuitAudioAlertBarProps> = ({
                   settings.volume
                 )
               }
-              className="hw-btn px-2 py-1 rounded-[2px] text-[10px] font-bold uppercase flex items-center gap-1 text-slate-100"
+              className="hw-btn px-2 py-1 rounded-[2px] text-[10px] font-bold uppercase flex items-center gap-1 text-[#F0F0ED]"
               title="Replay current acoustic alert pattern"
             >
               <Bell className="w-3 h-3" />
@@ -312,14 +312,14 @@ export const CircuitAudioAlertBar: React.FC<CircuitAudioAlertBarProps> = ({
             type="button"
             onClick={() => setSettings((prev) => ({ ...prev, enabled: !prev.enabled }))}
             className={`hw-btn px-2 py-1 rounded-[2px] text-[10px] font-bold uppercase flex items-center gap-1 ${
-              settings.enabled ? 'text-emerald-300 border-emerald-600/60' : 'text-slate-400'
+              settings.enabled ? 'text-[#7BC4A3] border-[#4D9A78]/60' : 'text-[#8795A2]'
             }`}
             title={settings.enabled ? 'Mute Circuit Audio Alerts' : 'Unmute Circuit Audio Alerts'}
           >
             {settings.enabled ? (
-              <Volume2 className="w-3.5 h-3.5 text-emerald-400" />
+              <Volume2 className="w-3.5 h-3.5 text-[#4D9A78]" />
             ) : (
-              <VolumeX className="w-3.5 h-3.5 text-rose-400" />
+              <VolumeX className="w-3.5 h-3.5 text-[#CF6464]" />
             )}
             <span>{settings.enabled ? 'AUDIO ON' : 'MUTED'}</span>
           </button>
@@ -328,7 +328,7 @@ export const CircuitAudioAlertBar: React.FC<CircuitAudioAlertBarProps> = ({
             <button
               type="button"
               onClick={() => setIsDetailsExpanded((prev) => !prev)}
-              className="hw-btn px-2 py-1 rounded-[2px] text-[10px] font-bold uppercase flex items-center gap-1 text-slate-200"
+              className="hw-btn px-2 py-1 rounded-[2px] text-[10px] font-bold uppercase flex items-center gap-1 text-[#F0F0ED]"
             >
               <span>
                 {isDetailsExpanded ? 'Hide' : `Inspect (${filteredAlerts.length})`}
@@ -345,7 +345,7 @@ export const CircuitAudioAlertBar: React.FC<CircuitAudioAlertBarProps> = ({
             type="button"
             onClick={onToggleSettingsPanel}
             className={`hw-btn px-2 py-1 rounded-[2px] text-[10px] font-bold uppercase flex items-center gap-1 ${
-              isSettingsPanelOpen ? 'border-amber-400 text-amber-300' : 'text-slate-200'
+              isSettingsPanelOpen ? 'border-[#B58A58] text-[#B58A58]' : 'text-[#F0F0ED]'
             }`}
             title="Configure Audio Alert Thresholds & Test Tones"
           >
@@ -357,7 +357,7 @@ export const CircuitAudioAlertBar: React.FC<CircuitAudioAlertBarProps> = ({
             <button
               type="button"
               onClick={() => setAcknowledgedSignature(filteredSignature)}
-              className="hw-btn px-2 py-1 rounded-[2px] text-[10px] font-bold uppercase flex items-center gap-1 text-slate-300 hover:text-white"
+              className="hw-btn px-2 py-1 rounded-[2px] text-[10px] font-bold uppercase flex items-center gap-1 text-[#AEB9C4] hover:text-[#F0F0ED]"
               title="Silence & Acknowledge Current Alert"
             >
               <X className="w-3.5 h-3.5" />
@@ -369,22 +369,22 @@ export const CircuitAudioAlertBar: React.FC<CircuitAudioAlertBarProps> = ({
 
       {/* Expandable Active Alert Cards */}
       {isDetailsExpanded && filteredAlerts.length > 0 && (
-        <div className="mt-2.5 pt-2.5 border-t border-white/15 grid grid-cols-1 md:grid-cols-2 gap-2">
+        <div className="mt-2.5 pt-2.5 border-t border-[#384550] grid grid-cols-1 md:grid-cols-2 gap-2">
           {filteredAlerts.map((item) => (
             <div
               key={item.id}
-              className="p-2.5 rounded-[2px] bg-black/45 border border-white/15 space-y-1"
+              className="p-2.5 rounded-[2px] bg-[#111820]/90 border border-[#384550] space-y-1"
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="font-bold text-[11px] uppercase tracking-wide text-white">
+                <span className="font-bold text-[11px] uppercase tracking-wide text-[#F0F0ED]">
                   [{item.kind.replace('_', ' ')}] {item.title}
                 </span>
-                <span className="text-[10px] px-1.5 py-0.5 rounded-[2px] bg-black/50 border border-white/20">
+                <span className="text-[10px] px-1.5 py-0.5 rounded-[2px] bg-[#18222C] border border-[#384550] text-[#AEB9C4]">
                   {item.measuredLabel} (Exp: {item.expectedLabel})
                 </span>
               </div>
-              <p className="text-[11px] opacity-90 font-sans">{item.detail}</p>
-              <p className="text-[10px] text-emerald-300 font-sans">
+              <p className="text-[11px] opacity-90 font-sans text-[#F0F0ED]">{item.detail}</p>
+              <p className="text-[10px] text-[#7BC4A3] font-sans">
                 <strong>Bench Action:</strong> {item.recommendedAction}
               </p>
             </div>
@@ -394,17 +394,17 @@ export const CircuitAudioAlertBar: React.FC<CircuitAudioAlertBarProps> = ({
 
       {/* Configurable Audio Synthesizer Settings & Tone Audition Deck */}
       {isSettingsPanelOpen && (
-        <div className="mt-2.5 pt-2.5 border-t border-[#203653] bg-[#050A12]/95 p-3 rounded-xl space-y-3 text-[#EAF3FF]">
+        <div className="mt-2.5 pt-2.5 border-t border-[#384550] bg-[#111820]/95 p-3 rounded-xl space-y-3 text-[#F0F0ED]">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
-              <Activity className="w-4 h-4 text-[#19C8F5]" />
+              <Activity className="w-4 h-4 text-[#B58A58]" />
               <span className="font-bold uppercase tracking-wider text-[11px]">
                 Bench Circuit Audio Alert Synthesizer &amp; Pattern Tester
               </span>
             </div>
 
             <div className="flex items-center gap-2 text-[11px]">
-              <span className="text-[#91A4BD]">Volume:</span>
+              <span className="text-[#AEB9C4]">Volume:</span>
               <input
                 type="range"
                 min={0.05}
@@ -414,40 +414,40 @@ export const CircuitAudioAlertBar: React.FC<CircuitAudioAlertBarProps> = ({
                 onChange={(e) =>
                   setSettings((prev) => ({ ...prev, volume: Number(e.target.value) }))
                 }
-                className="w-24 accent-[#19C8F5] cursor-pointer"
+                className="w-24 accent-[#B58A58] cursor-pointer"
               />
-              <span className="w-9 text-right tabular-nums text-[#19C8F5]">
+              <span className="w-9 text-right tabular-nums text-[#B58A58]">
                 {Math.round(settings.volume * 100)}%
               </span>
             </div>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-[11px]">
-            <label className="flex items-center gap-2 p-2 rounded-lg bg-[#0E192A] border border-[#203653] cursor-pointer">
+            <label className="flex items-center gap-2 p-2 rounded-lg bg-[#18222C] border border-[#384550] cursor-pointer">
               <input
                 type="checkbox"
                 checked={settings.shortCircuitAlerts}
                 onChange={(e) =>
                   setSettings((prev) => ({ ...prev, shortCircuitAlerts: e.target.checked }))
                 }
-                className="accent-rose-500"
+                className="accent-[#CF6464]"
               />
               <span>Short Circuits / OCP</span>
             </label>
 
-            <label className="flex items-center gap-2 p-2 rounded-lg bg-[#0E192A] border border-[#203653] cursor-pointer">
+            <label className="flex items-center gap-2 p-2 rounded-lg bg-[#18222C] border border-[#384550] cursor-pointer">
               <input
                 type="checkbox"
                 checked={settings.voltageDropAlerts}
                 onChange={(e) =>
                   setSettings((prev) => ({ ...prev, voltageDropAlerts: e.target.checked }))
                 }
-                className="accent-amber-500"
+                className="accent-[#D2A052]"
               />
               <span>Voltage Drop / Sag</span>
             </label>
 
-            <label className="flex items-center gap-2 p-2 rounded-lg bg-[#0E192A] border border-[#203653] cursor-pointer">
+            <label className="flex items-center gap-2 p-2 rounded-lg bg-[#18222C] border border-[#384550] cursor-pointer">
               <input
                 type="checkbox"
                 checked={settings.abnormalBehaviorAlerts}
@@ -457,12 +457,12 @@ export const CircuitAudioAlertBar: React.FC<CircuitAudioAlertBarProps> = ({
                     abnormalBehaviorAlerts: e.target.checked,
                   }))
                 }
-                className="accent-sky-500"
+                className="accent-[#6D9FC4]"
               />
               <span>Abnormal Behavior</span>
             </label>
 
-            <label className="flex items-center gap-2 p-2 rounded-lg bg-[#0E192A] border border-[#203653] cursor-pointer">
+            <label className="flex items-center gap-2 p-2 rounded-lg bg-[#18222C] border border-[#384550] cursor-pointer">
               <input
                 type="checkbox"
                 checked={settings.repeatCriticalShorts}
@@ -472,19 +472,19 @@ export const CircuitAudioAlertBar: React.FC<CircuitAudioAlertBarProps> = ({
                     repeatCriticalShorts: e.target.checked,
                   }))
                 }
-                className="accent-rose-500"
+                className="accent-[#CF6464]"
               />
               <span>Repeat Short Alarm</span>
             </label>
 
-            <label className="flex items-center gap-2 p-2 rounded-lg bg-[#0E192A] border border-[#203653] cursor-pointer">
+            <label className="flex items-center gap-2 p-2 rounded-lg bg-[#18222C] border border-[#384550] cursor-pointer">
               <input
                 type="checkbox"
                 checked={settings.recoveryChime}
                 onChange={(e) =>
                   setSettings((prev) => ({ ...prev, recoveryChime: e.target.checked }))
                 }
-                className="accent-emerald-500"
+                className="accent-[#4D9A78]"
               />
               <span>All-Clear Recovery Chime</span>
             </label>
@@ -492,13 +492,13 @@ export const CircuitAudioAlertBar: React.FC<CircuitAudioAlertBarProps> = ({
 
           <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-[10px] uppercase tracking-wider text-[#91A4BD] mr-1">
+              <span className="text-[10px] uppercase tracking-wider text-[#AEB9C4] mr-1">
                 Audition Alert Tones:
               </span>
               <button
                 type="button"
                 onClick={() => handleAuditionTone('SHORT_CIRCUIT')}
-                className="hw-btn px-2.5 py-1 rounded-lg text-[10px] font-bold text-rose-300 border-rose-700/60 flex items-center gap-1"
+                className="hw-btn px-2.5 py-1 rounded-lg text-[10px] font-bold text-[#E59292] border-[#CF6464]/60 flex items-center gap-1"
               >
                 <Play className="w-2.5 h-2.5" />
                 <span>Short Circuit Alarm</span>
@@ -506,7 +506,7 @@ export const CircuitAudioAlertBar: React.FC<CircuitAudioAlertBarProps> = ({
               <button
                 type="button"
                 onClick={() => handleAuditionTone('VOLTAGE_DROP')}
-                className="hw-btn px-2.5 py-1 rounded-lg text-[10px] font-bold text-[#FFB020] border-[#FFB020]/50 flex items-center gap-1"
+                className="hw-btn px-2.5 py-1 rounded-lg text-[10px] font-bold text-[#E4BA75] border-[#D2A052]/60 flex items-center gap-1"
               >
                 <Play className="w-2.5 h-2.5" />
                 <span>Voltage Drop Sag</span>
@@ -514,7 +514,7 @@ export const CircuitAudioAlertBar: React.FC<CircuitAudioAlertBarProps> = ({
               <button
                 type="button"
                 onClick={() => handleAuditionTone('ABNORMAL_BEHAVIOR')}
-                className="hw-btn px-2.5 py-1 rounded-lg text-[10px] font-bold text-[#19C8F5] border-[#19C8F5]/50 flex items-center gap-1"
+                className="hw-btn px-2.5 py-1 rounded-lg text-[10px] font-bold text-[#96BEDD] border-[#6D9FC4]/60 flex items-center gap-1"
               >
                 <Play className="w-2.5 h-2.5" />
                 <span>Abnormal Behavior</span>
@@ -522,7 +522,7 @@ export const CircuitAudioAlertBar: React.FC<CircuitAudioAlertBarProps> = ({
               <button
                 type="button"
                 onClick={() => handleAuditionTone('NOMINAL_RECOVERY')}
-                className="hw-btn px-2.5 py-1 rounded-lg text-[10px] font-bold text-[#20D889] border-[#20D889]/50 flex items-center gap-1"
+                className="hw-btn px-2.5 py-1 rounded-lg text-[10px] font-bold text-[#7BC4A3] border-[#4D9A78]/60 flex items-center gap-1"
               >
                 <Play className="w-2.5 h-2.5" />
                 <span>Nominal Recovery</span>
@@ -532,7 +532,7 @@ export const CircuitAudioAlertBar: React.FC<CircuitAudioAlertBarProps> = ({
             <button
               type="button"
               onClick={onToggleSettingsPanel}
-              className="hw-btn px-2.5 py-1 rounded-lg text-[10px] text-[#91A4BD] hover:text-white"
+              className="hw-btn px-2.5 py-1 rounded-lg text-[10px] text-[#AEB9C4] hover:text-[#F0F0ED]"
             >
               Close Audio Setup
             </button>

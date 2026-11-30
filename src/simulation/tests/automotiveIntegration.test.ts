@@ -695,7 +695,8 @@ async function main() {
       const rejectedAdminListRes = await fetch(`${baseUrl}/api/autoelectric/trial/admin/list`, {
         headers: { Authorization: `Bearer ${firebaseJwt}` },
       });
-      assert.equal(rejectedAdminListRes.status, 401);
+      assert.equal(rejectedAdminListRes.status, 403);
+      assert.equal(((await rejectedAdminListRes.json()) as { code?: string }).code, 'FORBIDDEN_ADMIN_ONLY');
 
       // Authenticate strictly via Master Admin PIN & generate + redeem an active 8-digit Trial PIN
       const adminLoginRes = await fetch(`${baseUrl}/api/autoelectric/trial/admin/login`, {

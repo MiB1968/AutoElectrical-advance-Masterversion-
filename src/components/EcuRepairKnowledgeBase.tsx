@@ -413,13 +413,13 @@ export const EcuRepairKnowledgeBase: React.FC<EcuRepairKnowledgeBaseProps> = ({
             onClick={() => setActiveMode('PH_520_SCENARIOS')}
             className={`px-2.5 py-2.5 rounded-[2px] border text-center transition flex flex-col items-center justify-center gap-1 cursor-pointer col-span-2 md:col-span-2 lg:col-span-1 ${
               activeMode === 'PH_520_SCENARIOS'
-                ? 'bg-[#131d28] border-cyan-400/80 text-white shadow-[inset_0_1px_0_rgba(34,211,238,0.2)]'
-                : 'bg-[#12161d] border-[#2b313c] hover:border-[#414b5c] text-slate-300'
+                ? 'bg-[#263440] border-[#B58A58] text-[#F0F0ED] shadow-[inset_0_1px_0_rgba(181,138,88,0.2)]'
+                : 'bg-[#18222C] border-[#384550] hover:border-[#B8C1CA]/60 text-[#AEB9C4]'
             }`}
           >
-            <Database className={`w-4 h-4 shrink-0 ${activeMode === 'PH_520_SCENARIOS' ? 'text-cyan-300' : 'text-cyan-400/90'}`} />
+            <Database className={`w-4 h-4 shrink-0 ${activeMode === 'PH_520_SCENARIOS' ? 'text-[#B58A58]' : 'text-[#B8C1CA]'}`} />
             <div className="text-[11px] font-bold truncate max-w-full">7. PH 2,080 Scenarios</div>
-            <div className="text-[9px] text-slate-400 truncate max-w-full font-sans hidden sm:block">
+            <div className="text-[9px] text-[#8795A2] truncate max-w-full font-sans hidden sm:block">
               48 Domains · PH-001–2080
             </div>
           </button>

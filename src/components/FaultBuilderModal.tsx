@@ -159,15 +159,15 @@ function getSyncLabelMeta(seq: CustomFaultSequence): {
   className: string;
 } {
   if (seq.isBuiltInPreset) {
-    return { label: 'Starter Drill', className: 'text-[#91a4bd]' };
+    return { label: 'Starter Drill', className: 'text-[#8795A2]' };
   }
   switch (seq.syncState) {
     case 'SYNCED_CLOUD':
-      return { label: 'Cloud Synced', className: 'text-[#20d889]' };
+      return { label: 'Cloud Synced', className: 'text-[#7BC4A3]' };
     case 'QUEUED_OFFLINE':
-      return { label: 'Queued Offline', className: 'text-[#ffb020]' };
+      return { label: 'Queued Offline', className: 'text-[#E4BA75]' };
     default:
-      return { label: 'Local IndexedDB', className: 'text-[#91a4bd]' };
+      return { label: 'Local IndexedDB', className: 'text-[#8795A2]' };
   }
 }
 
@@ -574,18 +574,18 @@ export const FaultBuilderModal: React.FC<FaultBuilderModalProps> = ({
       aria-modal="true"
       aria-labelledby="fault-builder-modal-title"
     >
-      <div className="flex h-full max-h-[92vh] w-full max-w-[1360px] flex-col overflow-hidden rounded-xl border border-[#203653] bg-[#060B14] text-[#eaf3ff]">
+      <div className="flex h-full max-h-[92vh] w-full max-w-[1360px] flex-col overflow-hidden rounded-xl border border-[#384550] bg-[#111820] text-[#F0F0ED]">
         {/* Top Modal Header */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#203653] bg-[#0A1220] px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#384550] bg-[#18222C] px-4 py-3">
           <div className="min-w-0">
             <h2
               id="fault-builder-modal-title"
-              className="flex items-center gap-2 font-hud text-sm sm:text-base font-bold uppercase tracking-wider text-[#eaf3ff]"
+              className="flex items-center gap-2 font-hud text-sm sm:text-base font-bold uppercase tracking-wider text-[#F0F0ED]"
             >
-              <Layers className="h-4 w-4 text-[#19c8f5] shrink-0" aria-hidden="true" />
+              <Layers className="h-4 w-4 text-[#B8C1CA] shrink-0" aria-hidden="true" />
               <span>Fault Builder · Multi-Fault Sequence Composer</span>
             </h2>
-            <p className="mt-0.5 text-xs text-[#91a4bd]">
+            <p className="mt-0.5 text-xs text-[#AEB9C4]">
               Compose and save sequential or stacked electrical faults (intermittent dropouts, resistance buildup ramps, hard ground shorts) driven by the MNA solver.
             </p>
           </div>
@@ -594,9 +594,9 @@ export const FaultBuilderModal: React.FC<FaultBuilderModalProps> = ({
             <button
               type="button"
               onClick={handleCreateNew}
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-[#203653] bg-[#0F1B2E] px-3 py-1.5 font-mono text-xs font-semibold text-[#eaf3ff] hover:border-[#19c8f5]/60 whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-[#384550] bg-[#202B35] px-3 py-1.5 font-mono text-xs font-semibold text-[#F0F0ED] hover:border-[#B58A58]/70 hover:bg-[#263440] whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <Plus className="h-3.5 w-3.5 text-[#19c8f5]" aria-hidden="true" />
+              <Plus className="h-3.5 w-3.5 text-[#B58A58]" aria-hidden="true" />
               <span>New Sequence</span>
             </button>
             <button
@@ -604,7 +604,7 @@ export const FaultBuilderModal: React.FC<FaultBuilderModalProps> = ({
               onClick={() => void handleSaveDraft()}
               disabled={Boolean(draft.isBuiltInPreset) || isSaving}
               title={draft.isBuiltInPreset ? 'Clone this preset first to save edits' : 'Save custom sequence to IndexedDB & cloud'}
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-[#19c8f5]/50 bg-[#0d2738] px-3 py-1.5 font-mono text-xs font-semibold text-[#19c8f5] hover:bg-[#13354b] disabled:opacity-40 whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-[#B58A58] bg-[#B58A58] px-3 py-1.5 font-mono text-xs font-bold text-[#111820] hover:bg-[#C39866] disabled:opacity-40 whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Save className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{isSaving ? 'Saving…' : 'Save Sequence'}</span>
@@ -613,7 +613,7 @@ export const FaultBuilderModal: React.FC<FaultBuilderModalProps> = ({
               type="button"
               onClick={onClose}
               aria-label="Close Fault Builder"
-              className="inline-flex min-h-[38px] min-w-[38px] items-center justify-center rounded-lg border border-[#203653] bg-[#0F1B2E] text-[#91a4bd] hover:text-white cursor-pointer"
+              className="inline-flex min-h-[38px] min-w-[38px] items-center justify-center rounded-lg border border-[#384550] bg-[#202B35] text-[#AEB9C4] hover:text-[#F0F0ED] hover:bg-[#263440] cursor-pointer"
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -626,17 +626,17 @@ export const FaultBuilderModal: React.FC<FaultBuilderModalProps> = ({
             role="status"
             className={`flex items-center justify-between gap-2 border-b px-4 py-2 font-mono text-xs ${
               statusMessage.tone === 'ERROR'
-                ? 'border-[#ff4d62]/40 bg-[#260d16] text-[#ff8a99]'
+                ? 'border-[#CF6464]/55 bg-[#CF6464]/12 text-[#E59292]'
                 : statusMessage.tone === 'SUCCESS'
-                  ? 'border-[#20d889]/40 bg-[#08241b] text-[#20d889]'
-                  : 'border-[#203653] bg-[#0B1526] text-[#d4e3f6]'
+                  ? 'border-[#4D9A78]/55 bg-[#4D9A78]/12 text-[#7BC4A3]'
+                  : 'border-[#384550] bg-[#18222C] text-[#AEB9C4]'
             }`}
           >
             <span>{statusMessage.text}</span>
             <button
               type="button"
               onClick={() => setStatusMessage(null)}
-              className="text-[11px] underline hover:text-white cursor-pointer"
+              className="text-[11px] underline hover:text-[#F0F0ED] cursor-pointer"
             >
               Dismiss
             </button>
@@ -648,25 +648,25 @@ export const FaultBuilderModal: React.FC<FaultBuilderModalProps> = ({
           {/* Column 1: Sequence Library */}
           <aside
             aria-label="Saved fault sequences library"
-            className="flex flex-col gap-3 border-b lg:border-b-0 lg:border-r border-[#203653] bg-[#080F1C] p-4 lg:overflow-y-auto"
+            className="flex flex-col gap-3 border-b lg:border-b-0 lg:border-r border-[#384550] bg-[#18222C] p-4 lg:overflow-y-auto"
           >
             {/* IndexedDB-First + Firestore Background Sync Telemetry Bar */}
-            <div className="rounded-lg border border-[#203653] bg-[#0A1220] p-2.5 space-y-2">
+            <div className="rounded-lg border border-[#384550] bg-[#202B35] p-2.5 space-y-2">
               <div className="flex items-center justify-between gap-2 font-mono text-[11px]">
-                <span className="flex items-center gap-1.5 text-[#d4e3f6] font-semibold">
+                <span className="flex items-center gap-1.5 text-[#F0F0ED] font-semibold">
                   {isCloudAuthenticated ? (
                     <Cloud
                       className={`h-3.5 w-3.5 shrink-0 ${
                         cloudSyncStatus?.state === 'ERROR'
-                          ? 'text-[#ff8a99]'
+                          ? 'text-[#CF6464]'
                           : (cloudSyncStatus?.pendingCount ?? 0) > 0
-                            ? 'text-[#ffb020]'
-                            : 'text-[#20d889]'
+                            ? 'text-[#D2A052]'
+                            : 'text-[#4D9A78]'
                       }`}
                       aria-hidden="true"
                     />
                   ) : (
-                    <HardDrive className="h-3.5 w-3.5 shrink-0 text-[#19c8f5]" aria-hidden="true" />
+                    <HardDrive className="h-3.5 w-3.5 shrink-0 text-[#B8C1CA]" aria-hidden="true" />
                   )}
                   <span>
                     {isCloudAuthenticated ? 'IndexedDB + Cloud Sync' : 'IndexedDB Local Primary'}
@@ -694,7 +694,7 @@ export const FaultBuilderModal: React.FC<FaultBuilderModalProps> = ({
                           });
                         });
                     }}
-                    className="inline-flex items-center gap-1 rounded border border-[#203653] bg-[#060B14] px-2 py-0.5 text-[10.5px] font-semibold text-[#19c8f5] hover:border-[#19c8f5]/60 disabled:opacity-50 cursor-pointer"
+                    className="inline-flex items-center gap-1 rounded border border-[#384550] bg-[#111820] px-2 py-0.5 text-[10.5px] font-semibold text-[#F0F0ED] hover:border-[#B58A58]/70 disabled:opacity-50 cursor-pointer"
                   >
                     <RefreshCw
                       className={`h-3 w-3 ${
@@ -713,7 +713,7 @@ export const FaultBuilderModal: React.FC<FaultBuilderModalProps> = ({
                 )}
               </div>
 
-              <div className="font-mono text-[10.5px] text-[#91a4bd] leading-snug">
+              <div className="font-mono text-[10.5px] text-[#AEB9C4] leading-snug">
                 {!isCloudAuthenticated
                   ? 'Instant local IndexedDB persistence. Sign in with Google to mirror drills across devices.'
                   : cloudSyncStatus?.state === 'ERROR' && cloudSyncStatus.lastError
@@ -750,9 +750,9 @@ export const FaultBuilderModal: React.FC<FaultBuilderModalProps> = ({
                       })
                       .finally(() => setIsPromotingLocal(false));
                   }}
-                  className="w-full inline-flex items-center justify-center gap-1.5 rounded-md border border-[#19c8f5]/45 bg-[#0d2738] px-2.5 py-1.5 font-mono text-[11px] font-semibold text-[#19c8f5] hover:bg-[#13354b] disabled:opacity-50 cursor-pointer"
+                  className="w-full inline-flex items-center justify-center gap-1.5 rounded-md border border-[#B58A58]/60 bg-[#263440] px-2.5 py-1.5 font-mono text-[11px] font-semibold text-[#F0F0ED] hover:border-[#B58A58] hover:bg-[#303D48] disabled:opacity-50 cursor-pointer"
                 >
-                  <Upload className="h-3 w-3" aria-hidden="true" />
+                  <Upload className="h-3 w-3 text-[#B58A58]" aria-hidden="true" />
                   <span>
                     {isPromotingLocal
                       ? 'Importing Local Drills…'
@@ -763,7 +763,7 @@ export const FaultBuilderModal: React.FC<FaultBuilderModalProps> = ({
             </div>
 
             <div className="flex items-center justify-between gap-2">
-              <span className="font-mono text-xs font-semibold uppercase tracking-wider text-[#91a4bd]">
+              <span className="font-mono text-xs font-semibold uppercase tracking-wider text-[#8795A2]">
                 Saved Sequences ({sequences.length})
               </span>
               <div className="flex items-center gap-1.5">
@@ -778,7 +778,7 @@ export const FaultBuilderModal: React.FC<FaultBuilderModalProps> = ({
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
                   title="Import fault sequence JSON"
-                  className="inline-flex min-h-[32px] items-center gap-1 rounded-md border border-[#203653] bg-[#0F1B2E] px-2 py-1 font-mono text-[11px] text-[#d4e3f6] hover:border-[#19c8f5]/60 whitespace-nowrap shrink-0 cursor-pointer"
+                  className="inline-flex min-h-[32px] items-center gap-1 rounded-md border border-[#384550] bg-[#202B35] px-2 py-1 font-mono text-[11px] text-[#AEB9C4] hover:border-[#B58A58]/70 hover:text-[#F0F0ED] whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <Upload className="h-3 w-3" aria-hidden="true" />
                   <span>Import</span>
@@ -787,7 +787,7 @@ export const FaultBuilderModal: React.FC<FaultBuilderModalProps> = ({
                   type="button"
                   onClick={handleExportJson}
                   title="Export active draft JSON"
-                  className="inline-flex min-h-[32px] items-center gap-1 rounded-md border border-[#203653] bg-[#0F1B2E] px-2 py-1 font-mono text-[11px] text-[#d4e3f6] hover:border-[#19c8f5]/60 whitespace-nowrap shrink-0 cursor-pointer"
+                  className="inline-flex min-h-[32px] items-center gap-1 rounded-md border border-[#384550] bg-[#202B35] px-2 py-1 font-mono text-[11px] text-[#AEB9C4] hover:border-[#B58A58]/70 hover:text-[#F0F0ED] whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <Download className="h-3 w-3" aria-hidden="true" />
                   <span>Export</span>
@@ -806,8 +806,8 @@ export const FaultBuilderModal: React.FC<FaultBuilderModalProps> = ({
                     key={seq.id}
                     className={`rounded-lg border p-2.5 transition-colors ${
                       isSelected
-                        ? 'border-[#19c8f5]/80 bg-[#0E1E33]'
-                        : 'border-[#203653] bg-[#0A1220] hover:border-[#38a3ff]/50'
+                        ? 'border-[#B58A58] bg-[#263440]'
+                        : 'border-[#384550] bg-[#202B35] hover:border-[#4A5A67]'
                     }`}
                   >
                     <button
@@ -815,10 +815,10 @@ export const FaultBuilderModal: React.FC<FaultBuilderModalProps> = ({
                       onClick={() => selectSequenceForEdit(seq)}
                       className="w-full text-left cursor-pointer"
                     >
-                      <div className="font-mono text-xs font-semibold text-[#eaf3ff] leading-snug">
+                      <div className="font-mono text-xs font-semibold text-[#F0F0ED] leading-snug">
                         {seq.title}
                       </div>
-                      <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-[#91a4bd] font-mono tabular-nums">
+                      <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-[#8795A2] font-mono tabular-nums">
                         <span className={syncMeta.className}>{syncMeta.label}</span>
                         <span aria-hidden="true">·</span>
                         <span>{DIFFICULTY_LABELS[seq.difficulty]}</span>
@@ -826,20 +826,20 @@ export const FaultBuilderModal: React.FC<FaultBuilderModalProps> = ({
                         <span>{seq.steps.length} stages ({seqTotalSec}s)</span>
                       </div>
                       {isRunningThis && (
-                        <div className="mt-1 font-mono text-[11px] font-semibold text-[#20d889]">
+                        <div className="mt-1 font-mono text-[11px] font-semibold text-[#7BC4A3]">
                           {isPlaying ? '▶ Running on Bench' : '⏸ Loaded on Bench'}
                         </div>
                       )}
                     </button>
 
-                    <div className="mt-2 flex items-center gap-1.5 border-t border-[#203653]/70 pt-2">
+                    <div className="mt-2 flex items-center gap-1.5 border-t border-[#303D48] pt-2">
                       <button
                         type="button"
                         onClick={() => {
                           selectSequenceForEdit(seq);
                           onRunSequence(seq, isBlindMode);
                         }}
-                        className="inline-flex min-h-[30px] items-center gap-1 rounded-md border border-[#ffb020]/50 bg-[#231907] px-2 py-1 font-mono text-[11px] font-semibold text-[#ffb020] hover:bg-[#33240a] whitespace-nowrap shrink-0 cursor-pointer"
+                        className="inline-flex min-h-[30px] items-center gap-1 rounded-md border border-[#B58A58]/70 bg-[#18222C] px-2 py-1 font-mono text-[11px] font-semibold text-[#F0F0ED] hover:bg-[#B58A58] hover:text-[#111820] whitespace-nowrap shrink-0 cursor-pointer"
                       >
                         <Play className="h-3 w-3" aria-hidden="true" />
                         <span>Run</span>
@@ -847,7 +847,7 @@ export const FaultBuilderModal: React.FC<FaultBuilderModalProps> = ({
                       <button
                         type="button"
                         onClick={() => void handleDuplicate(seq)}
-                        className="inline-flex min-h-[30px] items-center gap-1 rounded-md border border-[#203653] bg-[#0F1B2E] px-2 py-1 font-mono text-[11px] text-[#d4e3f6] hover:border-[#19c8f5]/50 whitespace-nowrap shrink-0 cursor-pointer"
+                        className="inline-flex min-h-[30px] items-center gap-1 rounded-md border border-[#384550] bg-[#18222C] px-2 py-1 font-mono text-[11px] text-[#AEB9C4] hover:border-[#B58A58]/60 hover:text-[#F0F0ED] whitespace-nowrap shrink-0 cursor-pointer"
                       >
                         <Copy className="h-3 w-3" aria-hidden="true" />
                         <span>Clone</span>
@@ -857,7 +857,7 @@ export const FaultBuilderModal: React.FC<FaultBuilderModalProps> = ({
                           type="button"
                           onClick={() => void handleDelete(seq.id)}
                           aria-label={`Delete ${seq.title}`}
-                          className="ml-auto inline-flex min-h-[30px] items-center gap-1 rounded-md border border-[#ff4d62]/40 bg-[#240d15] px-2 py-1 font-mono text-[11px] text-[#ff8a99] hover:bg-[#381320] whitespace-nowrap shrink-0 cursor-pointer"
+                          className="ml-auto inline-flex min-h-[30px] items-center gap-1 rounded-md border border-[#CF6464]/55 bg-[#CF6464]/12 px-2 py-1 font-mono text-[11px] text-[#E59292] hover:bg-[#CF6464]/20 whitespace-nowrap shrink-0 cursor-pointer"
                         >
                           <Trash2 className="h-3 w-3" aria-hidden="true" />
                           <span>Delete</span>
@@ -873,17 +873,17 @@ export const FaultBuilderModal: React.FC<FaultBuilderModalProps> = ({
           {/* Column 2: Stage Timeline & Multi-Fault Composer */}
           <section
             aria-label="Fault sequence composer"
-            className="flex flex-col gap-4 border-b lg:border-b-0 lg:border-r border-[#203653] bg-[#060B14] p-4 lg:overflow-y-auto"
+            className="flex flex-col gap-4 border-b lg:border-b-0 lg:border-r border-[#384550] bg-[#111820] p-4 lg:overflow-y-auto"
           >
             {draft.isBuiltInPreset && (
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#ffb020]/45 bg-[#1c1406] px-3 py-2 text-xs text-[#ffe29e]">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#D2A052]/55 bg-[#D2A052]/12 px-3 py-2 text-xs text-[#E4BA75]">
                 <span>
                   Viewing starter drill preset. Clone it to customize stages or resistances.
                 </span>
                 <button
                   type="button"
                   onClick={() => handleDuplicate(draft)}
-                  className="inline-flex min-h-[32px] items-center gap-1.5 rounded-md border border-[#ffb020]/60 bg-[#2c1f08] px-2.5 py-1 font-mono text-xs font-semibold text-[#ffb020] hover:bg-[#3a280a] whitespace-nowrap shrink-0 cursor-pointer"
+                  className="inline-flex min-h-[32px] items-center gap-1.5 rounded-md border border-[#D2A052]/65 bg-[#202B35] px-2.5 py-1 font-mono text-xs font-semibold text-[#E4BA75] hover:bg-[#263440] whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <Copy className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Clone & Edit</span>
@@ -892,11 +892,11 @@ export const FaultBuilderModal: React.FC<FaultBuilderModalProps> = ({
             )}
 
             {/* Sequence Metadata Fields */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-lg border border-[#203653] bg-[#0A1220] p-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-lg border border-[#384550] bg-[#18222C] p-3">
               <div className="flex flex-col gap-1">
                 <label
                   htmlFor="fault-seq-title"
-                  className="font-mono text-[11px] uppercase tracking-wider text-[#91a4bd]"
+                  className="font-mono text-[11px] uppercase tracking-wider text-[#8795A2]"
                 >
                   Sequence Name
                 </label>
@@ -909,7 +909,7 @@ export const FaultBuilderModal: React.FC<FaultBuilderModalProps> = ({
                     setDraft((prev) => ({ ...prev, title: e.target.value, updatedAt: Date.now() }))
                   }
                   maxLength={100}
-                  className="min-h-[38px] rounded-md border border-[#203653] bg-[#060B14] px-2.5 py-1.5 text-xs text-[#eaf3ff] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#19c8f5] disabled:opacity-60"
+                  className="min-h-[38px] rounded-md border border-[#384550] bg-[#111820] px-2.5 py-1.5 text-xs text-[#F0F0ED] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B58A58] disabled:opacity-60"
                 />
               </div>
 
@@ -917,7 +917,7 @@ export const FaultBuilderModal: React.FC<FaultBuilderModalProps> = ({
                 <div className="flex flex-col gap-1">
                   <label
                     htmlFor="fault-seq-difficulty"
-                    className="font-mono text-[11px] uppercase tracking-wider text-[#91a4bd]"
+                    className="font-mono text-[11px] uppercase tracking-wider text-[#8795A2]"
                   >
                     Difficulty
                   </label>
@@ -932,7 +932,7 @@ export const FaultBuilderModal: React.FC<FaultBuilderModalProps> = ({
                         updatedAt: Date.now(),
                       }))
                     }
-                    className="min-h-[38px] rounded-md border border-[#203653] bg-[#060B14] px-2 py-1.5 text-xs text-[#eaf3ff] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#19c8f5] disabled:opacity-60"
+                    className="min-h-[38px] rounded-md border border-[#384550] bg-[#111820] px-2 py-1.5 text-xs text-[#F0F0ED] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B58A58] disabled:opacity-60"
                   >
                     <option value="APPRENTICE">Apprentice</option>
                     <option value="TECHNICIAN">Technician</option>
@@ -941,7 +941,7 @@ export const FaultBuilderModal: React.FC<FaultBuilderModalProps> = ({
                 </div>
 
                 <div className="flex flex-col justify-end">
-                  <label className="flex min-h-[38px] items-center gap-2 rounded-md border border-[#203653] bg-[#060B14] px-2.5 py-1.5 text-xs text-[#d4e3f6] cursor-pointer">
+                  <label className="flex min-h-[38px] items-center gap-2 rounded-md border border-[#384550] bg-[#111820] px-2.5 py-1.5 text-xs text-[#AEB9C4] cursor-pointer">
                     <input
                       type="checkbox"
                       disabled={Boolean(draft.isBuiltInPreset)}
@@ -953,7 +953,7 @@ export const FaultBuilderModal: React.FC<FaultBuilderModalProps> = ({
                           updatedAt: Date.now(),
                         }))
                       }
-                      className="h-4 w-4 accent-[#19c8f5]"
+                      className="h-4 w-4 accent-[#B58A58]"
                     />
                     <span className="whitespace-nowrap">Loop Cycle</span>
                   </label>
@@ -963,7 +963,7 @@ export const FaultBuilderModal: React.FC<FaultBuilderModalProps> = ({
               <div className="sm:col-span-2 flex flex-col gap-1">
                 <label
                   htmlFor="fault-seq-desc"
-                  className="font-mono text-[11px] uppercase tracking-wider text-[#91a4bd]"
+                  className="font-mono text-[11px] uppercase tracking-wider text-[#8795A2]"
                 >
                   Diagnostic Scenario Brief
                 </label>
@@ -976,7 +976,7 @@ export const FaultBuilderModal: React.FC<FaultBuilderModalProps> = ({
                     setDraft((prev) => ({ ...prev, description: e.target.value, updatedAt: Date.now() }))
                   }
                   maxLength={300}
-                  className="min-h-[36px] rounded-md border border-[#203653] bg-[#060B14] px-2.5 py-1.5 text-xs text-[#eaf3ff] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#19c8f5] disabled:opacity-60"
+                  className="min-h-[36px] rounded-md border border-[#384550] bg-[#111820] px-2.5 py-1.5 text-xs text-[#F0F0ED] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B58A58] disabled:opacity-60"
                 />
               </div>
             </div>
@@ -984,16 +984,16 @@ export const FaultBuilderModal: React.FC<FaultBuilderModalProps> = ({
             {/* Stage Timeline Tabs */}
             <div className="flex flex-col gap-2">
               <div className="flex items-center justify-between gap-2">
-                <span className="font-mono text-xs font-semibold uppercase tracking-wider text-[#91a4bd] tabular-nums">
+                <span className="font-mono text-xs font-semibold uppercase tracking-wider text-[#8795A2] tabular-nums">
                   Sequence Stages ({draft.steps.length}) · Total {totalSequenceDurationSec}s
                 </span>
                 {!draft.isBuiltInPreset && (
                   <button
                     type="button"
                     onClick={handleAddStage}
-                    className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-[#19c8f5]/50 bg-[#0d2738] px-2.5 py-1 font-mono text-xs font-semibold text-[#19c8f5] hover:bg-[#13354b] whitespace-nowrap shrink-0 cursor-pointer"
+                    className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-[#B58A58]/70 bg-[#202B35] px-2.5 py-1 font-mono text-xs font-semibold text-[#F0F0ED] hover:border-[#B58A58] hover:bg-[#263440] whitespace-nowrap shrink-0 cursor-pointer"
                   >
-                    <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                    <Plus className="h-3.5 w-3.5 text-[#B58A58]" aria-hidden="true" />
                     <span>Add Stage</span>
                   </button>
                 )}
@@ -1010,14 +1010,14 @@ export const FaultBuilderModal: React.FC<FaultBuilderModalProps> = ({
                       onClick={() => setSelectedStageIdx(idx)}
                       className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border px-2.5 py-1 font-mono text-xs tabular-nums whitespace-nowrap shrink-0 cursor-pointer ${
                         isSelected
-                          ? 'border-[#19c8f5] bg-[#102642] font-bold text-[#eaf3ff]'
-                          : 'border-[#203653] bg-[#0A1220] text-[#91a4bd] hover:text-white'
+                          ? 'border-[#B58A58] bg-[#263440] font-bold text-[#F0F0ED]'
+                          : 'border-[#384550] bg-[#18222C] text-[#AEB9C4] hover:text-[#F0F0ED]'
                       }`}
                     >
                       <span>{String(idx + 1).padStart(2, '0')}.</span>
                       <span className="max-w-[140px] truncate">{step.name.replace(/^Stage \d+:\s*/i, '')}</span>
-                      <span className="text-[#7c93b2]">({step.durationSec}s · {step.items.length})</span>
-                      {isLiveStage && <span className="text-[#20d889] font-bold">LIVE</span>}
+                      <span className="text-[#8795A2]">({step.durationSec}s · {step.items.length})</span>
+                      {isLiveStage && <span className="text-[#7BC4A3] font-bold">LIVE</span>}
                     </button>
                   );
                 })}
@@ -1026,9 +1026,9 @@ export const FaultBuilderModal: React.FC<FaultBuilderModalProps> = ({
 
             {/* Active Stage Editor */}
             {activeStage && (
-              <div className="flex flex-col gap-3 rounded-lg border border-[#203653] bg-[#0A1220] p-3">
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#203653] pb-2.5">
-                  <span className="font-mono text-xs font-bold uppercase tracking-wider text-[#19c8f5]">
+              <div className="flex flex-col gap-3 rounded-lg border border-[#384550] bg-[#18222C] p-3">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#303D48] pb-2.5">
+                  <span className="font-mono text-xs font-bold uppercase tracking-wider text-[#B8C1CA]">
                     Editing Stage {selectedStageIdx + 1} of {draft.steps.length}
                   </span>
 
@@ -1039,7 +1039,7 @@ export const FaultBuilderModal: React.FC<FaultBuilderModalProps> = ({
                         onClick={() => handleMoveStage(selectedStageIdx, -1)}
                         disabled={selectedStageIdx === 0}
                         aria-label="Move stage earlier"
-                        className="inline-flex min-h-[32px] min-w-[32px] items-center justify-center rounded-md border border-[#203653] bg-[#060B14] text-[#d4e3f6] disabled:opacity-35 cursor-pointer"
+                        className="inline-flex min-h-[32px] min-w-[32px] items-center justify-center rounded-md border border-[#384550] bg-[#202B35] text-[#AEB9C4] hover:text-[#F0F0ED] disabled:opacity-35 cursor-pointer"
                       >
                         <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
                       </button>
@@ -1048,7 +1048,7 @@ export const FaultBuilderModal: React.FC<FaultBuilderModalProps> = ({
                         onClick={() => handleMoveStage(selectedStageIdx, 1)}
                         disabled={selectedStageIdx === draft.steps.length - 1}
                         aria-label="Move stage later"
-                        className="inline-flex min-h-[32px] min-w-[32px] items-center justify-center rounded-md border border-[#203653] bg-[#060B14] text-[#d4e3f6] disabled:opacity-35 cursor-pointer"
+                        className="inline-flex min-h-[32px] min-w-[32px] items-center justify-center rounded-md border border-[#384550] bg-[#202B35] text-[#AEB9C4] hover:text-[#F0F0ED] disabled:opacity-35 cursor-pointer"
                       >
                         <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                       </button>
@@ -1056,7 +1056,7 @@ export const FaultBuilderModal: React.FC<FaultBuilderModalProps> = ({
                         type="button"
                         onClick={() => handleRemoveStage(selectedStageIdx)}
                         disabled={draft.steps.length <= 1}
-                        className="inline-flex min-h-[32px] items-center gap-1 rounded-md border border-[#ff4d62]/40 bg-[#240d15] px-2 py-1 font-mono text-[11px] text-[#ff8a99] disabled:opacity-35 whitespace-nowrap shrink-0 cursor-pointer"
+                        className="inline-flex min-h-[32px] items-center gap-1 rounded-md border border-[#CF6464]/55 bg-[#CF6464]/12 px-2 py-1 font-mono text-[11px] text-[#E59292] hover:bg-[#CF6464]/20 disabled:opacity-35 whitespace-nowrap shrink-0 cursor-pointer"
                       >
                         <Trash2 className="h-3 w-3" aria-hidden="true" />
                         <span>Remove Stage</span>
@@ -1069,7 +1069,7 @@ export const FaultBuilderModal: React.FC<FaultBuilderModalProps> = ({
                   <div className="flex flex-col gap-1">
                     <label
                       htmlFor="stage-name-input"
-                      className="font-mono text-[11px] uppercase tracking-wider text-[#91a4bd]"
+                      className="font-mono text-[11px] uppercase tracking-wider text-[#8795A2]"
                     >
                       Stage Label
                     </label>
@@ -1082,13 +1082,13 @@ export const FaultBuilderModal: React.FC<FaultBuilderModalProps> = ({
                         updateStage(selectedStageIdx, (s) => ({ ...s, name: e.target.value }))
                       }
                       maxLength={100}
-                      className="min-h-[36px] rounded-md border border-[#203653] bg-[#060B14] px-2.5 py-1.5 text-xs text-[#eaf3ff] disabled:opacity-60"
+                      className="min-h-[36px] rounded-md border border-[#384550] bg-[#111820] px-2.5 py-1.5 text-xs text-[#F0F0ED] disabled:opacity-60"
                     />
                   </div>
                   <div className="flex flex-col gap-1">
                     <label
                       htmlFor="stage-duration-input"
-                      className="font-mono text-[11px] uppercase tracking-wider text-[#91a4bd]"
+                      className="font-mono text-[11px] uppercase tracking-wider text-[#8795A2]"
                     >
                       Duration (sec)
                     </label>
@@ -1105,7 +1105,7 @@ export const FaultBuilderModal: React.FC<FaultBuilderModalProps> = ({
                           durationSec: Math.max(2, Math.min(120, Number(e.target.value) || 6)),
                         }))
                       }
-                      className="min-h-[36px] rounded-md border border-[#203653] bg-[#060B14] px-2.5 py-1.5 font-mono tabular-nums text-xs text-[#eaf3ff] disabled:opacity-60"
+                      className="min-h-[36px] rounded-md border border-[#384550] bg-[#111820] px-2.5 py-1.5 font-mono tabular-nums text-xs text-[#F0F0ED] disabled:opacity-60"
                     />
                   </div>
                 </div>
@@ -1113,7 +1113,7 @@ export const FaultBuilderModal: React.FC<FaultBuilderModalProps> = ({
                 <div className="flex flex-col gap-1">
                   <label
                     htmlFor="stage-notes-input"
-                    className="font-mono text-[11px] uppercase tracking-wider text-[#91a4bd]"
+                    className="font-mono text-[11px] uppercase tracking-wider text-[#8795A2]"
                   >
                     Stage Diagnostic Notes
                   </label>
@@ -1126,29 +1126,29 @@ export const FaultBuilderModal: React.FC<FaultBuilderModalProps> = ({
                       updateStage(selectedStageIdx, (s) => ({ ...s, notes: e.target.value }))
                     }
                     maxLength={280}
-                    className="min-h-[36px] rounded-md border border-[#203653] bg-[#060B14] px-2.5 py-1.5 text-xs text-[#d4e3f6] disabled:opacity-60"
+                    className="min-h-[36px] rounded-md border border-[#384550] bg-[#111820] px-2.5 py-1.5 text-xs text-[#AEB9C4] disabled:opacity-60"
                   />
                 </div>
 
                 {/* Multi-Fault Items Stack */}
                 <div className="flex items-center justify-between gap-2 pt-1">
-                  <span className="font-mono text-xs font-semibold uppercase tracking-wider text-[#91a4bd]">
+                  <span className="font-mono text-xs font-semibold uppercase tracking-wider text-[#8795A2]">
                     Simultaneous Faults in This Stage ({activeStage.items.length})
                   </span>
                   {!draft.isBuiltInPreset && (
                     <button
                       type="button"
                       onClick={handleAddFaultItem}
-                      className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-[#ffb020]/55 bg-[#241a08] px-2.5 py-1 font-mono text-xs font-semibold text-[#ffb020] hover:bg-[#33240a] whitespace-nowrap shrink-0 cursor-pointer"
+                      className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-[#B58A58]/70 bg-[#202B35] px-2.5 py-1 font-mono text-xs font-semibold text-[#F0F0ED] hover:border-[#B58A58] hover:bg-[#263440] whitespace-nowrap shrink-0 cursor-pointer"
                     >
-                      <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                      <Plus className="h-3.5 w-3.5 text-[#B58A58]" aria-hidden="true" />
                       <span>Add Fault</span>
                     </button>
                   )}
                 </div>
 
                 {activeStage.items.length === 0 ? (
-                  <div className="rounded-lg border border-[#203653] bg-[#060B14] p-3 font-mono text-xs text-[#91a4bd]">
+                  <div className="rounded-lg border border-[#384550] bg-[#111820] p-3 font-mono text-xs text-[#8795A2]">
                     Nominal baseline stage (0 faults active). Useful as a baseline comparison step before injecting faults.
                   </div>
                 ) : (
@@ -1156,17 +1156,17 @@ export const FaultBuilderModal: React.FC<FaultBuilderModalProps> = ({
                     {activeStage.items.map((item, itemIdx) => (
                       <div
                         key={item.id}
-                        className="rounded-lg border border-[#203653] bg-[#060B14] p-3 flex flex-col gap-2.5"
+                        className="rounded-lg border border-[#384550] bg-[#202B35] p-3 flex flex-col gap-2.5"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                          <span className="font-mono text-xs font-semibold text-[#eaf3ff]">
+                          <span className="font-mono text-xs font-semibold text-[#F0F0ED]">
                             Fault #{itemIdx + 1} · {describeFaultMode(item.mode)}
                           </span>
                           {!draft.isBuiltInPreset && (
                             <button
                               type="button"
                               onClick={() => handleRemoveFaultItem(item.id)}
-                              className="inline-flex min-h-[28px] items-center gap-1 rounded-md border border-[#ff4d62]/40 bg-[#240d15] px-2 py-0.5 font-mono text-[11px] text-[#ff8a99] whitespace-nowrap shrink-0 cursor-pointer"
+                              className="inline-flex min-h-[28px] items-center gap-1 rounded-md border border-[#CF6464]/55 bg-[#CF6464]/12 px-2 py-0.5 font-mono text-[11px] text-[#E59292] hover:bg-[#CF6464]/20 whitespace-nowrap shrink-0 cursor-pointer"
                             >
                               <Trash2 className="h-3 w-3" aria-hidden="true" />
                               <span>Remove</span>
@@ -1176,7 +1176,7 @@ export const FaultBuilderModal: React.FC<FaultBuilderModalProps> = ({
 
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                           <div className="flex flex-col gap-1">
-                            <label className="font-mono text-[11px] text-[#91a4bd]">
+                            <label className="font-mono text-[11px] text-[#8795A2]">
                               Fault Mechanism
                             </label>
                             <select
@@ -1189,7 +1189,7 @@ export const FaultBuilderModal: React.FC<FaultBuilderModalProps> = ({
                                   label: `${pins.find((p) => p.id === item.pinId)?.label ?? 'ECU'} ${describeFaultMode(nextMode)}`,
                                 });
                               }}
-                              className="min-h-[36px] rounded-md border border-[#203653] bg-[#0A1220] px-2 py-1.5 text-xs text-[#eaf3ff] disabled:opacity-60"
+                              className="min-h-[36px] rounded-md border border-[#384550] bg-[#111820] px-2 py-1.5 text-xs text-[#F0F0ED] disabled:opacity-60"
                             >
                               {FAULT_MODE_OPTIONS.map((opt) => (
                                 <option key={opt.value} value={opt.value}>
@@ -1201,7 +1201,7 @@ export const FaultBuilderModal: React.FC<FaultBuilderModalProps> = ({
 
                           {item.mode === 'CUT_WIRE' ? (
                             <div className="flex flex-col gap-1">
-                              <label className="font-mono text-[11px] text-[#91a4bd]">
+                              <label className="font-mono text-[11px] text-[#8795A2]">
                                 Harness Wire to Cut
                               </label>
                               <select
@@ -1214,7 +1214,7 @@ export const FaultBuilderModal: React.FC<FaultBuilderModalProps> = ({
                                     pinId: selectedWire?.sourcePinId || item.pinId,
                                   });
                                 }}
-                                className="min-h-[36px] rounded-md border border-[#203653] bg-[#0A1220] px-2 py-1.5 text-xs text-[#eaf3ff] disabled:opacity-60"
+                                className="min-h-[36px] rounded-md border border-[#384550] bg-[#111820] px-2 py-1.5 text-xs text-[#F0F0ED] disabled:opacity-60"
                               >
                                 {wires.map((w) => (
                                   <option key={w.id} value={w.id}>
@@ -1225,7 +1225,7 @@ export const FaultBuilderModal: React.FC<FaultBuilderModalProps> = ({
                             </div>
                           ) : item.mode !== 'CKP_DROPOUT' ? (
                             <div className="flex flex-col gap-1">
-                              <label className="font-mono text-[11px] text-[#91a4bd]">
+                              <label className="font-mono text-[11px] text-[#8795A2]">
                                 Target ECU Pin
                               </label>
                               <select
@@ -1234,7 +1234,7 @@ export const FaultBuilderModal: React.FC<FaultBuilderModalProps> = ({
                                 onChange={(e) =>
                                   handleUpdateFaultItem(item.id, { pinId: e.target.value })
                                 }
-                                className="min-h-[36px] rounded-md border border-[#203653] bg-[#0A1220] px-2 py-1.5 text-xs text-[#eaf3ff] disabled:opacity-60"
+                                className="min-h-[36px] rounded-md border border-[#384550] bg-[#111820] px-2 py-1.5 text-xs text-[#F0F0ED] disabled:opacity-60"
                               >
                                 {pins.map((pin) => (
                                   <option key={pin.id} value={pin.id}>
@@ -1244,7 +1244,7 @@ export const FaultBuilderModal: React.FC<FaultBuilderModalProps> = ({
                               </select>
                             </div>
                           ) : (
-                            <div className="flex flex-col justify-end font-mono text-[11px] text-[#91a4bd] pb-2">
+                            <div className="flex flex-col justify-end font-mono text-[11px] text-[#8795A2] pb-2">
                               Target: Crankshaft 60-2 VR Sync Signal
                             </div>
                           )}
@@ -1254,7 +1254,7 @@ export const FaultBuilderModal: React.FC<FaultBuilderModalProps> = ({
                         {item.mode === 'RESISTANCE_BUILDUP' && (
                           <div className="grid grid-cols-2 gap-2.5">
                             <div className="flex flex-col gap-1">
-                              <label className="font-mono text-[11px] text-[#91a4bd]">
+                              <label className="font-mono text-[11px] text-[#8795A2]">
                                 Start Resistance (Ω)
                               </label>
                               <input
@@ -1269,11 +1269,11 @@ export const FaultBuilderModal: React.FC<FaultBuilderModalProps> = ({
                                     startOhms: Math.max(1, Number(e.target.value) || 1),
                                   })
                                 }
-                                className="min-h-[36px] rounded-md border border-[#203653] bg-[#0A1220] px-2.5 py-1.5 font-mono tabular-nums text-xs text-[#eaf3ff] disabled:opacity-60"
+                                className="min-h-[36px] rounded-md border border-[#384550] bg-[#111820] px-2.5 py-1.5 font-mono tabular-nums text-xs text-[#F0F0ED] disabled:opacity-60"
                               />
                             </div>
                             <div className="flex flex-col gap-1">
-                              <label className="font-mono text-[11px] text-[#91a4bd]">
+                              <label className="font-mono text-[11px] text-[#8795A2]">
                                 End Resistance (Ω)
                               </label>
                               <input
@@ -1288,7 +1288,7 @@ export const FaultBuilderModal: React.FC<FaultBuilderModalProps> = ({
                                     endOhms: Math.max(1, Number(e.target.value) || 1),
                                   })
                                 }
-                                className="min-h-[36px] rounded-md border border-[#203653] bg-[#0A1220] px-2.5 py-1.5 font-mono tabular-nums text-xs text-[#eaf3ff] disabled:opacity-60"
+                                className="min-h-[36px] rounded-md border border-[#384550] bg-[#111820] px-2.5 py-1.5 font-mono tabular-nums text-xs text-[#F0F0ED] disabled:opacity-60"
                               />
                             </div>
                           </div>
@@ -1305,7 +1305,7 @@ export const FaultBuilderModal: React.FC<FaultBuilderModalProps> = ({
                             <div className="flex flex-col gap-2">
                               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                                 <div className="flex flex-col gap-1">
-                                  <label className="font-mono text-[11px] text-[#91a4bd]">
+                                  <label className="font-mono text-[11px] text-[#8795A2]">
                                     Fault Pulse ON (ms)
                                   </label>
                                   <input
@@ -1323,11 +1323,11 @@ export const FaultBuilderModal: React.FC<FaultBuilderModalProps> = ({
                                         ),
                                       })
                                     }
-                                    className="min-h-[36px] rounded-md border border-[#203653] bg-[#0A1220] px-2.5 py-1.5 font-mono tabular-nums text-xs text-[#eaf3ff] disabled:opacity-60"
+                                    className="min-h-[36px] rounded-md border border-[#384550] bg-[#111820] px-2.5 py-1.5 font-mono tabular-nums text-xs text-[#F0F0ED] disabled:opacity-60"
                                   />
                                 </div>
                                 <div className="flex flex-col gap-1">
-                                  <label className="font-mono text-[11px] text-[#91a4bd]">
+                                  <label className="font-mono text-[11px] text-[#8795A2]">
                                     Clean Recovery (ms)
                                   </label>
                                   <input
@@ -1345,11 +1345,11 @@ export const FaultBuilderModal: React.FC<FaultBuilderModalProps> = ({
                                         ),
                                       })
                                     }
-                                    className="min-h-[36px] rounded-md border border-[#203653] bg-[#0A1220] px-2.5 py-1.5 font-mono tabular-nums text-xs text-[#eaf3ff] disabled:opacity-60"
+                                    className="min-h-[36px] rounded-md border border-[#384550] bg-[#111820] px-2.5 py-1.5 font-mono tabular-nums text-xs text-[#F0F0ED] disabled:opacity-60"
                                   />
                                 </div>
                                 <div className="flex flex-col gap-1">
-                                  <label className="font-mono text-[11px] text-[#91a4bd]">
+                                  <label className="font-mono text-[11px] text-[#8795A2]">
                                     Dropout Behavior
                                   </label>
                                   <select
@@ -1360,7 +1360,7 @@ export const FaultBuilderModal: React.FC<FaultBuilderModalProps> = ({
                                         intermittentEffect: e.target.value as IntermittentEffect,
                                       })
                                     }
-                                    className="min-h-[36px] rounded-md border border-[#203653] bg-[#0A1220] px-2 py-1.5 text-xs text-[#eaf3ff] disabled:opacity-60"
+                                    className="min-h-[36px] rounded-md border border-[#384550] bg-[#111820] px-2 py-1.5 text-xs text-[#F0F0ED] disabled:opacity-60"
                                   >
                                     <option value="OPEN_DROPOUT">Open Dropout</option>
                                     <option value="SHORT_TO_GND">Short to GND</option>
@@ -1369,7 +1369,7 @@ export const FaultBuilderModal: React.FC<FaultBuilderModalProps> = ({
                                 </div>
                               </div>
 
-                              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono tabular-nums text-[#91a4bd]">
+                              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono tabular-nums text-[#8795A2]">
                                 <span>
                                   Period {periodMs}ms · {dutyPct}% fault duty · {freqHz} Hz · Exact edge timer
                                 </span>
@@ -1383,7 +1383,7 @@ export const FaultBuilderModal: React.FC<FaultBuilderModalProps> = ({
                                           offDurationMs: 75,
                                         })
                                       }
-                                      className="rounded border border-[#203653] bg-[#0A1220] px-2 py-0.5 text-[10.5px] text-[#19c8f5] hover:border-[#19c8f5]/60 cursor-pointer"
+                                      className="rounded border border-[#384550] bg-[#18222C] px-2 py-0.5 text-[10.5px] text-[#B58A58] hover:border-[#B58A58] cursor-pointer"
                                     >
                                       25ms Chatter
                                     </button>
@@ -1395,7 +1395,7 @@ export const FaultBuilderModal: React.FC<FaultBuilderModalProps> = ({
                                           offDurationMs: 220,
                                         })
                                       }
-                                      className="rounded border border-[#203653] bg-[#0A1220] px-2 py-0.5 text-[10.5px] text-[#d4e3f6] hover:border-[#19c8f5]/60 cursor-pointer"
+                                      className="rounded border border-[#384550] bg-[#18222C] px-2 py-0.5 text-[10.5px] text-[#AEB9C4] hover:border-[#B58A58]/70 hover:text-[#F0F0ED] cursor-pointer"
                                     >
                                       80ms Glitch
                                     </button>
@@ -1407,7 +1407,7 @@ export const FaultBuilderModal: React.FC<FaultBuilderModalProps> = ({
                                           offDurationMs: 900,
                                         })
                                       }
-                                      className="rounded border border-[#203653] bg-[#0A1220] px-2 py-0.5 text-[10.5px] text-[#d4e3f6] hover:border-[#19c8f5]/60 cursor-pointer"
+                                      className="rounded border border-[#384550] bg-[#18222C] px-2 py-0.5 text-[10.5px] text-[#AEB9C4] hover:border-[#B58A58]/70 hover:text-[#F0F0ED] cursor-pointer"
                                     >
                                       700ms Vibration
                                     </button>
@@ -1428,15 +1428,15 @@ export const FaultBuilderModal: React.FC<FaultBuilderModalProps> = ({
           {/* Column 3: Live Bench Runner & Diagnostic Reasoning Test */}
           <aside
             aria-label="Live runner and diagnostic reasoning challenge"
-            className="flex flex-col gap-4 bg-[#080F1C] p-4 lg:overflow-y-auto"
+            className="flex flex-col gap-4 bg-[#18222C] p-4 lg:overflow-y-auto"
           >
             {/* Playback Transport Card */}
-            <div className="flex flex-col gap-3 rounded-lg border border-[#203653] bg-[#0A1220] p-3">
-              <div className="flex items-center justify-between gap-2 border-b border-[#203653] pb-2">
-                <span className="font-mono text-xs font-bold uppercase tracking-wider text-[#19c8f5]">
+            <div className="flex flex-col gap-3 rounded-lg border border-[#384550] bg-[#202B35] p-3">
+              <div className="flex items-center justify-between gap-2 border-b border-[#303D48] pb-2">
+                <span className="font-mono text-xs font-bold uppercase tracking-wider text-[#B8C1CA]">
                   Live Bench Sequence Runner
                 </span>
-                <span className="font-mono text-[11px] text-[#91a4bd] tabular-nums">
+                <span className="font-mono text-[11px] text-[#AEB9C4] tabular-nums">
                   {activeSequence ? (isPlaying ? 'ACTIVE' : 'PAUSED') : 'IDLE'}
                 </span>
               </div>
@@ -1445,7 +1445,7 @@ export const FaultBuilderModal: React.FC<FaultBuilderModalProps> = ({
                 <button
                   type="button"
                   onClick={() => void handleRunCurrentDraft()}
-                  className="inline-flex min-h-[38px] flex-1 items-center justify-center gap-1.5 rounded-lg border border-[#ffb020]/60 bg-[#281d08] px-3 py-1.5 font-mono text-xs font-bold text-[#ffb020] hover:bg-[#3a2a0b] whitespace-nowrap shrink-0 cursor-pointer"
+                  className="inline-flex min-h-[38px] flex-1 items-center justify-center gap-1.5 rounded-lg border border-[#B58A58] bg-[#B58A58] px-3 py-1.5 font-mono text-xs font-bold text-[#111820] hover:bg-[#C39866] whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <Play className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>{isDraftActiveOnBench ? 'Restart on Bench' : 'Run Sequence on Bench'}</span>
@@ -1453,19 +1453,19 @@ export const FaultBuilderModal: React.FC<FaultBuilderModalProps> = ({
               </div>
 
               {activeSequence && (
-                <div className="flex flex-col gap-2 rounded-md border border-[#203653] bg-[#060B14] p-2.5">
+                <div className="flex flex-col gap-2 rounded-md border border-[#384550] bg-[#111820] p-2.5">
                   <div className="flex items-center justify-between gap-2 font-mono text-xs">
-                    <span className="truncate font-semibold text-[#eaf3ff]">
+                    <span className="truncate font-semibold text-[#F0F0ED]">
                       {isBlindMode ? 'Blind Diagnostic Drill Active' : activeSequence.title}
                     </span>
-                    <span className="tabular-nums text-[#19c8f5] shrink-0">
+                    <span className="tabular-nums text-[#B58A58] shrink-0">
                       Stage {(liveFrameEval?.activeStepIndex ?? 0) + 1}/{activeSequence.steps.length}
                     </span>
                   </div>
 
                   {liveFrameEval && (
                     <div className="flex flex-col gap-1">
-                      <div className="flex items-center justify-between font-mono text-[11px] text-[#91a4bd] tabular-nums">
+                      <div className="flex items-center justify-between font-mono text-[11px] text-[#AEB9C4] tabular-nums">
                         <span>
                           {isBlindMode
                             ? `Stage ${liveFrameEval.activeStepIndex + 1}`
@@ -1476,16 +1476,16 @@ export const FaultBuilderModal: React.FC<FaultBuilderModalProps> = ({
                           {(liveFrameEval.stepDurationMs / 1000).toFixed(0)}s
                         </span>
                       </div>
-                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#132238]">
+                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#202B35]">
                         <div
-                          className="h-full bg-[#19c8f5] transition-all duration-150"
+                          className="h-full bg-[#B58A58] transition-all duration-150"
                           style={{
                             width: `${Math.round(liveFrameEval.stepProgressRatio * 100)}%`,
                           }}
                         />
                       </div>
                       {edgeHitCount > 0 && (
-                        <div className="font-mono text-[11px] tabular-nums text-[#ffb020]">
+                        <div className="font-mono text-[11px] tabular-nums text-[#E4BA75]">
                           Pulse Edges Captured: {edgeHitCount}
                         </div>
                       )}
@@ -1496,7 +1496,7 @@ export const FaultBuilderModal: React.FC<FaultBuilderModalProps> = ({
                     <button
                       type="button"
                       onClick={onPauseToggle}
-                      className="inline-flex min-h-[34px] flex-1 items-center justify-center gap-1 rounded-md border border-[#203653] bg-[#0F1B2E] px-2.5 py-1 font-mono text-xs text-[#eaf3ff] hover:border-[#19c8f5]/60 whitespace-nowrap shrink-0 cursor-pointer"
+                      className="inline-flex min-h-[34px] flex-1 items-center justify-center gap-1 rounded-md border border-[#384550] bg-[#202B35] px-2.5 py-1 font-mono text-xs text-[#F0F0ED] hover:border-[#B58A58]/70 whitespace-nowrap shrink-0 cursor-pointer"
                     >
                       {isPlaying ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
                       <span>{isPlaying ? 'Pause' : 'Resume'}</span>
@@ -1508,7 +1508,7 @@ export const FaultBuilderModal: React.FC<FaultBuilderModalProps> = ({
                           ((liveFrameEval?.activeStepIndex ?? 0) + 1) % activeSequence.steps.length;
                         onJumpToStage(nextIdx);
                       }}
-                      className="inline-flex min-h-[34px] items-center gap-1 rounded-md border border-[#203653] bg-[#0F1B2E] px-2.5 py-1 font-mono text-xs text-[#eaf3ff] hover:border-[#19c8f5]/60 whitespace-nowrap shrink-0 cursor-pointer"
+                      className="inline-flex min-h-[34px] items-center gap-1 rounded-md border border-[#384550] bg-[#202B35] px-2.5 py-1 font-mono text-xs text-[#F0F0ED] hover:border-[#B58A58]/70 whitespace-nowrap shrink-0 cursor-pointer"
                     >
                       <SkipForward className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>Next Stage</span>
@@ -1517,7 +1517,7 @@ export const FaultBuilderModal: React.FC<FaultBuilderModalProps> = ({
                       type="button"
                       onClick={onStopSequence}
                       title="Stop sequence and restore nominal bench state"
-                      className="inline-flex min-h-[34px] items-center gap-1 rounded-md border border-[#20d889]/45 bg-[#08241b] px-2.5 py-1 font-mono text-xs text-[#20d889] hover:bg-[#0d3527] whitespace-nowrap shrink-0 cursor-pointer"
+                      className="inline-flex min-h-[34px] items-center gap-1 rounded-md border border-[#4D9A78]/55 bg-[#4D9A78]/12 px-2.5 py-1 font-mono text-xs text-[#7BC4A3] hover:bg-[#4D9A78]/20 whitespace-nowrap shrink-0 cursor-pointer"
                     >
                       <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>Stop</span>
@@ -1533,30 +1533,32 @@ export const FaultBuilderModal: React.FC<FaultBuilderModalProps> = ({
                 aria-pressed={isBlindMode}
                 className={`inline-flex min-h-[38px] items-center justify-between gap-2 rounded-lg border px-3 py-1.5 font-mono text-xs cursor-pointer ${
                   isBlindMode
-                    ? 'border-[#19c8f5] bg-[#0d2738] text-[#19c8f5]'
-                    : 'border-[#203653] bg-[#060B14] text-[#d4e3f6]'
+                    ? 'border-[#B58A58] bg-[#263440] text-[#F0F0ED]'
+                    : 'border-[#384550] bg-[#111820] text-[#AEB9C4]'
                 }`}
               >
                 <span className="flex items-center gap-2">
                   {isBlindMode ? (
-                    <EyeOff className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <EyeOff className="h-3.5 w-3.5 text-[#B58A58] shrink-0" aria-hidden="true" />
                   ) : (
                     <Eye className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   )}
                   <span>Blind Reasoning Mode</span>
                 </span>
-                <span className="font-bold">{isBlindMode ? 'ON' : 'OFF'}</span>
+                <span className={`font-bold ${isBlindMode ? 'text-[#B58A58]' : ''}`}>
+                  {isBlindMode ? 'ON' : 'OFF'}
+                </span>
               </button>
             </div>
 
             {/* Live MNA Telemetry Snapshot (Strictly Real Solver Values) */}
-            <div className="flex flex-col gap-2 rounded-lg border border-[#203653] bg-[#0A1220] p-3">
+            <div className="flex flex-col gap-2 rounded-lg border border-[#384550] bg-[#202B35] p-3">
               <div className="flex items-center justify-between font-mono text-xs">
-                <span className="flex items-center gap-1.5 font-semibold uppercase tracking-wider text-[#91a4bd]">
-                  <Activity className="h-3.5 w-3.5 text-[#19c8f5]" aria-hidden="true" />
+                <span className="flex items-center gap-1.5 font-semibold uppercase tracking-wider text-[#B8C1CA]">
+                  <Activity className="h-3.5 w-3.5 text-[#B8C1CA]" aria-hidden="true" />
                   Live MNA Telemetry
                 </span>
-                <span className="tabular-nums text-[#d4e3f6]">
+                <span className="tabular-nums text-[#F0F0ED]">
                   PSU {isPowerOn ? `${supplyCurrentDrawAmps.toFixed(2)} A` : 'OFF'}
                 </span>
               </div>
@@ -1572,22 +1574,22 @@ export const FaultBuilderModal: React.FC<FaultBuilderModalProps> = ({
                         key={pid}
                         type="button"
                         onClick={() => onFocusPin?.(pid, `${pin.label} (Pin ${pin.pinNumber})`)}
-                        className="flex items-center justify-between rounded border border-[#203653] bg-[#060B14] px-2 py-1 text-left hover:border-[#19c8f5]/50 cursor-pointer"
+                        className="flex items-center justify-between rounded border border-[#384550] bg-[#111820] px-2 py-1 text-left hover:border-[#B58A58]/60 cursor-pointer"
                       >
-                        <span className="text-[#91a4bd] truncate">{pin.label}</span>
-                        <span className="font-semibold text-[#eaf3ff]">{volts.toFixed(2)}V</span>
+                        <span className="text-[#8795A2] truncate">{pin.label}</span>
+                        <span className="font-semibold text-[#F0F0ED]">{volts.toFixed(2)}V</span>
                       </button>
                     );
                   }
                 )}
               </div>
 
-              <div className="font-mono text-[11px] text-[#91a4bd]">
+              <div className="font-mono text-[11px] text-[#AEB9C4]">
                 Active DTCs:{' '}
                 {activeDTCs.length === 0 ? (
-                  <span className="text-[#20d889]">None stored</span>
+                  <span className="text-[#7BC4A3]">None stored</span>
                 ) : (
-                  <span className="text-[#ff8a99] font-semibold">
+                  <span className="text-[#E59292] font-semibold">
                     {activeDTCs.map((d) => d.code).join(', ')}
                   </span>
                 )}
@@ -1595,19 +1597,19 @@ export const FaultBuilderModal: React.FC<FaultBuilderModalProps> = ({
             </div>
 
             {/* Diagnostic Reasoning Challenge */}
-            <div className="flex flex-col gap-2.5 rounded-lg border border-[#203653] bg-[#0A1220] p-3">
-              <div className="flex items-center gap-1.5 border-b border-[#203653] pb-2 font-mono text-xs font-bold uppercase tracking-wider text-[#eaf3ff]">
-                <Wrench className="h-3.5 w-3.5 text-[#ffb020]" aria-hidden="true" />
+            <div className="flex flex-col gap-2.5 rounded-lg border border-[#384550] bg-[#202B35] p-3">
+              <div className="flex items-center gap-1.5 border-b border-[#303D48] pb-2 font-mono text-xs font-bold uppercase tracking-wider text-[#F0F0ED]">
+                <Wrench className="h-3.5 w-3.5 text-[#B58A58]" aria-hidden="true" />
                 <span>Test Diagnostic Reasoning</span>
               </div>
-              <p className="text-xs text-[#91a4bd] leading-relaxed">
+              <p className="text-xs text-[#AEB9C4] leading-relaxed">
                 Probe the live circuit on the Bench Lab using your DMM and Oscilloscope, then log your suspected root-cause pin and fault mechanism.
               </p>
 
               <div className="flex flex-col gap-1">
                 <label
                   htmlFor="reasoning-pin-select"
-                  className="font-mono text-[11px] text-[#91a4bd]"
+                  className="font-mono text-[11px] text-[#8795A2]"
                 >
                   Suspected Primary Pin
                 </label>
@@ -1615,7 +1617,7 @@ export const FaultBuilderModal: React.FC<FaultBuilderModalProps> = ({
                   id="reasoning-pin-select"
                   value={guessPinId}
                   onChange={(e) => setGuessPinId(e.target.value)}
-                  className="min-h-[36px] rounded-md border border-[#203653] bg-[#060B14] px-2 py-1.5 text-xs text-[#eaf3ff]"
+                  className="min-h-[36px] rounded-md border border-[#384550] bg-[#111820] px-2 py-1.5 text-xs text-[#F0F0ED]"
                 >
                   {pins.map((pin) => (
                     <option key={pin.id} value={pin.id}>
@@ -1628,7 +1630,7 @@ export const FaultBuilderModal: React.FC<FaultBuilderModalProps> = ({
               <div className="flex flex-col gap-1">
                 <label
                   htmlFor="reasoning-cat-select"
-                  className="font-mono text-[11px] text-[#91a4bd]"
+                  className="font-mono text-[11px] text-[#8795A2]"
                 >
                   Suspected Fault Mechanism
                 </label>
@@ -1636,7 +1638,7 @@ export const FaultBuilderModal: React.FC<FaultBuilderModalProps> = ({
                   id="reasoning-cat-select"
                   value={guessCategory}
                   onChange={(e) => setGuessCategory(e.target.value as ReasoningFaultCategory)}
-                  className="min-h-[36px] rounded-md border border-[#203653] bg-[#060B14] px-2 py-1.5 text-xs text-[#eaf3ff]"
+                  className="min-h-[36px] rounded-md border border-[#384550] bg-[#111820] px-2 py-1.5 text-xs text-[#F0F0ED]"
                 >
                   {REASONING_CATEGORIES.map((cat) => (
                     <option key={cat.value} value={cat.value}>
@@ -1649,9 +1651,9 @@ export const FaultBuilderModal: React.FC<FaultBuilderModalProps> = ({
               <button
                 type="button"
                 onClick={handleVerifyReasoning}
-                className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-lg border border-[#19c8f5]/60 bg-[#0d2738] px-3 py-1.5 font-mono text-xs font-bold text-[#19c8f5] hover:bg-[#13354b] whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-lg border border-[#B58A58] bg-[#263440] px-3 py-1.5 font-mono text-xs font-bold text-[#F0F0ED] hover:bg-[#B58A58] hover:text-[#111820] whitespace-nowrap shrink-0 cursor-pointer"
               >
-                <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                <CheckCircle2 className="h-3.5 w-3.5 text-[#B58A58]" aria-hidden="true" />
                 <span>Verify Diagnosis</span>
               </button>
 
@@ -1659,15 +1661,15 @@ export const FaultBuilderModal: React.FC<FaultBuilderModalProps> = ({
                 <div
                   className={`rounded-lg border p-2.5 text-xs ${
                     reasoningResult.overallCorrect
-                      ? 'border-[#20d889]/55 bg-[#08241b] text-[#d4f7e7]'
-                      : 'border-[#ffb020]/55 bg-[#231907] text-[#ffe29e]'
+                      ? 'border-[#4D9A78]/55 bg-[#4D9A78]/12 text-[#7BC4A3]'
+                      : 'border-[#D2A052]/55 bg-[#D2A052]/12 text-[#E4BA75]'
                   }`}
                 >
                   <div className="flex items-center gap-1.5 font-mono font-bold">
                     {reasoningResult.overallCorrect ? (
-                      <CheckCircle2 className="h-4 w-4 text-[#20d889] shrink-0" aria-hidden="true" />
+                      <CheckCircle2 className="h-4 w-4 text-[#4D9A78] shrink-0" aria-hidden="true" />
                     ) : (
-                      <AlertTriangle className="h-4 w-4 text-[#ffb020] shrink-0" aria-hidden="true" />
+                      <AlertTriangle className="h-4 w-4 text-[#D2A052] shrink-0" aria-hidden="true" />
                     )}
                     <span>{reasoningResult.feedbackTitle}</span>
                   </div>

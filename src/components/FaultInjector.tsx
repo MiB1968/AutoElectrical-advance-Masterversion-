@@ -88,12 +88,12 @@ export const FaultInjector: React.FC<FaultInjectorProps> = React.memo(({
   const activeFaultForPin = faults.find(f => f.pinId === currentPin.id);
 
   const faultOptions: { type: FaultType; label: string; desc: string; icon: React.ReactNode; color: string }[] = [
-    { type: 'NONE', label: 'Nominal (No Fault)', desc: 'Clean OEM pin connection without electrical fault', icon: <ShieldCheck className="w-4 h-4 text-emerald-400" />, color: 'hover:border-emerald-500/70' },
-    { type: 'OPEN_CIRCUIT', label: 'Open Circuit (Harness Break)', desc: 'Terminal pushed out, broken copper strand, or unseated pin', icon: <ZapOff className="w-4 h-4 text-amber-400" />, color: 'hover:border-amber-500/70' },
-    { type: 'SHORT_TO_GND', label: 'Short to Ground (KL31)', desc: 'Harness pinched against chassis metal / engine block ground', icon: <AlertTriangle className="w-4 h-4 text-rose-400" />, color: 'hover:border-rose-500/70' },
-    { type: 'SHORT_TO_VBAT', label: 'Short to Battery (+12V)', desc: 'Harness melted/shorted to constant unswitched +12V battery rail', icon: <Flame className="w-4 h-4 text-amber-400" />, color: 'hover:border-amber-500/70' },
-    { type: 'HIGH_RESISTANCE_50R', label: 'High Resistance (+50Ω)', desc: 'Mild connector pin fretting corrosion / oxidation', icon: <Wrench className="w-4 h-4 text-amber-300" />, color: 'hover:border-amber-400/70' },
-    { type: 'HIGH_RESISTANCE_250R', label: 'High Resistance (+250Ω)', desc: 'Moderate water intrusion & terminal green-crust corrosion', icon: <Wrench className="w-4 h-4 text-amber-400" />, color: 'hover:border-amber-500/70' },
+    { type: 'NONE', label: 'Nominal (No Fault)', desc: 'Clean OEM pin connection without electrical fault', icon: <ShieldCheck className="w-4 h-4 text-[#4D9A78]" />, color: 'hover:border-[#4D9A78]/70' },
+    { type: 'OPEN_CIRCUIT', label: 'Open Circuit (Harness Break)', desc: 'Terminal pushed out, broken copper strand, or unseated pin', icon: <ZapOff className="w-4 h-4 text-[#D2A052]" />, color: 'hover:border-[#D2A052]/70' },
+    { type: 'SHORT_TO_GND', label: 'Short to Ground (KL31)', desc: 'Harness pinched against chassis metal / engine block ground', icon: <AlertTriangle className="w-4 h-4 text-[#CF6464]" />, color: 'hover:border-[#CF6464]/70' },
+    { type: 'SHORT_TO_VBAT', label: 'Short to Battery (+12V)', desc: 'Harness melted/shorted to constant unswitched +12V battery rail', icon: <Flame className="w-4 h-4 text-[#D2A052]" />, color: 'hover:border-[#D2A052]/70' },
+    { type: 'HIGH_RESISTANCE_50R', label: 'High Resistance (+50Ω)', desc: 'Mild connector pin fretting corrosion / oxidation', icon: <Wrench className="w-4 h-4 text-[#E4BA75]" />, color: 'hover:border-[#D2A052]/70' },
+    { type: 'HIGH_RESISTANCE_250R', label: 'High Resistance (+250Ω)', desc: 'Moderate water intrusion & terminal green-crust corrosion', icon: <Wrench className="w-4 h-4 text-[#D2A052]" />, color: 'hover:border-[#D2A052]/70' },
   ];
 
   const runScenario = (pinId: string, faultType: FaultType, desc: string) => {
@@ -102,10 +102,10 @@ export const FaultInjector: React.FC<FaultInjectorProps> = React.memo(({
   };
 
   return (
-    <div className="relative hud-panel rounded-xl p-3 flex flex-col gap-3 text-[#eaf3ff] shrink-0 overflow-hidden">
+    <div className="relative hud-panel rounded-xl p-3 flex flex-col gap-3 text-[#F0F0ED] shrink-0 overflow-hidden">
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-[1px] bg-gradient-to-r from-transparent via-[#19c8f5]/40 to-transparent"
+        className="pointer-events-none absolute inset-x-0 top-0 h-[1px] bg-gradient-to-r from-transparent via-[#B58A58]/45 to-transparent"
       />
       <RackCornerScrews />
 
@@ -113,7 +113,7 @@ export const FaultInjector: React.FC<FaultInjectorProps> = React.memo(({
       <div className="hud-panel-header flex items-center justify-between gap-2 pb-2 px-2">
         <div className="flex items-center gap-2 min-w-0">
           <LabDrawerIcon name="trouble-drawer" size={24} className="w-4 h-4 shrink-0" />
-          <span className="text-xs sm:text-sm font-hud font-bold tracking-wider text-[#eaf3ff] uppercase truncate">
+          <span className="text-xs sm:text-sm font-hud font-bold tracking-wider text-[#F0F0ED] uppercase truncate">
             Fault Injection Matrix
           </span>
         </div>
@@ -121,7 +121,7 @@ export const FaultInjector: React.FC<FaultInjectorProps> = React.memo(({
           <button
             type="button"
             onClick={onClearAll}
-            className="hw-btn text-[9.5px] font-mono text-[#ff8594] hover:text-white flex items-center gap-1 bg-[#2a1019] px-2 py-1 rounded-lg border-[#ff4d62]/70 shrink-0 cursor-pointer"
+            className="hw-btn text-[9.5px] font-mono text-[#E59292] hover:text-[#F0F0ED] flex items-center gap-1 bg-[#CF6464]/15 px-2 py-1 rounded-lg border-[#CF6464]/65 shrink-0 cursor-pointer"
           >
             <Trash2 className="w-3 h-3" /> Clear All ({faults.length})
           </button>
@@ -130,9 +130,9 @@ export const FaultInjector: React.FC<FaultInjectorProps> = React.memo(({
 
       {/* Quick Scenario Presets */}
       <div className="flex flex-col gap-1.5">
-        <div className="flex flex-wrap items-center justify-between gap-1.5 text-[10px] font-mono text-[#91a4bd] uppercase tracking-wider">
+        <div className="flex flex-wrap items-center justify-between gap-1.5 text-[10px] font-mono text-[#AEB9C4] uppercase tracking-wider">
           <div className="flex items-center gap-1.5">
-            <Sparkles className="w-3 h-3 text-[#19c8f5]" />
+            <Sparkles className="w-3 h-3 text-[#B8C1CA]" />
             <span>Diagnostic Scenarios</span>
           </div>
           <div className="flex items-center gap-1.5">
@@ -140,16 +140,16 @@ export const FaultInjector: React.FC<FaultInjectorProps> = React.memo(({
               <button
                 type="button"
                 onClick={onOpenFaultBuilder}
-                className="hw-btn hw-btn-blue flex items-center gap-1 px-2 py-1 rounded-lg text-[#19c8f5] normal-case text-[10px] font-semibold whitespace-nowrap shrink-0 cursor-pointer"
+                className="hw-btn hw-btn-blue flex items-center gap-1 px-2 py-1 rounded-lg text-[#F0F0ED] normal-case text-[10px] font-semibold whitespace-nowrap shrink-0 cursor-pointer"
               >
-                <Layers className="w-3 h-3" aria-hidden="true" />
+                <Layers className="w-3 h-3 text-[#B58A58]" aria-hidden="true" />
                 <span>Fault Builder</span>
               </button>
             )}
             <button
               type="button"
               onClick={() => setScenariosOpen((prev) => !prev)}
-              className="hw-btn flex items-center gap-1 px-2 py-1 rounded-lg text-[#ffb020] normal-case text-[10px] whitespace-nowrap shrink-0 cursor-pointer"
+              className="hw-btn flex items-center gap-1 px-2 py-1 rounded-lg text-[#E4BA75] normal-case text-[10px] whitespace-nowrap shrink-0 cursor-pointer"
               aria-expanded={scenariosOpen}
             >
               <LabDrawerIcon name="expand" size={24} className="w-3.5 h-3.5" />
@@ -163,49 +163,49 @@ export const FaultInjector: React.FC<FaultInjectorProps> = React.memo(({
           <button
             type="button"
             onClick={() => runScenario('ecu-pin-7', 'OPEN_CIRCUIT', 'TPS Signal Wire Break')}
-            className="hw-btn p-2 rounded-lg text-left text-[#d4e3f6] cursor-pointer"
+            className="hw-btn p-2 rounded-lg text-left text-[#F0F0ED] cursor-pointer"
           >
-            <span className="text-[#ffb020] font-semibold block">TPS Wire Break</span>
-            <span className="text-[9px] text-[#7c93b2]">Triggers P0122</span>
+            <span className="text-[#E4BA75] font-semibold block">TPS Wire Break</span>
+            <span className="text-[9px] text-[#8795A2]">Triggers P0122</span>
           </button>
           <button
             type="button"
             onClick={() => runScenario('ecu-pin-13', 'SHORT_TO_GND', 'CAN_H Shorted to GND')}
-            className="hw-btn p-2 rounded-lg text-left text-[#d4e3f6] cursor-pointer"
+            className="hw-btn p-2 rounded-lg text-left text-[#F0F0ED] cursor-pointer"
           >
-            <span className="text-[#ff4d62] font-semibold block">CAN Bus Short</span>
-            <span className="text-[9px] text-[#7c93b2]">Triggers U0001</span>
+            <span className="text-[#E59292] font-semibold block">CAN Bus Short</span>
+            <span className="text-[9px] text-[#8795A2]">Triggers U0001</span>
           </button>
           <button
             type="button"
             onClick={() => runScenario('ecu-pin-10', 'OPEN_CIRCUIT', 'Injector 1 Open Circuit')}
-            className="hw-btn p-2 rounded-lg text-left text-[#d4e3f6] cursor-pointer"
+            className="hw-btn p-2 rounded-lg text-left text-[#F0F0ED] cursor-pointer"
           >
-            <span className="text-[#ffb020] font-semibold block">Injector 1 Open</span>
-            <span className="text-[9px] text-[#7c93b2]">Triggers P0201</span>
+            <span className="text-[#E4BA75] font-semibold block">Injector 1 Open</span>
+            <span className="text-[9px] text-[#8795A2]">Triggers P0201</span>
           </button>
           <button
             type="button"
             onClick={() => runScenario('ecu-pin-1', 'HIGH_RESISTANCE_50R', 'Main Ground Fretting')}
-            className="hw-btn p-2 rounded-lg text-left text-[#d4e3f6] cursor-pointer"
+            className="hw-btn p-2 rounded-lg text-left text-[#F0F0ED] cursor-pointer"
           >
-            <span className="text-[#ffb020] font-semibold block">Ground Corrosion</span>
-            <span className="text-[9px] text-[#7c93b2]">+50Ω Ground Offset</span>
+            <span className="text-[#E4BA75] font-semibold block">Ground Corrosion</span>
+            <span className="text-[9px] text-[#8795A2]">+50Ω Ground Offset</span>
           </button>
         </div>
 
         {/* Expandable OEM Bench Test Scenarios Database */}
         {scenariosOpen && (
           <div className="mt-1 p-2.5 rounded-xl hw-lcd-well flex flex-col gap-2">
-            <div className="flex items-center justify-between gap-2 text-[10px] font-mono border-b border-[#203653]/85 pb-1.5">
-              <span className="text-[#19c8f5] font-semibold">
+            <div className="flex items-center justify-between gap-2 text-[10px] font-mono border-b border-[#384550] pb-1.5">
+              <span className="text-[#B58A58] font-semibold">
                 PH Market Bench Scenarios ({visibleBenchScenarios.length})
               </span>
               {selectedBrandKey && selectedBrandKey !== 'universal-bench' && (
                 <button
                   type="button"
                   onClick={() => setShowAllBrands((prev) => !prev)}
-                  className="hw-btn px-2 py-0.5 rounded-lg text-[#d4e3f6] hover:text-[#19c8f5] text-[9px] cursor-pointer"
+                  className="hw-btn px-2 py-0.5 rounded-lg text-[#AEB9C4] hover:text-[#F0F0ED] text-[9px] cursor-pointer"
                 >
                   {showAllBrands ? `Filter: ${selectedBrandKey.toUpperCase()}` : 'Show All Brands'}
                 </button>
@@ -226,16 +226,16 @@ export const FaultInjector: React.FC<FaultInjectorProps> = React.memo(({
                     key={sc.id}
                     className={`p-2 rounded-lg border text-[10px] font-mono flex flex-col gap-1 transition ${
                       isFaultInjected
-                        ? 'bg-[#2a1019]/70 border-[#ff4d62]/70'
-                        : 'bg-[#0a1220] border-[#203653] hover:border-[#38a3ff]/60'
+                        ? 'bg-[#CF6464]/12 border-[#CF6464]/65'
+                        : 'bg-[#111820] border-[#384550] hover:border-[#B58A58]/60'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-1.5">
                       <div className="flex items-center gap-1.5 min-w-0">
-                        <span className="px-1.5 py-0.5 rounded-md bg-[#132238] text-[#eaf3ff] border border-[#203653] font-bold shrink-0">
+                        <span className="px-1.5 py-0.5 rounded-md bg-[#18222C] text-[#F0F0ED] border border-[#384550] font-bold shrink-0">
                           #{sc.scenarioNumber} {sc.brandLabel}
                         </span>
-                        <span className="px-1.5 py-0.5 rounded-md bg-[#2a1c0a] text-[#ffb020] border border-[#ffb020]/55 font-bold shrink-0">
+                        <span className="px-1.5 py-0.5 rounded-md bg-[#D2A052]/12 text-[#E4BA75] border border-[#D2A052]/55 font-bold shrink-0">
                           {sc.dtcCode}
                         </span>
                       </div>
@@ -251,16 +251,16 @@ export const FaultInjector: React.FC<FaultInjectorProps> = React.memo(({
                         <span>Simulate Fault</span>
                       </button>
                     </div>
-                    <div className="text-[#eaf3ff] font-semibold leading-snug">
+                    <div className="text-[#F0F0ED] font-semibold leading-snug">
                       {sc.targetModuleAndModels} — {sc.faultDescription}
                     </div>
-                    <div className="text-[9px] text-[#d4e3f6] font-sans leading-snug">
-                      <span className="text-[#ffb020] font-semibold">Setup:</span> {sc.benchSimulationSetup}
+                    <div className="text-[9px] text-[#AEB9C4] font-sans leading-snug">
+                      <span className="text-[#E4BA75] font-semibold">Setup:</span> {sc.benchSimulationSetup}
                     </div>
-                    <div className="text-[9px] text-[#91a4bd] font-sans leading-snug">
-                      <span className="text-[#20d889] font-semibold">Expected:</span> {sc.expectedEcuBehavior}
+                    <div className="text-[9px] text-[#8795A2] font-sans leading-snug">
+                      <span className="text-[#7BC4A3] font-semibold">Expected:</span> {sc.expectedEcuBehavior}
                     </div>
-                    <div className="text-[9px] text-[#7c93b2] flex items-center justify-between pt-0.5 gap-2">
+                    <div className="text-[9px] text-[#8795A2] flex items-center justify-between pt-0.5 gap-2">
                       <span>
                         Bench Pin: {targetPin ? `${targetPin.label} (#${targetPin.pinNumber})` : sc.recommendedPinId}
                         {nodeVoltages[sc.recommendedPinId] !== undefined
@@ -269,7 +269,7 @@ export const FaultInjector: React.FC<FaultInjectorProps> = React.memo(({
                       </span>
                       <span className="flex items-center gap-1.5">
                         {isFaultInjected && (
-                          <span className="px-1.5 py-0.5 rounded-md bg-[#0b261c] border border-[#20d889]/55 text-[#20d889] font-bold text-[8px]">
+                          <span className="px-1.5 py-0.5 rounded-md bg-[#4D9A78]/12 border border-[#4D9A78]/55 text-[#7BC4A3] font-bold text-[8px]">
                             {activeDTCs.some((d) => sc.dtcCode.includes(d.code))
                               ? 'MNA VERIFIED · DTC ACTIVE'
                               : 'MNA FAULT ACTIVE'}
@@ -287,8 +287,8 @@ export const FaultInjector: React.FC<FaultInjectorProps> = React.memo(({
       </div>
 
       {/* Target Pin Selector */}
-      <div className="flex flex-col gap-1.5 pt-2 border-t border-[#203653]/85">
-        <label className="text-[9.5px] font-mono text-[#91a4bd] uppercase tracking-wider">
+      <div className="flex flex-col gap-1.5 pt-2 border-t border-[#384550]">
+        <label className="text-[9.5px] font-mono text-[#AEB9C4] uppercase tracking-wider">
           Target ECU Pin Under Test
         </label>
         <div className="grid grid-cols-4 sm:grid-cols-8 gap-1 max-h-28 overflow-y-auto pr-1">
@@ -302,14 +302,14 @@ export const FaultInjector: React.FC<FaultInjectorProps> = React.memo(({
                 onClick={() => onSelectPin(p.id)}
                 className={`px-1.5 py-1 text-[9.5px] font-mono rounded-lg border flex flex-col items-center justify-center transition cursor-pointer ${
                   isSelected
-                    ? 'bg-[#122645] border-[#19c8f5] text-[#eaf3ff] font-bold shadow-[0_0_10px_rgba(25,200,245,0.2)]'
+                    ? 'bg-[#263440] border-[#B58A58] text-[#F0F0ED] font-bold'
                     : hasFault
-                    ? 'bg-[#2a1019] border-[#ff4d62]/70 text-[#ff8594] font-semibold'
-                    : 'bg-[#081120] border-[#203653] text-[#91a4bd] hover:border-[#38a3ff]/60 hover:text-[#eaf3ff]'
+                    ? 'bg-[#CF6464]/15 border-[#CF6464]/70 text-[#E59292] font-semibold'
+                    : 'bg-[#111820] border-[#384550] text-[#AEB9C4] hover:border-[#B8C1CA]/60 hover:text-[#F0F0ED]'
                 }`}
               >
                 <span className="truncate max-w-full">{p.label}</span>
-                {hasFault && <span className="text-[8px] text-[#ff4d62] font-bold">FAULT</span>}
+                {hasFault && <span className="text-[8px] text-[#E59292] font-bold">FAULT</span>}
               </button>
             );
           })}
@@ -319,10 +319,10 @@ export const FaultInjector: React.FC<FaultInjectorProps> = React.memo(({
       {/* Active Pin Readout */}
       <div className="hw-lcd-well px-2.5 py-2 rounded-xl flex items-center justify-between text-xs font-mono">
         <div className="truncate">
-          <span className="text-[#19c8f5] font-bold">{currentPin.label}</span>
-          <span className="text-[#91a4bd] ml-2">Pin #{currentPin.pinNumber}: {currentPin.name}</span>
+          <span className="text-[#B58A58] font-bold">{currentPin.label}</span>
+          <span className="text-[#AEB9C4] ml-2">Pin #{currentPin.pinNumber}: {currentPin.name}</span>
         </div>
-        <div className="text-[10px] text-[#91a4bd] tabular-nums shrink-0 ml-2">
+        <div className="text-[10px] text-[#8795A2] tabular-nums shrink-0 ml-2">
           Nom: {currentPin.nominalVoltage.toFixed(1)}V
         </div>
       </div>
@@ -347,13 +347,13 @@ export const FaultInjector: React.FC<FaultInjectorProps> = React.memo(({
                   ? opt.type === 'NONE'
                     ? 'hw-btn-green'
                     : 'hw-btn-amber'
-                  : `text-[#d4e3f6] ${opt.color}`
+                  : `text-[#F0F0ED] ${opt.color}`
               }`}
             >
               <div className="mt-0.5 shrink-0">{opt.icon}</div>
               <div className="flex flex-col min-w-0">
                 <span className="text-[11px] font-mono font-semibold leading-tight">{opt.label}</span>
-                <span className="text-[9px] text-[#91a4bd] leading-tight mt-0.5">{opt.desc}</span>
+                <span className="text-[9px] text-[#AEB9C4] leading-tight mt-0.5">{opt.desc}</span>
               </div>
             </button>
           );
@@ -361,18 +361,18 @@ export const FaultInjector: React.FC<FaultInjectorProps> = React.memo(({
       </div>
 
       {/* Live ECU OBD-II Diagnostic Trouble Codes */}
-      <div className="flex flex-col gap-1.5 pt-2 border-t border-[#203653]/85">
+      <div className="flex flex-col gap-1.5 pt-2 border-t border-[#384550]">
         <div className="flex items-center justify-between">
-          <span className="text-[9.5px] font-mono text-[#91a4bd] uppercase tracking-wider flex items-center gap-1.5">
-            <Activity className="w-3.5 h-3.5 text-[#19c8f5]" />
+          <span className="text-[9.5px] font-mono text-[#AEB9C4] uppercase tracking-wider flex items-center gap-1.5">
+            <Activity className="w-3.5 h-3.5 text-[#B8C1CA]" />
             LIVE OBD-II DTC MONITOR
           </span>
-          <span className="text-[9.5px] font-mono text-[#7c93b2] tabular-nums">{activeDTCs.length} Stored</span>
+          <span className="text-[9.5px] font-mono text-[#8795A2] tabular-nums">{activeDTCs.length} Stored</span>
         </div>
 
         {activeDTCs.length === 0 ? (
-          <div className="bg-[#0b261c]/70 border border-[#20d889]/45 p-2.5 rounded-xl text-[10.5px] font-mono text-[#20d889] flex items-center gap-2">
-            <CheckCircle2 className="w-3.5 h-3.5 text-[#20d889] shrink-0" />
+          <div className="bg-[#4D9A78]/12 border border-[#4D9A78]/45 p-2.5 rounded-xl text-[10.5px] font-mono text-[#7BC4A3] flex items-center gap-2">
+            <CheckCircle2 className="w-3.5 h-3.5 text-[#4D9A78] shrink-0" />
             <span>ECU Status: All circuits nominal. Zero DTCs logged.</span>
           </div>
         ) : (
@@ -380,19 +380,19 @@ export const FaultInjector: React.FC<FaultInjectorProps> = React.memo(({
             {activeDTCs.map(dtc => (
               <div
                 key={dtc.code}
-                className="bg-[#0a1220] border border-[#ff4d62]/60 p-2 rounded-xl flex items-center justify-between text-xs font-mono"
+                className="bg-[#111820] border border-[#CF6464]/60 p-2 rounded-xl flex items-center justify-between text-xs font-mono"
               >
                 <div className="flex items-center gap-2 truncate">
-                  <span className="bg-[#2a1019] text-[#ff8594] border border-[#ff4d62]/70 px-1.5 py-0.5 rounded-md font-bold text-[10px]">
+                  <span className="bg-[#CF6464]/15 text-[#E59292] border border-[#CF6464]/65 px-1.5 py-0.5 rounded-md font-bold text-[10px]">
                     {dtc.code}
                   </span>
                   <div className="flex flex-col truncate">
-                    <span className="text-[#eaf3ff] font-semibold text-[10px] truncate">{dtc.system}</span>
-                    <span className="text-[#91a4bd] text-[9px] truncate">{dtc.description}</span>
+                    <span className="text-[#F0F0ED] font-semibold text-[10px] truncate">{dtc.system}</span>
+                    <span className="text-[#AEB9C4] text-[9px] truncate">{dtc.description}</span>
                   </div>
                 </div>
                 <div className="flex items-center gap-1.5 shrink-0 ml-1">
-                  <span className="text-[9px] uppercase px-1.5 py-0.5 rounded-md bg-[#2a1019] text-[#ff8594] border border-[#ff4d62]/55 font-semibold">
+                  <span className="text-[9px] uppercase px-1.5 py-0.5 rounded-md bg-[#CF6464]/15 text-[#E59292] border border-[#CF6464]/55 font-semibold">
                     {dtc.severity}
                   </span>
                   {onSearchDtc && (

@@ -171,27 +171,27 @@ export const HarnessDiagnosticsDeck: React.FC<HarnessDiagnosticsDeckProps> = ({
       : '';
 
   return (
-    <div className="border-t border-[#203653] bg-[#0A1220] shrink-0 font-mono">
+    <div className="border-t border-[#384550] bg-[#18222C] shrink-0 font-mono">
       {/* Compact Header Strip */}
-      <div className="px-2.5 py-1.5 flex flex-wrap items-center justify-between gap-2 bg-[#0A1220]/96">
+      <div className="px-2.5 py-1.5 flex flex-wrap items-center justify-between gap-2 bg-[#18222C]/96">
         <button
           type="button"
           onClick={() => setIsOpen((prev) => !prev)}
           aria-expanded={isOpen}
-          className="flex items-center gap-2 text-[10.5px] font-bold uppercase tracking-wider text-[#eaf3ff] hover:text-[#19c8f5] cursor-pointer min-w-0"
+          className="flex items-center gap-2 text-[10.5px] font-bold uppercase tracking-wider text-[#F0F0ED] hover:text-[#B58A58] cursor-pointer min-w-0"
         >
-          <Activity className="w-3.5 h-3.5 text-[#20d889] shrink-0" />
+          <Activity className="w-3.5 h-3.5 text-[#4D9A78] shrink-0" />
           <span className="truncate">
             Harness Diagnostics · {continuousWireCount}/{wires.length} Wires ·{' '}
-            <span className={faultEntries.length > 0 ? 'text-[#ff4d62]' : 'text-[#20d889]'}>
+            <span className={faultEntries.length > 0 ? 'text-[#CF6464]' : 'text-[#4D9A78]'}>
               {faultEntries.length} {faultEntries.length === 1 ? 'Fault' : 'Faults'}
             </span>{' '}
             · CAN {canSnapshot.loadPercent.toFixed(0)}%
           </span>
           {isOpen ? (
-            <ChevronDown className="w-3.5 h-3.5 text-[#19c8f5] shrink-0" />
+            <ChevronDown className="w-3.5 h-3.5 text-[#B8C1CA] shrink-0" />
           ) : (
-            <ChevronUp className="w-3.5 h-3.5 text-[#19c8f5] shrink-0" />
+            <ChevronUp className="w-3.5 h-3.5 text-[#B8C1CA] shrink-0" />
           )}
         </button>
 
@@ -200,7 +200,7 @@ export const HarnessDiagnosticsDeck: React.FC<HarnessDiagnosticsDeckProps> = ({
             <button
               type="button"
               onClick={onClearAllFaults}
-              className="hw-btn px-2 py-0.5 rounded-md text-[10px] font-semibold text-rose-300 border-[#ff4d62]/60 hover:text-white cursor-pointer"
+              className="hw-btn px-2 py-0.5 rounded-md text-[10px] font-semibold text-[#E59292] border-[#CF6464]/60 hover:text-[#F0F0ED] cursor-pointer"
               title="Clear all injected pin faults"
             >
               Clear Faults
@@ -212,12 +212,12 @@ export const HarnessDiagnosticsDeck: React.FC<HarnessDiagnosticsDeckProps> = ({
               onClick={onToggleTopologyGraph}
               className={`hw-btn px-2 py-0.5 rounded-md text-[10px] font-semibold flex items-center gap-1 cursor-pointer ${
                 isTopologyGraphActive
-                  ? 'hw-btn-blue text-white'
-                  : 'text-[#d9e8fa] hover:text-white'
+                  ? 'hw-btn-blue text-[#F0F0ED]'
+                  : 'text-[#AEB9C4] hover:text-[#F0F0ED]'
               }`}
               title={isTopologyGraphActive ? 'Switch back to Schematic View' : 'Switch to Dynamic Interactive Topology Graph'}
             >
-              <Share2 className="w-3 h-3 text-[#19c8f5]" />
+              <Share2 className="w-3 h-3 text-[#B8C1CA]" />
               <span>{isTopologyGraphActive ? 'Schematic' : 'Topology'}</span>
             </button>
           )}
@@ -225,7 +225,7 @@ export const HarnessDiagnosticsDeck: React.FC<HarnessDiagnosticsDeckProps> = ({
             <button
               type="button"
               onClick={onOpenEcuPinouts}
-              className="hw-btn px-2 py-0.5 rounded-md text-[10px] font-semibold text-[#ffb020] flex items-center gap-1 cursor-pointer"
+              className="hw-btn px-2 py-0.5 rounded-md text-[10px] font-semibold text-[#B58A58] flex items-center gap-1 cursor-pointer"
             >
               <span>Pinouts</span>
               <ArrowRight className="w-3 h-3" />
@@ -236,14 +236,14 @@ export const HarnessDiagnosticsDeck: React.FC<HarnessDiagnosticsDeckProps> = ({
 
       {/* Expanded 3-Module Hardware Diagnostics Console */}
       {isOpen && (
-        <div className="border-t border-[#203653] p-2.5 grid grid-cols-1 lg:grid-cols-3 gap-2.5 max-h-[320px] overflow-y-auto bg-[#060B14]">
+        <div className="border-t border-[#384550] p-2.5 grid grid-cols-1 lg:grid-cols-3 gap-2.5 max-h-[320px] overflow-y-auto bg-[#111820]">
           {/* Module 1: 16-Pin Live Status Matrix + Active Pin Readout */}
-          <div className="bg-[#0E192A] border border-[#203653] rounded-lg p-2 flex flex-col gap-2">
-            <div className="flex items-center justify-between border-b border-[#252b36] pb-1">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-200">
+          <div className="bg-[#202B35] border border-[#384550] rounded-lg p-2 flex flex-col gap-2">
+            <div className="flex items-center justify-between border-b border-[#303D48] pb-1">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-[#F0F0ED]">
                 Live Pin Status (16-Pin)
               </span>
-              <span className="text-[9px] text-slate-400 uppercase">
+              <span className="text-[9px] text-[#AEB9C4] uppercase">
                 {isPowerOn ? 'MNA LIVE' : 'STANDBY'}
               </span>
             </div>
@@ -252,16 +252,16 @@ export const HarnessDiagnosticsDeck: React.FC<HarnessDiagnosticsDeckProps> = ({
               {pinMatrix.map((entry) => {
                 const isSelected = selectedPinId === entry.pinId;
                 let cellStyle =
-                  'bg-[#0d1117] border-[#262d39] text-slate-400 hover:border-[#495366]';
+                  'bg-[#18222C] border-[#384550] text-[#8795A2] hover:border-[#B8C1CA]/50';
                 if (entry.status === 'FAULT') {
                   cellStyle =
-                    'bg-rose-950/60 border-rose-600/80 text-rose-200 hover:border-rose-400';
+                    'bg-[#CF6464]/15 border-[#CF6464]/80 text-[#E8A0A0] hover:border-[#CF6464]';
                 } else if (entry.status === 'WARNING') {
                   cellStyle =
-                    'bg-amber-950/60 border-amber-500/80 text-amber-200 hover:border-amber-400';
+                    'bg-[#D2A052]/15 border-[#D2A052]/80 text-[#E8C587] hover:border-[#D2A052]';
                 } else if (entry.status === 'ACTIVE') {
                   cellStyle =
-                    'bg-[#0d2215] border-emerald-700/70 text-emerald-300 hover:border-emerald-400';
+                    'bg-[#4D9A78]/15 border-[#4D9A78]/70 text-[#86CBB0] hover:border-[#4D9A78]';
                 }
 
                 return (
@@ -271,7 +271,7 @@ export const HarnessDiagnosticsDeck: React.FC<HarnessDiagnosticsDeckProps> = ({
                     onClick={() => onSelectPin(entry.pinId)}
                     title={`Pin ${entry.pinNumber} ${entry.label}: ${entry.voltage.toFixed(2)}V (${entry.status})`}
                     className={`px-1 py-1 rounded-[2px] border text-left transition cursor-pointer flex flex-col leading-tight ${cellStyle} ${
-                      isSelected ? 'ring-1 ring-amber-400 border-amber-400' : ''
+                      isSelected ? 'ring-1 ring-[#B58A58] border-[#B58A58]' : ''
                     }`}
                   >
                     <div className="flex items-center justify-between gap-0.5 text-[9.5px] font-bold">
@@ -292,33 +292,33 @@ export const HarnessDiagnosticsDeck: React.FC<HarnessDiagnosticsDeckProps> = ({
             {activePinEntry && (
               <div className="hw-lcd-well px-2 py-1.5 rounded-[2px] text-[9.5px] flex flex-col gap-0.5">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-bold text-slate-200 truncate">
+                  <span className="font-bold text-[#F0F0ED] truncate">
                     PIN {activePinEntry.pinNumber} ({activePinEntry.label}) ·{' '}
                     <span
                       className={
                         activePinEntry.status === 'FAULT'
-                          ? 'text-rose-400'
+                          ? 'text-[#CF6464]'
                           : activePinEntry.status === 'WARNING'
-                          ? 'text-amber-300'
+                          ? 'text-[#D2A052]'
                           : activePinEntry.status === 'ACTIVE'
-                          ? 'text-emerald-400'
-                          : 'text-slate-400'
+                          ? 'text-[#4D9A78]'
+                          : 'text-[#8795A2]'
                       }
                     >
                       {activePinEntry.status}
                     </span>
                   </span>
-                  <span className="text-slate-300 tabular-nums shrink-0">
+                  <span className="text-[#AEB9C4] tabular-nums shrink-0">
                     HEALTH:{' '}
                     <strong
                       className={
                         activePinEntry.healthPercent === null
-                          ? 'text-slate-500'
+                          ? 'text-[#8795A2]'
                           : activePinEntry.healthPercent >= 85
-                          ? 'text-emerald-400'
+                          ? 'text-[#4D9A78]'
                           : activePinEntry.healthPercent >= 50
-                          ? 'text-amber-300'
-                          : 'text-rose-400'
+                          ? 'text-[#D2A052]'
+                          : 'text-[#CF6464]'
                       }
                     >
                       {activePinEntry.healthPercent !== null
@@ -327,9 +327,9 @@ export const HarnessDiagnosticsDeck: React.FC<HarnessDiagnosticsDeckProps> = ({
                     </strong>
                   </span>
                 </div>
-                <div className="flex items-center justify-between gap-2 text-slate-400">
+                <div className="flex items-center justify-between gap-2 text-[#AEB9C4]">
                   <span className="truncate">SIGNAL: {activePinEntry.signalKind}</span>
-                  <span className="tabular-nums shrink-0 text-amber-300 font-semibold">
+                  <span className="tabular-nums shrink-0 text-[#B58A58] font-semibold">
                     {activePinEntry.voltage.toFixed(2)}V · {activePinEntry.currentMa.toFixed(1)}mA
                   </span>
                 </div>
@@ -338,16 +338,16 @@ export const HarnessDiagnosticsDeck: React.FC<HarnessDiagnosticsDeckProps> = ({
           </div>
 
           {/* Module 2: Fault Diagnostics & Harness Continuity Switcher */}
-          <div className="bg-[#151921] border border-[#2c3340] rounded-[2px] p-2 flex flex-col gap-1.5">
-            <div className="flex items-center justify-between border-b border-[#252b36] pb-1 gap-2">
+          <div className="bg-[#202B35] border border-[#384550] rounded-lg p-2 flex flex-col gap-1.5">
+            <div className="flex items-center justify-between border-b border-[#303D48] pb-1 gap-2">
               <div className="flex items-center gap-1">
                 <button
                   type="button"
                   onClick={() => setFaultTab('FAULTS')}
                   className={`px-1.5 py-0.5 rounded-[2px] text-[9.5px] font-bold uppercase cursor-pointer ${
                     faultTab === 'FAULTS'
-                      ? 'bg-[#252c38] text-amber-300 border border-[#424d60]'
-                      : 'text-slate-400 hover:text-slate-200'
+                      ? 'bg-[#263440] text-[#D2A052] border border-[#384550]'
+                      : 'text-[#8795A2] hover:text-[#F0F0ED]'
                   }`}
                 >
                   Fault Diagnostics ({faultEntries.length})
@@ -357,25 +357,25 @@ export const HarnessDiagnosticsDeck: React.FC<HarnessDiagnosticsDeckProps> = ({
                   onClick={() => setFaultTab('CONTINUITY')}
                   className={`px-1.5 py-0.5 rounded-[2px] text-[9.5px] font-bold uppercase cursor-pointer ${
                     faultTab === 'CONTINUITY'
-                      ? 'bg-[#252c38] text-emerald-300 border border-[#424d60]'
-                      : 'text-slate-400 hover:text-slate-200'
+                      ? 'bg-[#263440] text-[#4D9A78] border border-[#384550]'
+                      : 'text-[#8795A2] hover:text-[#F0F0ED]'
                   }`}
                 >
                   Wires ({continuousWireCount}/{wires.length})
                 </button>
               </div>
-              <span className="text-[9px] text-slate-500 uppercase">PRIORITY</span>
+              <span className="text-[9px] text-[#8795A2] uppercase">PRIORITY</span>
             </div>
 
             {faultTab === 'FAULTS' ? (
               <div className="flex flex-col gap-1 max-h-44 overflow-y-auto pr-0.5">
                 {faultEntries.length === 0 ? (
                   <div className="hw-lcd-well rounded-[2px] px-2.5 py-4 text-center flex flex-col items-center justify-center gap-1 text-[10px]">
-                    <ShieldCheck className="w-4 h-4 text-emerald-400" />
-                    <span className="font-bold text-emerald-300 uppercase">
+                    <ShieldCheck className="w-4 h-4 text-[#4D9A78]" />
+                    <span className="font-bold text-[#4D9A78] uppercase">
                       No Active Harness Faults
                     </span>
-                    <span className="text-[9px] text-slate-500">
+                    <span className="text-[9px] text-[#8795A2]">
                       Click any wire on the canvas to simulate an open circuit, or inject faults in the Fault Matrix.
                     </span>
                   </div>
@@ -383,20 +383,20 @@ export const HarnessDiagnosticsDeck: React.FC<HarnessDiagnosticsDeckProps> = ({
                   faultEntries.map((entry) => (
                     <div
                       key={entry.id}
-                      className="flex items-center justify-between gap-2 bg-[#0d1016] border border-[#262d39] px-2 py-1 rounded-[2px] text-[9.5px]"
+                      className="flex items-center justify-between gap-2 bg-[#18222C] border border-[#384550] px-2 py-1 rounded-[2px] text-[9.5px]"
                     >
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-1.5 truncate">
-                          <AlertTriangle className="w-3 h-3 text-rose-400 shrink-0" />
-                          <span className="font-bold text-slate-200 shrink-0">
+                          <AlertTriangle className="w-3 h-3 text-[#CF6464] shrink-0" />
+                          <span className="font-bold text-[#F0F0ED] shrink-0">
                             {entry.pinLabel}
                           </span>
-                          <span className="text-slate-400 truncate">| {entry.condition}</span>
+                          <span className="text-[#AEB9C4] truncate">| {entry.condition}</span>
                         </div>
-                        <div className="text-[8.5px] text-slate-500 flex items-center gap-2 mt-0.5">
+                        <div className="text-[8.5px] text-[#8795A2] flex items-center gap-2 mt-0.5">
                           <span>Logged: {entry.timestampLabel}</span>
                           {entry.dtcCode && (
-                            <span className="text-amber-300 font-bold">{entry.dtcCode}</span>
+                            <span className="text-[#D2A052] font-bold">{entry.dtcCode}</span>
                           )}
                         </div>
                       </div>
@@ -405,8 +405,8 @@ export const HarnessDiagnosticsDeck: React.FC<HarnessDiagnosticsDeckProps> = ({
                         <span
                           className={`px-1.5 py-0.5 rounded-[2px] text-[8.5px] font-bold uppercase border ${
                             entry.priority === 'CRITICAL'
-                              ? 'bg-rose-950/90 border-rose-600/80 text-rose-200'
-                              : 'bg-amber-950/90 border-amber-600/80 text-amber-200'
+                              ? 'bg-[#CF6464]/20 border-[#CF6464]/80 text-[#E8A0A0]'
+                              : 'bg-[#D2A052]/20 border-[#D2A052]/80 text-[#E8C587]'
                           }`}
                         >
                           {entry.priority}
@@ -419,7 +419,7 @@ export const HarnessDiagnosticsDeck: React.FC<HarnessDiagnosticsDeckProps> = ({
                               onAttachProbe('red', entry.pinId!, entry.pinLabel);
                             }}
                             title="Attach Red Probe (+) to this pin"
-                            className="p-1 rounded-[2px] bg-[#1a202c] border border-[#343e50] text-slate-300 hover:text-amber-300 cursor-pointer"
+                            className="p-1 rounded-[2px] bg-[#263440] border border-[#384550] text-[#AEB9C4] hover:text-[#B58A58] cursor-pointer"
                           >
                             <Crosshair className="w-3 h-3" />
                           </button>
@@ -429,7 +429,7 @@ export const HarnessDiagnosticsDeck: React.FC<HarnessDiagnosticsDeckProps> = ({
                             type="button"
                             onClick={() => onToggleCutWire(entry.wireId!)}
                             title="Repair Cut Wire"
-                            className="p-1 rounded-[2px] bg-emerald-950/70 border border-emerald-700/70 text-emerald-300 hover:text-white cursor-pointer"
+                            className="p-1 rounded-[2px] bg-[#4D9A78]/20 border border-[#4D9A78]/70 text-[#86CBB0] hover:text-[#F0F0ED] cursor-pointer"
                           >
                             <Wrench className="w-3 h-3" />
                           </button>
@@ -439,7 +439,7 @@ export const HarnessDiagnosticsDeck: React.FC<HarnessDiagnosticsDeckProps> = ({
                             type="button"
                             onClick={() => onRemoveFault(entry.pinId!)}
                             title="Clear Pin Fault"
-                            className="p-1 rounded-[2px] bg-emerald-950/70 border border-emerald-700/70 text-emerald-300 hover:text-white cursor-pointer"
+                            className="p-1 rounded-[2px] bg-[#4D9A78]/20 border border-[#4D9A78]/70 text-[#86CBB0] hover:text-[#F0F0ED] cursor-pointer"
                           >
                             <Wrench className="w-3 h-3" />
                           </button>
@@ -456,7 +456,7 @@ export const HarnessDiagnosticsDeck: React.FC<HarnessDiagnosticsDeckProps> = ({
                   return (
                     <div
                       key={`cont-${w.id}`}
-                      className="flex items-center justify-between gap-2 bg-[#0d1016] border border-[#232934] px-2 py-1 rounded-[2px] text-[9.5px]"
+                      className="flex items-center justify-between gap-2 bg-[#18222C] border border-[#384550] px-2 py-1 rounded-[2px] text-[9.5px]"
                     >
                       <button
                         type="button"
@@ -466,16 +466,16 @@ export const HarnessDiagnosticsDeck: React.FC<HarnessDiagnosticsDeckProps> = ({
                       >
                         <span
                           className={`w-6 h-3.5 rounded-full p-0.5 flex items-center transition shrink-0 ${
-                            continuous ? 'bg-emerald-600/80 justify-end' : 'bg-[#2a313e] justify-start'
+                            continuous ? 'bg-[#4D9A78] justify-end' : 'bg-[#263440] justify-start'
                           }`}
                         >
-                          <span className="w-2.5 h-2.5 rounded-full bg-white block" />
+                          <span className="w-2.5 h-2.5 rounded-full bg-[#F0F0ED] block" />
                         </span>
-                        <span className="text-slate-200 font-semibold truncate">{w.label}</span>
+                        <span className="text-[#F0F0ED] font-semibold truncate">{w.label}</span>
                       </button>
                       <span
                         className={`font-bold shrink-0 ${
-                          continuous ? 'text-emerald-400' : 'text-amber-400'
+                          continuous ? 'text-[#4D9A78]' : 'text-[#D2A052]'
                         }`}
                       >
                         {continuous ? 'CONTINUOUS' : 'OPEN'}
@@ -488,13 +488,13 @@ export const HarnessDiagnosticsDeck: React.FC<HarnessDiagnosticsDeckProps> = ({
           </div>
 
           {/* Module 3: Simulated CAN Bus Load Chart */}
-          <div className="bg-[#151921] border border-[#2c3340] rounded-[2px] p-2 flex flex-col justify-between gap-1.5">
-            <div className="flex items-center justify-between border-b border-[#252b36] pb-1">
+          <div className="bg-[#202B35] border border-[#384550] rounded-lg p-2 flex flex-col justify-between gap-1.5">
+            <div className="flex items-center justify-between border-b border-[#303D48] pb-1">
               <div className="flex flex-col">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-200">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-[#F0F0ED]">
                   CAN Bus Load
                 </span>
-                <span className="text-[8.5px] text-slate-500 uppercase">
+                <span className="text-[8.5px] text-[#8795A2] uppercase">
                   {canSnapshot.sourceLabel}
                 </span>
               </div>
@@ -502,19 +502,19 @@ export const HarnessDiagnosticsDeck: React.FC<HarnessDiagnosticsDeckProps> = ({
                 <div
                   className={`text-xs font-bold tabular-nums ${
                     canSnapshot.busState === 'BUS_OFF'
-                      ? 'text-rose-400'
+                      ? 'text-[#CF6464]'
                       : canSnapshot.busState === 'DEGRADED'
-                      ? 'text-amber-300'
+                      ? 'text-[#D2A052]'
                       : canSnapshot.busState === 'ACTIVE_SIMULATED'
-                      ? 'text-emerald-400'
-                      : 'text-slate-400'
+                      ? 'text-[#4D9A78]'
+                      : 'text-[#8795A2]'
                   }`}
                 >
                   {canSnapshot.busState === 'BUS_OFF'
                     ? 'BUS OFF'
                     : `${avgCanLoad.toFixed(0)}% Avg.`}
                 </div>
-                <div className="text-[8.5px] text-slate-400 tabular-nums">
+                <div className="text-[8.5px] text-[#AEB9C4] tabular-nums">
                   {canSnapshot.bitrateKbps > 0 ? `${canSnapshot.bitrateKbps} Kbps` : '0 Kbps'} ·{' '}
                   Δ{canSnapshot.differentialVoltageV.toFixed(2)}V
                 </div>
@@ -541,7 +541,7 @@ export const HarnessDiagnosticsDeck: React.FC<HarnessDiagnosticsDeckProps> = ({
                       }
                       stopOpacity="0.32"
                     />
-                    <stop offset="100%" stopColor="#0b0e13" stopOpacity="0.02" />
+                    <stop offset="100%" stopColor="#111820" stopOpacity="0.02" />
                   </linearGradient>
                 </defs>
                 {/* Reference grid lines at 25%, 50%, 75%, 100% */}
@@ -554,7 +554,7 @@ export const HarnessDiagnosticsDeck: React.FC<HarnessDiagnosticsDeckProps> = ({
                       y1={y}
                       x2={chartW}
                       y2={y}
-                      stroke="rgba(148, 163, 184, 0.14)"
+                      stroke="rgba(184, 193, 202, 0.14)"
                       strokeWidth="0.8"
                       strokeDasharray="2,3"
                     />
@@ -577,12 +577,12 @@ export const HarnessDiagnosticsDeck: React.FC<HarnessDiagnosticsDeckProps> = ({
                   />
                 )}
               </svg>
-              <div className="flex items-center justify-between text-[8.5px] text-slate-500 tabular-nums border-t border-[#1e2430] pt-1">
+              <div className="flex items-center justify-between text-[8.5px] text-[#8795A2] tabular-nums border-t border-[#303D48] pt-1">
                 <span>0%</span>
                 <span>25%</span>
                 <span>50%</span>
                 <span>75%</span>
-                <span className="text-slate-300 font-semibold">{canSnapshot.stateLabel}</span>
+                <span className="text-[#AEB9C4] font-semibold">{canSnapshot.stateLabel}</span>
               </div>
             </div>
           </div>

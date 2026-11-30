@@ -61,25 +61,25 @@ const STATUS_META: Record<
     glyph: '○',
     labelTL: 'Standby',
     labelEN: 'Standby',
-    textClass: 'text-slate-400',
+    textClass: 'text-[#8795A2]',
   },
   NAKIKINIG: {
     glyph: '●',
     labelTL: 'Nakikinig',
     labelEN: 'Listening',
-    textClass: 'text-emerald-400',
+    textClass: 'text-[#4D9A78]',
   },
   CHINE_CHECK_SA_DB: {
     glyph: '●',
     labelTL: 'Chine-check sa DB',
     labelEN: 'Checking DB',
-    textClass: 'text-amber-400',
+    textClass: 'text-[#D2A052]',
   },
   NAGSASALITA: {
     glyph: '●',
     labelTL: 'Nagsasalita',
     labelEN: 'Speaking',
-    textClass: 'text-cyan-400',
+    textClass: 'text-[#6D9FC4]',
   },
 };
 
@@ -213,7 +213,7 @@ export const HandsFreeVoiceCoach: React.FC<HandsFreeVoiceCoachProps> = ({
       <div
         data-testid="hands-free-voice-coach"
         data-voice-dock-state="compact"
-        className="fixed bottom-16 right-3 sm:right-4 z-40 max-w-[calc(100vw-1.5rem)] w-auto sm:w-[410px] rounded-lg border border-cyan-500/50 bg-[#070E1B]/95 shadow-xl text-slate-100"
+        className="fixed bottom-16 right-3 sm:right-4 z-40 max-w-[calc(100vw-1.5rem)] w-auto sm:w-[410px] rounded-lg border border-[#B58A58]/60 bg-[#111820]/95 shadow-xl text-[#F0F0ED]"
         role="region"
         aria-label="Hands-Free Taglish Voice Dock"
       >
@@ -224,8 +224,8 @@ export const HandsFreeVoiceCoach: React.FC<HandsFreeVoiceCoachProps> = ({
               onClick={() => (isHandsFreeActive ? stopHandsFree() : startHandsFree(true))}
               className={`h-7 px-2.5 rounded border font-mono text-[11px] font-semibold inline-flex items-center gap-1.5 shrink-0 whitespace-nowrap cursor-pointer transition-colors ${
                 isHandsFreeActive
-                  ? 'border-rose-500/75 bg-rose-950/70 text-rose-100 hover:bg-rose-900/70'
-                  : 'border-cyan-500/70 bg-cyan-950/70 text-cyan-100 hover:bg-cyan-900/70'
+                  ? 'border-[#CF6464]/70 bg-[#CF6464]/15 text-[#E59292] hover:bg-[#CF6464]/25'
+                  : 'border-[#B58A58]/75 bg-[#B58A58]/15 text-[#F0F0ED] hover:bg-[#B58A58]/25'
               }`}
               title={isHandsFreeActive ? 'Stop Hands-Free' : 'Start Hands-Free'}
             >
@@ -240,7 +240,7 @@ export const HandsFreeVoiceCoach: React.FC<HandsFreeVoiceCoachProps> = ({
               {statusMeta.glyph} {statusText}
             </span>
 
-            <span className="text-[11px] text-slate-300 truncate min-w-0">
+            <span className="text-[11px] text-[#AEB9C4] truncate min-w-0">
               {interimTranscript
                 ? `“${interimTranscript}”`
                 : lastTurn?.displayText ||
@@ -255,7 +255,7 @@ export const HandsFreeVoiceCoach: React.FC<HandsFreeVoiceCoachProps> = ({
               <button
                 type="button"
                 onClick={bargeInInterrupt}
-                className="h-7 px-2 rounded border border-amber-500/60 bg-amber-950/50 text-amber-200 font-mono text-[10px] font-semibold cursor-pointer whitespace-nowrap"
+                className="h-7 px-2 rounded border border-[#D2A052]/60 bg-[#D2A052]/12 text-[#E4BA75] font-mono text-[10px] font-semibold cursor-pointer whitespace-nowrap"
               >
                 {lang === 'EN' ? 'Interrupt' : 'Magsalita'}
               </button>
@@ -263,7 +263,7 @@ export const HandsFreeVoiceCoach: React.FC<HandsFreeVoiceCoachProps> = ({
             <button
               type="button"
               onClick={() => setIsExpanded(true)}
-              className="p-1.5 rounded border border-slate-700 bg-slate-900 hover:bg-slate-800 text-slate-200 cursor-pointer"
+              className="p-1.5 rounded border border-[#384550] bg-[#202B35] hover:bg-[#263440] text-[#AEB9C4] hover:text-[#F0F0ED] cursor-pointer"
               aria-label="Expand Hands-Free Voice Coach"
               title="Expand Voice Dock"
             >
@@ -272,7 +272,7 @@ export const HandsFreeVoiceCoach: React.FC<HandsFreeVoiceCoachProps> = ({
             <button
               type="button"
               onClick={handleCloseDock}
-              className="p-1.5 rounded border border-slate-700 bg-slate-900 hover:bg-slate-800 text-slate-300 cursor-pointer"
+              className="p-1.5 rounded border border-[#384550] bg-[#202B35] hover:bg-[#263440] text-[#AEB9C4] hover:text-[#F0F0ED] cursor-pointer"
               aria-label="Close Hands-Free Voice Coach"
               title="Close"
             >
@@ -291,8 +291,8 @@ export const HandsFreeVoiceCoach: React.FC<HandsFreeVoiceCoachProps> = ({
       data-voice-dock-state={embedded ? 'embedded' : 'expanded'}
       className={
         embedded
-          ? 'flex flex-col flex-1 min-h-0 overflow-hidden text-slate-100'
-          : 'fixed bottom-16 right-3 sm:right-4 z-40 w-[min(430px,calc(100vw-1.5rem))] max-h-[min(76dvh,590px)] rounded-xl border border-cyan-500/50 bg-[#070E1B] shadow-2xl flex flex-col overflow-hidden text-slate-100'
+          ? 'flex flex-col flex-1 min-h-0 overflow-hidden text-[#F0F0ED]'
+          : 'fixed bottom-16 right-3 sm:right-4 z-40 w-[min(430px,calc(100vw-1.5rem))] max-h-[min(76dvh,590px)] rounded-xl border border-[#B58A58]/55 bg-[#111820] shadow-2xl flex flex-col overflow-hidden text-[#F0F0ED]'
       }
       role={embedded ? 'region' : 'dialog'}
       aria-modal="false"
@@ -300,16 +300,16 @@ export const HandsFreeVoiceCoach: React.FC<HandsFreeVoiceCoachProps> = ({
     >
       {/* Instrument Header (hidden when embedded inside Unified AI Drawer) */}
       {!embedded && (
-        <div className="flex items-center justify-between px-3.5 py-2.5 border-b border-slate-800 bg-[#0B1528] gap-2 shrink-0">
+        <div className="flex items-center justify-between px-3.5 py-2.5 border-b border-[#384550] bg-[#18222C] gap-2 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-lg border border-cyan-500/45 bg-cyan-950/50 flex items-center justify-center shrink-0">
-              <Headphones className="w-4 h-4 text-cyan-300" />
+            <div className="w-8 h-8 rounded-lg border border-[#B58A58]/55 bg-[#202B35] flex items-center justify-center shrink-0">
+              <Headphones className="w-4 h-4 text-[#B58A58]" />
             </div>
             <div className="min-w-0">
-              <h2 className="font-hud text-[13px] font-bold text-slate-100 truncate">
+              <h2 className="font-hud text-[13px] font-bold text-[#F0F0ED] truncate">
                 {lang === 'EN' ? 'Hands-Free Voice Coach' : 'Taglish Voice Coach'}
               </h2>
-              <div className="flex items-center gap-1.5 font-mono text-[10px] text-slate-400 truncate">
+              <div className="flex items-center gap-1.5 font-mono text-[10px] text-[#8795A2] truncate">
                 <span data-voice-status={status} className={`font-semibold ${statusMeta.textClass}`}>
                   {statusMeta.glyph} {statusText}
                 </span>
@@ -325,7 +325,7 @@ export const HandsFreeVoiceCoach: React.FC<HandsFreeVoiceCoachProps> = ({
             <button
               type="button"
               onClick={() => setIsExpanded(false)}
-              className="p-1.5 rounded border border-slate-700 bg-slate-900 hover:bg-slate-800 text-slate-300 cursor-pointer"
+              className="p-1.5 rounded border border-[#384550] bg-[#202B35] hover:bg-[#263440] text-[#AEB9C4] hover:text-[#F0F0ED] cursor-pointer"
               aria-label="Minimize Hands-Free Voice Coach"
               title={lang === 'EN' ? 'Minimize to compact bar' : 'Paliitin sa compact bar'}
             >
@@ -334,7 +334,7 @@ export const HandsFreeVoiceCoach: React.FC<HandsFreeVoiceCoachProps> = ({
             <button
               type="button"
               onClick={handleCloseDock}
-              className="p-1.5 rounded border border-slate-700 bg-slate-900 hover:bg-slate-800 text-slate-300 cursor-pointer"
+              className="p-1.5 rounded border border-[#384550] bg-[#202B35] hover:bg-[#263440] text-[#AEB9C4] hover:text-[#F0F0ED] cursor-pointer"
               aria-label="Close Hands-Free Voice Coach"
             >
               <X className="w-3.5 h-3.5" />
@@ -344,9 +344,9 @@ export const HandsFreeVoiceCoach: React.FC<HandsFreeVoiceCoachProps> = ({
       )}
 
       {/* Mode Switch + Primary Hands-Free Mic Trigger */}
-      <div className="ai-drawer-cascade-item ai-drawer-stagger-0 px-3.5 py-2.5 border-b border-slate-800/80 bg-[#091222] flex items-center justify-between gap-2 shrink-0">
+      <div className="ai-drawer-cascade-item ai-drawer-stagger-0 px-3.5 py-2.5 border-b border-[#384550] bg-[#18222C] flex items-center justify-between gap-2 shrink-0">
         <div
-          className="inline-flex items-center rounded-md border border-slate-700/80 bg-slate-950/90 p-0.5"
+          className="inline-flex items-center rounded-md border border-[#384550] bg-[#111820] p-0.5"
           role="tablist"
           aria-label="Voice Coach Mode"
         >
@@ -357,8 +357,8 @@ export const HandsFreeVoiceCoach: React.FC<HandsFreeVoiceCoachProps> = ({
             onClick={() => setDockMode('SYSTEM')}
             className={`px-2.5 py-1 rounded text-[11px] font-mono font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors whitespace-nowrap ${
               dockMode === 'SYSTEM'
-                ? 'bg-cyan-500/20 text-cyan-200 border border-cyan-500/45'
-                : 'text-slate-400 hover:text-slate-200 border border-transparent'
+                ? 'bg-[#263440] text-[#F0F0ED] border border-[#B58A58]'
+                : 'text-[#8795A2] hover:text-[#AEB9C4] border border-transparent'
             }`}
           >
             <Compass className="w-3 h-3" />
@@ -371,8 +371,8 @@ export const HandsFreeVoiceCoach: React.FC<HandsFreeVoiceCoachProps> = ({
             onClick={() => setDockMode('ACADEMY')}
             className={`px-2.5 py-1 rounded text-[11px] font-mono font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors whitespace-nowrap ${
               dockMode === 'ACADEMY'
-                ? 'bg-cyan-500/20 text-cyan-200 border border-cyan-500/45'
-                : 'text-slate-400 hover:text-slate-200 border border-transparent'
+                ? 'bg-[#263440] text-[#F0F0ED] border border-[#B58A58]'
+                : 'text-[#8795A2] hover:text-[#AEB9C4] border border-transparent'
             }`}
           >
             <GraduationCap className="w-3 h-3" />
@@ -385,8 +385,8 @@ export const HandsFreeVoiceCoach: React.FC<HandsFreeVoiceCoachProps> = ({
           onClick={() => (isHandsFreeActive ? stopHandsFree() : startHandsFree(true))}
           className={`px-3 py-1.5 rounded-md border font-mono text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors ${
             isHandsFreeActive
-              ? 'border-rose-500/75 bg-rose-950/70 text-rose-100 hover:bg-rose-900/70'
-              : 'border-emerald-500/70 bg-emerald-600/25 text-emerald-100 hover:bg-emerald-500/35'
+              ? 'border-[#CF6464]/70 bg-[#CF6464]/15 text-[#E59292] hover:bg-[#CF6464]/25'
+              : 'border-[#4D9A78]/65 bg-[#4D9A78]/15 text-[#7BC4A3] hover:bg-[#4D9A78]/25'
           }`}
         >
           {isHandsFreeActive ? (
@@ -406,10 +406,10 @@ export const HandsFreeVoiceCoach: React.FC<HandsFreeVoiceCoachProps> = ({
       {/* Voice AI Priority Selector (Gemini API SDK First w/ Rotation vs Local-First) */}
       <div
         data-testid="voice-ai-priority-bar"
-        className="px-3.5 py-1.5 border-b border-slate-800/70 bg-[#070E1B]/95 flex items-center justify-between gap-2 shrink-0"
+        className="px-3.5 py-1.5 border-b border-[#384550] bg-[#111820] flex items-center justify-between gap-2 shrink-0"
       >
-        <div className="flex items-center gap-1.5 min-w-0 font-mono text-[10px] text-slate-400 truncate">
-          <Sparkles className="w-3 h-3 text-cyan-400 shrink-0" />
+        <div className="flex items-center gap-1.5 min-w-0 font-mono text-[10px] text-[#8795A2] truncate">
+          <Sparkles className="w-3 h-3 text-[#B58A58] shrink-0" />
           <span className="truncate">
             {voicePriorityMode === 'GEMINI_SDK_FIRST'
               ? lang === 'EN'
@@ -421,7 +421,7 @@ export const HandsFreeVoiceCoach: React.FC<HandsFreeVoiceCoachProps> = ({
           </span>
         </div>
         <div
-          className="inline-flex items-center rounded border border-slate-700/80 bg-slate-950/90 p-0.5 shrink-0"
+          className="inline-flex items-center rounded border border-[#384550] bg-[#18222C] p-0.5 shrink-0"
           role="group"
           aria-label="Voice AI Priority Option"
         >
@@ -432,8 +432,8 @@ export const HandsFreeVoiceCoach: React.FC<HandsFreeVoiceCoachProps> = ({
             onClick={() => setVoicePriorityMode('GEMINI_SDK_FIRST')}
             className={`px-2 py-0.5 rounded font-mono text-[10px] font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors whitespace-nowrap ${
               voicePriorityMode === 'GEMINI_SDK_FIRST'
-                ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-500/50'
-                : 'text-slate-400 hover:text-slate-200 border border-transparent'
+                ? 'bg-[#4D9A78]/15 text-[#7BC4A3] border border-[#4D9A78]/55'
+                : 'text-[#8795A2] hover:text-[#AEB9C4] border border-transparent'
             }`}
             title={
               lang === 'EN'
@@ -451,8 +451,8 @@ export const HandsFreeVoiceCoach: React.FC<HandsFreeVoiceCoachProps> = ({
             onClick={() => setVoicePriorityMode('LOCAL_FIRST')}
             className={`px-2 py-0.5 rounded font-mono text-[10px] font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors whitespace-nowrap ${
               voicePriorityMode === 'LOCAL_FIRST'
-                ? 'bg-cyan-500/20 text-cyan-200 border border-cyan-500/50'
-                : 'text-slate-400 hover:text-slate-200 border border-transparent'
+                ? 'bg-[#6D9FC4]/15 text-[#96BEDD] border border-[#6D9FC4]/55'
+                : 'text-[#8795A2] hover:text-[#AEB9C4] border border-transparent'
             }`}
             title={
               lang === 'EN'
@@ -467,28 +467,28 @@ export const HandsFreeVoiceCoach: React.FC<HandsFreeVoiceCoachProps> = ({
       </div>
 
       {/* Scrollable Body */}
-      <div className="flex-1 overflow-y-auto px-3.5 py-3 space-y-3">
+      <div className="flex-1 overflow-y-auto px-3.5 py-3 space-y-3 bg-[#111820]">
         {errorNotice && (
-          <div className="rounded-lg border border-amber-500/60 bg-amber-950/40 px-3 py-2 font-mono text-[11px] text-amber-200">
+          <div className="rounded-lg border border-[#D2A052]/55 bg-[#D2A052]/12 px-3 py-2 font-mono text-[11px] text-[#E4BA75]">
             {errorNotice}
           </div>
         )}
 
         {/* Live Interim Hearing Preview */}
         {interimTranscript && (
-          <div className="rounded-lg border border-emerald-500/45 bg-emerald-950/30 px-3 py-1.5 font-mono text-[11px] text-emerald-200">
+          <div className="rounded-lg border border-[#4D9A78]/55 bg-[#4D9A78]/12 px-3 py-1.5 font-mono text-[11px] text-[#7BC4A3]">
             {lang === 'EN' ? 'Hearing:' : 'Naririnig:'} &ldquo;{interimTranscript}&rdquo;
           </div>
         )}
 
         {/* Spoken Response & Active Context */}
-        <div className="ai-drawer-cascade-item ai-drawer-stagger-1 rounded-lg border border-slate-800 bg-[#0B1528]/90 p-3 space-y-2.5">
+        <div className="ai-drawer-cascade-item ai-drawer-stagger-1 rounded-lg border border-[#384550] bg-[#18222C] p-3 space-y-2.5">
           {(lastTranscript || lastTurnCacheMeta) && (
-            <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 font-mono text-[10.5px] text-slate-400">
+            <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 font-mono text-[10.5px] text-[#8795A2]">
               {lastTranscript ? (
                 <div className="min-w-0 truncate">
                   {lang === 'EN' ? 'You:' : 'Ikaw:'}{' '}
-                  <span className="text-slate-200">&ldquo;{lastTranscript}&rdquo;</span>
+                  <span className="text-[#F0F0ED]">&ldquo;{lastTranscript}&rdquo;</span>
                 </div>
               ) : (
                 <span />
@@ -496,7 +496,7 @@ export const HandsFreeVoiceCoach: React.FC<HandsFreeVoiceCoachProps> = ({
               {lastTurnCacheMeta?.servedFromCache ? (
                 <span
                   data-testid="voice-cache-hit-indicator"
-                  className="inline-flex items-center gap-1 text-emerald-300 tabular-nums shrink-0 whitespace-nowrap"
+                  className="inline-flex items-center gap-1 text-[#7BC4A3] tabular-nums shrink-0 whitespace-nowrap"
                 >
                   <Database className="w-3 h-3" />
                   <span>
@@ -504,7 +504,7 @@ export const HandsFreeVoiceCoach: React.FC<HandsFreeVoiceCoachProps> = ({
                   </span>
                 </span>
               ) : lastTurnCacheMeta?.bypassedForLiveTelemetry ? (
-                <span className="text-cyan-300/90 tabular-nums shrink-0 whitespace-nowrap">
+                <span className="text-[#96BEDD] tabular-nums shrink-0 whitespace-nowrap">
                   {lang === 'EN' ? 'Live bench · Uncached' : 'Live bench · Real-time'}
                 </span>
               ) : null}
@@ -512,8 +512,8 @@ export const HandsFreeVoiceCoach: React.FC<HandsFreeVoiceCoachProps> = ({
           )}
 
           <div className="flex items-start gap-2">
-            <Volume2 className="w-4 h-4 text-cyan-400 shrink-0 mt-0.5" />
-            <p className="text-[13px] text-slate-100 leading-relaxed">
+            <Volume2 className="w-4 h-4 text-[#B8C1CA] shrink-0 mt-0.5" />
+            <p className="text-[13px] text-[#F0F0ED] leading-relaxed">
               {lastTurn?.displayText ||
                 (lang === 'EN'
                   ? 'Hands-Free AI Guide ready. Say "Start guided tour", "Show engine block", "Sound on", or ask any automotive electrical question — I will answer aloud and control the 3D EMS bench for you.'
@@ -522,7 +522,7 @@ export const HandsFreeVoiceCoach: React.FC<HandsFreeVoiceCoachProps> = ({
           </div>
 
           {lastTurn?.detailsBullets && lastTurn.detailsBullets.length > 0 && (
-            <ul className="pt-2 border-t border-slate-800/90 space-y-1 text-xs text-slate-300 list-disc pl-4">
+            <ul className="pt-2 border-t border-[#384550] space-y-1 text-xs text-[#AEB9C4] list-disc pl-4">
               {lastTurn.detailsBullets.map((item, idx) => (
                 <li key={idx} className="leading-snug">
                   {item}
@@ -533,15 +533,15 @@ export const HandsFreeVoiceCoach: React.FC<HandsFreeVoiceCoachProps> = ({
 
           {/* Provenance Badge + Optional One-Tap Action Button for Referenced Module */}
           {(lastTurn?.matchedSource || lastTurn?.suggestedAction) && (
-            <div className="pt-1.5 border-t border-slate-800/70 flex flex-wrap items-center justify-between gap-2">
+            <div className="pt-1.5 border-t border-[#384550] flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-1.5 min-w-0">
                 <span
                   data-testid="voice-matched-source-badge"
                   className={`font-mono text-[10px] truncate ${
                     lastEngineSource === 'GEMINI_SDK_PRIMARY' ||
                     lastEngineSource === 'GEMINI_SDK_ROTATED'
-                      ? 'text-emerald-300/95'
-                      : 'text-slate-400'
+                      ? 'text-[#7BC4A3]'
+                      : 'text-[#8795A2]'
                   }`}
                 >
                   {lastTurn.matchedSource}
@@ -549,7 +549,7 @@ export const HandsFreeVoiceCoach: React.FC<HandsFreeVoiceCoachProps> = ({
                 {lastRotationNotice && (
                   <span
                     data-testid="voice-rotation-notice"
-                    className="font-mono text-[9.5px] px-1.5 py-0.5 rounded border border-amber-500/40 bg-amber-950/40 text-amber-200 truncate"
+                    className="font-mono text-[9.5px] px-1.5 py-0.5 rounded border border-[#D2A052]/55 bg-[#D2A052]/12 text-[#E4BA75] truncate"
                   >
                     {lastRotationNotice}
                   </span>
@@ -559,7 +559,7 @@ export const HandsFreeVoiceCoach: React.FC<HandsFreeVoiceCoachProps> = ({
                 <button
                   type="button"
                   onClick={() => executeAction(lastTurn.suggestedAction)}
-                  className="px-2.5 py-1 rounded border border-cyan-500/65 bg-cyan-500/15 hover:bg-cyan-500/25 font-mono text-[11px] font-semibold text-cyan-200 inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                  className="px-2.5 py-1 rounded border border-[#B58A58]/70 bg-[#B58A58]/15 hover:bg-[#B58A58]/25 font-mono text-[11px] font-semibold text-[#F0F0ED] inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
                 >
                   <span>{lastTurn.suggestedAction.label}</span>
                   <ArrowRight className="w-3 h-3" />
@@ -572,7 +572,7 @@ export const HandsFreeVoiceCoach: React.FC<HandsFreeVoiceCoachProps> = ({
         {/* Collapsible IndexedDB Recent Voice History (with 1-Tap Replay & Clear) */}
         <section
           data-testid="voice-recent-history-section"
-          className="ai-drawer-cascade-item ai-drawer-stagger-2 rounded-lg border border-slate-800 bg-[#091222]/90 overflow-hidden"
+          className="ai-drawer-cascade-item ai-drawer-stagger-2 rounded-lg border border-[#384550] bg-[#18222C] overflow-hidden"
         >
           <div className="flex items-center justify-between gap-2 px-3 py-2">
             <button
@@ -581,20 +581,20 @@ export const HandsFreeVoiceCoach: React.FC<HandsFreeVoiceCoachProps> = ({
               aria-expanded={isHistoryOpen}
               className="flex-1 min-w-0 flex items-center gap-2 text-left cursor-pointer group"
             >
-              <History className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
-              <span className="font-mono text-[11px] font-semibold text-slate-200 group-hover:text-cyan-200 transition-colors whitespace-nowrap">
+              <History className="w-3.5 h-3.5 text-[#B8C1CA] shrink-0" />
+              <span className="font-mono text-[11px] font-semibold text-[#F0F0ED] group-hover:text-[#B58A58] transition-colors whitespace-nowrap">
                 {lang === 'EN' ? 'Recent History' : 'Nakaraang Tanong'}
               </span>
-              <span className="font-mono text-[10px] text-slate-400 tabular-nums truncate">
+              <span className="font-mono text-[10px] text-[#8795A2] tabular-nums truncate">
                 · {recentHistory.length} {lang === 'EN' ? 'saved' : 'naka-save'}
                 {cacheStats.totalHits > 0
                   ? ` · ${cacheStats.totalHits}× ${lang === 'EN' ? 'hits' : 'reused'}`
                   : ''}
               </span>
               {isHistoryOpen ? (
-                <ChevronUp className="w-3.5 h-3.5 text-slate-400 ml-auto shrink-0" />
+                <ChevronUp className="w-3.5 h-3.5 text-[#8795A2] ml-auto shrink-0" />
               ) : (
-                <ChevronDown className="w-3.5 h-3.5 text-slate-400 ml-auto shrink-0" />
+                <ChevronDown className="w-3.5 h-3.5 text-[#8795A2] ml-auto shrink-0" />
               )}
             </button>
 
@@ -603,7 +603,7 @@ export const HandsFreeVoiceCoach: React.FC<HandsFreeVoiceCoachProps> = ({
                 type="button"
                 onClick={() => void clearHistory()}
                 data-testid="voice-history-clear-btn"
-                className="px-2 py-1 rounded border border-slate-700/90 bg-slate-900/90 hover:border-rose-500/60 hover:text-rose-200 font-mono text-[10px] font-semibold text-slate-300 inline-flex items-center gap-1 cursor-pointer shrink-0 whitespace-nowrap transition-colors"
+                className="px-2 py-1 rounded border border-[#384550] bg-[#202B35] hover:border-[#CF6464]/60 hover:text-[#E59292] font-mono text-[10px] font-semibold text-[#AEB9C4] inline-flex items-center gap-1 cursor-pointer shrink-0 whitespace-nowrap transition-colors"
               >
                 <Trash2 className="w-3 h-3" />
                 <span>{lang === 'EN' ? 'Clear' : 'Burahin'}</span>
@@ -612,9 +612,9 @@ export const HandsFreeVoiceCoach: React.FC<HandsFreeVoiceCoachProps> = ({
           </div>
 
           {isHistoryOpen && (
-            <div className="border-t border-slate-800/90 px-3 py-2 space-y-1.5 max-h-48 overflow-y-auto">
+            <div className="border-t border-[#384550] px-3 py-2 space-y-1.5 max-h-48 overflow-y-auto">
               {recentHistory.length === 0 ? (
-                <p className="font-mono text-[10.5px] text-slate-400 py-1">
+                <p className="font-mono text-[10.5px] text-[#8795A2] py-1">
                   {lang === 'EN'
                     ? 'No cached diagnostic questions yet. Live bench readings stay real-time and bypass cache.'
                     : 'Wala pang naka-save na diagnostic question. Ang live bench readings ay laging real-time at hindi naka-cache.'}
@@ -623,13 +623,13 @@ export const HandsFreeVoiceCoach: React.FC<HandsFreeVoiceCoachProps> = ({
                 recentHistory.map((item) => (
                   <div
                     key={item.id}
-                    className="flex items-start justify-between gap-2 py-1.5 border-b border-slate-800/70 last:border-b-0"
+                    className="flex items-start justify-between gap-2 py-1.5 border-b border-[#303D48] last:border-b-0"
                   >
                     <div className="min-w-0 flex-1 space-y-0.5">
-                      <div className="text-[11.5px] font-medium text-slate-200 truncate">
+                      <div className="text-[11.5px] font-medium text-[#F0F0ED] truncate">
                         {item.query}
                       </div>
-                      <div className="font-mono text-[10px] text-slate-400 tabular-nums truncate">
+                      <div className="font-mono text-[10px] text-[#8795A2] tabular-nums truncate">
                         {item.lang} · {formatRelativeTime(item.lastAccessedAtMs)}
                         {item.hitCount > 0 ? ` · ${item.hitCount}×` : ''} · {item.matchedSource}
                       </div>
@@ -637,7 +637,7 @@ export const HandsFreeVoiceCoach: React.FC<HandsFreeVoiceCoachProps> = ({
                     <button
                       type="button"
                       onClick={() => replayHistoryEntry(item, true)}
-                      className="px-2 py-1 rounded border border-cyan-500/50 bg-cyan-950/40 hover:bg-cyan-900/50 font-mono text-[10px] font-semibold text-cyan-200 inline-flex items-center gap-1 cursor-pointer shrink-0 whitespace-nowrap transition-colors"
+                      className="px-2 py-1 rounded border border-[#6D9FC4]/55 bg-[#6D9FC4]/15 hover:bg-[#6D9FC4]/25 font-mono text-[10px] font-semibold text-[#96BEDD] inline-flex items-center gap-1 cursor-pointer shrink-0 whitespace-nowrap transition-colors"
                       title={lang === 'EN' ? 'Replay cached answer' : 'I-replay ang sagot mula cache'}
                     >
                       <Play className="w-2.5 h-2.5" />
@@ -652,11 +652,11 @@ export const HandsFreeVoiceCoach: React.FC<HandsFreeVoiceCoachProps> = ({
 
         {/* Academy Step Spec View (when Academy tab selected) */}
         {dockMode === 'ACADEMY' && (
-          <div className="rounded-lg border border-slate-800 bg-[#0B1528]/80 p-3 space-y-2.5">
+          <div className="rounded-lg border border-[#384550] bg-[#18222C] p-3 space-y-2.5">
             <select
               value={activeModule.id}
               onChange={(e) => setSelectedModuleId(e.target.value)}
-              className="w-full rounded border border-slate-700 bg-slate-950 px-2.5 py-1.5 font-mono text-[11px] text-slate-100"
+              className="w-full rounded border border-[#384550] bg-[#111820] px-2.5 py-1.5 font-mono text-[11px] text-[#F0F0ED] focus:border-[#B58A58] focus:outline-none"
               aria-label="Select Coaching Lab Module"
             >
               {ACADEMY_CURRICULUM_MODULES.map((m) => (
@@ -666,32 +666,32 @@ export const HandsFreeVoiceCoach: React.FC<HandsFreeVoiceCoachProps> = ({
               ))}
             </select>
 
-            <div className="flex items-center justify-between gap-2 font-mono text-[10.5px] text-cyan-300">
+            <div className="flex items-center justify-between gap-2 font-mono text-[10.5px] text-[#96BEDD]">
               <span className="tabular-nums">
                 Step {currentStep.stepNumber} / {activeModule.steps.length} ·{' '}
                 {currentStep.dmmModeDisplay}
               </span>
               {currentStep.requiredPsuState === 'OFF' && (
-                <span className="text-rose-300 font-bold">COLD CHECK · PSU OFF</span>
+                <span className="text-[#E59292] font-bold">COLD CHECK · PSU OFF</span>
               )}
             </div>
 
-            <div className="text-xs font-semibold text-slate-100">
+            <div className="text-xs font-semibold text-[#F0F0ED]">
               {currentStep.titleTaglish}
             </div>
 
-            <div className="grid grid-cols-3 gap-2 font-mono text-[11px] tabular-nums pt-1 border-t border-slate-800">
+            <div className="grid grid-cols-3 gap-2 font-mono text-[11px] tabular-nums pt-1 border-t border-[#384550]">
               <div>
-                <span className="text-[10px] text-rose-300 block">Red (+)</span>
-                <strong className="text-slate-100">{currentStep.redProbeLabel}</strong>
+                <span className="text-[10px] text-[#E59292] block">Red (+)</span>
+                <strong className="text-[#F0F0ED]">{currentStep.redProbeLabel}</strong>
               </div>
               <div>
-                <span className="text-[10px] text-slate-400 block">Black (COM)</span>
-                <strong className="text-slate-100">{currentStep.blackProbeLabel}</strong>
+                <span className="text-[10px] text-[#8795A2] block">Black (COM)</span>
+                <strong className="text-[#F0F0ED]">{currentStep.blackProbeLabel}</strong>
               </div>
               <div>
-                <span className="text-[10px] text-emerald-300 block">Expected</span>
-                <strong className="text-emerald-200">{currentStep.expectedReadingLabel}</strong>
+                <span className="text-[10px] text-[#7BC4A3] block">Expected</span>
+                <strong className="text-[#7BC4A3]">{currentStep.expectedReadingLabel}</strong>
               </div>
             </div>
 
@@ -699,7 +699,7 @@ export const HandsFreeVoiceCoach: React.FC<HandsFreeVoiceCoachProps> = ({
               <button
                 type="button"
                 onClick={() => triggerQuickCommand('Ulitin nang mas simple')}
-                className="px-2.5 py-1.5 rounded border border-amber-500/55 bg-amber-950/35 hover:bg-amber-900/45 font-mono text-[10.5px] font-semibold text-amber-100 inline-flex items-center justify-center gap-1 cursor-pointer"
+                className="px-2.5 py-1.5 rounded border border-[#D2A052]/55 bg-[#D2A052]/12 hover:bg-[#D2A052]/20 font-mono text-[10.5px] font-semibold text-[#E4BA75] inline-flex items-center justify-center gap-1 cursor-pointer"
               >
                 <RotateCcw className="w-3 h-3" />
                 <span>{lang === 'EN' ? 'Simpler' : 'Mas Simple pa'}</span>
@@ -707,7 +707,7 @@ export const HandsFreeVoiceCoach: React.FC<HandsFreeVoiceCoachProps> = ({
               <button
                 type="button"
                 onClick={() => triggerQuickCommand('Tapos na next step')}
-                className="px-2.5 py-1.5 rounded border border-emerald-500/55 bg-emerald-950/35 hover:bg-emerald-900/45 font-mono text-[10.5px] font-semibold text-emerald-100 inline-flex items-center justify-center gap-1 cursor-pointer"
+                className="px-2.5 py-1.5 rounded border border-[#4D9A78]/55 bg-[#4D9A78]/12 hover:bg-[#4D9A78]/20 font-mono text-[10.5px] font-semibold text-[#7BC4A3] inline-flex items-center justify-center gap-1 cursor-pointer"
               >
                 <ArrowRight className="w-3 h-3" />
                 <span>{lang === 'EN' ? 'Next Step' : 'Susunod na Step'}</span>
@@ -717,14 +717,14 @@ export const HandsFreeVoiceCoach: React.FC<HandsFreeVoiceCoachProps> = ({
         )}
 
         {/* Safety / Educational Tip */}
-        <div className="ai-drawer-cascade-item ai-drawer-stagger-2 flex items-start gap-2 px-1 text-[11.5px] text-slate-400 leading-relaxed">
-          <HelpCircle className="w-3.5 h-3.5 text-cyan-400 shrink-0 mt-0.5" />
+        <div className="ai-drawer-cascade-item ai-drawer-stagger-2 flex items-start gap-2 px-1 text-[11.5px] text-[#AEB9C4] leading-relaxed">
+          <HelpCircle className="w-3.5 h-3.5 text-[#B8C1CA] shrink-0 mt-0.5" />
           <span>{lastTurn?.whyTip || currentStep.whyWeTestTaglish}</span>
         </div>
 
         {/* Interactive Follow-Up & Quick-Ask Buttons */}
         <div className="ai-drawer-cascade-item ai-drawer-stagger-3 space-y-1.5">
-          <div className="font-mono text-[10px] text-slate-400">
+          <div className="font-mono text-[10px] text-[#8795A2]">
             {lang === 'EN' ? 'Quick voice questions:' : 'Subukan itong itanong:'}
           </div>
           <div className="flex flex-wrap gap-1.5">
@@ -733,7 +733,7 @@ export const HandsFreeVoiceCoach: React.FC<HandsFreeVoiceCoachProps> = ({
                 key={chip}
                 type="button"
                 onClick={() => triggerQuickCommand(chip)}
-                className="px-2.5 py-1 rounded border border-slate-700/90 bg-slate-900/90 hover:border-cyan-500/60 hover:text-cyan-200 font-mono text-[10.5px] text-slate-200 cursor-pointer transition-colors"
+                className="px-2.5 py-1 rounded border border-[#384550] bg-[#202B35] hover:border-[#B58A58] hover:text-[#F0F0ED] font-mono text-[10.5px] text-[#AEB9C4] cursor-pointer transition-colors"
               >
                 {chip}
               </button>
@@ -743,7 +743,7 @@ export const HandsFreeVoiceCoach: React.FC<HandsFreeVoiceCoachProps> = ({
       </div>
 
       {/* Footer: Barge-In + Noisy-Shop Text Command Input */}
-      <div className="ai-drawer-cascade-item ai-drawer-stagger-3 px-3.5 py-2.5 border-t border-slate-800 bg-[#0B1528] space-y-2 shrink-0">
+      <div className="ai-drawer-cascade-item ai-drawer-stagger-3 px-3.5 py-2.5 border-t border-[#384550] bg-[#18222C] space-y-2 shrink-0">
         <form onSubmit={handleManualSubmit} className="flex gap-1.5">
           <input
             type="text"
@@ -754,12 +754,12 @@ export const HandsFreeVoiceCoach: React.FC<HandsFreeVoiceCoachProps> = ({
                 ? 'Ask anything ("How to use 3D twin?", "Open Pinouts")...'
                 : 'Magtanong ("Paano gamitin ang 3D twin?", "Anong meron doon?")...'
             }
-            className="flex-1 rounded-md border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-slate-100 placeholder-slate-500 focus:border-cyan-400 focus:outline-none"
+            className="flex-1 rounded-md border border-[#384550] bg-[#111820] px-2.5 py-1.5 text-xs text-[#F0F0ED] placeholder-[#8795A2] focus:border-[#B58A58] focus:outline-none"
           />
           <button
             type="submit"
             disabled={!manualText.trim()}
-            className="px-3 py-1.5 rounded-md border border-cyan-500/70 bg-cyan-600/25 hover:bg-cyan-500/35 disabled:opacity-45 font-mono text-[11px] font-semibold text-cyan-100 inline-flex items-center gap-1 cursor-pointer"
+            className="px-3 py-1.5 rounded-md border border-[#B58A58] bg-[#B58A58] hover:bg-[#C39866] disabled:opacity-45 font-mono text-[11px] font-semibold text-[#111820] inline-flex items-center gap-1 cursor-pointer"
           >
             <Send className="w-3.5 h-3.5" />
             <span>{lang === 'EN' ? 'Ask' : 'Tanong'}</span>
@@ -767,7 +767,7 @@ export const HandsFreeVoiceCoach: React.FC<HandsFreeVoiceCoachProps> = ({
           <button
             type="button"
             onClick={bargeInInterrupt}
-            className="px-2.5 py-1.5 rounded-md border border-rose-500/65 bg-rose-950/45 hover:bg-rose-900/55 font-mono text-[11px] font-semibold text-rose-100 inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+            className="px-2.5 py-1.5 rounded-md border border-[#CF6464]/60 bg-[#CF6464]/15 hover:bg-[#CF6464]/25 font-mono text-[11px] font-semibold text-[#E59292] inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
             title={lang === 'EN' ? 'Stop speaking and listen now' : 'Ihinto ang boses at makinig agad'}
           >
             <Mic className="w-3.5 h-3.5" />

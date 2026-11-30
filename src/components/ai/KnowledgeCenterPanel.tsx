@@ -8,6 +8,7 @@ import {
   AlertTriangle,
   CheckCircle2,
   Database,
+  Lock,
   RefreshCw,
   Search,
   ShieldCheck,
@@ -23,7 +24,11 @@ import {
   rejectKnowledgeEntry,
   subscribeVerifiedKnowledgeUpdates,
   synchronizeKnowledgeEntries,
+  type KnowledgeAdminAuthContext,
 } from '../../services/ai/localKnowledgeDB';
+import { useAuth } from '../../context/AuthContext';
+import { useTrialAccess } from '../../context/TrialAccessContext';
+import { getAdminPinToken } from '../../services/trialPinClientService';
 import type { BilingualLang, VerifiedKnowledgeRecord } from '../../types/aiAssistant';
 
 export type KnowledgeFilterTab = 'ALL' | 'APPROVED' | 'AWAITING_REVIEW' | 'CONFLICT_FLAGGED';
@@ -53,11 +58,15 @@ export const KnowledgeCenterPanel: React.FC<KnowledgeCenterPanelProps> = ({
   hideSectionSwitcher = false,
   onStatsChange,
 }) => {
+  const { user } = useAuth();
+  const { accessMode, isMasterAdminOrOwner } = useTrialAccess();
   const [section, setSection] = useState<KnowledgePanelSection>(initialSection);
   const [records, setRecords] = useState<VerifiedKnowledgeRecord[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [filterTab, setFilterTab] = useState<KnowledgeFilterTab>('ALL');
   const [syncNotice, setSyncNotice] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [evidenceByRecordId, setEvidenceByRecordId] = useState<Record<string, string>>({});
   const [isLoading, setIsLoading] = useState(true);
   const [auditEntries, setAuditEntries] = useState<BenchAuthorizationAuditEntry[]>([]);
   const [stats, setStats] = useState({
@@ -69,6 +78,17 @@ export const KnowledgeCenterPanel: React.FC<KnowledgeCenterPanelProps> = ({
     syncedCloudCount: 0,
     totalReuseHits: 0,
   });
+
+  const adminAuth = useMemo<KnowledgeAdminAuthContext>(() => {
+    const isPinAdmin = Boolean(getAdminPinToken()) || accessMode === 'ADMIN';
+    const isFirebaseAdmin = Boolean(user?.emailVerified && isMasterAdminOrOwner);
+    const isAdminVerified = isPinAdmin || isFirebaseAdmin;
+    return {
+      actorId: user?.email || (isPinAdmin ? 'Master Admin PIN' : 'Guest Technician'),
+      role: isPinAdmin ? 'PIN_ADMIN' : isFirebaseAdmin ? 'FIREBASE_ADMIN' : 'TRIAL_PIN',
+      isAdminVerified,
+    };
+  }, [accessMode, isMasterAdminOrOwner, user?.email, user?.emailVerified]);
 
   useEffect(() => {
     setSection(initialSection);
@@ -101,13 +121,35 @@ export const KnowledgeCenterPanel: React.FC<KnowledgeCenterPanelProps> = ({
   }, [refreshData]);
 
   const handleApprove = async (id: string) => {
-    await approveKnowledgeEntry(id);
-    await refreshData();
+    setActionError(null);
+    const evidenceNote = (evidenceByRecordId[id] || '').trim();
+    try {
+      await approveKnowledgeEntry(id, evidenceNote, adminAuth);
+      setEvidenceByRecordId((prev) => {
+        const next = { ...prev };
+        delete next[id];
+        return next;
+      });
+      await refreshData();
+    } catch (err: unknown) {
+      setActionError(
+        err instanceof Error ? err.message : 'Admin verification and evidence note are required.'
+      );
+    }
   };
 
   const handleReject = async (id: string) => {
-    await rejectKnowledgeEntry(id);
-    await refreshData();
+    setActionError(null);
+    const reasonNote =
+      (evidenceByRecordId[id] || '').trim() || 'Rejected by Admin in Knowledge Center';
+    try {
+      await rejectKnowledgeEntry(id, reasonNote, adminAuth);
+      await refreshData();
+    } catch (err: unknown) {
+      setActionError(
+        err instanceof Error ? err.message : 'Admin authorization is required to reject entries.'
+      );
+    }
   };
 
   const handleSync = async () => {
@@ -115,14 +157,14 @@ export const KnowledgeCenterPanel: React.FC<KnowledgeCenterPanelProps> = ({
     await refreshData();
     setSyncNotice(
       result.syncedCount > 0
-        ? `Synchronized ${result.syncedCount} approved entry(s) (${result.totalApproved} total).`
-        : `All ${result.totalApproved} approved entries are already synchronized.`
+        ? `Synchronized ${result.syncedCount} Admin-verified entry(s) (${result.totalApproved} approved, ${result.skippedUnverifiedCount} unverified withheld).`
+        : `All ${result.totalApproved} Admin-verified entries are synchronized (${result.skippedUnverifiedCount} unverified withheld locally).`
     );
   };
 
   const filteredRecords = useMemo(() => {
     return records.filter((rec) => {
-      const status = rec.reviewStatus || 'APPROVED';
+      const status = rec.reviewStatus || 'AWAITING_REVIEW';
       if (filterTab === 'APPROVED' && status !== 'APPROVED') return false;
       if (filterTab === 'AWAITING_REVIEW' && status !== 'AWAITING_REVIEW') return false;
       if (
@@ -146,12 +188,12 @@ export const KnowledgeCenterPanel: React.FC<KnowledgeCenterPanelProps> = ({
   return (
     <div
       data-testid="knowledge-center-panel"
-      className="flex-1 min-h-0 flex flex-col overflow-hidden bg-[#070E1B] text-slate-100"
+      className="flex-1 min-h-0 flex flex-col overflow-hidden bg-[#111820] text-[#F0F0ED]"
     >
       {!hideSectionSwitcher && (
-        <div className="px-3.5 py-2 border-b border-slate-800 bg-[#091222] flex items-center justify-between gap-2 shrink-0">
+        <div className="px-3.5 py-2 border-b border-[#384550] bg-[#18222C] flex items-center justify-between gap-2 shrink-0">
           <div
-            className="inline-flex items-center rounded-md border border-slate-700/80 bg-slate-950/90 p-0.5"
+            className="inline-flex items-center rounded border border-[#384550] bg-[#111820] p-0.5"
             role="tablist"
             aria-label="Knowledge and Safety View"
           >
@@ -162,13 +204,13 @@ export const KnowledgeCenterPanel: React.FC<KnowledgeCenterPanelProps> = ({
               onClick={() => setSection('KNOWLEDGE_CENTER')}
               className={`px-2.5 py-1 rounded text-[10.5px] font-mono font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors ${
                 section === 'KNOWLEDGE_CENTER'
-                  ? 'bg-cyan-500/20 text-cyan-200 border border-cyan-500/45'
-                  : 'text-slate-400 hover:text-slate-200 border border-transparent'
+                  ? 'bg-[#263440] text-[#F0F0ED] border border-[#B58A58]'
+                  : 'text-[#8795A2] hover:text-[#AEB9C4] border border-transparent'
               }`}
             >
-              <Database className="w-3 h-3" />
-              <span>{lang === 'TL' ? 'Verified DB' : 'Verified DB'}</span>
-              <span className="tabular-nums text-slate-300">{stats.totalRecords}</span>
+              <Database className="w-3 h-3 text-[#B8C1CA]" />
+              <span>Verified DB</span>
+              <span className="tabular-nums text-[#AEB9C4]">{stats.totalRecords}</span>
             </button>
             <button
               type="button"
@@ -177,20 +219,20 @@ export const KnowledgeCenterPanel: React.FC<KnowledgeCenterPanelProps> = ({
               onClick={() => setSection('SAFETY_AUDIT')}
               className={`px-2.5 py-1 rounded text-[10.5px] font-mono font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors ${
                 section === 'SAFETY_AUDIT'
-                  ? 'bg-cyan-500/20 text-cyan-200 border border-cyan-500/45'
-                  : 'text-slate-400 hover:text-slate-200 border border-transparent'
+                  ? 'bg-[#263440] text-[#F0F0ED] border border-[#B58A58]'
+                  : 'text-[#8795A2] hover:text-[#AEB9C4] border border-transparent'
               }`}
             >
-              <ShieldCheck className="w-3 h-3" />
+              <ShieldCheck className="w-3 h-3 text-[#B8C1CA]" />
               <span>Safety Audit</span>
-              <span className="tabular-nums text-slate-300">{auditEntries.length}</span>
+              <span className="tabular-nums text-[#AEB9C4]">{auditEntries.length}</span>
             </button>
           </div>
 
           <button
             type="button"
             onClick={() => void handleSync()}
-            className="px-2.5 py-1 rounded border border-emerald-500/55 bg-emerald-950/45 hover:bg-emerald-900/55 font-mono text-[10px] font-semibold text-emerald-200 inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+            className="px-2.5 py-1 rounded border border-[#4D9A78]/60 bg-[#202B35] hover:bg-[#263440] font-mono text-[10px] font-semibold text-[#4D9A78] inline-flex items-center gap-1 cursor-pointer whitespace-nowrap transition-colors"
           >
             <RefreshCw className="w-3 h-3" />
             <span>Sync DB</span>
@@ -206,42 +248,65 @@ export const KnowledgeCenterPanel: React.FC<KnowledgeCenterPanelProps> = ({
         >
           {/* Compact Quantitative Metrics Grid */}
           <div className={`grid gap-2 ${compact ? 'grid-cols-2' : 'grid-cols-2 sm:grid-cols-4'}`}>
-            <div className="rounded border border-slate-800 bg-[#0B1528] p-2.5">
-              <div className="font-mono text-[10px] text-slate-400">Approved Local</div>
-              <div className="text-lg font-mono font-semibold text-emerald-300 tabular-nums">
+            <div className="rounded border border-[#384550] bg-[#202B35] p-2.5">
+              <div className="font-mono text-[10px] text-[#AEB9C4]">Approved Local</div>
+              <div className="text-lg font-mono font-semibold text-[#4D9A78] tabular-nums">
                 {stats.approvedCount}
               </div>
-              <div className="text-[10px] text-slate-500">Served before online AI</div>
+              <div className="text-[10px] text-[#8795A2]">Served in trusted cache</div>
             </div>
-            <div className="rounded border border-slate-800 bg-[#0B1528] p-2.5">
-              <div className="font-mono text-[10px] text-slate-400">Awaiting Review</div>
-              <div className="text-lg font-mono font-semibold text-amber-300 tabular-nums">
+            <div className="rounded border border-[#384550] bg-[#202B35] p-2.5">
+              <div className="font-mono text-[10px] text-[#AEB9C4]">Awaiting Review</div>
+              <div className="text-lg font-mono font-semibold text-[#D2A052] tabular-nums">
                 {stats.awaitingReviewCount}
               </div>
-              <div className="text-[10px] text-slate-500">Verification queue</div>
+              <div className="text-[10px] text-[#8795A2]">Excluded until verified</div>
             </div>
-            <div className="rounded border border-slate-800 bg-[#0B1528] p-2.5">
-              <div className="font-mono text-[10px] text-slate-400">Conflicts Flagged</div>
-              <div className="text-lg font-mono font-semibold text-rose-300 tabular-nums">
+            <div className="rounded border border-[#384550] bg-[#202B35] p-2.5">
+              <div className="font-mono text-[10px] text-[#AEB9C4]">Conflicts Flagged</div>
+              <div className="text-lg font-mono font-semibold text-[#CF6464] tabular-nums">
                 {stats.conflictCount}
               </div>
-              <div className="text-[10px] text-slate-500">Overwrite protected</div>
+              <div className="text-[10px] text-[#8795A2]">Overwrite protected</div>
             </div>
-            <div className="rounded border border-slate-800 bg-[#0B1528] p-2.5">
-              <div className="font-mono text-[10px] text-slate-400">Offline Reuse Hits</div>
-              <div className="text-lg font-mono font-semibold text-cyan-300 tabular-nums">
+            <div className="rounded border border-[#384550] bg-[#202B35] p-2.5">
+              <div className="font-mono text-[10px] text-[#AEB9C4]">Offline Reuse Hits</div>
+              <div className="text-lg font-mono font-semibold text-[#6D9FC4] tabular-nums">
                 {stats.totalReuseHits}
               </div>
-              <div className="text-[10px] text-slate-500 tabular-nums">
+              <div className="text-[10px] text-[#8795A2] tabular-nums">
                 {stats.syncedCloudCount} Cloud-Synced
               </div>
             </div>
           </div>
 
+          {!adminAuth.isAdminVerified && (
+            <div className="px-3 py-2 rounded border border-[#D2A052]/60 bg-[#18222C] text-[#D2A052] text-[11px] flex items-center gap-2">
+              <Lock className="w-3.5 h-3.5 shrink-0" />
+              <span>
+                Read-only view: Admin PIN or verified Firebase Admin sign-in with verification
+                evidence is required to approve or reject knowledge records.
+              </span>
+            </div>
+          )}
+
+          {actionError && (
+            <div className="px-3 py-2 rounded border border-[#CF6464]/70 bg-[#202B35] text-[#CF6464] text-[11px] flex items-center justify-between gap-2">
+              <span>{actionError}</span>
+              <button
+                type="button"
+                onClick={() => setActionError(null)}
+                className="font-mono text-[10px] text-[#AEB9C4] hover:text-[#F0F0ED] cursor-pointer"
+              >
+                Dismiss
+              </button>
+            </div>
+          )}
+
           {/* Search & Segmented Filter Bar */}
-          <div className="rounded border border-slate-800 bg-[#0B1528] p-2.5 space-y-2">
-            <div className="flex items-center gap-2 border-b border-slate-800/80 pb-2">
-              <Search className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+          <div className="rounded border border-[#384550] bg-[#202B35] p-2.5 space-y-2">
+            <div className="flex items-center gap-2 border-b border-[#384550] pb-2">
+              <Search className="w-3.5 h-3.5 text-[#B8C1CA] shrink-0" />
               <input
                 type="text"
                 value={searchQuery}
@@ -252,7 +317,7 @@ export const KnowledgeCenterPanel: React.FC<KnowledgeCenterPanelProps> = ({
                     ? 'Mag-search ng DTC, pinout, o diagnostic answer...'
                     : 'Search saved answers, DTCs, pinouts, or symptoms...'
                 }
-                className="bg-transparent text-xs text-slate-100 placeholder-slate-500 focus:outline-none w-full font-sans"
+                className="bg-transparent text-xs text-[#F0F0ED] placeholder-[#8795A2] focus:outline-none w-full font-sans"
               />
             </div>
 
@@ -276,8 +341,8 @@ export const KnowledgeCenterPanel: React.FC<KnowledgeCenterPanelProps> = ({
                     onClick={() => setFilterTab(tab.id)}
                     className={`px-2 py-1 rounded text-[10px] font-mono font-semibold cursor-pointer whitespace-nowrap transition-colors ${
                       filterTab === tab.id
-                        ? 'bg-cyan-500/20 border border-cyan-500/60 text-cyan-200'
-                        : 'bg-slate-900 border border-slate-800 text-slate-400 hover:text-slate-200'
+                        ? 'bg-[#263440] border border-[#B58A58] text-[#F0F0ED]'
+                        : 'bg-[#18222C] border border-[#384550] text-[#8795A2] hover:text-[#AEB9C4]'
                     }`}
                   >
                     {tab.label}
@@ -289,7 +354,7 @@ export const KnowledgeCenterPanel: React.FC<KnowledgeCenterPanelProps> = ({
                 <button
                   type="button"
                   onClick={() => void handleSync()}
-                  className="px-2.5 py-1 rounded border border-emerald-500/55 bg-emerald-950/45 hover:bg-emerald-900/55 font-mono text-[10px] font-semibold text-emerald-200 inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                  className="px-2.5 py-1 rounded border border-[#4D9A78]/60 bg-[#18222C] hover:bg-[#263440] font-mono text-[10px] font-semibold text-[#4D9A78] inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
                 >
                   <RefreshCw className="w-3 h-3" />
                   <span>Sync DB</span>
@@ -299,12 +364,12 @@ export const KnowledgeCenterPanel: React.FC<KnowledgeCenterPanelProps> = ({
           </div>
 
           {syncNotice && (
-            <div className="px-3 py-2 rounded border border-emerald-700/70 bg-emerald-950/40 text-emerald-200 text-[11px] flex items-center justify-between gap-2">
+            <div className="px-3 py-2 rounded border border-[#4D9A78]/65 bg-[#18222C] text-[#4D9A78] text-[11px] flex items-center justify-between gap-2">
               <span>{syncNotice}</span>
               <button
                 type="button"
                 onClick={() => setSyncNotice(null)}
-                className="font-mono text-[10px] text-emerald-300 hover:text-white cursor-pointer"
+                className="font-mono text-[10px] text-[#AEB9C4] hover:text-[#F0F0ED] cursor-pointer"
               >
                 Dismiss
               </button>
@@ -312,95 +377,137 @@ export const KnowledgeCenterPanel: React.FC<KnowledgeCenterPanelProps> = ({
           )}
 
           {isLoading ? (
-            <div className="rounded border border-slate-800 bg-[#0B1528] p-5 text-center font-mono text-xs text-slate-400">
+            <div className="rounded border border-[#384550] bg-[#202B35] p-5 text-center font-mono text-xs text-[#8795A2]">
               Loading AutoLabPro Verified Knowledge DB...
             </div>
           ) : filteredRecords.length === 0 ? (
-            <div className="rounded border border-slate-800 bg-[#0B1528] p-5 text-center text-xs text-slate-400 leading-relaxed">
+            <div className="rounded border border-[#384550] bg-[#202B35] p-5 text-center text-xs text-[#AEB9C4] leading-relaxed">
               {lang === 'TL'
-                ? 'Wala pang naka-save na tugma sa filter. Kapag sumagot ang AI sa bagong tanong, awtomatiko itong nava-validate at nase-save rito para magamit offline.'
-                : 'No learned knowledge records match the current filter. When AI answers a new question, it is automatically validated, classified, versioned, and stored here for offline reuse.'}
+                ? 'Wala pang naka-save na tugma sa filter. Kapag sumagot ang AI sa bagong tanong, ise-stage ito bilang Awaiting Review para sa Admin verification.'
+                : 'No knowledge records match the current filter. New AI responses stage as Awaiting Review and remain excluded from trusted cache until verified by an Admin.'}
             </div>
           ) : (
             <div className="flex flex-col gap-2.5">
-              {filteredRecords.map((rec) => (
-                <article
-                  key={rec.id}
-                  className="rounded border border-slate-800 bg-[#0B1528] p-3 space-y-2"
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0 space-y-0.5">
-                      <h3 className="text-xs font-semibold text-slate-100 leading-snug">
-                        {rec.subject}
-                      </h3>
-                      <div className="font-mono text-[10px] text-slate-400 flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
-                        <span className="text-cyan-300">
-                          {(rec.classification || 'UNIVERSAL_TRAINER_KNOWLEDGE').replace(/_/g, ' ')}
-                        </span>
-                        <span aria-hidden="true">·</span>
-                        <span className="tabular-nums">v{rec.version || 1}</span>
-                        <span aria-hidden="true">·</span>
-                        <span>{rec.technicalCategory || 'GENERAL_BENCH'}</span>
-                        <span aria-hidden="true">·</span>
-                        <span>{rec.evidenceStatus || 'VALID'}</span>
+              {filteredRecords.map((rec) => {
+                const status = rec.reviewStatus || 'AWAITING_REVIEW';
+                return (
+                  <article
+                    key={rec.id}
+                    className="rounded border border-[#384550] bg-[#202B35] p-3 space-y-2"
+                  >
+                    <div className="flex items-start justify-between gap-2 flex-wrap">
+                      <div className="min-w-0 space-y-0.5">
+                        <h3 className="text-xs font-semibold text-[#F0F0ED] leading-snug">
+                          {rec.subject}
+                        </h3>
+                        <div className="font-mono text-[10px] text-[#AEB9C4] flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                          <span
+                            className={
+                              status === 'APPROVED'
+                                ? 'text-[#4D9A78] font-semibold'
+                                : status === 'REJECTED' || status === 'CONFLICT_FLAGGED'
+                                  ? 'text-[#CF6464] font-semibold'
+                                  : 'text-[#D2A052] font-semibold'
+                            }
+                          >
+                            {status.replace(/_/g, ' ')}
+                          </span>
+                          <span aria-hidden="true">·</span>
+                          <span className="text-[#B8C1CA]">
+                            {(rec.classification || 'UNIVERSAL_TRAINER_KNOWLEDGE').replace(/_/g, ' ')}
+                          </span>
+                          <span aria-hidden="true">·</span>
+                          <span className="tabular-nums">v{rec.version || 1}</span>
+                          <span aria-hidden="true">·</span>
+                          <span>{rec.technicalCategory || 'GENERAL_BENCH'}</span>
+                          <span aria-hidden="true">·</span>
+                          <span>{rec.evidenceStatus || 'UNVERIFIED'}</span>
+                        </div>
                       </div>
-                    </div>
 
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      {rec.reviewStatus !== 'APPROVED' && (
-                        <button
-                          type="button"
-                          onClick={() => void handleApprove(rec.id)}
-                          className="px-2 py-1 rounded border border-emerald-500/60 bg-emerald-950/50 hover:bg-emerald-900/60 font-mono text-[10px] font-semibold text-emerald-200 inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
-                        >
-                          <CheckCircle2 className="w-3 h-3" />
-                          <span>Approve</span>
-                        </button>
+                      {adminAuth.isAdminVerified && (
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          {status !== 'APPROVED' && (
+                            <button
+                              type="button"
+                              onClick={() => void handleApprove(rec.id)}
+                              className="px-2 py-1 rounded border border-[#4D9A78]/65 bg-[#18222C] hover:bg-[#263440] font-mono text-[10px] font-semibold text-[#4D9A78] inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                            >
+                              <CheckCircle2 className="w-3 h-3" />
+                              <span>Approve</span>
+                            </button>
+                          )}
+                          {status !== 'REJECTED' && (
+                            <button
+                              type="button"
+                              onClick={() => void handleReject(rec.id)}
+                              className="px-2 py-1 rounded border border-[#CF6464]/70 bg-[#18222C] hover:bg-[#263440] font-mono text-[10px] text-[#CF6464] cursor-pointer whitespace-nowrap"
+                            >
+                              Reject
+                            </button>
+                          )}
+                        </div>
                       )}
-                      {rec.reviewStatus !== 'REJECTED' && (
-                        <button
-                          type="button"
-                          onClick={() => void handleReject(rec.id)}
-                          className="px-2 py-1 rounded border border-rose-700/70 bg-rose-950/35 hover:bg-rose-900/50 font-mono text-[10px] text-rose-300 cursor-pointer whitespace-nowrap"
-                        >
-                          Reject
-                        </button>
-                      )}
                     </div>
-                  </div>
 
-                  {rec.conflictReason && (
-                    <div className="p-2 rounded bg-rose-950/50 border border-rose-600/60 text-rose-200 text-[10.5px] flex items-center gap-1.5">
-                      <AlertTriangle className="w-3.5 h-3.5 text-rose-400 shrink-0" />
-                      <span>{rec.conflictReason}</span>
+                    {adminAuth.isAdminVerified && status !== 'APPROVED' && (
+                      <div className="pt-1">
+                        <input
+                          type="text"
+                          value={evidenceByRecordId[rec.id] || ''}
+                          onChange={(e) =>
+                            setEvidenceByRecordId((prev) => ({
+                              ...prev,
+                              [rec.id]: e.target.value,
+                            }))
+                          }
+                          aria-label={`Verification evidence for ${rec.subject}`}
+                          placeholder="Required Admin verification evidence (e.g., Verified on bench DMM + OEM EWD p.42)"
+                          className="w-full rounded border border-[#384550] bg-[#18222C] px-2.5 py-1 text-[11px] text-[#F0F0ED] placeholder-[#8795A2] focus:border-[#B58A58] focus:outline-none"
+                        />
+                      </div>
+                    )}
+
+                    {rec.conflictReason && (
+                      <div className="p-2 rounded bg-[#18222C] border border-[#CF6464]/65 text-[#CF6464] text-[10.5px] flex items-center gap-1.5">
+                        <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                        <span>{rec.conflictReason}</span>
+                      </div>
+                    )}
+
+                    <div className="text-[11.5px] text-[#F0F0ED] font-sans leading-relaxed">
+                      <span className="font-semibold text-[#AEB9C4]">Root Cause: </span>
+                      {rec.rootCauseSummary}
                     </div>
-                  )}
+                    <div className="text-[11px] text-[#D2A052] font-sans">
+                      <span className="font-semibold">Safety: </span>
+                      {rec.safetyWarning}
+                    </div>
+                    <div className="text-[11px] text-[#4D9A78] font-sans">
+                      <span className="font-semibold">Verify: </span>
+                      {rec.verificationStep}
+                    </div>
 
-                  <div className="text-[11.5px] text-slate-200 font-sans leading-relaxed">
-                    <span className="font-semibold text-slate-300">Root Cause: </span>
-                    {rec.rootCauseSummary}
-                  </div>
-                  <div className="text-[11px] text-amber-200/90 font-sans">
-                    <span className="font-semibold">Safety: </span>
-                    {rec.safetyWarning}
-                  </div>
-                  <div className="text-[11px] text-emerald-300/90 font-sans">
-                    <span className="font-semibold">Verify: </span>
-                    {rec.verificationStep}
-                  </div>
+                    {rec.approvedBy && rec.approvalEvidence && (
+                      <div className="text-[10.5px] text-[#AEB9C4] font-mono bg-[#18222C] border border-[#384550] rounded px-2 py-1">
+                        Verified by {rec.approvedBy} ({rec.approvedRole || 'ADMIN'}):{' '}
+                        {rec.approvalEvidence}
+                      </div>
+                    )}
 
-                  <div className="flex items-center justify-between font-mono text-[10px] text-slate-500 pt-1.5 border-t border-slate-800/80 flex-wrap gap-2">
-                    <span>
-                      {rec.ecuApplicability?.isUniversalTrainer !== false
-                        ? 'Universal Trainer'
-                        : `${rec.ecuApplicability?.brandKey || 'OEM'} ${rec.ecuApplicability?.modelName || ''}`}
-                    </span>
-                    <span className="tabular-nums">
-                      {rec.hitCount || 0}× hits · {rec.syncStatus || 'LOCAL_ONLY'}
-                    </span>
-                  </div>
-                </article>
-              ))}
+                    <div className="flex items-center justify-between font-mono text-[10px] text-[#8795A2] pt-1.5 border-t border-[#384550] flex-wrap gap-2">
+                      <span>
+                        {rec.ecuApplicability?.isUniversalTrainer !== false
+                          ? 'Universal Trainer'
+                          : `${rec.ecuApplicability?.brandKey || 'OEM'} ${rec.ecuApplicability?.modelName || ''}`}
+                      </span>
+                      <span className="tabular-nums">
+                        {rec.hitCount || 0}× hits · {rec.syncStatus || 'LOCAL_ONLY'}
+                      </span>
+                    </div>
+                  </article>
+                );
+              })}
             </div>
           )}
         </div>
@@ -410,46 +517,47 @@ export const KnowledgeCenterPanel: React.FC<KnowledgeCenterPanelProps> = ({
             compact ? 'p-3.5' : 'p-4'
           }`}
         >
-          <p className="text-xs text-slate-300 font-sans leading-relaxed">
+          <p className="text-xs text-[#AEB9C4] font-sans leading-relaxed">
             Every AI, voice command, macro step, and bench operation passes through the centralized
-            Bench Action Authorization System (<span className="font-mono text-amber-300">ALLOW | CONFIRM | BLOCK</span>).
+            Bench Action Authorization System (
+            <span className="font-mono text-[#D2A052]">ALLOW | CONFIRM | BLOCK</span>).
           </p>
           {auditEntries.length === 0 ? (
-            <div className="rounded border border-slate-800 bg-[#0B1528] p-5 text-center font-mono text-xs text-slate-400">
+            <div className="rounded border border-[#384550] bg-[#202B35] p-5 text-center font-mono text-xs text-[#8795A2]">
               No bench authorization events recorded in this session yet.
             </div>
           ) : (
             auditEntries.map((entry) => (
               <div
                 key={entry.id}
-                className="rounded border border-slate-800 bg-[#0B1528] p-2.5 space-y-1"
+                className="rounded border border-[#384550] bg-[#202B35] p-2.5 space-y-1"
               >
                 <div className="flex items-center justify-between gap-2 flex-wrap font-mono text-[10px]">
                   <div className="flex items-center gap-2 flex-wrap">
                     <span
                       className={`font-bold ${
                         entry.decision === 'ALLOW'
-                          ? 'text-emerald-300'
+                          ? 'text-[#4D9A78]'
                           : entry.decision === 'CONFIRM'
-                            ? 'text-amber-300'
-                            : 'text-rose-300'
+                            ? 'text-[#D2A052]'
+                            : 'text-[#CF6464]'
                       }`}
                     >
                       {entry.decision}
                     </span>
-                    <span aria-hidden="true" className="text-slate-600">·</span>
-                    <span className="font-semibold text-slate-200">{entry.actionType}</span>
-                    <span aria-hidden="true" className="text-slate-600">·</span>
-                    <span className="text-slate-400">{entry.environmentMode}</span>
+                    <span aria-hidden="true" className="text-[#384550]">·</span>
+                    <span className="font-semibold text-[#F0F0ED]">{entry.actionType}</span>
+                    <span aria-hidden="true" className="text-[#384550]">·</span>
+                    <span className="text-[#8795A2]">{entry.environmentMode}</span>
                   </div>
-                  <span className="text-slate-500 tabular-nums">
+                  <span className="text-[#8795A2] tabular-nums">
                     {new Date(entry.timestampMs).toLocaleTimeString()}
                   </span>
                 </div>
-                <div className="text-[11px] text-slate-200 font-sans">
-                  Command: <code className="font-mono text-amber-200">{entry.commandText}</code>
+                <div className="text-[11px] text-[#F0F0ED] font-sans">
+                  Command: <code className="font-mono text-[#D2A052]">{entry.commandText}</code>
                 </div>
-                <div className="text-[10.5px] text-slate-400 font-sans">{entry.details}</div>
+                <div className="text-[10.5px] text-[#AEB9C4] font-sans">{entry.details}</div>
               </div>
             ))
           )}

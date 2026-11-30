@@ -24,7 +24,19 @@ import {
   type GeminiUsageMetadataLike,
 } from '../../utils/scraper/tokenCounter';
 import { normalizeRecordInPlace } from '../../utils/scraper/unitNormalizer';
-import { getGeminiClientForApiKey } from '../services/geminiFreeTierRouter';
+import { classifyGeminiError } from '../services/geminiErrorClassifier';
+import {
+  evaluateUnifiedGatewayExecution,
+  isProhibitedPaidModel,
+  recordUnifiedGatewayOutcome,
+} from '../services/geminiFreeTierGateway';
+import {
+  getGeminiClientForApiKey,
+  recordRouteAttemptStart,
+  recordRouteFailure,
+  recordRouteSuccess,
+  selectFreeTierRoutes,
+} from '../services/geminiFreeTierRouter';
 import { loadConfiguredGeminiKeysFromEnv } from '../services/quotaManager';
 import {
   assertSafePublicUrl,
@@ -582,6 +594,12 @@ export async function estimateAutoSearchTokens(
  * and cached) is captured from `response.usageMetadata` and persisted in the cumulative
  * `ScraperTokenLedger` — even if Stage 2 fails or hits a token budget cap.
  */
+const AUTO_SEARCH_FALLBACK_MODELS = [
+  'gemini-3.1-flash-lite',
+  'gemini-2.5-flash',
+  'gemini-2.5-flash-lite',
+] as const;
+
 export async function runAutomatedAiWebSearch(
   input: AutoSearchRequestInput
 ): Promise<{
@@ -589,14 +607,27 @@ export async function runAutomatedAiWebSearch(
   savedRecords: AutomotiveScraperRecord[];
   quarantinedItems: QuarantineItem[];
 }> {
-  const apiKey = resolveAvailableGeminiApiKey();
-  if (!apiKey) {
+  const gatewayCheck = evaluateUnifiedGatewayExecution({
+    modelId: AUTO_SCRAPER_MODEL,
+    prompt: input.query,
+    actor: 'scraper:auto-search',
+  });
+  if (!gatewayCheck.allowed) {
     throw new Error(
-      'GEMINI_API_KEY is not configured on the server. Configure your Gemini API key in Settings > Secrets to run Automated AI Web Search.'
+      gatewayCheck.error ||
+        'Automated AI Web Search blocked by Gemini Free-Tier Gateway policy.'
     );
   }
 
-  const ai = getGeminiClientForApiKey(apiKey);
+  const stage1Plan = selectFreeTierRoutes(AUTO_SCRAPER_MODEL, [...AUTO_SEARCH_FALLBACK_MODELS]);
+  if (stage1Plan.allInCooldown || stage1Plan.candidates.length === 0) {
+    throw new Error(
+      `Free-tier Gemini Auto-Search pool is cooling down (retry in ~${stage1Plan.earliestRetryAfterSec || 30}s).`
+    );
+  }
+
+  const primaryCandidate = stage1Plan.candidates[0];
+  const primaryAi = getGeminiClientForApiKey(primaryCandidate.apiKey);
   const runId = `asearch-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
   const startedAtIso = new Date().toISOString();
   const extractMode: ScraperExtractMode =
@@ -622,8 +653,8 @@ export async function runAutomatedAiWebSearch(
   let preflightSource: 'gemini_count_tokens_api' | 'deterministic_bpe_estimate' =
     'deterministic_bpe_estimate';
   try {
-    const countRes = await ai.models.countTokens({
-      model: AUTO_SCRAPER_MODEL,
+    const countRes = await primaryAi.models.countTokens({
+      model: primaryCandidate.model,
       contents: searchPrompt,
     });
     if (typeof countRes.totalTokens === 'number' && countRes.totalTokens > 0) {
@@ -636,7 +667,7 @@ export async function runAutomatedAiWebSearch(
   tokenStages.push(
     buildPreflightTokenCount({
       totalTokens: preflightTokens,
-      model: AUTO_SCRAPER_MODEL,
+      model: primaryCandidate.model,
       accountingSource: preflightSource,
       latencyMs: Date.now() - preStart,
     })
@@ -677,51 +708,103 @@ export async function runAutomatedAiWebSearch(
     return { run: failedRun, savedRecords: [], quarantinedItems: [] };
   }
 
-  // Stage 1: Live Google Search Grounding
-  const stage1Start = Date.now();
+  // Stage 1: Live Google Search Grounding with Multi-Key & Model Failover
+  let stage1ModelUsed = primaryCandidate.model;
   let stage1Text = '';
   let searchQueriesExecuted: string[] = [];
   let discoveredSources: AutoSearchDiscoveredSource[] = [];
+  let stage1LastErr: Error | null = null;
 
-  try {
-    const searchResponse = await ai.models.generateContent({
-      model: AUTO_SCRAPER_MODEL,
-      contents: searchPrompt,
-      config: {
+  for (let i = 0; i < stage1Plan.candidates.length; i++) {
+    const route = stage1Plan.candidates[i];
+    if (isProhibitedPaidModel(route.model)) continue;
+
+    const stage1Start = Date.now();
+    const controller = new AbortController();
+    const timeoutHandle = setTimeout(() => controller.abort(), 25_000);
+    recordRouteAttemptStart(route);
+
+    try {
+      const routeAi = getGeminiClientForApiKey(route.apiKey);
+      const config: Record<string, unknown> = {
+        abortSignal: controller.signal,
         systemInstruction:
           'You are an automotive electrical & ECU bench engineering researcher. Use Google Search to find real, authoritative OEM and technical service data (pinouts, sensor specs, voltages, resistances, waveforms, DTC definitions, and test procedures). Never fabricate measurements or placeholder strings.',
         tools: [{ googleSearch: {} }],
-        thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
-      },
-    });
+      };
+      if (route.model === 'gemini-4-hydrogen') {
+        config.thinkingConfig = { thinkingLevel: ThinkingLevel.LOW };
+      }
 
-    stage1Text = (searchResponse.text ?? '').trim();
-    const stage1Usage = extractExactUsageFromGeminiResponse({
-      usageMetadata: searchResponse.usageMetadata as GeminiUsageMetadataLike | undefined,
-      model: AUTO_SCRAPER_MODEL,
-      stage: 'web_search_grounding',
-      latencyMs: Date.now() - stage1Start,
-      fallbackInputText: searchPrompt,
-      fallbackOutputText: stage1Text,
-    });
-    tokenStages.push(stage1Usage);
-    recordScraperTokenBreakdown({
-      runId,
-      query: input.query.trim(),
-      breakdown: stage1Usage,
-      incrementRunCount: true,
-    });
+      const searchResponse = await Promise.race([
+        routeAi.models.generateContent({
+          model: route.model,
+          contents: searchPrompt,
+          config,
+        }),
+        new Promise<never>((_resolve, reject) => {
+          controller.signal.addEventListener(
+            'abort',
+            () => reject(new Error(`Automated search timed out on ${route.model}`)),
+            { once: true }
+          );
+        }),
+      ]);
 
-    const groundingMeta = searchResponse.candidates?.[0]?.groundingMetadata;
-    const rawChunks = Array.isArray(groundingMeta?.groundingChunks)
-      ? (groundingMeta.groundingChunks as Array<{ web?: { uri?: string; title?: string } }>)
-      : [];
-    searchQueriesExecuted = Array.isArray(groundingMeta?.webSearchQueries)
-      ? groundingMeta.webSearchQueries.filter((q): q is string => typeof q === 'string').slice(0, 12)
-      : [];
-    discoveredSources = await sanitizeDiscoveredGroundingUrls(rawChunks, maxSources);
-  } catch (err) {
-    const errMsg = err instanceof Error ? err.message : 'Automated Google Search grounding failed.';
+      stage1Text = (searchResponse.text ?? '').trim();
+      stage1ModelUsed = route.model;
+      const stage1Usage = extractExactUsageFromGeminiResponse({
+        usageMetadata: searchResponse.usageMetadata as GeminiUsageMetadataLike | undefined,
+        model: route.model,
+        stage: 'web_search_grounding',
+        latencyMs: Date.now() - stage1Start,
+        fallbackInputText: searchPrompt,
+        fallbackOutputText: stage1Text,
+      });
+      tokenStages.push(stage1Usage);
+      recordScraperTokenBreakdown({
+        runId,
+        query: input.query.trim(),
+        breakdown: stage1Usage,
+        incrementRunCount: true,
+      });
+      recordRouteSuccess(route, stage1Usage.total_tokens);
+      recordUnifiedGatewayOutcome({
+        modelId: route.model,
+        actor: 'scraper:auto-search',
+        outcome: 'ALLOWED',
+        detail: `Auto-search Stage 1 grounded search succeeded (${route.keyId}).`,
+      });
+
+      const groundingMeta = searchResponse.candidates?.[0]?.groundingMetadata;
+      const rawChunks = Array.isArray(groundingMeta?.groundingChunks)
+        ? (groundingMeta.groundingChunks as Array<{ web?: { uri?: string; title?: string } }>)
+        : [];
+      searchQueriesExecuted = Array.isArray(groundingMeta?.webSearchQueries)
+        ? groundingMeta.webSearchQueries.filter((q): q is string => typeof q === 'string').slice(0, 12)
+        : [];
+      discoveredSources = await sanitizeDiscoveredGroundingUrls(rawChunks, maxSources);
+      stage1LastErr = null;
+      break;
+    } catch (err) {
+      const classified = classifyGeminiError(err, controller.signal.aborted);
+      const failure = recordRouteFailure(
+        route,
+        classified,
+        Date.now(),
+        stage1Plan.candidates.length - 1 - i
+      );
+      stage1LastErr = err instanceof Error ? err : new Error(classified.userMessage);
+      if (!failure.shouldTryNextRoute) {
+        break;
+      }
+    } finally {
+      clearTimeout(timeoutHandle);
+    }
+  }
+
+  if (stage1LastErr) {
+    const errMsg = stage1LastErr.message || 'Automated Google Search grounding failed.';
     const failedRun: AutoSearchRunResult = {
       run_id: runId,
       query: input.query.trim(),
@@ -832,80 +915,135 @@ export async function runAutomatedAiWebSearch(
     return { run: partialRun, savedRecords: [], quarantinedItems: [] };
   }
 
-  // Stage 2: Strict Schema Structured Extraction
-  const stage2Start = Date.now();
+  // Stage 2: Strict Schema Structured Extraction with Key & Model Failover
   let summary = stage1Text.slice(0, 420);
   let savedRecords: AutomotiveScraperRecord[] = [];
   let quarantinedItems: QuarantineItem[] = [];
   let finalStatus: AutoSearchRunResult['status'] = 'completed';
   let errorMessage: string | null = null;
 
-  try {
-    const extractResponse = await ai.models.generateContent({
-      model: AUTO_SCRAPER_MODEL,
-      contents: stage2Prompt,
-      config: {
+  const stage2Plan = selectFreeTierRoutes(stage1ModelUsed, [
+    AUTO_SCRAPER_MODEL,
+    ...AUTO_SEARCH_FALLBACK_MODELS,
+  ]);
+  let stage2Success = false;
+  let stage2LastErrMsg = '';
+
+  for (let i = 0; i < stage2Plan.candidates.length; i++) {
+    const route = stage2Plan.candidates[i];
+    if (isProhibitedPaidModel(route.model)) continue;
+
+    const stage2Start = Date.now();
+    const controller = new AbortController();
+    const timeoutHandle = setTimeout(() => controller.abort(), 25_000);
+    recordRouteAttemptStart(route);
+
+    try {
+      const routeAi = getGeminiClientForApiKey(route.apiKey);
+      const config: Record<string, unknown> = {
+        abortSignal: controller.signal,
         systemInstruction:
           'You extract strict automotive electrical and ECU JSON records from grounded search research. Never invent values or use placeholders.',
         responseMimeType: 'application/json',
         responseSchema: STRUCTURED_RECORDS_RESPONSE_SCHEMA,
-        thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
-      },
-    });
-
-    const jsonText = (extractResponse.text ?? '{}').trim();
-    const stage2Usage = extractExactUsageFromGeminiResponse({
-      usageMetadata: extractResponse.usageMetadata as GeminiUsageMetadataLike | undefined,
-      model: AUTO_SCRAPER_MODEL,
-      stage: 'structured_extraction',
-      latencyMs: Date.now() - stage2Start,
-      fallbackInputText: stage2Prompt,
-      fallbackOutputText: jsonText,
-    });
-    tokenStages.push(stage2Usage);
-    recordScraperTokenBreakdown({
-      runId,
-      query: input.query.trim(),
-      breakdown: stage2Usage,
-      incrementRunCount: false,
-    });
-
-    const parsed = JSON.parse(jsonText) as {
-      executive_summary?: string;
-      records?: RawAiExtractedRecord[];
-    };
-    if (typeof parsed.executive_summary === 'string' && parsed.executive_summary.trim()) {
-      summary = parsed.executive_summary.trim().slice(0, 600);
-    }
-
-    const canonicalCandidates = mapAiExtractedRecordsToCanonical(
-      Array.isArray(parsed.records) ? parsed.records : [],
-      {
-        query: input.query.trim(),
-        vehicleMake: input.vehicleMake,
-        vehicleModel: input.vehicleModel,
-        vehicleYear: input.vehicleYear,
-        engineCode: input.engineCode,
-        discoveredSources,
+      };
+      if (route.model === 'gemini-4-hydrogen') {
+        config.thinkingConfig = { thinkingLevel: ThinkingLevel.LOW };
       }
-    );
 
-    if (autoIngest && canonicalCandidates.length > 0) {
-      const ingested = ingestExtractedCandidates(
-        canonicalCandidates,
-        discoveredSources[0]?.url ?? null
+      const extractResponse = await Promise.race([
+        routeAi.models.generateContent({
+          model: route.model,
+          contents: stage2Prompt,
+          config,
+        }),
+        new Promise<never>((_resolve, reject) => {
+          controller.signal.addEventListener(
+            'abort',
+            () => reject(new Error(`Stage 2 extraction timed out on ${route.model}`)),
+            { once: true }
+          );
+        }),
+      ]);
+
+      const jsonText = (extractResponse.text ?? '{}').trim();
+      const stage2Usage = extractExactUsageFromGeminiResponse({
+        usageMetadata: extractResponse.usageMetadata as GeminiUsageMetadataLike | undefined,
+        model: route.model,
+        stage: 'structured_extraction',
+        latencyMs: Date.now() - stage2Start,
+        fallbackInputText: stage2Prompt,
+        fallbackOutputText: jsonText,
+      });
+      tokenStages.push(stage2Usage);
+      recordScraperTokenBreakdown({
+        runId,
+        query: input.query.trim(),
+        breakdown: stage2Usage,
+        incrementRunCount: false,
+      });
+      recordRouteSuccess(route, stage2Usage.total_tokens);
+      recordUnifiedGatewayOutcome({
+        modelId: route.model,
+        actor: 'scraper:auto-search',
+        outcome: 'ALLOWED',
+        detail: `Auto-search Stage 2 structured extraction succeeded (${route.keyId}).`,
+      });
+
+      const parsed = JSON.parse(jsonText) as {
+        executive_summary?: string;
+        records?: RawAiExtractedRecord[];
+      };
+      if (typeof parsed.executive_summary === 'string' && parsed.executive_summary.trim()) {
+        summary = parsed.executive_summary.trim().slice(0, 600);
+      }
+
+      const canonicalCandidates = mapAiExtractedRecordsToCanonical(
+        Array.isArray(parsed.records) ? parsed.records : [],
+        {
+          query: input.query.trim(),
+          vehicleMake: input.vehicleMake,
+          vehicleModel: input.vehicleModel,
+          vehicleYear: input.vehicleYear,
+          engineCode: input.engineCode,
+          discoveredSources,
+        }
       );
-      savedRecords = ingested.savedRecords;
-      quarantinedItems = ingested.quarantinedItems;
-    } else {
-      savedRecords = canonicalCandidates;
+
+      if (autoIngest && canonicalCandidates.length > 0) {
+        const ingested = ingestExtractedCandidates(
+          canonicalCandidates,
+          discoveredSources[0]?.url ?? null
+        );
+        savedRecords = ingested.savedRecords;
+        quarantinedItems = ingested.quarantinedItems;
+      } else {
+        savedRecords = canonicalCandidates;
+      }
+      stage2Success = true;
+      break;
+    } catch (err) {
+      const classified = classifyGeminiError(err, controller.signal.aborted);
+      const failure = recordRouteFailure(
+        route,
+        classified,
+        Date.now(),
+        stage2Plan.candidates.length - 1 - i
+      );
+      stage2LastErrMsg = err instanceof Error ? err.message : classified.userMessage;
+      if (!failure.shouldTryNextRoute) {
+        break;
+      }
+    } finally {
+      clearTimeout(timeoutHandle);
     }
-  } catch (err) {
+  }
+
+  if (!stage2Success) {
     finalStatus = 'partial';
-    errorMessage =
-      err instanceof Error
-        ? `Stage 1 search succeeded (${discoveredSources.length} source(s)), but structured extraction encountered an issue: ${err.message}`
-        : 'Stage 2 structured extraction failed after Stage 1 search succeeded.';
+    errorMessage = stage2LastErrMsg
+      ? `Stage 1 search succeeded (${discoveredSources.length} source(s)), but structured extraction encountered an issue: ${stage2LastErrMsg}`
+      : 'Stage 2 structured extraction failed after Stage 1 search succeeded.';
   }
 
   const runResult: AutoSearchRunResult = {
@@ -953,14 +1091,24 @@ export async function extractManualContentWithAiMetered(params: {
   candidates: AutomotiveScraperRecord[];
   tokenUsage: TokenUsageBreakdown;
 }> {
-  const apiKey = resolveAvailableGeminiApiKey();
-  if (!apiKey) {
+  const gatewayCheck = evaluateUnifiedGatewayExecution({
+    modelId: AUTO_SCRAPER_MODEL,
+    prompt: params.documentTitle || params.rawContent.slice(0, 400),
+    actor: 'scraper:manual-ai',
+  });
+  if (!gatewayCheck.allowed) {
     throw new Error(
-      'GEMINI_API_KEY is not configured on the server. Disable AI-Assisted Extraction to use the deterministic offline parser, or configure GEMINI_API_KEY.'
+      gatewayCheck.error || 'Manual AI extraction blocked by Gemini Free-Tier Gateway policy.'
     );
   }
 
-  const ai = getGeminiClientForApiKey(apiKey);
+  const plan = selectFreeTierRoutes(AUTO_SCRAPER_MODEL, [...AUTO_SEARCH_FALLBACK_MODELS]);
+  if (plan.allInCooldown || plan.candidates.length === 0) {
+    throw new Error(
+      `Free-tier Gemini models are cooling down (retry in ~${plan.earliestRetryAfterSec || 30}s).`
+    );
+  }
+
   const runId = `manual-ai-${Date.now().toString(36)}`;
   const prompt = [
     'Extract structured automotive electrical/ECU technical records from the pasted document below.',
@@ -977,46 +1125,96 @@ export async function extractManualContentWithAiMetered(params: {
     .filter(Boolean)
     .join('\n');
 
-  const start = Date.now();
-  const response = await ai.models.generateContent({
-    model: AUTO_SCRAPER_MODEL,
-    contents: prompt,
-    config: {
-      systemInstruction:
-        'You extract accurate automotive electrical pinouts, sensor specifications, DTCs, and diagnostic procedures into strict JSON without placeholders.',
-      responseMimeType: 'application/json',
-      responseSchema: STRUCTURED_RECORDS_RESPONSE_SCHEMA,
-      thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
-    },
-  });
+  let lastErr: Error | null = null;
+  for (let i = 0; i < plan.candidates.length; i++) {
+    const route = plan.candidates[i];
+    if (isProhibitedPaidModel(route.model)) continue;
 
-  const jsonText = (response.text ?? '{}').trim();
-  const tokenUsage = extractExactUsageFromGeminiResponse({
-    usageMetadata: response.usageMetadata as GeminiUsageMetadataLike | undefined,
-    model: AUTO_SCRAPER_MODEL,
-    stage: 'manual_ai_extraction',
-    latencyMs: Date.now() - start,
-    fallbackInputText: prompt,
-    fallbackOutputText: jsonText,
-  });
+    const start = Date.now();
+    const controller = new AbortController();
+    const timeoutHandle = setTimeout(() => controller.abort(), 25_000);
+    recordRouteAttemptStart(route);
 
-  recordScraperTokenBreakdown({
-    runId,
-    query: params.documentTitle || params.sourceUrl || 'Manual AI Extraction',
-    breakdown: tokenUsage,
-    incrementRunCount: true,
-  });
+    try {
+      const ai = getGeminiClientForApiKey(route.apiKey);
+      const config: Record<string, unknown> = {
+        abortSignal: controller.signal,
+        systemInstruction:
+          'You extract accurate automotive electrical pinouts, sensor specifications, DTCs, and diagnostic procedures into strict JSON without placeholders.',
+        responseMimeType: 'application/json',
+        responseSchema: STRUCTURED_RECORDS_RESPONSE_SCHEMA,
+      };
+      if (route.model === 'gemini-4-hydrogen') {
+        config.thinkingConfig = { thinkingLevel: ThinkingLevel.LOW };
+      }
 
-  const parsed = JSON.parse(jsonText) as { records?: RawAiExtractedRecord[] };
-  const candidates = mapAiExtractedRecordsToCanonical(
-    Array.isArray(parsed.records) ? parsed.records : [],
-    {
-      query: params.documentTitle || 'Manual AI Extract',
-      discoveredSources: [],
-      fallbackSourceUrl: params.sourceUrl,
-      fallbackSourceName: params.sourceName,
+      const response = await Promise.race([
+        ai.models.generateContent({
+          model: route.model,
+          contents: prompt,
+          config,
+        }),
+        new Promise<never>((_resolve, reject) => {
+          controller.signal.addEventListener(
+            'abort',
+            () => reject(new Error(`Manual AI extraction timed out on ${route.model}`)),
+            { once: true }
+          );
+        }),
+      ]);
+
+      const jsonText = (response.text ?? '{}').trim();
+      const tokenUsage = extractExactUsageFromGeminiResponse({
+        usageMetadata: response.usageMetadata as GeminiUsageMetadataLike | undefined,
+        model: route.model,
+        stage: 'manual_ai_extraction',
+        latencyMs: Date.now() - start,
+        fallbackInputText: prompt,
+        fallbackOutputText: jsonText,
+      });
+
+      recordScraperTokenBreakdown({
+        runId,
+        query: params.documentTitle || params.sourceUrl || 'Manual AI Extraction',
+        breakdown: tokenUsage,
+        incrementRunCount: true,
+      });
+      recordRouteSuccess(route, tokenUsage.total_tokens);
+      recordUnifiedGatewayOutcome({
+        modelId: route.model,
+        actor: 'scraper:manual-ai',
+        outcome: 'ALLOWED',
+        detail: `Manual AI extraction succeeded (${route.keyId}).`,
+      });
+
+      const parsed = JSON.parse(jsonText) as { records?: RawAiExtractedRecord[] };
+      const candidates = mapAiExtractedRecordsToCanonical(
+        Array.isArray(parsed.records) ? parsed.records : [],
+        {
+          query: params.documentTitle || 'Manual AI Extract',
+          discoveredSources: [],
+          fallbackSourceUrl: params.sourceUrl,
+          fallbackSourceName: params.sourceName,
+        }
+      );
+
+      return { candidates, tokenUsage };
+    } catch (err) {
+      const classified = classifyGeminiError(err, controller.signal.aborted);
+      const failure = recordRouteFailure(
+        route,
+        classified,
+        Date.now(),
+        plan.candidates.length - 1 - i
+      );
+      lastErr = err instanceof Error ? err : new Error(classified.userMessage);
+      if (!failure.shouldTryNextRoute) {
+        break;
+      }
+    } finally {
+      clearTimeout(timeoutHandle);
     }
-  );
+  }
 
-  return { candidates, tokenUsage };
+  throw lastErr || new Error('Manual AI extraction failed across configured free-tier Gemini routes.');
 }

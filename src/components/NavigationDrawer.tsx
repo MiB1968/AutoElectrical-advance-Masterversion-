@@ -136,15 +136,15 @@ export interface NavigationDrawerProps {
 }
 
 const ICON_TONE_CLASSES: Record<NonNullable<DrawerActionItem['tone']>, string> = {
-  default: 'text-[#91A4BD] group-hover:text-[#19C8F5] group-hover:drop-shadow-[0_0_8px_rgba(25,200,245,0.45)]',
-  sky: 'text-[#19C8F5] group-hover:text-[#56DAFF] group-hover:drop-shadow-[0_0_8px_rgba(25,200,245,0.5)]',
-  amber: 'text-[#FFB020] group-hover:text-[#FFD06B] group-hover:drop-shadow-[0_0_8px_rgba(255,176,32,0.45)]',
-  emerald: 'text-[#20D889] group-hover:text-[#5AE9AA] group-hover:drop-shadow-[0_0_8px_rgba(32,216,137,0.45)]',
-  rose: 'text-[#FF4D62] group-hover:text-[#FF7D8D] group-hover:drop-shadow-[0_0_8px_rgba(255,77,98,0.45)]',
+  default: 'text-[#AEB9C4] group-hover:text-[#B8C1CA]',
+  sky: 'text-[#6D9FC4] group-hover:text-[#F0F0ED]',
+  amber: 'text-[#B58A58] group-hover:text-[#F0F0ED]',
+  emerald: 'text-[#4D9A78] group-hover:text-[#77BE9E]',
+  rose: 'text-[#CF6464] group-hover:text-[#E59292]',
 };
 
 const FOCUS_RING =
-  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#19C8F5] focus-visible:ring-offset-1 focus-visible:ring-offset-[#060B14]';
+  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B58A58] focus-visible:ring-offset-1 focus-visible:ring-offset-[#111820]';
 
 const TAB_TO_RAMTI_ICON: Record<LabTab, RamtiModuleIconName> = {
   BENCH_LAB: 'home',
@@ -194,7 +194,7 @@ function DrawerActionButton({
             strokeWidth={1.75}
             className={`h-6 w-6 shrink-0 transition-all duration-150 ${
               tool.isActive
-                ? 'text-[#19C8F5] drop-shadow-[0_0_8px_rgba(25,200,245,0.5)]'
+                ? 'text-[#B58A58]'
                 : toneClass
             }`}
           />
@@ -206,12 +206,12 @@ function DrawerActionButton({
           <span
             className={`font-mono text-[11px] font-semibold tabular-nums ${
               tool.tone === 'amber'
-                ? 'text-[#FFB020]'
+                ? 'text-[#D2A052]'
                 : tool.tone === 'emerald'
-                  ? 'text-[#20D889]'
+                  ? 'text-[#4D9A78]'
                   : tool.tone === 'rose'
-                    ? 'text-[#FF4D62]'
-                    : 'text-[#19C8F5]'
+                    ? 'text-[#CF6464]'
+                    : 'text-[#B8C1CA]'
             }`}
           >
             {tool.metaText}
@@ -220,7 +220,7 @@ function DrawerActionButton({
         {tool.showChevron && (
           <ChevronRight
             aria-hidden="true"
-            className="h-4 w-4 shrink-0 text-[#91A4BD]/70 transition-transform group-hover:translate-x-0.5 group-hover:text-[#19C8F5]"
+            className="h-4 w-4 shrink-0 text-[#8795A2] transition-transform group-hover:translate-x-0.5 group-hover:text-[#B58A58]"
           />
         )}
       </span>
@@ -824,7 +824,7 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
             aria-hidden="true"
             variants={backdropVariants}
             onClick={() => onClose(true)}
-            className="fixed inset-0 bg-[#02050B]/82 backdrop-blur-[3px] will-change-[opacity]"
+            className="fixed inset-0 bg-[#111820]/84 backdrop-blur-[3px] will-change-[opacity]"
           />
 
           {/* Left-Sliding Overlay Drawer Panel — 30px Glassmorphic Semi-Transparent Dark Motif */}
@@ -835,16 +835,16 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
             aria-modal="true"
             aria-labelledby={titleId}
             variants={panelVariants}
-            className="hud-drawer-surface relative z-10 flex h-[100dvh] w-[316px] sm:w-[338px] max-w-[90vw] flex-col pl-[env(safe-area-inset-left)] text-[#EAF3FF] backdrop-blur-[30px] bg-[#060C16]/88 will-change-transform"
+            className="hud-drawer-surface relative z-10 flex h-[100dvh] w-[316px] sm:w-[338px] max-w-[90vw] flex-col pl-[env(safe-area-inset-left)] text-[#F0F0ED] backdrop-blur-[30px] bg-[#111820]/94 will-change-transform"
           >
-            {/* Electric Cyan Top Edge Highlight */}
+            {/* Platinum & Champagne Top Edge Highlight */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 top-0 z-20 h-[1.5px] bg-gradient-to-r from-[#1677FF]/40 via-[#19C8F5]/85 to-transparent"
+              className="pointer-events-none absolute inset-x-0 top-0 z-20 h-[1.5px] bg-gradient-to-r from-[#B8C1CA]/35 via-[#B58A58]/75 to-transparent"
             />
 
             {/* Branded RAMTi AutoElectric Lab PRO Drawer Header */}
-            <div className="relative shrink-0 overflow-hidden border-b border-[#203653] bg-[#0A1220]/90 px-4 pb-4 pt-[max(0.875rem,env(safe-area-inset-top))]">
+            <div className="relative shrink-0 overflow-hidden border-b border-[#384550] bg-[#18222C]/92 px-4 pb-4 pt-[max(0.875rem,env(safe-area-inset-top))]">
               {!bannerFailed && (
                 <img
                   src={APP_LOGO_SRC}
@@ -852,18 +852,18 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
                   aria-hidden="true"
                   referrerPolicy="no-referrer"
                   onError={() => setBannerFailed(true)}
-                  className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-25 mix-blend-screen select-none"
+                  className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-20 mix-blend-screen select-none"
                 />
               )}
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#060B14]/80 via-[#0A1220]/86 to-[#060B14]/96"
+                className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#111820]/80 via-[#18222C]/88 to-[#111820]/96"
               />
 
               {/* Top Bar with Close Action */}
               <div className="relative z-10 flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">
-                  <div className="relative flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-[#19C8F5]/55 bg-[#050A12]">
+                  <div className="relative flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-[#B58A58]/55 bg-[#111820]">
                     {!emblemFailed ? (
                       <img
                         src={APP_ICON_SRC}
@@ -873,7 +873,7 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
                         className="h-full w-full object-cover"
                       />
                     ) : (
-                      <Cpu className="h-4 w-4 text-[#19C8F5]" aria-hidden="true" />
+                      <Cpu className="h-4 w-4 text-[#B58A58]" aria-hidden="true" />
                     )}
                   </div>
                   <div className="min-w-0">
@@ -887,7 +887,7 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
                     </div>
                     <h2
                       id={titleId}
-                      className="mt-0.5 font-hud text-[10.5px] font-bold uppercase tracking-[0.14em] text-[#19C8F5]"
+                      className="mt-0.5 font-hud text-[10.5px] font-bold uppercase tracking-[0.14em] text-[#B8C1CA]"
                     >
                       RAMTi Modules &amp; Studios
                     </h2>
@@ -899,17 +899,17 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
                   type="button"
                   onClick={() => onClose(true)}
                   aria-label="Close navigation drawer"
-                  className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#203653] bg-[#0E192A]/95 text-[#EAF3FF] transition-colors hover:border-[#19C8F5]/80 hover:bg-[#132238] hover:text-white cursor-pointer ${FOCUS_RING}`}
+                  className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#384550] bg-[#202B35]/95 text-[#F0F0ED] transition-colors hover:border-[#B58A58]/80 hover:bg-[#263440] hover:text-white cursor-pointer ${FOCUS_RING}`}
                 >
                   <X className="h-4 w-4" aria-hidden="true" />
                 </button>
               </div>
 
               {/* Centered Flat-Vector RAMTi Trademark Emblem & 3-Line Geometric Subtitle with Breathing Room */}
-              <div className="relative z-10 mt-2.5 flex flex-col items-center justify-center border-t border-[#203653]/65 pt-2.5">
+              <div className="relative z-10 mt-2.5 flex flex-col items-center justify-center border-t border-[#384550]/65 pt-2.5">
                 <RamtiVectorEmblem
                   size={44}
-                  variant="flat-white"
+                  variant="executive-platinum"
                   showWordmark
                   showSubtitle
                   compactSubtitle
@@ -917,7 +917,7 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
               </div>
             </div>
 
-            {/* Scrollable Midnight-Navy & Electric-Cyan Section Cards */}
+            {/* Scrollable Executive Graphite & Platinum Section Cards */}
             <motion.div
               variants={drawerListVariants}
               className="flex-1 overflow-y-auto overscroll-contain px-3.5 py-3.5 space-y-3"
@@ -929,11 +929,11 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
                   aria-label="Specialized Studios"
                   className="hud-drawer-section"
                 >
-                  <div className="mb-2 flex items-center justify-between border-b border-[#203653]/75 px-2 pb-1.5 pt-0.5">
-                    <span className="font-hud text-[11.5px] font-bold uppercase tracking-[0.14em] text-[#19C8F5]">
+                  <div className="mb-2 flex items-center justify-between border-b border-[#384550]/75 px-2 pb-1.5 pt-0.5">
+                    <span className="font-hud text-[11.5px] font-bold uppercase tracking-[0.14em] text-[#B58A58]">
                       Specialized Studios
                     </span>
-                    <span className="font-mono text-[10px] text-[#91A4BD] uppercase">
+                    <span className="font-mono text-[10px] text-[#AEB9C4] uppercase">
                       RAMTi Suite
                     </span>
                   </div>
@@ -980,11 +980,11 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
                   aria-label="Diagnostic Tools"
                   className="hud-drawer-section"
                 >
-                  <div className="mb-1.5 flex items-center justify-between border-b border-[#203653]/75 px-2 pb-1.5 pt-0.5">
-                    <span className="font-hud text-[11.5px] font-bold uppercase tracking-[0.14em] text-[#91A4BD]">
+                  <div className="mb-1.5 flex items-center justify-between border-b border-[#384550]/75 px-2 pb-1.5 pt-0.5">
+                    <span className="font-hud text-[11.5px] font-bold uppercase tracking-[0.14em] text-[#AEB9C4]">
                       Tool &amp; Hardware Library
                     </span>
-                    <span className="font-mono text-[10px] text-[#91A4BD]/80 tabular-nums">
+                    <span className="font-mono text-[10px] text-[#8795A2] tabular-nums">
                       {diagnosticTools.length}
                     </span>
                   </div>
@@ -1014,11 +1014,11 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
                 aria-label="Workspace Views"
                 className="hud-drawer-section"
               >
-                <div className="mb-1.5 flex items-center justify-between border-b border-[#203653]/75 px-2 pb-1.5 pt-0.5">
-                  <span className="font-hud text-[11.5px] font-bold uppercase tracking-[0.14em] text-[#91A4BD]">
+                <div className="mb-1.5 flex items-center justify-between border-b border-[#384550]/75 px-2 pb-1.5 pt-0.5">
+                  <span className="font-hud text-[11.5px] font-bold uppercase tracking-[0.14em] text-[#AEB9C4]">
                     Core Navigation &amp; Views
                   </span>
-                  <span className="font-mono text-[10.5px] font-semibold text-[#19C8F5]">
+                  <span className="font-mono text-[10.5px] font-semibold text-[#B58A58]">
                     Local Mode
                   </span>
                 </div>
@@ -1055,7 +1055,7 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
                             <span className="truncate">{tab.label}</span>
                           </span>
                           {isActive && (
-                            <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#19C8F5]">
+                            <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#B58A58]">
                               Active
                             </span>
                           )}
@@ -1066,8 +1066,8 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
                 </div>
 
                 {workspaceViewTools.length > 0 && (
-                  <div className="my-2.5 border-t border-[#203653]/85 pt-2">
-                    <div className="px-2 pb-1 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#91A4BD]/85">
+                  <div className="my-2.5 border-t border-[#384550]/85 pt-2">
+                    <div className="px-2 pb-1 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#8795A2]">
                       Saved Sessions &amp; Exports
                     </div>
                     <div className="flex flex-col gap-1">
@@ -1097,8 +1097,8 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
                 aria-label="Configuration"
                 className="hud-drawer-section"
               >
-                <div className="mb-2 flex items-center justify-between border-b border-[#203653]/75 px-2 pb-1.5 pt-0.5">
-                  <span className="font-hud text-[11.5px] font-bold uppercase tracking-[0.14em] text-[#91A4BD]">
+                <div className="mb-2 flex items-center justify-between border-b border-[#384550]/75 px-2 pb-1.5 pt-0.5">
+                  <span className="font-hud text-[11.5px] font-bold uppercase tracking-[0.14em] text-[#AEB9C4]">
                     Configuration
                   </span>
                 </div>
@@ -1109,16 +1109,16 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
                   className="mb-2 hw-lcd-well rounded-lg px-3 py-2.5 will-change-transform"
                 >
                   <div className="mb-2 flex items-center justify-between gap-2">
-                    <span className="flex items-center gap-3 text-[12.5px] font-semibold text-[#EAF3FF]">
+                    <span className="flex items-center gap-3 text-[12.5px] font-semibold text-[#F0F0ED]">
                       <Gauge
                         size={24}
                         strokeWidth={1.75}
-                        className="h-6 w-6 text-[#19C8F5] shrink-0"
+                        className="h-6 w-6 text-[#B58A58] shrink-0"
                         aria-hidden="true"
                       />
                       Simulation Speed
                     </span>
-                    <span className="font-mono text-[11px] font-bold text-[#19C8F5] tabular-nums">
+                    <span className="font-mono text-[11px] font-bold text-[#B8C1CA] tabular-nums">
                       {simulationSpeed}×
                     </span>
                   </div>
@@ -1139,8 +1139,8 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
                             'min-h-[34px] rounded-md border px-1 py-1 font-mono text-[10.5px] font-semibold tabular-nums transition-colors cursor-pointer',
                             FOCUS_RING,
                             isSelected
-                              ? 'diag-tab-active border-[#19C8F5]/85 text-white'
-                              : 'border-[#203653] bg-[#0A1220] text-[#91A4BD] hover:border-[#19C8F5]/55 hover:text-[#EAF3FF]',
+                              ? 'diag-tab-active border-[#B58A58]/85 text-[#F0F0ED]'
+                              : 'border-[#384550] bg-[#18222C] text-[#AEB9C4] hover:border-[#B58A58]/55 hover:text-[#F0F0ED]',
                           ].join(' ')}
                         >
                           {option.label}
@@ -1158,11 +1158,11 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
                   >
                     {onChangeBilingualLang && (
                       <div className="flex items-center justify-between gap-2">
-                        <span className="flex items-center gap-2 text-[12px] font-semibold text-[#EAF3FF]">
-                          <Globe className="w-4 h-4 text-[#19C8F5]" aria-hidden="true" />
+                        <span className="flex items-center gap-2 text-[12px] font-semibold text-[#F0F0ED]">
+                          <Globe className="w-4 h-4 text-[#B8C1CA]" aria-hidden="true" />
                           <span>{bilingualLang === 'TL' ? 'Wika ng Coach' : 'Coach Language'}</span>
                         </span>
-                        <div className="inline-flex rounded-md border border-[#203653] bg-[#0A1220] p-0.5">
+                        <div className="inline-flex rounded-md border border-[#384550] bg-[#18222C] p-0.5">
                           <button
                             type="button"
                             onClick={() => {
@@ -1172,8 +1172,8 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
                             aria-pressed={bilingualLang === 'TL'}
                             className={`px-2 py-0.5 rounded font-mono text-[10.5px] font-bold cursor-pointer ${
                               bilingualLang === 'TL'
-                                ? 'bg-cyan-500/25 text-cyan-200 border border-cyan-400/50'
-                                : 'text-[#91A4BD] hover:text-white'
+                                ? 'bg-[#263440] text-[#F0F0ED] border border-[#B58A58]/70'
+                                : 'text-[#AEB9C4] hover:text-[#F0F0ED]'
                             }`}
                           >
                             TL
@@ -1187,8 +1187,8 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
                             aria-pressed={bilingualLang === 'EN'}
                             className={`px-2 py-0.5 rounded font-mono text-[10.5px] font-bold cursor-pointer ${
                               bilingualLang === 'EN'
-                                ? 'bg-cyan-500/25 text-cyan-200 border border-cyan-400/50'
-                                : 'text-[#91A4BD] hover:text-white'
+                                ? 'bg-[#263440] text-[#F0F0ED] border border-[#B58A58]/70'
+                                : 'text-[#AEB9C4] hover:text-[#F0F0ED]'
                             }`}
                           >
                             EN
@@ -1198,8 +1198,8 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
                     )}
 
                     {onOpenSubscriptionModal && (
-                      <div className="flex items-center justify-between gap-2 pt-1 border-t border-[#203653]/70">
-                        <span className="font-mono text-[10.5px] text-[#91A4BD]">
+                      <div className="flex items-center justify-between gap-2 pt-1 border-t border-[#384550]/70">
+                        <span className="font-mono text-[10.5px] text-[#AEB9C4]">
                           {bilingualLang === 'TL' ? 'Lisensya' : 'License'}
                         </span>
                         <LicenseStatusBadge
@@ -1220,14 +1220,14 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
                   className="mb-2 hw-lcd-well rounded-lg px-3 py-2.5 space-y-2 will-change-transform"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="flex items-center gap-2 text-[12px] font-semibold text-[#EAF3FF] min-w-0">
+                    <span className="flex items-center gap-2 text-[12px] font-semibold text-[#F0F0ED] min-w-0">
                       <Cloud
                         className={`w-4 h-4 shrink-0 ${
                           googleUser
                             ? syncStatus.pendingCount > 0
-                              ? 'text-[#FFB020]'
-                              : 'text-[#20D889]'
-                            : 'text-[#91A4BD]'
+                              ? 'text-[#D2A052]'
+                              : 'text-[#4D9A78]'
+                            : 'text-[#AEB9C4]'
                         }`}
                         aria-hidden="true"
                       />
@@ -1243,10 +1243,10 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
                         onClick={() => void retryCloudSync()}
                         className={`inline-flex items-center gap-1 font-mono text-[10px] font-semibold cursor-pointer shrink-0 ${
                           syncStatus.state === 'ERROR'
-                            ? 'text-[#FF8A99] hover:text-white'
+                            ? 'text-[#CF6464] hover:text-[#F0F0ED]'
                             : syncStatus.pendingCount > 0
-                              ? 'text-[#FFB020] hover:text-white'
-                              : 'text-[#19C8F5] hover:text-white'
+                              ? 'text-[#D2A052] hover:text-[#F0F0ED]'
+                              : 'text-[#B8C1CA] hover:text-[#F0F0ED]'
                         }`}
                         title="Retry or verify Firestore Cloud Sync"
                       >
@@ -1269,7 +1269,7 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
                   {authError && (
                     <div
                       role="alert"
-                      className="rounded-md border border-[#FF4D62]/50 bg-[#2A0E15] px-2.5 py-2 text-[11px] leading-snug text-[#FFC2CA] space-y-2"
+                      className="rounded-md border border-[#CF6464]/50 bg-[#2C181C] px-2.5 py-2 text-[11px] leading-snug text-[#F0CACA] space-y-2"
                     >
                       <p>{authError}</p>
                       <div className="flex flex-wrap items-center gap-2">
@@ -1284,7 +1284,7 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
                                   window.setTimeout(() => setCopiedAuthDomain(false), 2000);
                                 }
                               }}
-                              className="inline-flex items-center gap-1 px-2 py-1 rounded border border-[#FF8A99]/50 bg-[#3D141F] hover:bg-[#4E1A28] font-mono text-[10px] font-semibold text-white cursor-pointer whitespace-nowrap"
+                              className="inline-flex items-center gap-1 px-2 py-1 rounded border border-[#CF6464]/50 bg-[#3B1E24] hover:bg-[#49252C] font-mono text-[10px] font-semibold text-[#F0F0ED] cursor-pointer whitespace-nowrap"
                             >
                               <Copy className="w-3 h-3" aria-hidden="true" />
                               <span>{copiedAuthDomain ? 'Copied' : 'Copy Domain'}</span>
@@ -1296,7 +1296,7 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
                               href={authErrorDetails.consoleAuthorizedDomainsUrl}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 px-2 py-1 rounded border border-[#19C8F5]/50 bg-[#0E192A] hover:bg-[#14253D] font-mono text-[10px] font-semibold text-[#19C8F5] whitespace-nowrap"
+                              className="inline-flex items-center gap-1 px-2 py-1 rounded border border-[#6D9FC4]/50 bg-[#18222C] hover:bg-[#263440] font-mono text-[10px] font-semibold text-[#6D9FC4] whitespace-nowrap"
                             >
                               <ExternalLink className="w-3 h-3" aria-hidden="true" />
                               <span>Firebase Settings</span>
@@ -1305,7 +1305,7 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
                         <button
                           type="button"
                           onClick={clearAuthError}
-                          className="font-mono text-[10px] underline text-[#FFC2CA] hover:text-white cursor-pointer"
+                          className="font-mono text-[10px] underline text-[#F0CACA] hover:text-white cursor-pointer"
                         >
                           Dismiss
                         </button>
@@ -1316,13 +1316,13 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
                   {googleUser && syncStatus.state === 'ERROR' && syncStatus.lastError && (
                     <div
                       role="alert"
-                      className="rounded-md border border-[#FFB020]/50 bg-[#241908] px-2.5 py-2 text-[11px] leading-snug text-[#FFE29E] flex items-center justify-between gap-2"
+                      className="rounded-md border border-[#D2A052]/50 bg-[#2A2318] px-2.5 py-2 text-[11px] leading-snug text-[#E8C98C] flex items-center justify-between gap-2"
                     >
                       <span className="min-w-0 truncate">{syncStatus.lastError}</span>
                       <button
                         type="button"
                         onClick={() => void retryCloudSync()}
-                        className="font-mono text-[10px] font-semibold text-[#FFB020] underline shrink-0 cursor-pointer"
+                        className="font-mono text-[10px] font-semibold text-[#D2A052] underline shrink-0 cursor-pointer"
                       >
                         Retry
                       </button>
@@ -1333,7 +1333,7 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
                     <button
                       type="button"
                       onClick={() => void signOutUser()}
-                      className={`w-full inline-flex items-center justify-center gap-1.5 min-h-[34px] rounded-md border border-[#FF4D62]/45 bg-[#200C13]/75 hover:bg-[#31111C] font-mono text-[11px] font-semibold text-[#FFC2CA] cursor-pointer ${FOCUS_RING}`}
+                      className={`w-full inline-flex items-center justify-center gap-1.5 min-h-[34px] rounded-md border border-[#CF6464]/45 bg-[#2A171B]/80 hover:bg-[#3A1E24] font-mono text-[11px] font-semibold text-[#F0CACA] cursor-pointer ${FOCUS_RING}`}
                     >
                       <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>Sign Out</span>
@@ -1343,9 +1343,9 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
                       type="button"
                       disabled={isSigningIn}
                       onClick={() => void signInWithGoogle()}
-                      className={`w-full inline-flex items-center justify-center gap-1.5 min-h-[34px] rounded-md border border-[#19C8F5]/55 bg-[#0E192A] hover:bg-[#14253D] font-mono text-[11px] font-bold text-[#19C8F5] disabled:opacity-60 cursor-pointer ${FOCUS_RING}`}
+                      className={`w-full inline-flex items-center justify-center gap-1.5 min-h-[34px] rounded-md border border-[#B58A58]/55 bg-[#202B35] hover:bg-[#263440] font-mono text-[11px] font-bold text-[#F0F0ED] disabled:opacity-60 cursor-pointer ${FOCUS_RING}`}
                     >
-                      <LogIn className="w-3.5 h-3.5" aria-hidden="true" />
+                      <LogIn className="w-3.5 h-3.5 text-[#B58A58]" aria-hidden="true" />
                       <span>{isSigningIn ? 'Signing in...' : 'Google Sign-In'}</span>
                     </button>
                   )}
@@ -1377,7 +1377,7 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
             {onOpenCredentials && (
               <motion.div
                 variants={drawerItemVariants}
-                className="shrink-0 border-t border-[#203653] bg-[#0A1220]/98 px-3.5 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] will-change-transform"
+                className="shrink-0 border-t border-[#384550] bg-[#18222C]/98 px-3.5 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] will-change-transform"
               >
                 <button
                   type="button"
@@ -1386,24 +1386,24 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
                     onOpenCredentials();
                   }}
                   aria-label="Open Official Credentials modal"
-                  className={`hud-drawer-item group flex min-h-[50px] w-full items-center justify-between gap-2.5 rounded-xl !border-[#203653] bg-[#0E192A]/95 px-3 py-2 text-left cursor-pointer ${FOCUS_RING}`}
+                  className={`hud-drawer-item group flex min-h-[50px] w-full items-center justify-between gap-2.5 rounded-xl !border-[#384550] bg-[#202B35]/95 px-3 py-2 text-left cursor-pointer ${FOCUS_RING}`}
                 >
                   <div className="flex min-w-0 items-center gap-3">
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#19C8F5]/40 bg-[#050A12] text-[#19C8F5] transition-all group-hover:border-[#19C8F5]/80 group-hover:shadow-[0_0_12px_rgba(25,200,245,0.28)]">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#B58A58]/45 bg-[#111820] text-[#B58A58] transition-all group-hover:border-[#B58A58]/80">
                       <ShieldCheck size={24} strokeWidth={1.75} className="h-6 w-6" aria-hidden="true" />
                     </div>
                     <div className="min-w-0">
-                      <div className="text-[12.5px] font-semibold text-[#EAF3FF] group-hover:text-white truncate">
+                      <div className="text-[12.5px] font-semibold text-[#F0F0ED] group-hover:text-white truncate">
                         Official Credentials
                       </div>
-                      <div className="font-mono text-[10px] text-[#91A4BD] truncate">
+                      <div className="font-mono text-[10px] text-[#AEB9C4] truncate">
                         Ruben Llego · Elnombre Danong
                       </div>
                     </div>
                   </div>
                   <ChevronRight
                     aria-hidden="true"
-                    className="h-4 w-4 shrink-0 text-[#91A4BD]/80 transition-transform group-hover:translate-x-0.5 group-hover:text-[#19C8F5]"
+                    className="h-4 w-4 shrink-0 text-[#8795A2] transition-transform group-hover:translate-x-0.5 group-hover:text-[#B58A58]"
                   />
                 </button>
               </motion.div>

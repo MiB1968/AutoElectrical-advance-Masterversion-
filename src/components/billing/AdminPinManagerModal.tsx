@@ -354,21 +354,21 @@ export const AdminPinManagerModal: React.FC<AdminPinManagerModalProps> = ({
   return (
     <div
       data-testid="admin-pin-manager-modal"
-      className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4"
+      className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-label="Master Admin Offline License Generator and E-Wallet QR Manager"
     >
-      <div className="w-full max-w-4xl max-h-[92dvh] rounded-xl border border-amber-500/50 bg-[#070E1B] shadow-2xl flex flex-col overflow-hidden text-slate-100">
+      <div className="w-full max-w-4xl max-h-[92dvh] rounded-xl border border-[#B58A58]/55 bg-[#111820] shadow-2xl flex flex-col overflow-hidden text-[#F0F0ED]">
         {/* Header */}
-        <div className="flex items-center justify-between px-4 py-3 border-b border-slate-800 bg-[#0B1528] shrink-0">
+        <div className="flex items-center justify-between px-4 py-3 border-b border-[#303D48] bg-[#18222C] shrink-0">
           <div className="flex items-center gap-2">
-            <ShieldCheck className="w-5 h-5 text-amber-400" />
+            <ShieldCheck className="w-5 h-5 text-[#B58A58]" />
             <div>
-              <h2 className="font-hud text-sm sm:text-base font-bold">
+              <h2 className="font-hud text-sm sm:text-base font-bold text-[#F0F0ED]">
                 Master Admin — Offline License &amp; E-Wallet QR Manager
               </h2>
-              <p className="font-mono text-[10px] text-slate-400">
+              <p className="font-mono text-[10px] text-[#8795A2]">
                 Server-Side ECDSA P-256 Signer · Active License Ledger · GCash/Maya QR Config
               </p>
             </div>
@@ -376,7 +376,7 @@ export const AdminPinManagerModal: React.FC<AdminPinManagerModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded border border-slate-700 bg-slate-900 hover:bg-slate-800 text-slate-300 cursor-pointer"
+            className="p-1.5 rounded border border-[#384550] bg-[#202B35] hover:bg-[#263440] text-[#AEB9C4] hover:text-[#F0F0ED] cursor-pointer"
             aria-label="Close Admin Billing Manager"
           >
             <X className="w-4 h-4" />
@@ -385,25 +385,25 @@ export const AdminPinManagerModal: React.FC<AdminPinManagerModalProps> = ({
 
         {!isAdminUnlocked ? (
           <div className="p-8 text-center space-y-3">
-            <div className="mx-auto w-12 h-12 rounded-full border border-amber-500/60 bg-amber-950/50 flex items-center justify-center">
-              <Lock className="w-6 h-6 text-amber-300" />
+            <div className="mx-auto w-12 h-12 rounded-full border border-[#B58A58]/60 bg-[#202B35] flex items-center justify-center">
+              <Lock className="w-6 h-6 text-[#B58A58]" />
             </div>
-            <h3 className="font-hud text-sm font-bold text-amber-200">
+            <h3 className="font-hud text-sm font-bold text-[#F0F0ED]">
               Protected by Master Admin PIN
             </h3>
-            <p className="text-xs text-slate-400 max-w-md mx-auto">
+            <p className="text-xs text-[#AEB9C4] max-w-md mx-auto">
               Signing offline ECDSA P-256 license keys and publishing official GCash/Maya QR codes require an authenticated Master Admin PIN session.
             </p>
             {adminPinConfig?.envPinPolicyError && (
               <div
                 data-testid="admin-pin-manager-policy-warning"
-                className="max-w-lg mx-auto rounded-lg border border-amber-500/60 bg-amber-950/40 px-3.5 py-2.5 text-left font-mono text-[11px] text-amber-200 space-y-1"
+                className="max-w-lg mx-auto rounded-lg border border-[#D2A052]/60 bg-[#D2A052]/10 px-3.5 py-2.5 text-left font-mono text-[11px] text-[#E4BA75] space-y-1"
               >
-                <div className="flex items-center gap-1.5 font-bold uppercase text-amber-300">
+                <div className="flex items-center gap-1.5 font-bold uppercase text-[#D2A052]">
                   <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
                   <span>Server Secret Policy Blocker Detected</span>
                 </div>
-                <p className="text-amber-100/90 leading-relaxed">
+                <p className="text-[#E4BA75] leading-relaxed">
                   {adminPinConfig.envPinPolicyError === 'ADMIN_ENV_PIN_TOO_WEAK'
                     ? 'VECL_ADMIN_MASTER_PIN is detected, but strict production mode requires at least 10 characters. Update the PIN to 10+ characters or set VECL_STRICT_PRODUCTION_SECRETS=false in Settings → Secrets.'
                     : 'VECL_ADMIN_MASTER_PIN is detected and valid, but strict production mode requires a 32+ character VECL_LICENSE_HMAC_SECRET to mint admin sessions. Add VECL_LICENSE_HMAC_SECRET or set VECL_STRICT_PRODUCTION_SECRETS=false in Settings → Secrets.'}
@@ -421,17 +421,17 @@ export const AdminPinManagerModal: React.FC<AdminPinManagerModalProps> = ({
         ) : (
           <div className="flex-1 overflow-y-auto p-4 space-y-4 text-xs">
             {/* Tabs */}
-            <div className="flex flex-wrap gap-2 border-b border-slate-800 pb-3">
+            <div className="flex flex-wrap gap-2 border-b border-[#303D48] pb-3">
               <button
                 type="button"
                 onClick={() => handleTabChange('LICENSE_GEN')}
                 className={`px-3 py-1.5 rounded-md border font-mono text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
                   activeTab === 'LICENSE_GEN'
-                    ? 'border-amber-400 bg-amber-500/20 text-amber-100'
-                    : 'border-slate-700 bg-slate-900 text-slate-400'
+                    ? 'border-[#B58A58] bg-[#263440] text-[#F0F0ED]'
+                    : 'border-[#384550] bg-[#18222C] text-[#8795A2] hover:text-[#AEB9C4]'
                 }`}
               >
-                <KeyRound className="w-3.5 h-3.5" />
+                <KeyRound className="w-3.5 h-3.5 text-[#B58A58]" />
                 <span>Offline PIN Generator &amp; Ledger</span>
               </button>
               <button
@@ -439,11 +439,11 @@ export const AdminPinManagerModal: React.FC<AdminPinManagerModalProps> = ({
                 onClick={() => handleTabChange('QR_UPLOAD')}
                 className={`px-3 py-1.5 rounded-md border font-mono text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
                   activeTab === 'QR_UPLOAD'
-                    ? 'border-cyan-400 bg-cyan-500/20 text-cyan-100'
-                    : 'border-slate-700 bg-slate-900 text-slate-400'
+                    ? 'border-[#B8C1CA] bg-[#263440] text-[#F0F0ED]'
+                    : 'border-[#384550] bg-[#18222C] text-[#8795A2] hover:text-[#AEB9C4]'
                 }`}
               >
-                <QrCode className="w-3.5 h-3.5" />
+                <QrCode className="w-3.5 h-3.5 text-[#B8C1CA]" />
                 <span>Admin E-Wallet QR Uploader</span>
               </button>
               <button
@@ -452,8 +452,8 @@ export const AdminPinManagerModal: React.FC<AdminPinManagerModalProps> = ({
                 data-testid="tab-master-pin-security"
                 className={`px-3 py-1.5 rounded-md border font-mono text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
                   activeTab === 'MASTER_PIN'
-                    ? 'border-emerald-400 bg-emerald-500/20 text-emerald-100'
-                    : 'border-slate-700 bg-slate-900 text-slate-400'
+                    ? 'border-[#4D9A78]/70 bg-[#4D9A78]/15 text-[#7BC4A3]'
+                    : 'border-[#384550] bg-[#18222C] text-[#8795A2] hover:text-[#AEB9C4]'
                 }`}
               >
                 <ShieldAlert className="w-3.5 h-3.5" />
@@ -465,16 +465,16 @@ export const AdminPinManagerModal: React.FC<AdminPinManagerModalProps> = ({
               <div className="space-y-4">
                 <form
                   onSubmit={handleGenerateLicense}
-                  className="rounded-xl border border-slate-800 bg-slate-900/70 p-4 grid grid-cols-1 md:grid-cols-3 gap-3 items-end"
+                  className="rounded-xl border border-[#384550] bg-[#18222C] p-4 grid grid-cols-1 md:grid-cols-3 gap-3 items-end"
                 >
                   <label className="space-y-1">
-                    <span className="font-mono text-[10px] text-slate-400">Duration</span>
+                    <span className="font-mono text-[10px] text-[#8795A2]">Duration</span>
                     <select
                       value={durationDays}
                       onChange={(e) =>
                         setDurationDays(Number(e.target.value) as SubscriptionDurationDays)
                       }
-                      className="w-full rounded border border-slate-700 bg-slate-950 px-2.5 py-2 font-mono text-xs text-slate-100"
+                      className="w-full rounded border border-[#384550] bg-[#111820] px-2.5 py-2 font-mono text-xs text-[#F0F0ED] focus:border-[#B58A58] focus:outline-none"
                     >
                       {DURATION_OPTIONS.map((opt) => (
                         <option key={opt.days} value={opt.days}>
@@ -485,7 +485,7 @@ export const AdminPinManagerModal: React.FC<AdminPinManagerModalProps> = ({
                   </label>
 
                   <label className="space-y-1">
-                    <span className="font-mono text-[10px] text-slate-400">
+                    <span className="font-mono text-[10px] text-[#8795A2]">
                       Technician / Shop Note
                     </span>
                     <input
@@ -493,63 +493,63 @@ export const AdminPinManagerModal: React.FC<AdminPinManagerModalProps> = ({
                       value={technicianNote}
                       onChange={(e) => setTechnicianNote(e.target.value)}
                       placeholder="e.g. Juan Dela Cruz — Cavite Shop"
-                      className="w-full rounded border border-slate-700 bg-slate-950 px-2.5 py-2 text-xs text-slate-100"
+                      className="w-full rounded border border-[#384550] bg-[#111820] px-2.5 py-2 text-xs text-[#F0F0ED] placeholder:text-[#8795A2] focus:border-[#B58A58] focus:outline-none"
                     />
                   </label>
 
                   <button
                     type="submit"
                     disabled={isGenerating}
-                    className="py-2 px-4 rounded-md border border-amber-500/70 bg-amber-600/30 hover:bg-amber-500/40 disabled:opacity-50 font-mono text-xs font-bold text-amber-100 cursor-pointer"
+                    className="py-2 px-4 rounded-md border border-[#B58A58]/70 bg-[#263440] hover:bg-[#303D48] disabled:opacity-50 font-mono text-xs font-bold text-[#F0F0ED] cursor-pointer"
                   >
                     {isGenerating ? 'Signing ECDSA Key...' : 'Generate Signed PRO PIN'}
                   </button>
                 </form>
 
                 {errorMessage && (
-                  <div className="rounded border border-rose-500/60 bg-rose-950/50 px-3 py-2 font-mono text-[11px] text-rose-200">
+                  <div className="rounded border border-[#CF6464]/60 bg-[#CF6464]/12 px-3 py-2 font-mono text-[11px] text-[#E59292]">
                     {errorMessage}
                   </div>
                 )}
 
                 {statusMessage && (
-                  <div className="rounded border border-emerald-500/60 bg-emerald-950/40 px-3 py-2 font-mono text-[11px] text-emerald-200 flex items-center gap-1.5">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+                  <div className="rounded border border-[#4D9A78]/60 bg-[#4D9A78]/12 px-3 py-2 font-mono text-[11px] text-[#7BC4A3] flex items-center gap-1.5">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-[#4D9A78]" />
                     <span>{statusMessage}</span>
                   </div>
                 )}
 
                 {generatedRecord && (
-                  <div className="rounded-xl border border-emerald-500/50 bg-emerald-950/25 p-4 space-y-2.5">
+                  <div className="rounded-xl border border-[#4D9A78]/55 bg-[#4D9A78]/10 p-4 space-y-2.5">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="font-mono text-xs font-bold text-emerald-300">
+                      <span className="font-mono text-xs font-bold text-[#7BC4A3]">
                         {generatedRecord.licenseKey} ({generatedRecord.payload.durationDays} Days)
                       </span>
                       <button
                         type="button"
                         onClick={() => void handleCopySmsTemplate(generatedRecord)}
-                        className="inline-flex items-center gap-1.5 px-3 py-1 rounded border border-emerald-400/70 bg-emerald-500/20 hover:bg-emerald-500/30 font-mono text-[11px] font-semibold text-emerald-100 cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-3 py-1 rounded border border-[#4D9A78]/65 bg-[#4D9A78]/20 hover:bg-[#4D9A78]/30 font-mono text-[11px] font-semibold text-[#7BC4A3] cursor-pointer"
                       >
                         <Copy className="w-3.5 h-3.5" />
                         <span>Copy PIN &amp; Ready-to-Send SMS/Messenger Message</span>
                       </button>
                     </div>
-                    <pre className="rounded border border-slate-800 bg-slate-950 p-2.5 font-mono text-[10px] text-cyan-200 whitespace-pre-wrap break-all">
+                    <pre className="rounded border border-[#303D48] bg-[#111820] p-2.5 font-mono text-[10px] text-[#AEB9C4] whitespace-pre-wrap break-all">
                       {generatedRecord.signedActivationCode}
                     </pre>
                   </div>
                 )}
 
                 {/* Active License Ledger */}
-                <div className="rounded-xl border border-slate-800 bg-slate-900/60 overflow-hidden">
-                  <div className="flex items-center justify-between px-3.5 py-2.5 border-b border-slate-800">
-                    <span className="font-hud text-xs font-bold text-slate-200">
+                <div className="rounded-xl border border-[#384550] bg-[#18222C] overflow-hidden">
+                  <div className="flex items-center justify-between px-3.5 py-2.5 border-b border-[#303D48]">
+                    <span className="font-hud text-xs font-bold text-[#F0F0ED]">
                       Active License Ledger ({ledger.length})
                     </span>
                     <button
                       type="button"
                       onClick={() => void fetchLedger()}
-                      className="inline-flex items-center gap-1 font-mono text-[10.5px] text-cyan-300 hover:text-cyan-200 cursor-pointer"
+                      className="inline-flex items-center gap-1 font-mono text-[10.5px] text-[#96BEDD] hover:text-[#F0F0ED] cursor-pointer"
                     >
                       <RefreshCw className="w-3 h-3" />
                       Refresh
@@ -557,7 +557,7 @@ export const AdminPinManagerModal: React.FC<AdminPinManagerModalProps> = ({
                   </div>
                   <div className="overflow-x-auto">
                     <table className="w-full text-left font-mono text-[11px]">
-                      <thead className="bg-slate-950 text-slate-400">
+                      <thead className="bg-[#111820] text-[#8795A2]">
                         <tr>
                           <th className="px-3 py-2">License Key</th>
                           <th className="px-3 py-2">Duration</th>
@@ -566,33 +566,33 @@ export const AdminPinManagerModal: React.FC<AdminPinManagerModalProps> = ({
                           <th className="px-3 py-2">Action</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-800/80">
+                      <tbody className="divide-y divide-[#303D48]">
                         {ledger.length === 0 ? (
                           <tr>
-                            <td colSpan={5} className="px-3 py-4 text-center text-slate-500">
+                            <td colSpan={5} className="px-3 py-4 text-center text-[#8795A2]">
                               No offline PRO PINs generated in this server session yet.
                             </td>
                           </tr>
                         ) : (
                           ledger.map((row) => (
-                            <tr key={row.licenseKey} className="hover:bg-slate-900/80">
-                              <td className="px-3 py-2 font-bold text-emerald-300">
+                            <tr key={row.licenseKey} className="hover:bg-[#202B35]">
+                              <td className="px-3 py-2 font-bold text-[#7BC4A3]">
                                 {row.licenseKey}
                               </td>
-                              <td className="px-3 py-2 text-slate-300">
+                              <td className="px-3 py-2 text-[#AEB9C4]">
                                 {row.payload.durationDays}d
                               </td>
-                              <td className="px-3 py-2 text-slate-300">
+                              <td className="px-3 py-2 text-[#AEB9C4]">
                                 {row.payload.technicianNote || '—'}
                               </td>
-                              <td className="px-3 py-2 text-slate-400">
+                              <td className="px-3 py-2 text-[#8795A2]">
                                 {new Date(row.createdAtIso).toLocaleString()}
                               </td>
                               <td className="px-3 py-2">
                                 <button
                                   type="button"
                                   onClick={() => void handleCopySmsTemplate(row)}
-                                  className="text-cyan-300 hover:underline cursor-pointer"
+                                  className="text-[#96BEDD] hover:underline cursor-pointer"
                                 >
                                   Copy SMS
                                 </button>
@@ -611,38 +611,38 @@ export const AdminPinManagerModal: React.FC<AdminPinManagerModalProps> = ({
                 onSubmit={handlePublishQrConfig}
                 className="grid grid-cols-1 md:grid-cols-2 gap-4"
               >
-                <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4 space-y-3">
-                  <label className="block border-2 border-dashed border-cyan-500/50 hover:border-cyan-400 rounded-xl p-4 text-center cursor-pointer bg-slate-950/70">
+                <div className="rounded-xl border border-[#384550] bg-[#18222C] p-4 space-y-3">
+                  <label className="block border-2 border-dashed border-[#B58A58]/55 hover:border-[#B58A58] rounded-xl p-4 text-center cursor-pointer bg-[#111820]">
                     <input
                       type="file"
                       accept="image/png,image/jpeg,image/webp"
                       className="hidden"
                       onChange={(e) => void handleQrFileSelected(e.target.files?.[0] || null)}
                     />
-                    <Upload className="w-6 h-6 text-cyan-400 mx-auto mb-1.5" />
-                    <div className="font-mono text-xs font-semibold text-cyan-200">
+                    <Upload className="w-6 h-6 text-[#B58A58] mx-auto mb-1.5" />
+                    <div className="font-mono text-xs font-semibold text-[#F0F0ED]">
                       {isCompressing
                         ? 'Auto-compressing to 600×600px PNG...'
                         : 'Drop or Browse GCash / Maya QR Photo'}
                     </div>
-                    <div className="font-mono text-[10px] text-slate-400 mt-1">
+                    <div className="font-mono text-[10px] text-[#8795A2] mt-1">
                       Canvas compressor enforces max 600×600px for crisp dark-mode scanning
                     </div>
                   </label>
 
                   <label className="block space-y-1">
-                    <span className="font-mono text-[10px] text-slate-400">Account Name</span>
+                    <span className="font-mono text-[10px] text-[#8795A2]">Account Name</span>
                     <input
                       type="text"
                       required
                       value={accountName}
                       onChange={(e) => setAccountName(e.target.value)}
-                      className="w-full rounded border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-slate-100"
+                      className="w-full rounded border border-[#384550] bg-[#111820] px-2.5 py-1.5 text-[#F0F0ED] focus:border-[#B58A58] focus:outline-none"
                     />
                   </label>
 
                   <label className="block space-y-1">
-                    <span className="font-mono text-[10px] text-slate-400">
+                    <span className="font-mono text-[10px] text-[#8795A2]">
                       GCash / Maya Account Number
                     </span>
                     <input
@@ -650,39 +650,39 @@ export const AdminPinManagerModal: React.FC<AdminPinManagerModalProps> = ({
                       required
                       value={accountNumber}
                       onChange={(e) => setAccountNumber(e.target.value)}
-                      className="w-full rounded border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-slate-100"
+                      className="w-full rounded border border-[#384550] bg-[#111820] px-2.5 py-1.5 text-[#F0F0ED] focus:border-[#B58A58] focus:outline-none"
                     />
                   </label>
 
                   <label className="block space-y-1">
-                    <span className="font-mono text-[10px] text-slate-400">
+                    <span className="font-mono text-[10px] text-[#8795A2]">
                       Checkout Instructions (Taglish)
                     </span>
                     <textarea
                       rows={2}
                       value={instructionsTaglish}
                       onChange={(e) => setInstructionsTaglish(e.target.value)}
-                      className="w-full rounded border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-slate-100"
+                      className="w-full rounded border border-[#384550] bg-[#111820] px-2.5 py-1.5 text-[#F0F0ED] focus:border-[#B58A58] focus:outline-none"
                     />
                   </label>
 
                   <button
                     type="submit"
-                    className="w-full py-2 rounded-md border border-cyan-500/70 bg-cyan-600/30 hover:bg-cyan-500/40 font-mono text-xs font-bold text-cyan-100 cursor-pointer"
+                    className="w-full py-2 rounded-md border border-[#B58A58]/70 bg-[#263440] hover:bg-[#303D48] font-mono text-xs font-bold text-[#F0F0ED] cursor-pointer"
                   >
                     Save &amp; Publish QR
                   </button>
 
                   {qrSaveNotice && (
-                    <div className="rounded border border-emerald-500/60 bg-emerald-950/40 p-2 font-mono text-[10.5px] text-emerald-200">
+                    <div className="rounded border border-[#4D9A78]/60 bg-[#4D9A78]/12 p-2 font-mono text-[10.5px] text-[#7BC4A3]">
                       {qrSaveNotice}
                     </div>
                   )}
                 </div>
 
                 {/* Live Side-by-Side Quiet-Zone Preview */}
-                <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4 flex flex-col items-center justify-center space-y-3">
-                  <span className="font-mono text-[10.5px] uppercase text-slate-400">
+                <div className="rounded-xl border border-[#384550] bg-[#18222C] p-4 flex flex-col items-center justify-center space-y-3">
+                  <span className="font-mono text-[10.5px] uppercase text-[#8795A2]">
                     Live Upgrade Modal Preview (White Quiet-Zone)
                   </span>
                   <div className="bg-white p-4 rounded-xl border-4 border-white shadow-xl inline-flex flex-col items-center">
@@ -711,19 +711,19 @@ export const AdminPinManagerModal: React.FC<AdminPinManagerModalProps> = ({
               /* Master Admin PIN Validation & Secondary Confirmation Layer */
               <div className="space-y-4" data-testid="master-pin-manager-panel">
                 {/* Masked Active PIN Status Banner */}
-                <div className="rounded-xl border border-slate-800 bg-slate-900/75 p-4 flex flex-wrap items-center justify-between gap-3">
+                <div className="rounded-xl border border-[#384550] bg-[#18222C] p-4 flex flex-wrap items-center justify-between gap-3">
                   <div className="space-y-1">
-                    <div className="font-mono text-[10px] uppercase tracking-wider text-slate-400">
+                    <div className="font-mono text-[10px] uppercase tracking-wider text-[#8795A2]">
                       Currently Active Master Admin PIN
                     </div>
                     <div className="flex items-center gap-2.5">
                       <span
                         data-testid="masked-active-master-pin"
-                        className="rounded border border-slate-700 bg-slate-950 px-3 py-1 font-mono text-sm font-bold tracking-[0.25em] text-amber-300 select-none"
+                        className="rounded border border-[#384550] bg-[#111820] px-3 py-1 font-mono text-sm font-bold tracking-[0.25em] text-[#B58A58] select-none"
                       >
                         {adminPinConfig?.pinInitialized ? maskMasterAdminPin(null, 8) : 'NOT INITIALIZED'}
                       </span>
-                      <span className="font-mono text-[10.5px] text-slate-300">
+                      <span className="font-mono text-[10.5px] text-[#AEB9C4]">
                         {isLoadingPinConfig
                           ? 'Checking server status...'
                           : adminPinConfig?.masterEnvConfigured
@@ -738,7 +738,7 @@ export const AdminPinManagerModal: React.FC<AdminPinManagerModalProps> = ({
                     type="button"
                     onClick={() => void loadMasterPinConfig()}
                     disabled={isLoadingPinConfig}
-                    className="inline-flex items-center gap-1.5 rounded border border-slate-700 bg-slate-950 px-3 py-1.5 font-mono text-[10.5px] text-cyan-300 hover:border-cyan-500/60 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 rounded border border-[#384550] bg-[#111820] px-3 py-1.5 font-mono text-[10.5px] text-[#96BEDD] hover:border-[#6D9FC4]/60 cursor-pointer"
                   >
                     <RefreshCw className={`w-3.5 h-3.5 ${isLoadingPinConfig ? 'animate-spin' : ''}`} />
                     <span>Refresh Status</span>
@@ -746,13 +746,13 @@ export const AdminPinManagerModal: React.FC<AdminPinManagerModalProps> = ({
                 </div>
 
                 {adminPinConfig?.envPinPolicyError && (
-                  <div className="rounded-lg border border-amber-500/60 bg-amber-950/35 px-3.5 py-2.5 font-mono text-[11px] text-amber-200 flex items-start gap-2">
-                    <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                  <div className="rounded-lg border border-[#D2A052]/60 bg-[#D2A052]/10 px-3.5 py-2.5 font-mono text-[11px] text-[#E4BA75] flex items-start gap-2">
+                    <AlertTriangle className="w-4 h-4 text-[#D2A052] shrink-0 mt-0.5" />
                     <div>
-                      <div className="font-bold uppercase text-amber-300">
+                      <div className="font-bold uppercase text-[#D2A052]">
                         Strict Secrets Policy Warning ({adminPinConfig.envPinPolicyError})
                       </div>
-                      <p className="mt-0.5 text-amber-100/90 leading-relaxed">
+                      <p className="mt-0.5 text-[#E4BA75] leading-relaxed">
                         {adminPinConfig.envPinPolicyError === 'ADMIN_ENV_PIN_TOO_WEAK'
                           ? 'VECL_ADMIN_MASTER_PIN must be at least 10 characters when VECL_STRICT_PRODUCTION_SECRETS=true.'
                           : 'VECL_LICENSE_HMAC_SECRET (32+ characters) is required when VECL_STRICT_PRODUCTION_SECRETS=true, or set VECL_STRICT_PRODUCTION_SECRETS=false.'}
@@ -762,46 +762,46 @@ export const AdminPinManagerModal: React.FC<AdminPinManagerModalProps> = ({
                 )}
 
                 {masterPinErrorMsg && (
-                  <div className="rounded border border-rose-500/60 bg-rose-950/50 px-3 py-2 font-mono text-[11px] text-rose-200">
+                  <div className="rounded border border-[#CF6464]/60 bg-[#CF6464]/12 px-3 py-2 font-mono text-[11px] text-[#E59292]">
                     {masterPinErrorMsg}
                   </div>
                 )}
 
                 {masterPinStatusMsg && (
-                  <div className="rounded border border-emerald-500/60 bg-emerald-950/40 px-3 py-2 font-mono text-[11px] text-emerald-200 flex items-center gap-1.5">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                  <div className="rounded border border-[#4D9A78]/60 bg-[#4D9A78]/12 px-3 py-2 font-mono text-[11px] text-[#7BC4A3] flex items-center gap-1.5">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-[#4D9A78] shrink-0" />
                     <span>{masterPinStatusMsg}</span>
                   </div>
                 )}
 
                 {adminPinConfig?.masterEnvConfigured ? (
-                  <div className="rounded-xl border border-amber-500/45 bg-amber-950/20 p-4 space-y-2">
-                    <div className="flex items-center gap-2 font-hud text-xs font-bold uppercase text-amber-300">
-                      <Lock className="w-4 h-4 shrink-0" />
+                  <div className="rounded-xl border border-[#D2A052]/50 bg-[#D2A052]/10 p-4 space-y-2">
+                    <div className="flex items-center gap-2 font-hud text-xs font-bold uppercase text-[#E4BA75]">
+                      <Lock className="w-4 h-4 shrink-0 text-[#D2A052]" />
                       <span>Environment-Managed Secret Lock</span>
                     </div>
-                    <p className="font-mono text-[11px] text-slate-300 leading-relaxed">
-                      The active Master Admin PIN (<span className="text-amber-300 tracking-widest">{maskMasterAdminPin(null, 8)}</span>) is managed exclusively via the server <code className="text-slate-100">VECL_ADMIN_MASTER_PIN</code> environment variable and cannot be modified from the browser UI. Rotate the value in your deployment secrets and restart the server.
+                    <p className="font-mono text-[11px] text-[#AEB9C4] leading-relaxed">
+                      The active Master Admin PIN (<span className="text-[#E4BA75] tracking-widest">{maskMasterAdminPin(null, 8)}</span>) is managed exclusively via the server <code className="text-[#F0F0ED]">VECL_ADMIN_MASTER_PIN</code> environment variable and cannot be modified from the browser UI. Rotate the value in your deployment secrets and restart the server.
                     </p>
                   </div>
                 ) : !pendingSecondaryConfirmation ? (
                   <form
                     onSubmit={handleStageMasterPinModification}
-                    className="rounded-xl border border-slate-800 bg-slate-900/70 p-4 space-y-4"
+                    className="rounded-xl border border-[#384550] bg-[#18222C] p-4 space-y-4"
                     data-testid="master-pin-validation-form"
                   >
-                    <div className="border-b border-slate-800 pb-2.5">
-                      <h3 className="font-hud text-xs font-bold uppercase tracking-wider text-amber-300">
+                    <div className="border-b border-[#303D48] pb-2.5">
+                      <h3 className="font-hud text-xs font-bold uppercase tracking-wider text-[#B58A58]">
                         Step 1 — Validate Active PIN &amp; Proposed Rotation
                       </h3>
-                      <p className="font-mono text-[10.5px] text-slate-400 mt-0.5">
+                      <p className="font-mono text-[10.5px] text-[#8795A2] mt-0.5">
                         Your current active PIN stays masked. All validation rules must pass before proceeding to secondary confirmation.
                       </p>
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                       <label className="space-y-1">
-                        <span className="font-mono text-[10px] uppercase text-slate-400">
+                        <span className="font-mono text-[10px] uppercase text-[#8795A2]">
                           Current Active PIN
                         </span>
                         <div className="relative">
@@ -815,13 +815,13 @@ export const AdminPinManagerModal: React.FC<AdminPinManagerModalProps> = ({
                             }}
                             placeholder="••••••••"
                             required
-                            className="w-full rounded border border-slate-700 bg-slate-950 pl-2.5 pr-8 py-2 font-mono text-xs text-slate-100 focus:border-amber-400 focus:outline-none"
+                            className="w-full rounded border border-[#384550] bg-[#111820] pl-2.5 pr-8 py-2 font-mono text-xs text-[#F0F0ED] focus:border-[#B58A58] focus:outline-none"
                           />
                           <button
                             type="button"
                             onClick={() => setShowCurrentMasterPin((v) => !v)}
                             aria-label={showCurrentMasterPin ? 'Mask current PIN' : 'Reveal current PIN'}
-                            className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200 cursor-pointer"
+                            className="absolute right-2 top-1/2 -translate-y-1/2 text-[#8795A2] hover:text-[#F0F0ED] cursor-pointer"
                           >
                             {showCurrentMasterPin ? (
                               <EyeOff className="w-3.5 h-3.5" />
@@ -833,7 +833,7 @@ export const AdminPinManagerModal: React.FC<AdminPinManagerModalProps> = ({
                       </label>
 
                       <label className="space-y-1">
-                        <span className="font-mono text-[10px] uppercase text-slate-400">
+                        <span className="font-mono text-[10px] uppercase text-[#8795A2]">
                           New Master PIN (6–12 Digits)
                         </span>
                         <div className="relative">
@@ -848,13 +848,13 @@ export const AdminPinManagerModal: React.FC<AdminPinManagerModalProps> = ({
                             }}
                             placeholder="6–12 digits"
                             required
-                            className="w-full rounded border border-slate-700 bg-slate-950 pl-2.5 pr-8 py-2 font-mono text-xs text-slate-100 focus:border-amber-400 focus:outline-none"
+                            className="w-full rounded border border-[#384550] bg-[#111820] pl-2.5 pr-8 py-2 font-mono text-xs text-[#F0F0ED] focus:border-[#B58A58] focus:outline-none"
                           />
                           <button
                             type="button"
                             onClick={() => setShowNewMasterPin((v) => !v)}
                             aria-label={showNewMasterPin ? 'Mask new PIN' : 'Reveal new PIN'}
-                            className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200 cursor-pointer"
+                            className="absolute right-2 top-1/2 -translate-y-1/2 text-[#8795A2] hover:text-[#F0F0ED] cursor-pointer"
                           >
                             {showNewMasterPin ? (
                               <EyeOff className="w-3.5 h-3.5" />
@@ -866,7 +866,7 @@ export const AdminPinManagerModal: React.FC<AdminPinManagerModalProps> = ({
                       </label>
 
                       <label className="space-y-1">
-                        <span className="font-mono text-[10px] uppercase text-slate-400">
+                        <span className="font-mono text-[10px] uppercase text-[#8795A2]">
                           Confirm New Master PIN
                         </span>
                         <input
@@ -882,26 +882,26 @@ export const AdminPinManagerModal: React.FC<AdminPinManagerModalProps> = ({
                           }}
                           placeholder="Re-enter new PIN"
                           required
-                          className="w-full rounded border border-slate-700 bg-slate-950 px-2.5 py-2 font-mono text-xs text-slate-100 focus:border-amber-400 focus:outline-none"
+                          className="w-full rounded border border-[#384550] bg-[#111820] px-2.5 py-2 font-mono text-xs text-[#F0F0ED] focus:border-[#B58A58] focus:outline-none"
                         />
                       </label>
                     </div>
 
                     {/* Validation Policy Checklist */}
-                    <div className="rounded-lg border border-slate-800 bg-slate-950/75 p-3 grid grid-cols-1 sm:grid-cols-2 gap-1.5 font-mono text-[10.5px]">
-                      <div className={livePinValidation.checks.currentPinPresent ? 'text-emerald-300' : 'text-slate-400'}>
+                    <div className="rounded-lg border border-[#303D48] bg-[#111820] p-3 grid grid-cols-1 sm:grid-cols-2 gap-1.5 font-mono text-[10.5px]">
+                      <div className={livePinValidation.checks.currentPinPresent ? 'text-[#7BC4A3]' : 'text-[#8795A2]'}>
                         {livePinValidation.checks.currentPinPresent ? '✓' : '○'} Current active PIN entered (masked)
                       </div>
-                      <div className={livePinValidation.checks.newPinFormatValid ? 'text-emerald-300' : 'text-slate-400'}>
+                      <div className={livePinValidation.checks.newPinFormatValid ? 'text-[#7BC4A3]' : 'text-[#8795A2]'}>
                         {livePinValidation.checks.newPinFormatValid ? '✓' : '○'} New PIN is 6–12 numeric digits
                       </div>
-                      <div className={livePinValidation.checks.newPinNotTrivial ? 'text-emerald-300' : 'text-slate-400'}>
+                      <div className={livePinValidation.checks.newPinNotTrivial ? 'text-[#7BC4A3]' : 'text-[#8795A2]'}>
                         {livePinValidation.checks.newPinNotTrivial ? '✓' : '○'} Not a repeated or sequential pattern
                       </div>
-                      <div className={livePinValidation.checks.newPinDiffersFromCurrent ? 'text-emerald-300' : 'text-slate-400'}>
+                      <div className={livePinValidation.checks.newPinDiffersFromCurrent ? 'text-[#7BC4A3]' : 'text-[#8795A2]'}>
                         {livePinValidation.checks.newPinDiffersFromCurrent ? '✓' : '○'} Distinct from currently active PIN
                       </div>
-                      <div className={livePinValidation.checks.confirmMatchesNewPin ? 'text-emerald-300' : 'text-slate-400'}>
+                      <div className={livePinValidation.checks.confirmMatchesNewPin ? 'text-[#7BC4A3]' : 'text-[#8795A2]'}>
                         {livePinValidation.checks.confirmMatchesNewPin ? '✓' : '○'} Confirmation entry matches new PIN
                       </div>
                     </div>
@@ -909,7 +909,7 @@ export const AdminPinManagerModal: React.FC<AdminPinManagerModalProps> = ({
                     {pinValidationErrors.length > 0 && (
                       <div
                         data-testid="master-pin-validation-errors"
-                        className="rounded border border-rose-500/60 bg-rose-950/45 p-3 space-y-1 font-mono text-[11px] text-rose-200"
+                        className="rounded border border-[#CF6464]/60 bg-[#CF6464]/12 p-3 space-y-1 font-mono text-[11px] text-[#E59292]"
                       >
                         {pinValidationErrors.map((errText) => (
                           <div key={errText}>• {errText}</div>
@@ -921,7 +921,7 @@ export const AdminPinManagerModal: React.FC<AdminPinManagerModalProps> = ({
                       <button
                         type="submit"
                         data-testid="master-pin-review-button"
-                        className="py-2 px-4 rounded-md border border-amber-500/70 bg-amber-600/30 hover:bg-amber-500/40 font-mono text-xs font-bold text-amber-100 cursor-pointer"
+                        className="py-2 px-4 rounded-md border border-[#B58A58]/70 bg-[#263440] hover:bg-[#303D48] font-mono text-xs font-bold text-[#F0F0ED] cursor-pointer"
                       >
                         Validate &amp; Continue to Secondary Confirmation
                       </button>
@@ -931,55 +931,55 @@ export const AdminPinManagerModal: React.FC<AdminPinManagerModalProps> = ({
                   /* Step 2: Mandatory Secondary Confirmation Gate */
                   <form
                     onSubmit={(e) => void handleConfirmMasterPinModification(e)}
-                    className="rounded-xl border border-amber-500/65 bg-amber-950/20 p-4 space-y-4"
+                    className="rounded-xl border border-[#D2A052]/60 bg-[#D2A052]/10 p-4 space-y-4"
                     data-testid="master-pin-secondary-confirmation"
                   >
-                    <div className="flex items-start gap-2.5 border-b border-amber-500/30 pb-3">
-                      <AlertTriangle className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
+                    <div className="flex items-start gap-2.5 border-b border-[#D2A052]/30 pb-3">
+                      <AlertTriangle className="w-5 h-5 text-[#D2A052] shrink-0 mt-0.5" />
                       <div>
-                        <h3 className="font-hud text-xs font-bold uppercase tracking-wider text-amber-200">
+                        <h3 className="font-hud text-xs font-bold uppercase tracking-wider text-[#E4BA75]">
                           Step 2 — Secondary Confirmation Required
                         </h3>
-                        <p className="font-mono text-[10.5px] text-slate-300 mt-0.5">
+                        <p className="font-mono text-[10.5px] text-[#AEB9C4] mt-0.5">
                           Modifying the Master Admin PIN immediately revokes all other active administrator console sessions. Review masked values below before confirming.
                         </p>
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-lg border border-slate-800 bg-slate-950/80 p-3 font-mono text-[11px]">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-lg border border-[#384550] bg-[#111820] p-3 font-mono text-[11px]">
                       <div>
-                        <span className="text-slate-400 block text-[10px] uppercase">
+                        <span className="text-[#8795A2] block text-[10px] uppercase">
                           Current Active PIN (Masked)
                         </span>
-                        <span className="text-slate-200 tracking-[0.2em] font-bold">
+                        <span className="text-[#F0F0ED] tracking-[0.2em] font-bold">
                           {maskMasterAdminPin(currentMasterPinInput)}
                         </span>
                       </div>
                       <div>
-                        <span className="text-slate-400 block text-[10px] uppercase">
+                        <span className="text-[#8795A2] block text-[10px] uppercase">
                           Proposed New PIN (Masked)
                         </span>
-                        <span className="text-emerald-300 tracking-[0.2em] font-bold">
+                        <span className="text-[#7BC4A3] tracking-[0.2em] font-bold">
                           {maskMasterAdminPin(newMasterPinInput)}
                         </span>
                       </div>
                     </div>
 
-                    <label className="flex items-start gap-2.5 cursor-pointer rounded-lg border border-slate-800 bg-slate-950/60 p-3">
+                    <label className="flex items-start gap-2.5 cursor-pointer rounded-lg border border-[#384550] bg-[#111820] p-3">
                       <input
                         type="checkbox"
                         checked={secondaryAckChecked}
                         onChange={(e) => setSecondaryAckChecked(e.target.checked)}
-                        className="mt-0.5 accent-amber-500"
+                        className="mt-0.5 accent-[#D2A052]"
                       />
-                      <span className="font-mono text-[11px] text-slate-200">
+                      <span className="font-mono text-[11px] text-[#F0F0ED]">
                         I confirm modifying the Master Admin PIN and understand existing admin tokens will be invalidated.
                       </span>
                     </label>
 
                     <label className="block space-y-1">
-                      <span className="font-mono text-[10px] uppercase text-slate-400">
-                        Type <strong className="text-amber-300">{SECONDARY_CONFIRMATION_KEYWORD}</strong> to authorize modification
+                      <span className="font-mono text-[10px] uppercase text-[#8795A2]">
+                        Type <strong className="text-[#E4BA75]">{SECONDARY_CONFIRMATION_KEYWORD}</strong> to authorize modification
                       </span>
                       <input
                         type="text"
@@ -987,7 +987,7 @@ export const AdminPinManagerModal: React.FC<AdminPinManagerModalProps> = ({
                         onChange={(e) => setSecondaryConfirmKeywordInput(e.target.value)}
                         placeholder={SECONDARY_CONFIRMATION_KEYWORD}
                         required
-                        className="w-full sm:max-w-xs rounded border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-xs uppercase text-amber-200 focus:border-amber-400 focus:outline-none"
+                        className="w-full sm:max-w-xs rounded border border-[#384550] bg-[#111820] px-3 py-2 font-mono text-xs uppercase text-[#E4BA75] focus:border-[#D2A052] focus:outline-none"
                       />
                     </label>
 
@@ -1001,7 +1001,7 @@ export const AdminPinManagerModal: React.FC<AdminPinManagerModalProps> = ({
                           setSecondaryConfirmKeywordInput('');
                           setMasterPinErrorMsg(null);
                         }}
-                        className="py-2 px-3.5 rounded-md border border-slate-700 bg-slate-900 hover:bg-slate-800 font-mono text-xs text-slate-300 cursor-pointer"
+                        className="py-2 px-3.5 rounded-md border border-[#384550] bg-[#202B35] hover:bg-[#263440] font-mono text-xs text-[#AEB9C4] cursor-pointer"
                       >
                         Back to Edit
                       </button>
@@ -1016,7 +1016,7 @@ export const AdminPinManagerModal: React.FC<AdminPinManagerModalProps> = ({
                           })
                         }
                         data-testid="master-pin-confirm-submit"
-                        className="py-2 px-4 rounded-md border border-emerald-500/70 bg-emerald-600/30 hover:bg-emerald-500/40 disabled:opacity-45 font-mono text-xs font-bold text-emerald-100 cursor-pointer"
+                        className="py-2 px-4 rounded-md border border-[#4D9A78]/65 bg-[#4D9A78]/20 hover:bg-[#4D9A78]/30 disabled:opacity-45 font-mono text-xs font-bold text-[#7BC4A3] cursor-pointer"
                       >
                         {isUpdatingMasterPin
                           ? 'Rotating Master Admin PIN...'

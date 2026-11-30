@@ -34,10 +34,10 @@ export const LicenseStatusBadge: React.FC<LicenseStatusBadgeProps> = ({
         type="button"
         data-testid="license-status-badge"
         onClick={onClick}
-        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[3px] border border-rose-500/75 bg-rose-950/75 text-rose-200 font-mono text-[10.5px] font-bold cursor-pointer"
+        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[3px] border border-[#CF6464]/70 bg-[#CF6464]/15 text-[#E59292] font-mono text-[10.5px] font-bold cursor-pointer"
         title={statusView?.messageEnglish}
       >
-        <ShieldAlert className="w-3.5 h-3.5 text-rose-400 shrink-0" />
+        <ShieldAlert className="w-3.5 h-3.5 text-[#CF6464] shrink-0" />
         <span>CLOCK TAMPER LOCKED</span>
       </button>
     );
@@ -49,10 +49,10 @@ export const LicenseStatusBadge: React.FC<LicenseStatusBadgeProps> = ({
         type="button"
         data-testid="license-status-badge"
         onClick={onClick}
-        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[3px] border border-emerald-500/65 bg-emerald-950/60 text-emerald-200 hover:bg-emerald-900/60 font-mono text-[10.5px] font-semibold cursor-pointer"
+        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[3px] border border-[#4D9A78]/65 bg-[#4D9A78]/15 text-[#7BC4A3] hover:bg-[#4D9A78]/25 font-mono text-[10.5px] font-semibold cursor-pointer"
         title={statusView.licenseKey || 'Active Offline PRO License'}
       >
-        <Crown className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+        <Crown className="w-3.5 h-3.5 text-[#B58A58] shrink-0" />
         <span>
           {lang === 'TL'
             ? `PRO LICENSE · ${statusView.daysRemaining} Araw ang Natitira`
@@ -67,9 +67,9 @@ export const LicenseStatusBadge: React.FC<LicenseStatusBadgeProps> = ({
       type="button"
       data-testid="license-status-badge"
       onClick={onClick}
-      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[3px] border border-cyan-500/55 bg-[#0A1120] hover:bg-cyan-950/70 text-[#00E5FF] font-mono text-[10.5px] font-semibold cursor-pointer"
+      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[3px] border border-[#B58A58]/60 bg-[#18222C] hover:bg-[#263440] text-[#F0F0ED] font-mono text-[10.5px] font-semibold cursor-pointer"
     >
-      <Sparkles className="w-3.5 h-3.5 shrink-0" />
+      <Sparkles className="w-3.5 h-3.5 text-[#B58A58] shrink-0" />
       <span>{lang === 'TL' ? 'FREE / TRIAL · Upgrade' : 'FREE / TRIAL · Upgrade'}</span>
     </button>
   );

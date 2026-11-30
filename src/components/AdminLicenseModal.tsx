@@ -565,19 +565,19 @@ export const AdminLicenseModal: React.FC<AdminLicenseModalProps> = ({
         initial={shouldReduceMotion ? false : { opacity: 0, scale: 0.985, y: 8 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         transition={{ duration: shouldReduceMotion ? 0 : 0.16, ease: 'easeOut' }}
-        className="flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-lg border border-[#203653] bg-[#060B14] text-[#EAF3FF] shadow-[0_24px_64px_rgba(2,6,14,0.92)]"
+        className="flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-lg border border-[#384550] bg-[#111820] text-[#F0F0ED] shadow-[0_24px_64px_rgba(0,0,0,0.75)]"
       >
         {/* Calibrated Header */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#203653] bg-[#0A1220] px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#303D48] bg-[#18222C] px-4 py-3">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-[#19C8F5]/40 bg-[#0E192A] text-[#19C8F5]">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-[#B58A58]/55 bg-[#202B35] text-[#B58A58]">
               <KeyRound className="h-4.5 w-4.5" aria-hidden="true" />
             </div>
             <div className="min-w-0">
-              <h2 className="font-hud text-sm sm:text-base font-bold uppercase tracking-[0.08em] text-[#EAF3FF] truncate">
+              <h2 className="font-hud text-sm sm:text-base font-bold uppercase tracking-[0.08em] text-[#F0F0ED] truncate">
                 Trial PIN &amp; Pro Access Console
               </h2>
-              <p className="font-mono text-[10.5px] text-[#91A4BD] truncate">
+              <p className="font-mono text-[10.5px] text-[#8795A2] truncate">
                 8-Digit Numeric PIN · Single Workstation Binding · 3h–1y Pro Access
               </p>
             </div>
@@ -591,36 +591,36 @@ export const AdminLicenseModal: React.FC<AdminLicenseModalProps> = ({
                 onClick={() => {
                   void generateSystemBlueprintPdf();
                 }}
-                className="hw-btn inline-flex h-9 items-center gap-1.5 rounded-md border border-[#19C8F5]/55 bg-[#0E2238] px-2.5 font-mono text-[11px] font-semibold uppercase text-[#19C8F5] hover:border-[#19C8F5] hover:bg-[#14304E] cursor-pointer whitespace-nowrap"
+                className="hw-btn inline-flex h-9 items-center gap-1.5 rounded-md border border-[#B58A58]/60 bg-[#202B35] px-2.5 font-mono text-[11px] font-semibold uppercase text-[#F0F0ED] hover:border-[#B58A58] hover:bg-[#263440] cursor-pointer whitespace-nowrap"
                 title="Download Principal System Architecture Blueprint (A4 PDF) — Master Admin & Owner Only"
               >
-                <FileDown className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <FileDown className="h-3.5 w-3.5 text-[#B58A58] shrink-0" aria-hidden="true" />
                 <span className="hidden sm:inline">System Blueprint (PDF)</span>
               </button>
             )}
             <button
               type="button"
               onClick={lockBenchSession}
-              className="hw-btn inline-flex h-9 items-center gap-1.5 rounded-md border border-[#203653] bg-[#0E192A] px-2.5 font-mono text-[11px] font-semibold uppercase text-[#FFB020] hover:border-[#FFB020]/70 cursor-pointer"
+              className="hw-btn inline-flex h-9 items-center gap-1.5 rounded-md border border-[#384550] bg-[#202B35] px-2.5 font-mono text-[11px] font-semibold uppercase text-[#E4BA75] hover:border-[#D2A052]/70 cursor-pointer"
               title="Lock Bench Lab and return to PIN Verification Landing Page"
             >
-              <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+              <Lock className="h-3.5 w-3.5 text-[#D2A052]" aria-hidden="true" />
               <span className="hidden xs:inline">Lock Lab</span>
             </button>
             <button
               type="button"
               onClick={() => void refreshAllAccessData(true)}
               disabled={loading}
-              className="hw-btn inline-flex h-9 items-center gap-1.5 rounded-md border border-[#203653] bg-[#0E192A] px-2.5 font-mono text-[11px] font-semibold uppercase text-[#EAF3FF] hover:border-[#19C8F5]/70 cursor-pointer"
+              className="hw-btn inline-flex h-9 items-center gap-1.5 rounded-md border border-[#384550] bg-[#202B35] px-2.5 font-mono text-[11px] font-semibold uppercase text-[#F0F0ED] hover:border-[#B8C1CA]/70 cursor-pointer"
             >
-              <RefreshCw className={`h-3.5 w-3.5 text-[#19C8F5] ${loading ? 'animate-spin' : ''}`} />
+              <RefreshCw className={`h-3.5 w-3.5 text-[#B8C1CA] ${loading ? 'animate-spin' : ''}`} />
               <span className="hidden xs:inline">Refresh</span>
             </button>
             <button
               type="button"
               onClick={onClose}
               aria-label="Close Trial PIN console"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-[#203653] bg-[#0E192A] text-[#91A4BD] hover:border-[#19C8F5]/70 hover:text-white cursor-pointer"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-[#384550] bg-[#202B35] text-[#AEB9C4] hover:border-[#B8C1CA]/70 hover:text-[#F0F0ED] cursor-pointer"
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -631,7 +631,7 @@ export const AdminLicenseModal: React.FC<AdminLicenseModalProps> = ({
         <div
           role="tablist"
           aria-label="Access console modes"
-          className="grid grid-cols-2 border-b border-[#203653] bg-[#09101C] px-3 pt-2 gap-1.5"
+          className="grid grid-cols-2 border-b border-[#303D48] bg-[#18222C] px-3 pt-2 gap-1.5"
         >
           <button
             type="button"
@@ -643,8 +643,8 @@ export const AdminLicenseModal: React.FC<AdminLicenseModalProps> = ({
             }}
             className={`min-h-[40px] rounded-t-md border-x border-t px-2.5 py-1.5 font-hud text-xs font-bold uppercase tracking-wider transition cursor-pointer ${
               activeTab === 'TRIAL_PIN'
-                ? 'border-[#203653] bg-[#0E192A] text-[#19C8F5] border-b-2 border-b-[#19C8F5]'
-                : 'border-transparent text-[#91A4BD] hover:text-[#EAF3FF]'
+                ? 'border-[#384550] bg-[#263440] text-[#F0F0ED] border-b-2 border-b-[#B58A58]'
+                : 'border-transparent text-[#8795A2] hover:text-[#F0F0ED]'
             }`}
           >
             Technician PIN
@@ -660,8 +660,8 @@ export const AdminLicenseModal: React.FC<AdminLicenseModalProps> = ({
             }}
             className={`min-h-[40px] rounded-t-md border-x border-t px-2.5 py-1.5 font-hud text-xs font-bold uppercase tracking-wider transition cursor-pointer flex items-center justify-center gap-1.5 ${
               activeTab === 'ADMIN_GEN'
-                ? 'border-[#203653] bg-[#0E192A] text-[#FFB020] border-b-2 border-b-[#FFB020]'
-                : 'border-transparent text-[#91A4BD] hover:text-[#EAF3FF]'
+                ? 'border-[#384550] bg-[#263440] text-[#B58A58] border-b-2 border-b-[#B58A58]'
+                : 'border-transparent text-[#8795A2] hover:text-[#F0F0ED]'
             }`}
           >
             {hasAdminRights ? <Unlock className="h-3.5 w-3.5" /> : <Lock className="h-3.5 w-3.5" />}
@@ -672,46 +672,46 @@ export const AdminLicenseModal: React.FC<AdminLicenseModalProps> = ({
         {/* Scrollable Content */}
         <div className="flex-1 overflow-y-auto overscroll-contain p-4 space-y-4">
           {/* Live Telemetry Summary Strip */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 rounded-md border border-[#203653] bg-[#0E192A] p-3 font-mono text-xs tabular-nums">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 rounded-md border border-[#384550] bg-[#18222C] p-3 font-mono text-xs tabular-nums">
             <div>
-              <div className="text-[10px] uppercase tracking-wider text-[#91A4BD]">
+              <div className="text-[10px] uppercase tracking-wider text-[#8795A2]">
                 Access Status
               </div>
               <div className="mt-1 font-bold flex items-center gap-1.5">
                 {accessMode === 'ADMIN' ? (
-                  <span className="text-[#FFB020]">● ADMIN PRO UNLOCKED</span>
+                  <span className="text-[#B58A58]">● ADMIN PRO UNLOCKED</span>
                 ) : accessMode === 'TRIAL_ACTIVE' ? (
-                  <span className={isExpiringSoon ? 'text-[#FFB020]' : 'text-[#20D889]'}>
+                  <span className={isExpiringSoon ? 'text-[#D2A052]' : 'text-[#4D9A78]'}>
                     {isExpiringSoon ? '▲ TRIAL EXPIRING SOON' : '● PRO TRIAL ACTIVE'}
                   </span>
                 ) : accessMode === 'TRIAL_EXPIRED' ? (
-                  <span className="text-[#FF4D62]">✖ TRIAL EXPIRED (LOCKED)</span>
+                  <span className="text-[#CF6464]">✖ TRIAL EXPIRED (LOCKED)</span>
                 ) : accessMode === 'TRIAL_REVOKED' ? (
-                  <span className="text-[#FF4D62]">✖ TRIAL REVOKED (LOCKED)</span>
+                  <span className="text-[#CF6464]">✖ TRIAL REVOKED (LOCKED)</span>
                 ) : (
-                  <span className="text-[#91A4BD]">○ PIN VERIFICATION REQUIRED</span>
+                  <span className="text-[#8795A2]">○ PIN VERIFICATION REQUIRED</span>
                 )}
               </div>
-              <div className="mt-0.5 text-[10.5px] text-[#91A4BD]">
-                AI Tools: <strong className={canUseAi ? 'text-[#20D889]' : 'text-[#FF4D62]'}>{canUseAi ? 'UNLOCKED' : 'LOCKED'}</strong>
+              <div className="mt-0.5 text-[10.5px] text-[#8795A2]">
+                AI Tools: <strong className={canUseAi ? 'text-[#4D9A78]' : 'text-[#CF6464]'}>{canUseAi ? 'UNLOCKED' : 'LOCKED'}</strong>
                 {' · '}
-                Exports: <strong className={canUseExports ? 'text-[#20D889]' : 'text-[#FF4D62]'}>{canUseExports ? 'UNLOCKED' : 'LOCKED'}</strong>
+                Exports: <strong className={canUseExports ? 'text-[#4D9A78]' : 'text-[#CF6464]'}>{canUseExports ? 'UNLOCKED' : 'LOCKED'}</strong>
               </div>
             </div>
 
             <div>
-              <div className="text-[10px] uppercase tracking-wider text-[#91A4BD]">
+              <div className="text-[10px] uppercase tracking-wider text-[#8795A2]">
                 Trial Countdown
               </div>
               <div
                 className={`mt-1 text-lg font-bold tracking-wider ${
                   accessMode === 'TRIAL_ACTIVE'
                     ? isExpiringSoon
-                      ? 'text-[#FFB020]'
-                      : 'text-[#19C8F5]'
+                      ? 'text-[#D2A052]'
+                      : 'text-[#6D9FC4]'
                     : accessMode === 'TRIAL_EXPIRED' || accessMode === 'TRIAL_REVOKED'
-                      ? 'text-[#FF4D62]'
-                      : 'text-[#91A4BD]'
+                      ? 'text-[#CF6464]'
+                      : 'text-[#8795A2]'
                 }`}
               >
                 {accessMode === 'TRIAL_ACTIVE'
@@ -722,7 +722,7 @@ export const AdminLicenseModal: React.FC<AdminLicenseModalProps> = ({
                       ? `${formatTrialDurationLabel(trialRecord.durationHours, 'short').toUpperCase()} ACCESS`
                       : '--:--:--'}
               </div>
-              <div className="text-[10px] text-[#91A4BD] truncate">
+              <div className="text-[10px] text-[#8795A2] truncate">
                 {expiresAtMs
                   ? `Expires: ${new Date(expiresAtMs).toLocaleTimeString()}`
                   : trialRecord?.maskedPin
@@ -732,14 +732,14 @@ export const AdminLicenseModal: React.FC<AdminLicenseModalProps> = ({
             </div>
 
             <div>
-              <div className="text-[10px] uppercase tracking-wider text-[#91A4BD]">
+              <div className="text-[10px] uppercase tracking-wider text-[#8795A2]">
                 Single-Device Binding (1/1)
               </div>
-              <div className="mt-1 flex items-center gap-1.5 text-[#EAF3FF]">
-                <Laptop className="h-3.5 w-3.5 shrink-0 text-[#19C8F5]" aria-hidden="true" />
+              <div className="mt-1 flex items-center gap-1.5 text-[#F0F0ED]">
+                <Laptop className="h-3.5 w-3.5 shrink-0 text-[#B8C1CA]" aria-hidden="true" />
                 <span className="truncate font-semibold">{workstationDeviceId}</span>
               </div>
-              <div className="mt-0.5 text-[10px] text-[#91A4BD] truncate">
+              <div className="mt-0.5 text-[10px] text-[#8795A2] truncate">
                 {trialRecord
                   ? `${trialRecord.boundDeviceLabel || 'Workstation'} · ${activeDeviceCount} device${activeDeviceCount === 1 ? '' : 's'} · ${activeTotalActivations} login${activeTotalActivations === 1 ? '' : 's'}`
                   : 'Unbound workstation'}
@@ -749,16 +749,16 @@ export const AdminLicenseModal: React.FC<AdminLicenseModalProps> = ({
 
           {/* Alerts / Lock Notice */}
           {lockNotice && !successMsg && (
-            <div className="flex items-start justify-between gap-2 rounded-md border border-[#FF4D62]/60 bg-[#FF4D62]/10 px-3 py-2.5 font-mono text-xs text-[#FFD1D8]">
+            <div className="flex items-start justify-between gap-2 rounded-md border border-[#CF6464]/60 bg-[#CF6464]/12 px-3 py-2.5 font-mono text-xs text-[#E59292]">
               <div className="flex items-start gap-2">
-                <Lock className="mt-0.5 h-4 w-4 shrink-0 text-[#FF4D62]" aria-hidden="true" />
+                <Lock className="mt-0.5 h-4 w-4 shrink-0 text-[#CF6464]" aria-hidden="true" />
                 <span>{lockNotice}</span>
               </div>
               <button
                 type="button"
                 onClick={clearLockNotice}
                 aria-label="Dismiss lock notice"
-                className="text-[#FFD1D8]/70 hover:text-white cursor-pointer"
+                className="text-[#E59292]/75 hover:text-[#F0F0ED] cursor-pointer"
               >
                 <X className="h-3.5 w-3.5" />
               </button>
@@ -766,15 +766,15 @@ export const AdminLicenseModal: React.FC<AdminLicenseModalProps> = ({
           )}
 
           {errorMsg && (
-            <div className="flex items-start gap-2 rounded-md border border-[#FF4D62]/60 bg-[#FF4D62]/10 px-3 py-2.5 font-mono text-xs text-[#FFD1D8]">
-              <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-[#FF4D62]" aria-hidden="true" />
+            <div className="flex items-start gap-2 rounded-md border border-[#CF6464]/60 bg-[#CF6464]/12 px-3 py-2.5 font-mono text-xs text-[#E59292]">
+              <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-[#CF6464]" aria-hidden="true" />
               <span>{errorMsg}</span>
             </div>
           )}
 
           {successMsg && (
-            <div className="flex items-start gap-2 rounded-md border border-[#20D889]/60 bg-[#20D889]/10 px-3 py-2.5 font-mono text-xs text-[#B7FCE0]">
-              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#20D889]" aria-hidden="true" />
+            <div className="flex items-start gap-2 rounded-md border border-[#4D9A78]/60 bg-[#4D9A78]/12 px-3 py-2.5 font-mono text-xs text-[#7BC4A3]">
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#4D9A78]" aria-hidden="true" />
               <span>{successMsg}</span>
             </div>
           )}
@@ -785,12 +785,12 @@ export const AdminLicenseModal: React.FC<AdminLicenseModalProps> = ({
               onSubmit={handleRedeemTrialPin}
               className="grid grid-cols-1 lg:grid-cols-12 gap-4"
             >
-              <div className="lg:col-span-7 space-y-3.5 rounded-md border border-[#203653] bg-[#0E192A] p-4">
+              <div className="lg:col-span-7 space-y-3.5 rounded-md border border-[#384550] bg-[#18222C] p-4">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-hud text-xs font-bold uppercase tracking-[0.1em] text-[#19C8F5]">
+                  <span className="font-hud text-xs font-bold uppercase tracking-[0.1em] text-[#B58A58]">
                     Enter 8-Digit Trial PIN
                   </span>
-                  <span className="font-mono text-[10px] text-[#91A4BD]">
+                  <span className="font-mono text-[10px] text-[#8795A2]">
                     Format: XXXX-XXXX · 1 Device Limit
                   </span>
                 </div>
@@ -798,7 +798,7 @@ export const AdminLicenseModal: React.FC<AdminLicenseModalProps> = ({
                 {/* Segmented Digit Display + Direct Keyboard Input */}
                 <div className="space-y-2">
                   <div
-                    className="flex items-center justify-center gap-1.5 sm:gap-2 rounded-md border border-[#203653] bg-[#060B14] px-3 py-3"
+                    className="flex items-center justify-center gap-1.5 sm:gap-2 rounded-md border border-[#384550] bg-[#111820] px-3 py-3"
                     aria-label="8-digit PIN display"
                   >
                     {formattedDisplaySlots.slice(0, 4).map((digit, i) => (
@@ -806,21 +806,21 @@ export const AdminLicenseModal: React.FC<AdminLicenseModalProps> = ({
                         key={`s1-${i}`}
                         className={`flex h-11 w-9 sm:w-10 items-center justify-center rounded border font-mono text-xl font-bold tabular-nums transition-colors ${
                           digit !== '•'
-                            ? 'border-[#19C8F5] bg-[#19C8F5]/12 text-white'
-                            : 'border-[#203653] bg-[#0A1220] text-[#91A4BD]/45'
+                            ? 'border-[#B58A58] bg-[#263440] text-[#F0F0ED]'
+                            : 'border-[#303D48] bg-[#18222C] text-[#8795A2]/50'
                         }`}
                       >
                         {digit}
                       </span>
                     ))}
-                    <span className="px-0.5 font-mono text-lg font-bold text-[#91A4BD]">-</span>
+                    <span className="px-0.5 font-mono text-lg font-bold text-[#8795A2]">-</span>
                     {formattedDisplaySlots.slice(4, 8).map((digit, i) => (
                       <span
                         key={`s2-${i}`}
                         className={`flex h-11 w-9 sm:w-10 items-center justify-center rounded border font-mono text-xl font-bold tabular-nums transition-colors ${
                           digit !== '•'
-                            ? 'border-[#19C8F5] bg-[#19C8F5]/12 text-white'
-                            : 'border-[#203653] bg-[#0A1220] text-[#91A4BD]/45'
+                            ? 'border-[#B58A58] bg-[#263440] text-[#F0F0ED]'
+                            : 'border-[#303D48] bg-[#18222C] text-[#8795A2]/50'
                         }`}
                       >
                         {digit}
@@ -836,13 +836,13 @@ export const AdminLicenseModal: React.FC<AdminLicenseModalProps> = ({
                     onChange={handleRawPinInputChange}
                     placeholder="Type or paste 8-digit PIN (e.g. 48291034)"
                     aria-label="8-digit numeric trial PIN input"
-                    className="w-full rounded-md border border-[#203653] bg-[#060B14] px-3 py-2 font-mono text-xs tracking-[0.18em] text-[#EAF3FF] placeholder:tracking-normal placeholder:text-[#91A4BD]/60 focus:border-[#19C8F5] focus:outline-none"
+                    className="w-full rounded-md border border-[#384550] bg-[#111820] px-3 py-2 font-mono text-xs tracking-[0.18em] text-[#F0F0ED] placeholder:tracking-normal placeholder:text-[#8795A2] focus:border-[#B58A58] focus:outline-none"
                   />
                 </div>
 
                 {/* Workstation Label */}
                 <div>
-                  <label className="mb-1 block font-mono text-[10px] uppercase tracking-wider text-[#91A4BD]">
+                  <label className="mb-1 block font-mono text-[10px] uppercase tracking-wider text-[#8795A2]">
                     Workstation Label (Single-Device Lock)
                   </label>
                   <input
@@ -850,24 +850,24 @@ export const AdminLicenseModal: React.FC<AdminLicenseModalProps> = ({
                     value={deviceLabelInput}
                     onChange={(e) => setDeviceLabelInput(e.target.value)}
                     placeholder="Shop Bench Terminal #1"
-                    className="w-full rounded-md border border-[#203653] bg-[#060B14] px-3 py-2 font-mono text-xs text-[#EAF3FF] focus:border-[#19C8F5] focus:outline-none"
+                    className="w-full rounded-md border border-[#384550] bg-[#111820] px-3 py-2 font-mono text-xs text-[#F0F0ED] focus:border-[#B58A58] focus:outline-none"
                   />
                 </div>
 
                 <button
                   type="submit"
                   disabled={loading || pinDigits.length !== 8}
-                  className="hw-btn inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-md border border-[#19C8F5]/75 bg-[#19C8F5]/18 px-4 py-2.5 font-hud text-xs font-bold uppercase tracking-[0.12em] text-[#EAF3FF] hover:bg-[#19C8F5]/28 disabled:opacity-45 cursor-pointer"
+                  className="hw-btn inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-md border border-[#B58A58]/75 bg-[#263440] px-4 py-2.5 font-hud text-xs font-bold uppercase tracking-[0.12em] text-[#F0F0ED] hover:bg-[#303D48] disabled:opacity-45 cursor-pointer"
                 >
-                  <Sparkles className="h-4 w-4 text-[#19C8F5]" aria-hidden="true" />
+                  <Sparkles className="h-4 w-4 text-[#B58A58]" aria-hidden="true" />
                   <span>{loading ? 'Verifying PIN...' : 'Unlock Full Pro Trial'}</span>
                 </button>
               </div>
 
               {/* Right Column: Touch Keypad + Scope Guidance */}
-              <div className="lg:col-span-5 flex flex-col justify-between gap-3 rounded-md border border-[#203653] bg-[#0E192A] p-4">
+              <div className="lg:col-span-5 flex flex-col justify-between gap-3 rounded-md border border-[#384550] bg-[#18222C] p-4">
                 <div>
-                  <div className="mb-2 flex items-center justify-between font-mono text-[10px] uppercase tracking-wider text-[#91A4BD]">
+                  <div className="mb-2 flex items-center justify-between font-mono text-[10px] uppercase tracking-wider text-[#8795A2]">
                     <span>Numeric PIN Keypad</span>
                     <span>{pinDigits.length}/8 Digits</span>
                   </div>
@@ -882,8 +882,8 @@ export const AdminLicenseModal: React.FC<AdminLicenseModalProps> = ({
                           onClick={() => handleKeypadPress(keyItem.value)}
                           className={`min-h-[46px] rounded-md border font-mono text-sm font-bold transition active:scale-95 cursor-pointer flex items-center justify-center ${
                             isAction
-                              ? 'border-[#203653] bg-[#09101C] text-[#91A4BD] hover:border-[#FFB020]/60 hover:text-[#FFB020]'
-                              : 'border-[#203653] bg-[#060B14] text-[#EAF3FF] hover:border-[#19C8F5]/75 hover:bg-[#132238]'
+                              ? 'border-[#384550] bg-[#202B35] text-[#8795A2] hover:border-[#D2A052]/60 hover:text-[#E4BA75]'
+                              : 'border-[#384550] bg-[#111820] text-[#F0F0ED] hover:border-[#B58A58]/75 hover:bg-[#263440]'
                           }`}
                         >
                           {keyItem.value === 'BACKSPACE' ? (
@@ -897,8 +897,8 @@ export const AdminLicenseModal: React.FC<AdminLicenseModalProps> = ({
                   </div>
                 </div>
 
-                <div className="rounded-md border border-[#203653] bg-[#060B14] p-3 font-mono text-[11px] space-y-1 text-[#91A4BD]">
-                  <div className="font-bold uppercase text-[#EAF3FF]">Trial Access Policy</div>
+                <div className="rounded-md border border-[#303D48] bg-[#111820] p-3 font-mono text-[11px] space-y-1 text-[#8795A2]">
+                  <div className="font-bold uppercase text-[#F0F0ED]">Trial Access Policy</div>
                   <p>• Grants Full Pro AI Vision, Grounded OEM Search, Chat &amp; all Exports for 3h–6h or 30d–1y.</p>
                   <p>• Countdown starts on first login and locks strictly to this 1 workstation.</p>
                   <p>• On expiry, AI &amp; exports lock immediately while bench wiring stays safe.</p>
@@ -912,17 +912,17 @@ export const AdminLicenseModal: React.FC<AdminLicenseModalProps> = ({
             <div className="space-y-4">
               {!hasAdminRights ? (
                 adminConfig === null ? (
-                  <div className="mx-auto max-w-md rounded-md border border-[#203653] bg-[#0E192A] p-5 text-center font-mono text-xs text-[#91A4BD]">
+                  <div className="mx-auto max-w-md rounded-md border border-[#384550] bg-[#18222C] p-5 text-center font-mono text-xs text-[#8795A2]">
                     Checking server Master Admin PIN configuration...
                   </div>
                 ) : adminConfig.setupEnabled && !adminConfig.pinInitialized ? (
                   <form
                     onSubmit={handleFirstRunAdminSetup}
-                    className="mx-auto max-w-lg space-y-3 rounded-md border border-[#FFB020]/50 bg-[#0E192A] p-4"
+                    className="mx-auto max-w-lg space-y-3 rounded-md border border-[#D2A052]/55 bg-[#18222C] p-4"
                   >
-                    <div className="flex items-center justify-between gap-2 text-[#FFB020]">
+                    <div className="flex items-center justify-between gap-2 text-[#E4BA75]">
                       <div className="flex items-center gap-2">
-                        <ShieldCheck className="h-5 w-5" aria-hidden="true" />
+                        <ShieldCheck className="h-5 w-5 text-[#B58A58]" aria-hidden="true" />
                         <h3 className="font-hud text-sm font-bold uppercase tracking-wider">
                           First-Run Master Admin PIN Setup
                         </h3>
@@ -930,19 +930,19 @@ export const AdminLicenseModal: React.FC<AdminLicenseModalProps> = ({
                       <button
                         type="button"
                         onClick={() => setShowMasterPin((v) => !v)}
-                        className="inline-flex items-center gap-1 rounded border border-[#203653] bg-[#060B14] px-2 py-1 font-mono text-[10px] text-[#91A4BD] hover:text-white cursor-pointer"
+                        className="inline-flex items-center gap-1 rounded border border-[#384550] bg-[#111820] px-2 py-1 font-mono text-[10px] text-[#AEB9C4] hover:text-[#F0F0ED] cursor-pointer"
                       >
                         {showMasterPin ? <EyeOff className="h-3 w-3" /> : <Eye className="h-3 w-3" />}
                         <span>{showMasterPin ? 'Hide' : 'Show'}</span>
                       </button>
                     </div>
-                    <p className="font-mono text-xs text-[#91A4BD]">
-                      No <code className="text-[#EAF3FF]">VECL_ADMIN_MASTER_PIN</code> environment secret
+                    <p className="font-mono text-xs text-[#AEB9C4]">
+                      No <code className="text-[#F0F0ED]">VECL_ADMIN_MASTER_PIN</code> environment secret
                       is set yet. Create a 6–12 digit Master Admin PIN now to lock administrator access.
                     </p>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                       <div>
-                        <label className="mb-1 block font-mono text-[10px] uppercase text-[#91A4BD]">
+                        <label className="mb-1 block font-mono text-[10px] uppercase text-[#8795A2]">
                           New Master PIN (6–12 Digits)
                         </label>
                         <input
@@ -952,11 +952,11 @@ export const AdminLicenseModal: React.FC<AdminLicenseModalProps> = ({
                           onChange={(e) => setMasterPinInput(e.target.value.replace(/\D/g, '').slice(0, 12))}
                           placeholder="e.g. 904812"
                           required
-                          className="w-full rounded-md border border-[#203653] bg-[#060B14] px-3 py-2 font-mono text-xs text-white focus:border-[#FFB020] focus:outline-none"
+                          className="w-full rounded-md border border-[#384550] bg-[#111820] px-3 py-2 font-mono text-xs text-[#F0F0ED] focus:border-[#B58A58] focus:outline-none"
                         />
                       </div>
                       <div>
-                        <label className="mb-1 block font-mono text-[10px] uppercase text-[#91A4BD]">
+                        <label className="mb-1 block font-mono text-[10px] uppercase text-[#8795A2]">
                           Confirm Master PIN
                         </label>
                         <input
@@ -966,35 +966,35 @@ export const AdminLicenseModal: React.FC<AdminLicenseModalProps> = ({
                           onChange={(e) => setSetupPinConfirm(e.target.value.replace(/\D/g, '').slice(0, 12))}
                           placeholder="Re-enter PIN"
                           required
-                          className="w-full rounded-md border border-[#203653] bg-[#060B14] px-3 py-2 font-mono text-xs text-white focus:border-[#FFB020] focus:outline-none"
+                          className="w-full rounded-md border border-[#384550] bg-[#111820] px-3 py-2 font-mono text-xs text-[#F0F0ED] focus:border-[#B58A58] focus:outline-none"
                         />
                       </div>
                     </div>
                     <button
                       type="submit"
                       disabled={loading}
-                      className="hw-btn inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-md border border-[#FFB020]/70 bg-[#FFB020]/18 px-4 py-2 font-hud text-xs font-bold uppercase tracking-wider text-[#FFB020] hover:bg-[#FFB020]/28 cursor-pointer"
+                      className="hw-btn inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-md border border-[#B58A58]/70 bg-[#263440] px-4 py-2 font-hud text-xs font-bold uppercase tracking-wider text-[#F0F0ED] hover:bg-[#303D48] cursor-pointer"
                     >
-                      <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+                      <ShieldCheck className="h-4 w-4 text-[#B58A58]" aria-hidden="true" />
                       <span>Save Master Admin PIN &amp; Unlock Console</span>
                     </button>
                   </form>
                 ) : !adminConfig.pinInitialized ? (
-                  <div className="mx-auto max-w-lg space-y-3 rounded-md border border-[#FFB020]/50 bg-[#1B1408] p-4">
-                    <div className="flex items-center gap-2 text-[#FFB020]">
-                      <ShieldAlert className="h-5 w-5 shrink-0" aria-hidden="true" />
+                  <div className="mx-auto max-w-lg space-y-3 rounded-md border border-[#D2A052]/55 bg-[#D2A052]/10 p-4">
+                    <div className="flex items-center gap-2 text-[#E4BA75]">
+                      <ShieldAlert className="h-5 w-5 shrink-0 text-[#D2A052]" aria-hidden="true" />
                       <h3 className="font-hud text-sm font-bold uppercase tracking-wider">
                         Master Admin PIN Not Configured
                       </h3>
                     </div>
-                    <p className="font-mono text-xs text-[#D9E8FA] leading-relaxed">
-                      First-run setup is disabled in this environment and <code className="text-[#FFB020]">VECL_ADMIN_MASTER_PIN</code> is not configured on the server yet. Set <code className="text-[#EAF3FF]">VECL_ADMIN_MASTER_PIN</code> in Settings &rarr; Secrets and restart the server.
+                    <p className="font-mono text-xs text-[#AEB9C4] leading-relaxed">
+                      First-run setup is disabled in this environment and <code className="text-[#E4BA75]">VECL_ADMIN_MASTER_PIN</code> is not configured on the server yet. Set <code className="text-[#F0F0ED]">VECL_ADMIN_MASTER_PIN</code> in Settings &rarr; Secrets and restart the server.
                     </p>
                     <button
                       type="button"
                       onClick={() => void refreshAllAccessData(true)}
                       disabled={loading}
-                      className="inline-flex min-h-[36px] items-center gap-1.5 rounded border border-[#FFB020]/60 bg-[#060B14] px-3 py-1.5 font-mono text-xs font-semibold text-[#FFB020] hover:bg-[#0E192A] cursor-pointer"
+                      className="inline-flex min-h-[36px] items-center gap-1.5 rounded border border-[#D2A052]/60 bg-[#111820] px-3 py-1.5 font-mono text-xs font-semibold text-[#E4BA75] hover:bg-[#202B35] cursor-pointer"
                     >
                       <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
                       <span>Re-check Server Config</span>
@@ -1003,26 +1003,26 @@ export const AdminLicenseModal: React.FC<AdminLicenseModalProps> = ({
                 ) : (
                   <form
                     onSubmit={handleAdminMasterLogin}
-                    className="mx-auto max-w-md space-y-3 rounded-md border border-[#203653] bg-[#0E192A] p-4"
+                    className="mx-auto max-w-md space-y-3 rounded-md border border-[#384550] bg-[#18222C] p-4"
                   >
-                    <div className="flex items-center gap-2 text-[#FFB020]">
+                    <div className="flex items-center gap-2 text-[#B58A58]">
                       <Lock className="h-4.5 w-4.5" aria-hidden="true" />
-                      <h3 className="font-hud text-sm font-bold uppercase tracking-wider">
+                      <h3 className="font-hud text-sm font-bold uppercase tracking-wider text-[#F0F0ED]">
                         Master Admin PIN Required
                       </h3>
                     </div>
-                    <p className="font-mono text-xs text-[#91A4BD]">
+                    <p className="font-mono text-xs text-[#AEB9C4]">
                       Enter the server Master Admin PIN to issue 3h–1y trial PINs, reset device locks, or revoke active trials.
                     </p>
                     {adminConfig.envPinPolicyError && (
-                      <div className="rounded-md border border-[#FFB020]/55 bg-[#1B1408] p-2.5 font-mono text-[11px] text-[#FFE0A3] leading-relaxed">
+                      <div className="rounded-md border border-[#D2A052]/55 bg-[#D2A052]/10 p-2.5 font-mono text-[11px] text-[#E4BA75] leading-relaxed">
                         {adminConfig.envPinPolicyError === 'ADMIN_ENV_PIN_TOO_WEAK'
                           ? 'Strict mode requires VECL_ADMIN_MASTER_PIN to be at least 10 characters (or set VECL_STRICT_PRODUCTION_SECRETS=false).'
                           : 'Strict mode requires VECL_LICENSE_HMAC_SECRET (32+ chars) in Settings → Secrets (or set VECL_STRICT_PRODUCTION_SECRETS=false).'}
                       </div>
                     )}
                     <div>
-                      <label className="mb-1 block font-mono text-[10px] uppercase text-[#91A4BD]">
+                      <label className="mb-1 block font-mono text-[10px] uppercase text-[#8795A2]">
                         Master Admin PIN
                       </label>
                       <div className="relative">
@@ -1034,13 +1034,13 @@ export const AdminLicenseModal: React.FC<AdminLicenseModalProps> = ({
                           onChange={(e) => setMasterPinInput(e.target.value)}
                           placeholder="Enter Master Admin PIN"
                           required
-                          className="w-full rounded-md border border-[#203653] bg-[#060B14] pl-3 pr-10 py-2.5 font-mono text-sm tracking-widest text-white focus:border-[#FFB020] focus:outline-none"
+                          className="w-full rounded-md border border-[#384550] bg-[#111820] pl-3 pr-10 py-2.5 font-mono text-sm tracking-widest text-[#F0F0ED] focus:border-[#B58A58] focus:outline-none"
                         />
                         <button
                           type="button"
                           onClick={() => setShowMasterPin((v) => !v)}
                           aria-label={showMasterPin ? 'Hide Master PIN' : 'Show Master PIN'}
-                          className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-[#91A4BD] hover:text-white cursor-pointer"
+                          className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-[#8795A2] hover:text-[#F0F0ED] cursor-pointer"
                         >
                           {showMasterPin ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                         </button>
@@ -1049,9 +1049,9 @@ export const AdminLicenseModal: React.FC<AdminLicenseModalProps> = ({
                     <button
                       type="submit"
                       disabled={loading || !masterPinInput.trim()}
-                      className="hw-btn inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-md border border-[#FFB020]/70 bg-[#FFB020]/18 px-4 py-2 font-hud text-xs font-bold uppercase tracking-wider text-[#FFB020] hover:bg-[#FFB020]/28 disabled:opacity-45 cursor-pointer"
+                      className="hw-btn inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-md border border-[#B58A58]/70 bg-[#263440] px-4 py-2 font-hud text-xs font-bold uppercase tracking-wider text-[#F0F0ED] hover:bg-[#303D48] disabled:opacity-45 cursor-pointer"
                     >
-                      <Unlock className="h-4 w-4" aria-hidden="true" />
+                      <Unlock className="h-4 w-4 text-[#B58A58]" aria-hidden="true" />
                       <span>{loading ? 'Verifying...' : 'Unlock Trial PIN Generator'}</span>
                     </button>
                   </form>
@@ -1061,14 +1061,14 @@ export const AdminLicenseModal: React.FC<AdminLicenseModalProps> = ({
                   {/* Generator Panel */}
                   <form
                     onSubmit={handleGenerateTrialPin}
-                    className="space-y-3 rounded-md border border-[#FFB020]/45 bg-[#0E192A] p-4"
+                    className="space-y-3 rounded-md border border-[#B58A58]/50 bg-[#18222C] p-4"
                   >
-                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#203653] pb-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#303D48] pb-2.5">
                       <div>
-                        <h3 className="font-hud text-xs font-bold uppercase tracking-[0.1em] text-[#FFB020]">
+                        <h3 className="font-hud text-xs font-bold uppercase tracking-[0.1em] text-[#B58A58]">
                           Generate 8-Digit Pro PIN (3h–6h &amp; 30d–1y · Single Device)
                         </h3>
-                        <p className="font-mono text-[10.5px] text-[#91A4BD]">
+                        <p className="font-mono text-[10.5px] text-[#8795A2]">
                           Countdown begins when the technician logs in. Plaintext PIN is revealed once.
                         </p>
                       </div>
@@ -1081,7 +1081,7 @@ export const AdminLicenseModal: React.FC<AdminLicenseModalProps> = ({
                                 setShowChangePinForm((v) => !v);
                                 setErrorMsg(null);
                               }}
-                              className="inline-flex items-center gap-1 rounded border border-[#203653] bg-[#060B14] px-2.5 py-1 font-mono text-[10px] font-semibold uppercase text-[#FFB020] hover:border-[#FFB020]/60 cursor-pointer whitespace-nowrap"
+                              className="inline-flex items-center gap-1 rounded border border-[#384550] bg-[#111820] px-2.5 py-1 font-mono text-[10px] font-semibold uppercase text-[#B58A58] hover:border-[#B58A58]/60 cursor-pointer whitespace-nowrap"
                             >
                               <KeyRound className="h-3 w-3" aria-hidden="true" />
                               <span>{showChangePinForm ? 'Cancel PIN Change' : 'Change Master PIN'}</span>
@@ -1090,7 +1090,7 @@ export const AdminLicenseModal: React.FC<AdminLicenseModalProps> = ({
                           <button
                             type="button"
                             onClick={handleLockAdminConsole}
-                            className="inline-flex items-center gap-1 rounded border border-[#203653] bg-[#060B14] px-2.5 py-1 font-mono text-[10px] font-semibold uppercase text-[#91A4BD] hover:border-[#FF4D62]/60 hover:text-[#FF4D62] cursor-pointer whitespace-nowrap"
+                            className="inline-flex items-center gap-1 rounded border border-[#384550] bg-[#111820] px-2.5 py-1 font-mono text-[10px] font-semibold uppercase text-[#8795A2] hover:border-[#CF6464]/60 hover:text-[#E59292] cursor-pointer whitespace-nowrap"
                           >
                             <LogOut className="h-3 w-3" aria-hidden="true" />
                             <span>Lock Admin</span>
@@ -1100,8 +1100,8 @@ export const AdminLicenseModal: React.FC<AdminLicenseModalProps> = ({
                     </div>
 
                     {isAdminUnlocked && showChangePinForm && !adminConfig?.masterEnvConfigured && (
-                      <div className="rounded-md border border-[#FFB020]/45 bg-[#060B14] p-3 space-y-2.5">
-                        <div className="font-mono text-[11px] font-bold uppercase text-[#FFB020]">
+                      <div className="rounded-md border border-[#B58A58]/45 bg-[#111820] p-3 space-y-2.5">
+                        <div className="font-mono text-[11px] font-bold uppercase text-[#B58A58]">
                           Rotate Claimed Master Admin PIN
                         </div>
                         <div className="grid grid-cols-1 sm:grid-cols-4 gap-2 items-center">
@@ -1110,7 +1110,7 @@ export const AdminLicenseModal: React.FC<AdminLicenseModalProps> = ({
                             value={currentPinInput}
                             onChange={(e) => setCurrentPinInput(e.target.value)}
                             placeholder="Current PIN"
-                            className="rounded border border-[#203653] bg-[#0A1220] px-2.5 py-1.5 font-mono text-xs text-white focus:border-[#FFB020] focus:outline-none"
+                            className="rounded border border-[#384550] bg-[#18222C] px-2.5 py-1.5 font-mono text-xs text-[#F0F0ED] focus:border-[#B58A58] focus:outline-none"
                           />
                           <input
                             type="password"
@@ -1118,7 +1118,7 @@ export const AdminLicenseModal: React.FC<AdminLicenseModalProps> = ({
                             value={newPinInput}
                             onChange={(e) => setNewPinInput(e.target.value.replace(/\D/g, '').slice(0, 12))}
                             placeholder="New PIN (6–12 digits)"
-                            className="rounded border border-[#203653] bg-[#0A1220] px-2.5 py-1.5 font-mono text-xs text-white focus:border-[#FFB020] focus:outline-none"
+                            className="rounded border border-[#384550] bg-[#18222C] px-2.5 py-1.5 font-mono text-xs text-[#F0F0ED] focus:border-[#B58A58] focus:outline-none"
                           />
                           <input
                             type="password"
@@ -1126,13 +1126,13 @@ export const AdminLicenseModal: React.FC<AdminLicenseModalProps> = ({
                             value={newPinConfirm}
                             onChange={(e) => setNewPinConfirm(e.target.value.replace(/\D/g, '').slice(0, 12))}
                             placeholder="Confirm New PIN"
-                            className="rounded border border-[#203653] bg-[#0A1220] px-2.5 py-1.5 font-mono text-xs text-white focus:border-[#FFB020] focus:outline-none"
+                            className="rounded border border-[#384550] bg-[#18222C] px-2.5 py-1.5 font-mono text-xs text-[#F0F0ED] focus:border-[#B58A58] focus:outline-none"
                           />
                           <button
                             type="button"
                             disabled={loading}
                             onClick={(e) => void handleChangeMasterPin(e)}
-                            className="min-h-[34px] rounded border border-[#FFB020]/70 bg-[#FFB020]/20 px-3 font-mono text-xs font-bold text-[#FFB020] hover:bg-[#FFB020]/30 disabled:opacity-45 cursor-pointer"
+                            className="min-h-[34px] rounded border border-[#B58A58]/70 bg-[#263440] px-3 font-mono text-xs font-bold text-[#F0F0ED] hover:bg-[#303D48] disabled:opacity-45 cursor-pointer"
                           >
                             {loading ? 'Saving...' : 'Update PIN'}
                           </button>
@@ -1142,7 +1142,7 @@ export const AdminLicenseModal: React.FC<AdminLicenseModalProps> = ({
 
                     <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
                       <div className="md:col-span-5">
-                        <label className="mb-1.5 block font-mono text-[10px] uppercase text-[#91A4BD]">
+                        <label className="mb-1.5 block font-mono text-[10px] uppercase text-[#AEB9C4]">
                           Duration Selection (Hours &amp; Long-Term)
                         </label>
                         <div className="grid grid-cols-4 gap-1.5">
@@ -1157,10 +1157,10 @@ export const AdminLicenseModal: React.FC<AdminLicenseModalProps> = ({
                                 onClick={() => setTrialDurationHours(preset.hours)}
                                 className={`min-h-[36px] rounded border px-1.5 font-mono text-[11px] font-bold tabular-nums transition cursor-pointer whitespace-nowrap ${
                                   selected
-                                    ? 'border-[#19C8F5] bg-[#19C8F5]/20 text-white'
+                                    ? 'border-[#B58A58] bg-[#263440] text-[#F0F0ED]'
                                     : preset.group === 'EXTENDED'
-                                      ? 'border-[#203653] bg-[#091220] text-[#D9E8FA] hover:border-[#19C8F5]/60'
-                                      : 'border-[#203653] bg-[#060B14] text-[#91A4BD] hover:border-[#19C8F5]/50'
+                                      ? 'border-[#384550] bg-[#18222C] text-[#F0F0ED] hover:border-[#B58A58]/70'
+                                      : 'border-[#384550] bg-[#111820] text-[#AEB9C4] hover:border-[#B8C1CA]/60 hover:text-[#F0F0ED]'
                                 }`}
                               >
                                 {preset.shortLabel}
@@ -1171,13 +1171,13 @@ export const AdminLicenseModal: React.FC<AdminLicenseModalProps> = ({
                       </div>
 
                       <div className="md:col-span-2">
-                        <label className="mb-1.5 block font-mono text-[10px] uppercase text-[#91A4BD]">
+                        <label className="mb-1.5 block font-mono text-[10px] uppercase text-[#AEB9C4]">
                           Pickup Window
                         </label>
                         <select
                           value={unusedPickupHours}
                           onChange={(e) => setUnusedPickupHours(Number(e.target.value))}
-                          className="w-full min-h-[38px] rounded border border-[#203653] bg-[#060B14] px-2.5 font-mono text-xs text-[#EAF3FF]"
+                          className="w-full min-h-[38px] rounded border border-[#384550] bg-[#111820] px-2.5 font-mono text-xs text-[#F0F0ED] focus:border-[#B58A58] focus:outline-none"
                         >
                           <option value={24}>24 Hours</option>
                           <option value={72}>72 Hours</option>
@@ -1187,7 +1187,7 @@ export const AdminLicenseModal: React.FC<AdminLicenseModalProps> = ({
                       </div>
 
                       <div className="md:col-span-3">
-                        <label className="mb-1.5 block font-mono text-[10px] uppercase text-[#91A4BD]">
+                        <label className="mb-1.5 block font-mono text-[10px] uppercase text-[#AEB9C4]">
                           Technician / Shop Note
                         </label>
                         <input
@@ -1195,7 +1195,7 @@ export const AdminLicenseModal: React.FC<AdminLicenseModalProps> = ({
                           value={trialNotesInput}
                           onChange={(e) => setTrialNotesInput(e.target.value)}
                           placeholder="e.g. Bay 2 Eval"
-                          className="w-full min-h-[38px] rounded border border-[#203653] bg-[#060B14] px-2.5 font-mono text-xs text-white focus:border-[#19C8F5] focus:outline-none"
+                          className="w-full min-h-[38px] rounded border border-[#384550] bg-[#111820] px-2.5 font-mono text-xs text-[#F0F0ED] placeholder:text-[#8795A2] focus:border-[#B58A58] focus:outline-none"
                         />
                       </div>
 
@@ -1203,28 +1203,28 @@ export const AdminLicenseModal: React.FC<AdminLicenseModalProps> = ({
                         <button
                           type="submit"
                           disabled={loading}
-                          className="hw-btn inline-flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded border border-[#FFB020]/75 bg-[#FFB020]/20 px-2.5 font-hud text-xs font-bold uppercase tracking-wider text-[#FFB020] hover:bg-[#FFB020]/30 cursor-pointer whitespace-nowrap"
+                          className="hw-btn inline-flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded border border-[#B58A58] bg-[#B58A58]/20 px-2.5 font-hud text-xs font-bold uppercase tracking-wider text-[#F0F0ED] hover:bg-[#B58A58]/30 cursor-pointer whitespace-nowrap"
                         >
-                          <PlusCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                          <PlusCircle className="h-3.5 w-3.5 shrink-0 text-[#B58A58]" aria-hidden="true" />
                           <span>Issue PIN</span>
                         </button>
                       </div>
                     </div>
 
                     {newlyGeneratedTrialPin && (
-                      <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-[#19C8F5] bg-[#19C8F5]/12 p-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-[#6D9FC4]/70 bg-[#6D9FC4]/12 p-3">
                         <div>
-                          <div className="font-mono text-[10px] font-bold uppercase text-[#19C8F5]">
+                          <div className="font-mono text-[10px] font-bold uppercase text-[#96BEDD]">
                             One-Time Plaintext 8-Digit Trial PIN (Copy Now)
                           </div>
-                          <div className="mt-0.5 font-mono text-2xl font-bold tracking-[0.22em] text-white tabular-nums">
+                          <div className="mt-0.5 font-mono text-2xl font-bold tracking-[0.22em] text-[#F0F0ED] tabular-nums">
                             {newlyGeneratedTrialPin}
                           </div>
                         </div>
                         <button
                           type="button"
                           onClick={() => void handleCopyText(newlyGeneratedTrialPin, 'Trial PIN')}
-                          className="inline-flex min-h-[38px] items-center gap-1.5 rounded border border-[#19C8F5] bg-[#060B14] px-3 py-1.5 font-mono text-xs font-bold text-[#19C8F5] hover:bg-[#19C8F5]/15 cursor-pointer"
+                          className="inline-flex min-h-[38px] items-center gap-1.5 rounded border border-[#6D9FC4]/70 bg-[#111820] px-3 py-1.5 font-mono text-xs font-bold text-[#96BEDD] hover:bg-[#6D9FC4]/15 cursor-pointer"
                         >
                           <Copy className="h-3.5 w-3.5" aria-hidden="true" />
                           <span>Copy PIN</span>
@@ -1234,15 +1234,15 @@ export const AdminLicenseModal: React.FC<AdminLicenseModalProps> = ({
                   </form>
 
                   {/* Secure Admin Audit Log & Usage Telemetry Dashboard */}
-                  <div className="space-y-3 rounded-md border border-[#203653] bg-[#0A1220] p-3.5">
-                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#203653] pb-2.5">
+                  <div className="space-y-3 rounded-md border border-[#384550] bg-[#18222C] p-3.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#303D48] pb-2.5">
                       <div className="flex items-center gap-2">
-                        <Activity className="h-4 w-4 text-[#19C8F5]" aria-hidden="true" />
+                        <Activity className="h-4 w-4 text-[#B58A58]" aria-hidden="true" />
                         <div>
-                          <h3 className="font-hud text-xs font-bold uppercase tracking-[0.1em] text-[#EAF3FF]">
+                          <h3 className="font-hud text-xs font-bold uppercase tracking-[0.1em] text-[#F0F0ED]">
                             Secure Admin Audit Log &amp; Usage History
                           </h3>
-                          <p className="font-mono text-[10px] text-[#91A4BD]">
+                          <p className="font-mono text-[10px] text-[#8795A2]">
                             Masked PINs only · Color status badges, remaining progress bars, immediate revocation &amp; CSV audit export
                           </p>
                         </div>
@@ -1262,7 +1262,7 @@ export const AdminLicenseModal: React.FC<AdminLicenseModalProps> = ({
                           data-testid="admin-import-logs-btn"
                           onClick={() => auditCsvFileInputRef.current?.click()}
                           disabled={importingAuditCsv || adminAuditLoading}
-                          className="inline-flex items-center gap-1.5 rounded border border-[#FFB020]/55 bg-[#FFB020]/12 px-2.5 py-1 font-mono text-[10px] font-bold uppercase text-[#FFB020] hover:bg-[#FFB020]/22 disabled:opacity-40 cursor-pointer whitespace-nowrap"
+                          className="inline-flex items-center gap-1.5 rounded border border-[#D2A052]/55 bg-[#D2A052]/12 px-2.5 py-1 font-mono text-[10px] font-bold uppercase text-[#E4BA75] hover:bg-[#D2A052]/22 disabled:opacity-40 cursor-pointer whitespace-nowrap"
                         >
                           <Upload
                             className={`h-3 w-3 ${importingAuditCsv ? 'animate-pulse' : ''}`}
@@ -1276,7 +1276,7 @@ export const AdminLicenseModal: React.FC<AdminLicenseModalProps> = ({
                           onClick={handleExportAuditCsv}
                           disabled={adminAuditTrials.length === 0 && adminAuditLog.length === 0}
                           title="Download sanitized CSV audit log (user IDs, emails, and device IDs scrubbed; PIN usage stats preserved)"
-                          className="inline-flex items-center gap-1.5 rounded border border-[#20D889]/55 bg-[#20D889]/12 px-2.5 py-1 font-mono text-[10px] font-bold uppercase text-[#20D889] hover:bg-[#20D889]/22 disabled:opacity-40 cursor-pointer whitespace-nowrap"
+                          className="inline-flex items-center gap-1.5 rounded border border-[#4D9A78]/55 bg-[#4D9A78]/12 px-2.5 py-1 font-mono text-[10px] font-bold uppercase text-[#7BC4A3] hover:bg-[#4D9A78]/22 disabled:opacity-40 cursor-pointer whitespace-nowrap"
                         >
                           <Download className="h-3 w-3" aria-hidden="true" />
                           <span>Export Logs</span>
@@ -1285,7 +1285,7 @@ export const AdminLicenseModal: React.FC<AdminLicenseModalProps> = ({
                           type="button"
                           onClick={() => void loadAdminTrialRegistry()}
                           disabled={adminAuditLoading}
-                          className="inline-flex items-center gap-1.5 rounded border border-[#203653] bg-[#060B14] px-2.5 py-1 font-mono text-[10px] font-semibold uppercase text-[#19C8F5] hover:border-[#19C8F5]/70 cursor-pointer whitespace-nowrap"
+                          className="inline-flex items-center gap-1.5 rounded border border-[#384550] bg-[#111820] px-2.5 py-1 font-mono text-[10px] font-semibold uppercase text-[#B8C1CA] hover:border-[#B58A58]/70 hover:text-[#F0F0ED] cursor-pointer whitespace-nowrap"
                         >
                           <RefreshCw
                             className={`h-3 w-3 ${adminAuditLoading ? 'animate-spin' : ''}`}
@@ -1298,66 +1298,66 @@ export const AdminLicenseModal: React.FC<AdminLicenseModalProps> = ({
 
                     {/* Audit KPI Telemetry Strip */}
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 font-mono tabular-nums">
-                      <div className="rounded border border-[#203653] bg-[#060B14] px-2.5 py-2">
-                        <div className="text-[9.5px] uppercase tracking-wider text-[#91A4BD]">
+                      <div className="rounded border border-[#384550] bg-[#111820] px-2.5 py-2">
+                        <div className="text-[9.5px] uppercase tracking-wider text-[#8795A2]">
                           Issued PINs
                         </div>
-                        <div className="mt-0.5 text-base font-bold text-[#EAF3FF]">
+                        <div className="mt-0.5 text-base font-bold text-[#F0F0ED]">
                           {adminAuditSummary?.totalPins ?? adminAuditTrials.length}
                         </div>
-                        <div className="text-[9.5px] text-[#91A4BD]">
+                        <div className="text-[9.5px] text-[#AEB9C4]">
                           {adminAuditSummary?.unusedPins ?? 0} unused pickup
                         </div>
                       </div>
-                      <div className="rounded border border-[#203653] bg-[#060B14] px-2.5 py-2">
-                        <div className="text-[9.5px] uppercase tracking-wider text-[#91A4BD]">
+                      <div className="rounded border border-[#384550] bg-[#111820] px-2.5 py-2">
+                        <div className="text-[9.5px] uppercase tracking-wider text-[#8795A2]">
                           Active Trials
                         </div>
-                        <div className="mt-0.5 text-base font-bold text-[#20D889]">
+                        <div className="mt-0.5 text-base font-bold text-[#7BC4A3]">
                           {adminAuditSummary?.activePins ?? 0}
                         </div>
                         <div
                           className={`text-[9.5px] ${
                             (adminAuditSummary?.expiringSoonPins ?? 0) > 0
-                              ? 'text-[#FFB020]'
-                              : 'text-[#91A4BD]'
+                              ? 'text-[#E4BA75]'
+                              : 'text-[#AEB9C4]'
                           }`}
                         >
                           {adminAuditSummary?.expiringSoonPins ?? 0} expiring &lt;30m
                         </div>
                       </div>
-                      <div className="rounded border border-[#203653] bg-[#060B14] px-2.5 py-2">
-                        <div className="text-[9.5px] uppercase tracking-wider text-[#91A4BD]">
+                      <div className="rounded border border-[#384550] bg-[#111820] px-2.5 py-2">
+                        <div className="text-[9.5px] uppercase tracking-wider text-[#8795A2]">
                           Total Devices Used
                         </div>
-                        <div className="mt-0.5 text-base font-bold text-[#19C8F5]">
+                        <div className="mt-0.5 text-base font-bold text-[#B8C1CA]">
                           {adminAuditSummary?.totalUniqueDevicesUsed ?? 0}
                         </div>
-                        <div className="text-[9.5px] text-[#91A4BD]">
+                        <div className="text-[9.5px] text-[#AEB9C4]">
                           {adminAuditSummary?.totalActivations ?? 0} total logins
                         </div>
                       </div>
-                      <div className="rounded border border-[#203653] bg-[#060B14] px-2.5 py-2">
-                        <div className="text-[9.5px] uppercase tracking-wider text-[#91A4BD]">
+                      <div className="rounded border border-[#384550] bg-[#111820] px-2.5 py-2">
+                        <div className="text-[9.5px] uppercase tracking-wider text-[#8795A2]">
                           Expired / Revoked
                         </div>
-                        <div className="mt-0.5 text-base font-bold text-[#FF4D62]">
+                        <div className="mt-0.5 text-base font-bold text-[#E59292]">
                           {(adminAuditSummary?.expiredPins ?? 0) +
                             (adminAuditSummary?.revokedPins ?? 0)}
                         </div>
-                        <div className="text-[9.5px] text-[#91A4BD]">
+                        <div className="text-[9.5px] text-[#AEB9C4]">
                           {adminAuditSummary?.revokedPins ?? 0} manually revoked
                         </div>
                       </div>
                     </div>
 
                     {adminAuditError && (
-                      <div className="flex items-center justify-between gap-2 rounded border border-[#FF4D62]/60 bg-[#FF4D62]/10 px-3 py-2 font-mono text-[11px] text-[#FFD1D8]">
+                      <div className="flex items-center justify-between gap-2 rounded border border-[#CF6464]/60 bg-[#CF6464]/12 px-3 py-2 font-mono text-[11px] text-[#E59292]">
                         <span>{adminAuditError}</span>
                         <button
                           type="button"
                           onClick={() => void loadAdminTrialRegistry()}
-                          className="rounded border border-[#FF4D62]/70 px-2 py-0.5 text-[10px] font-bold uppercase hover:bg-[#FF4D62]/20 cursor-pointer whitespace-nowrap"
+                          className="rounded border border-[#CF6464]/70 px-2 py-0.5 text-[10px] font-bold uppercase hover:bg-[#CF6464]/20 cursor-pointer whitespace-nowrap"
                         >
                           Retry
                         </button>
@@ -1366,14 +1366,14 @@ export const AdminLicenseModal: React.FC<AdminLicenseModalProps> = ({
 
                     {/* View Toggle + Filters + Search */}
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex items-center gap-1 rounded border border-[#203653] bg-[#060B14] p-0.5 font-mono text-[10.5px]">
+                      <div className="flex items-center gap-1 rounded border border-[#384550] bg-[#111820] p-0.5 font-mono text-[10.5px]">
                         <button
                           type="button"
                           onClick={() => setAuditViewMode('REGISTRY')}
                           className={`rounded px-2.5 py-1 font-bold uppercase transition cursor-pointer whitespace-nowrap ${
                             auditViewMode === 'REGISTRY'
-                              ? 'bg-[#132238] text-[#19C8F5]'
-                              : 'text-[#91A4BD] hover:text-[#EAF3FF]'
+                              ? 'bg-[#263440] text-[#F0F0ED] border border-[#B58A58]/50'
+                              : 'text-[#AEB9C4] hover:text-[#F0F0ED]'
                           }`}
                         >
                           Recent PINs &amp; Usage ({adminAuditTrials.length})
@@ -1383,8 +1383,8 @@ export const AdminLicenseModal: React.FC<AdminLicenseModalProps> = ({
                           onClick={() => setAuditViewMode('AUDIT_STREAM')}
                           className={`rounded px-2.5 py-1 font-bold uppercase transition cursor-pointer whitespace-nowrap flex items-center gap-1 ${
                             auditViewMode === 'AUDIT_STREAM'
-                              ? 'bg-[#132238] text-[#FFB020]'
-                              : 'text-[#91A4BD] hover:text-[#EAF3FF]'
+                              ? 'bg-[#263440] text-[#E4BA75] border border-[#D2A052]/50'
+                              : 'text-[#AEB9C4] hover:text-[#F0F0ED]'
                           }`}
                         >
                           <History className="h-3 w-3" aria-hidden="true" />
@@ -1394,7 +1394,7 @@ export const AdminLicenseModal: React.FC<AdminLicenseModalProps> = ({
 
                       <div className="relative flex-1 min-w-[190px] max-w-xs">
                         <Search
-                          className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#91A4BD]"
+                          className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#8795A2]"
                           aria-hidden="true"
                         />
                         <input
@@ -1403,7 +1403,7 @@ export const AdminLicenseModal: React.FC<AdminLicenseModalProps> = ({
                           onChange={(e) => setAuditSearchQuery(e.target.value)}
                           placeholder="Filter masked PIN, device, note..."
                           aria-label="Filter trial audit records"
-                          className="w-full rounded border border-[#203653] bg-[#060B14] py-1.5 pl-8 pr-2.5 font-mono text-[11px] text-[#EAF3FF] placeholder:text-[#91A4BD]/60 focus:border-[#19C8F5] focus:outline-none"
+                          className="w-full rounded border border-[#384550] bg-[#111820] py-1.5 pl-8 pr-2.5 font-mono text-[11px] text-[#F0F0ED] placeholder:text-[#8795A2] focus:border-[#B58A58] focus:outline-none"
                         />
                       </div>
                     </div>
@@ -1421,8 +1421,8 @@ export const AdminLicenseModal: React.FC<AdminLicenseModalProps> = ({
                                   onClick={() => setRegistryStatusFilter(statusOpt)}
                                   className={`rounded border px-2 py-0.5 font-bold uppercase cursor-pointer whitespace-nowrap ${
                                     selected
-                                      ? 'border-[#19C8F5] bg-[#19C8F5]/15 text-[#19C8F5]'
-                                      : 'border-[#203653] bg-[#060B14] text-[#91A4BD] hover:text-[#EAF3FF]'
+                                      ? 'border-[#B58A58] bg-[#263440] text-[#F0F0ED]'
+                                      : 'border-[#384550] bg-[#111820] text-[#AEB9C4] hover:text-[#F0F0ED]'
                                   }`}
                                 >
                                   {statusOpt}
@@ -1432,10 +1432,10 @@ export const AdminLicenseModal: React.FC<AdminLicenseModalProps> = ({
                           )}
                         </div>
 
-                        <div className="overflow-x-auto rounded-md border border-[#203653] bg-[#0E192A]">
+                        <div className="overflow-x-auto rounded-md border border-[#384550] bg-[#202B35]">
                           <table className="w-full border-collapse text-left font-mono text-[11px] tabular-nums">
                             <thead>
-                              <tr className="border-b border-[#203653] bg-[#060B14] text-[10px] uppercase text-[#91A4BD]">
+                              <tr className="border-b border-[#384550] bg-[#111820] text-[10px] uppercase text-[#AEB9C4]">
                                 <th className="px-3 py-2">PIN &amp; Created</th>
                                 <th className="px-3 py-2">Status</th>
                                 <th className="px-3 py-2">Remaining / Expiry</th>
@@ -1443,16 +1443,16 @@ export const AdminLicenseModal: React.FC<AdminLicenseModalProps> = ({
                                 <th className="px-3 py-2 text-right">Actions</th>
                               </tr>
                             </thead>
-                            <tbody className="divide-y divide-[#203653]/70">
+                            <tbody className="divide-y divide-[#303D48]">
                               {adminAuditLoading && adminAuditTrials.length === 0 ? (
                                 <tr>
-                                  <td colSpan={5} className="px-3 py-5 text-center text-[#91A4BD]">
+                                  <td colSpan={5} className="px-3 py-5 text-center text-[#AEB9C4]">
                                     Loading encrypted trial PIN audit records...
                                   </td>
                                 </tr>
                               ) : filteredAdminTrials.length === 0 ? (
                                 <tr>
-                                  <td colSpan={5} className="px-3 py-5 text-center text-[#91A4BD]">
+                                  <td colSpan={5} className="px-3 py-5 text-center text-[#AEB9C4]">
                                     {adminAuditTrials.length === 0
                                       ? 'No trial PINs generated yet. Issue a 3h–1y PIN above.'
                                       : 'No trial PIN records match the current status or keyword filter.'}
@@ -1487,41 +1487,41 @@ export const AdminLicenseModal: React.FC<AdminLicenseModalProps> = ({
                                   const statusBadgeClass =
                                     tr.status === 'ACTIVE'
                                       ? isCrit
-                                        ? 'border-[#FF4D62]/65 bg-[#FF4D62]/15 text-[#FFD1D8]'
+                                        ? 'border-[#CF6464]/65 bg-[#CF6464]/12 text-[#E59292]'
                                         : isLow
-                                          ? 'border-[#FFB020]/55 bg-[#FFB020]/14 text-[#FFB020]'
-                                          : 'border-[#20D889]/50 bg-[#20D889]/12 text-[#20D889]'
+                                          ? 'border-[#D2A052]/60 bg-[#D2A052]/12 text-[#E4BA75]'
+                                          : 'border-[#4D9A78]/55 bg-[#4D9A78]/12 text-[#7BC4A3]'
                                       : tr.status === 'UNUSED'
-                                        ? 'border-[#19C8F5]/50 bg-[#19C8F5]/12 text-[#19C8F5]'
+                                        ? 'border-[#6D9FC4]/55 bg-[#6D9FC4]/15 text-[#96BEDD]'
                                         : tr.status === 'REVOKED'
-                                          ? 'border-[#FF4D62]/60 bg-[#FF4D62]/16 text-[#FFD1D8]'
-                                          : 'border-[#FF4D62]/45 bg-[#FF4D62]/10 text-[#FF8B99]';
+                                          ? 'border-[#CF6464]/65 bg-[#CF6464]/15 text-[#E59292]'
+                                          : 'border-[#CF6464]/50 bg-[#CF6464]/10 text-[#E59292]';
                                   const progressFillClass =
                                     tr.status === 'ACTIVE'
                                       ? isCrit
-                                        ? 'bg-[#FF4D62]'
+                                        ? 'bg-[#CF6464]'
                                         : isLow || remainingPct < 25
-                                          ? 'bg-[#FFB020]'
-                                          : 'bg-[#20D889]'
+                                          ? 'bg-[#D2A052]'
+                                          : 'bg-[#4D9A78]'
                                       : tr.status === 'UNUSED'
-                                        ? 'bg-[#19C8F5]/55'
-                                        : 'bg-[#FF4D62]/60';
+                                        ? 'bg-[#6D9FC4]/70'
+                                        : 'bg-[#CF6464]/60';
 
                                   return (
                                     <React.Fragment key={tr.trialId}>
-                                      <tr className="hover:bg-[#132238]/60 align-top">
-                                        <td className="px-3 py-2 font-bold text-[#EAF3FF]">
+                                      <tr className="hover:bg-[#263440]/60 align-top">
+                                        <td className="px-3 py-2 font-bold text-[#F0F0ED]">
                                           <div className="flex items-center gap-1.5">
                                             <span>{tr.maskedPin}</span>
-                                            <span className="text-[9.5px] font-normal text-[#19C8F5]">
+                                            <span className="text-[9.5px] font-normal text-[#B58A58]">
                                               ({formatTrialDurationLabel(tr.durationHours, 'short')})
                                             </span>
                                           </div>
-                                          <div className="text-[9.5px] font-normal text-[#91A4BD]">
+                                          <div className="text-[9.5px] font-normal text-[#8795A2]">
                                             Created: {formatDate(tr.createdAtMs)}
                                           </div>
                                           {tr.notes && (
-                                            <div className="text-[10px] font-normal text-[#D9E8FA] mt-0.5">
+                                            <div className="text-[10px] font-normal text-[#AEB9C4] mt-0.5">
                                               {tr.notes}
                                             </div>
                                           )}
@@ -1557,7 +1557,7 @@ export const AdminLicenseModal: React.FC<AdminLicenseModalProps> = ({
                                             </span>
                                           </span>
                                           {tr.revokeReason && tr.status === 'REVOKED' && (
-                                            <div className="mt-1 max-w-[140px] truncate text-[9.5px] font-normal text-[#FFD1D8]">
+                                            <div className="mt-1 max-w-[140px] truncate text-[9.5px] font-normal text-[#E59292]">
                                               {tr.revokeReason}
                                             </div>
                                           )}
@@ -1569,10 +1569,10 @@ export const AdminLicenseModal: React.FC<AdminLicenseModalProps> = ({
                                                 <span
                                                   className={`inline-flex items-center gap-1 font-bold ${
                                                     isCrit
-                                                      ? 'text-[#FF4D62]'
+                                                      ? 'text-[#E59292]'
                                                       : isLow
-                                                        ? 'text-[#FFB020]'
-                                                        : 'text-[#19C8F5]'
+                                                        ? 'text-[#E4BA75]'
+                                                        : 'text-[#7BC4A3]'
                                                   }`}
                                                 >
                                                   <Clock className="h-3 w-3 shrink-0" />
@@ -1580,7 +1580,7 @@ export const AdminLicenseModal: React.FC<AdminLicenseModalProps> = ({
                                                     {formatTrialCountdown(liveRemSec)} left
                                                   </span>
                                                 </span>
-                                                <span className="text-[9.5px] text-[#91A4BD]">
+                                                <span className="text-[9.5px] text-[#AEB9C4]">
                                                   {remainingPct}%
                                                 </span>
                                               </div>
@@ -1590,19 +1590,19 @@ export const AdminLicenseModal: React.FC<AdminLicenseModalProps> = ({
                                                 aria-valuenow={remainingPct}
                                                 aria-valuemin={0}
                                                 aria-valuemax={100}
-                                                className="h-1.5 w-full overflow-hidden rounded-full border border-[#203653] bg-[#060B14]"
+                                                className="h-1.5 w-full overflow-hidden rounded-full border border-[#384550] bg-[#111820]"
                                               >
                                                 <div
                                                   className={`h-full transition-[width] duration-300 ${progressFillClass}`}
                                                   style={{ width: `${remainingPct}%` }}
                                                 />
                                               </div>
-                                              <div className="text-[9.5px] text-[#91A4BD]">
+                                              <div className="text-[9.5px] text-[#8795A2]">
                                                 Ends: {formatDate(tr.expiresAtMs)}
                                               </div>
                                             </div>
                                           ) : tr.status === 'UNUSED' ? (
-                                            <div className="space-y-1 text-[10px] text-[#91A4BD]">
+                                            <div className="space-y-1 text-[10px] text-[#AEB9C4]">
                                               <div className="flex items-center justify-between gap-2">
                                                 <span>
                                                   Full{' '}
@@ -1619,23 +1619,23 @@ export const AdminLicenseModal: React.FC<AdminLicenseModalProps> = ({
                                                 aria-valuenow={100}
                                                 aria-valuemin={0}
                                                 aria-valuemax={100}
-                                                className="h-1.5 w-full overflow-hidden rounded-full border border-[#203653] bg-[#060B14]"
+                                                className="h-1.5 w-full overflow-hidden rounded-full border border-[#384550] bg-[#111820]"
                                               >
                                                 <div
                                                   className={`h-full ${progressFillClass}`}
                                                   style={{ width: '100%' }}
                                                 />
                                               </div>
-                                              <div className="text-[9.5px]">
+                                              <div className="text-[9.5px] text-[#8795A2]">
                                                 Pickup by{' '}
                                                 {new Date(tr.unusedExpiresAtMs).toLocaleDateString()}
                                               </div>
                                             </div>
                                           ) : (
-                                            <div className="space-y-1 text-[10px] text-[#91A4BD]">
+                                            <div className="space-y-1 text-[10px] text-[#AEB9C4]">
                                               <div className="flex items-center justify-between gap-2">
                                                 <span>00:00:00 left</span>
-                                                <span className="text-[#FF4D62]">0%</span>
+                                                <span className="text-[#E59292]">0%</span>
                                               </div>
                                               <div
                                                 role="progressbar"
@@ -1643,14 +1643,14 @@ export const AdminLicenseModal: React.FC<AdminLicenseModalProps> = ({
                                                 aria-valuenow={0}
                                                 aria-valuemin={0}
                                                 aria-valuemax={100}
-                                                className="h-1.5 w-full overflow-hidden rounded-full border border-[#203653] bg-[#060B14]"
+                                                className="h-1.5 w-full overflow-hidden rounded-full border border-[#384550] bg-[#111820]"
                                               >
                                                 <div
                                                   className={`h-full ${progressFillClass}`}
                                                   style={{ width: '0%' }}
                                                 />
                                               </div>
-                                              <div className="text-[9.5px]">
+                                              <div className="text-[9.5px] text-[#8795A2]">
                                                 {tr.activatedAtMs
                                                   ? formatDate(tr.expiresAtMs)
                                                   : 'Unused expired'}
@@ -1658,24 +1658,24 @@ export const AdminLicenseModal: React.FC<AdminLicenseModalProps> = ({
                                             </div>
                                           )}
                                         </td>
-                                        <td className="px-3 py-2 text-[#91A4BD]">
+                                        <td className="px-3 py-2 text-[#AEB9C4]">
                                           <div>
                                             <span
                                               className={
                                                 tr.boundDeviceId
-                                                  ? 'text-[#EAF3FF] font-semibold'
-                                                  : 'text-[#91A4BD]'
+                                                  ? 'text-[#F0F0ED] font-semibold'
+                                                  : 'text-[#AEB9C4]'
                                               }
                                             >
                                               {tr.boundDeviceId ? '1/1 Bound' : '0/1 Unbound'}
                                             </span>
                                             {' · '}
-                                            <span className="text-[#19C8F5]">
+                                            <span className="text-[#B8C1CA]">
                                               {tr.totalDevicesUsed} total device
                                               {tr.totalDevicesUsed === 1 ? '' : 's'}
                                             </span>
                                           </div>
-                                          <div className="text-[9.5px] truncate max-w-[180px]">
+                                          <div className="text-[9.5px] truncate max-w-[180px] text-[#8795A2]">
                                             {tr.boundDeviceLabel ||
                                               `${tr.totalActivations} login${tr.totalActivations === 1 ? '' : 's'} recorded`}
                                           </div>
@@ -1688,7 +1688,7 @@ export const AdminLicenseModal: React.FC<AdminLicenseModalProps> = ({
                                                   [tr.trialId]: !prev[tr.trialId],
                                                 }))
                                               }
-                                              className="mt-1 inline-flex items-center gap-1 rounded border border-[#203653] bg-[#060B14] px-1.5 py-0.5 text-[9.5px] text-[#EAF3FF] hover:border-[#19C8F5]/60 cursor-pointer whitespace-nowrap"
+                                              className="mt-1 inline-flex items-center gap-1 rounded border border-[#384550] bg-[#111820] px-1.5 py-0.5 text-[9.5px] text-[#F0F0ED] hover:border-[#B58A58]/60 cursor-pointer whitespace-nowrap"
                                             >
                                               {isExpanded ? (
                                                 <ChevronUp className="h-3 w-3" />
@@ -1709,7 +1709,7 @@ export const AdminLicenseModal: React.FC<AdminLicenseModalProps> = ({
                                                 onClick={() =>
                                                   void handleResetTrialDevice(tr.trialId)
                                                 }
-                                                className="inline-flex items-center gap-1 rounded border border-[#19C8F5]/50 bg-[#19C8F5]/12 px-2 py-1 text-[10px] font-bold text-[#19C8F5] hover:bg-[#19C8F5]/22 cursor-pointer whitespace-nowrap"
+                                                className="inline-flex items-center gap-1 rounded border border-[#6D9FC4]/55 bg-[#6D9FC4]/15 px-2 py-1 text-[10px] font-bold text-[#96BEDD] hover:bg-[#6D9FC4]/25 cursor-pointer whitespace-nowrap"
                                               >
                                                 <RotateCcw className="h-3 w-3" />
                                                 <span>Reset Dev</span>
@@ -1721,8 +1721,8 @@ export const AdminLicenseModal: React.FC<AdminLicenseModalProps> = ({
                                               onClick={() => void handleToggleTrialRevoke(tr)}
                                               className={`inline-flex items-center gap-1 rounded border px-2 py-1 text-[10px] font-bold cursor-pointer whitespace-nowrap ${
                                                 tr.status === 'REVOKED'
-                                                  ? 'border-[#FFB020]/60 bg-[#FFB020]/15 text-[#FFB020] hover:bg-[#FFB020]/25'
-                                                  : 'border-[#FF4D62]/65 bg-[#FF4D62]/15 text-[#FF4D62] hover:bg-[#FF4D62]/25'
+                                                  ? 'border-[#D2A052]/60 bg-[#D2A052]/15 text-[#E4BA75] hover:bg-[#D2A052]/25'
+                                                  : 'border-[#CF6464]/65 bg-[#CF6464]/15 text-[#E59292] hover:bg-[#CF6464]/25'
                                               }`}
                                             >
                                               {tr.status === 'REVOKED' ? (
@@ -1738,9 +1738,9 @@ export const AdminLicenseModal: React.FC<AdminLicenseModalProps> = ({
                                         </td>
                                       </tr>
                                       {isExpanded && tr.usageHistory.length > 0 && (
-                                        <tr className="bg-[#060B14]/90">
+                                        <tr className="bg-[#111820]/90">
                                           <td colSpan={5} className="px-4 py-2.5">
-                                            <div className="mb-1.5 flex items-center justify-between text-[10px] uppercase tracking-wider text-[#91A4BD]">
+                                            <div className="mb-1.5 flex items-center justify-between text-[10px] uppercase tracking-wider text-[#AEB9C4]">
                                               <span>
                                                 Cumulative Device Bind &amp; Usage History (
                                                 {tr.totalDevicesUsed} Unique · {tr.totalActivations}{' '}
@@ -1751,26 +1751,26 @@ export const AdminLicenseModal: React.FC<AdminLicenseModalProps> = ({
                                               {tr.usageHistory.map((dev, idx) => (
                                                 <div
                                                   key={`${tr.trialId}-${dev.maskedDeviceId}-${idx}`}
-                                                  className="flex items-center justify-between gap-2 rounded border border-[#203653] bg-[#0A1220] px-2.5 py-1.5 text-[10px]"
+                                                  className="flex items-center justify-between gap-2 rounded border border-[#384550] bg-[#18222C] px-2.5 py-1.5 text-[10px]"
                                                 >
                                                   <div className="min-w-0">
-                                                    <div className="flex items-center gap-1.5 font-semibold text-[#EAF3FF] truncate">
-                                                      <Laptop className="h-3 w-3 shrink-0 text-[#19C8F5]" />
+                                                    <div className="flex items-center gap-1.5 font-semibold text-[#F0F0ED] truncate">
+                                                      <Laptop className="h-3 w-3 shrink-0 text-[#B8C1CA]" />
                                                       <span className="truncate">
                                                         {dev.deviceLabel}
                                                       </span>
                                                       {dev.isCurrentlyBound && (
-                                                        <span className="text-[#20D889] text-[9px] uppercase">
+                                                        <span className="text-[#7BC4A3] text-[9px] uppercase">
                                                           [Active]
                                                         </span>
                                                       )}
                                                     </div>
-                                                    <div className="text-[#91A4BD]">
+                                                    <div className="text-[#8795A2]">
                                                       ID: {dev.maskedDeviceId} · Last:{' '}
                                                       {new Date(dev.lastSeenAtMs).toLocaleString()}
                                                     </div>
                                                   </div>
-                                                  <div className="shrink-0 text-right text-[#19C8F5] font-bold">
+                                                  <div className="shrink-0 text-right text-[#B58A58] font-bold">
                                                     {dev.activationCount}x
                                                   </div>
                                                 </div>
@@ -1811,8 +1811,8 @@ export const AdminLicenseModal: React.FC<AdminLicenseModalProps> = ({
                                 onClick={() => setAuditEventFilter(evtOpt)}
                                 className={`rounded border px-2 py-0.5 font-bold uppercase cursor-pointer whitespace-nowrap ${
                                   selected
-                                    ? 'border-[#FFB020] bg-[#FFB020]/15 text-[#FFB020]'
-                                    : 'border-[#203653] bg-[#060B14] text-[#91A4BD] hover:text-[#EAF3FF]'
+                                    ? 'border-[#D2A052] bg-[#D2A052]/15 text-[#E4BA75]'
+                                    : 'border-[#384550] bg-[#111820] text-[#AEB9C4] hover:text-[#F0F0ED]'
                                 }`}
                               >
                                 {evtOpt.replace('_', ' ')}
@@ -1821,10 +1821,10 @@ export const AdminLicenseModal: React.FC<AdminLicenseModalProps> = ({
                           })}
                         </div>
 
-                        <div className="overflow-x-auto rounded-md border border-[#203653] bg-[#0E192A]">
+                        <div className="overflow-x-auto rounded-md border border-[#384550] bg-[#202B35]">
                           <table className="w-full border-collapse text-left font-mono text-[10.5px] tabular-nums">
                             <thead>
-                              <tr className="border-b border-[#203653] bg-[#060B14] text-[10px] uppercase text-[#91A4BD]">
+                              <tr className="border-b border-[#384550] bg-[#111820] text-[10px] uppercase text-[#AEB9C4]">
                                 <th className="px-3 py-2">Timestamp</th>
                                 <th className="px-3 py-2">Event</th>
                                 <th className="px-3 py-2">PIN</th>
@@ -1832,50 +1832,50 @@ export const AdminLicenseModal: React.FC<AdminLicenseModalProps> = ({
                                 <th className="px-3 py-2">Audit Detail</th>
                               </tr>
                             </thead>
-                            <tbody className="divide-y divide-[#203653]/70">
+                            <tbody className="divide-y divide-[#303D48]">
                               {filteredAuditLog.length === 0 ? (
                                 <tr>
-                                  <td colSpan={5} className="px-3 py-5 text-center text-[#91A4BD]">
+                                  <td colSpan={5} className="px-3 py-5 text-center text-[#AEB9C4]">
                                     No audit log events match the active filter.
                                   </td>
                                 </tr>
                               ) : (
                                 filteredAuditLog.map((evt) => (
-                                  <tr key={evt.eventId} className="hover:bg-[#132238]/60 align-top">
-                                    <td className="px-3 py-2 whitespace-nowrap text-[#91A4BD]">
+                                  <tr key={evt.eventId} className="hover:bg-[#263440]/60 align-top">
+                                    <td className="px-3 py-2 whitespace-nowrap text-[#8795A2]">
                                       {new Date(evt.timestampMs).toLocaleString()}
                                     </td>
                                     <td className="px-3 py-2 whitespace-nowrap font-bold">
                                       <span
                                         className={
                                           evt.eventType === 'REVOKED'
-                                            ? 'text-[#FF4D62]'
+                                            ? 'text-[#E59292]'
                                             : evt.eventType === 'GENERATED'
-                                              ? 'text-[#FFB020]'
+                                              ? 'text-[#E4BA75]'
                                               : evt.eventType === 'ACTIVATED' ||
                                                   evt.eventType === 'RESTORED'
-                                                ? 'text-[#20D889]'
-                                                : 'text-[#19C8F5]'
+                                                ? 'text-[#7BC4A3]'
+                                                : 'text-[#96BEDD]'
                                         }
                                       >
                                         {evt.eventType.replace('_', ' ')}
                                       </span>
                                     </td>
-                                    <td className="px-3 py-2 whitespace-nowrap text-[#EAF3FF]">
+                                    <td className="px-3 py-2 whitespace-nowrap text-[#F0F0ED]">
                                       {evt.maskedPin}{' '}
-                                      <span className="text-[#91A4BD]">
+                                      <span className="text-[#AEB9C4]">
                                         ({formatTrialDurationLabel(evt.durationHours, 'short')})
                                       </span>
                                     </td>
-                                    <td className="px-3 py-2 text-[#EAF3FF]">
+                                    <td className="px-3 py-2 text-[#F0F0ED]">
                                       <div className="truncate max-w-[160px]">{evt.actor}</div>
                                       {evt.maskedDeviceId && (
-                                        <div className="text-[9.5px] text-[#91A4BD]">
+                                        <div className="text-[9.5px] text-[#8795A2]">
                                           {evt.maskedDeviceId}
                                         </div>
                                       )}
                                     </td>
-                                    <td className="px-3 py-2 text-[#D9E8FA]">{evt.detail}</td>
+                                    <td className="px-3 py-2 text-[#AEB9C4]">{evt.detail}</td>
                                   </tr>
                                 ))
                               )}

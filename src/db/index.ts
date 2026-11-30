@@ -11,13 +11,21 @@ declare global {
   var _postgresPool: Pool | undefined;
 }
 
+export function isSqlConfigured(env: NodeJS.ProcessEnv = process.env): boolean {
+  return Boolean(
+    env.SQL_HOST?.trim() &&
+      env.SQL_USER?.trim() &&
+      env.SQL_DB_NAME?.trim()
+  );
+}
+
 export const createPool = () => {
   if (!global._postgresPool) {
     global._postgresPool = new Pool({
-      host: process.env.SQL_HOST,
-      user: process.env.SQL_USER,
+      host: process.env.SQL_HOST || '127.0.0.1',
+      user: process.env.SQL_USER || 'postgres',
       password: process.env.SQL_PASSWORD,
-      database: process.env.SQL_DB_NAME,
+      database: process.env.SQL_DB_NAME || 'postgres',
       max: 10,
       connectionTimeoutMillis: 15000,
     });
@@ -29,6 +37,20 @@ export const createPool = () => {
   return global._postgresPool;
 };
 
-const pool = createPool();
+let cachedDb: ReturnType<typeof drizzle<typeof schema>> | null = null;
 
-export const db = drizzle(pool, { schema });
+export function getSqlDb(): ReturnType<typeof drizzle<typeof schema>> | null {
+  if (!isSqlConfigured()) return null;
+  if (!cachedDb) {
+    cachedDb = drizzle(createPool(), { schema });
+  }
+  return cachedDb;
+}
+
+export const db = new Proxy({} as ReturnType<typeof drizzle<typeof schema>>, {
+  get(_target, prop, receiver) {
+    const instance = cachedDb ?? drizzle(createPool(), { schema });
+    cachedDb = instance;
+    return Reflect.get(instance, prop, receiver);
+  },
+});

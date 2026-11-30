@@ -558,21 +558,21 @@ export const WiringCanvas: React.FC<WiringCanvasProps> = ({
   );
 
   return (
-    <div className="relative flex-1 min-h-0 min-w-0 hud-panel rounded-xl border-[#203653] overflow-hidden flex flex-col select-none">
+    <div className="relative flex-1 min-h-0 min-w-0 hud-panel rounded-xl border-[#384550] overflow-hidden flex flex-col select-none">
       {/* Docked Responsive Status, Topology Search & Zoom HUD Bar — aligned 44px desktop header */}
-      <div className="shrink-0 z-20 min-h-[44px] border-b border-[#203653] bg-[#0A1220]/96 px-2 lg:px-2.5 py-1 flex flex-wrap xl:flex-nowrap items-center justify-between gap-1.5">
-        <div className="flex flex-wrap sm:flex-nowrap items-center gap-1.5 text-[10px] font-mono text-[#d9e8fa] min-w-0">
-          <div className="flex items-center gap-0.5 bg-[#050A12] border border-[#203653] rounded-lg p-0.5 shrink-0">
+      <div className="shrink-0 z-20 min-h-[44px] border-b border-[#384550] bg-[#18222C] px-2 lg:px-2.5 py-1 flex flex-wrap xl:flex-nowrap items-center justify-between gap-1.5">
+        <div className="flex flex-wrap sm:flex-nowrap items-center gap-1.5 text-[10px] font-mono text-[#F0F0ED] min-w-0">
+          <div className="flex items-center gap-0.5 bg-[#111820] border border-[#384550] rounded-lg p-0.5 shrink-0">
             <button
               type="button"
               onClick={() => setCanvasViewMode('SCHEMATIC')}
               className={`flex items-center gap-1 px-2 py-1 rounded-md text-[10px] font-mono font-bold uppercase whitespace-nowrap transition cursor-pointer ${
                 canvasViewMode === 'SCHEMATIC'
-                  ? 'hw-btn-blue text-white'
-                  : 'text-[#91a4bd] hover:text-[#eaf3ff]'
+                  ? 'bg-[#B58A58] text-[#111820]'
+                  : 'text-[#AEB9C4] hover:text-[#F0F0ED]'
               }`}
             >
-              <Activity className={`w-3 h-3 shrink-0 ${canvasViewMode === 'SCHEMATIC' ? 'text-white' : 'text-[#19c8f5]'}`} />
+              <Activity className={`w-3 h-3 shrink-0 ${canvasViewMode === 'SCHEMATIC' ? 'text-[#111820]' : 'text-[#B8C1CA]'}`} />
               <span>Schematic</span>
             </button>
             <button
@@ -580,36 +580,36 @@ export const WiringCanvas: React.FC<WiringCanvasProps> = ({
               onClick={() => setCanvasViewMode('TOPOLOGY_GRAPH')}
               className={`flex items-center gap-1 px-2 py-1 rounded-md text-[10px] font-mono font-bold uppercase whitespace-nowrap transition cursor-pointer ${
                 canvasViewMode === 'TOPOLOGY_GRAPH'
-                  ? 'hw-btn-blue text-white'
-                  : 'text-[#91a4bd] hover:text-[#eaf3ff]'
+                  ? 'bg-[#B58A58] text-[#111820]'
+                  : 'text-[#AEB9C4] hover:text-[#F0F0ED]'
               }`}
               title="Interactive Dynamic Force-Directed Topology Graph"
             >
-              <Share2 className={`w-3 h-3 shrink-0 ${canvasViewMode === 'TOPOLOGY_GRAPH' ? 'text-white' : 'text-[#19c8f5]'}`} />
+              <Share2 className={`w-3 h-3 shrink-0 ${canvasViewMode === 'TOPOLOGY_GRAPH' ? 'text-[#111820]' : 'text-[#B8C1CA]'}`} />
               <span className="hidden 2xl:inline">Topology Graph</span>
               <span className="2xl:hidden">Topology</span>
             </button>
           </div>
 
-          <div className="relative flex items-center bg-[#050A12] border border-[#203653] rounded-lg px-2 py-1 focus-within:border-[#19c8f5] shrink-0 overflow-hidden">
-            <Search className="w-3 h-3 text-[#91a4bd] shrink-0 mr-1.5" />
+          <div className="relative flex items-center bg-[#111820] border border-[#384550] rounded-lg px-2 py-1 focus-within:border-[#B58A58] shrink-0 overflow-hidden">
+            <Search className="w-3 h-3 text-[#8795A2] shrink-0 mr-1.5" />
             <input
               type="text"
               value={topologyQuery}
               onChange={(e) => setTopologyQuery(e.target.value)}
               placeholder="Search pins / nets..."
               aria-label="Search harness topology"
-              className="w-20 sm:w-24 xl:w-28 2xl:w-40 min-w-0 bg-transparent text-[10.5px] font-mono text-[#eaf3ff] placeholder:text-[#6f87a6] focus:outline-none"
+              className="w-20 sm:w-24 xl:w-28 2xl:w-40 min-w-0 bg-transparent text-[10.5px] font-mono text-[#F0F0ED] placeholder:text-[#8795A2] focus:outline-none"
             />
             {isSearchActive && (
               <>
-                <span className="text-[9.5px] text-[#ffb020] font-bold tabular-nums px-1 shrink-0">
+                <span className="text-[9.5px] text-[#B58A58] font-bold tabular-nums px-1 shrink-0">
                   {topologySearch.totalMatches}
                 </span>
                 <button
                   type="button"
                   onClick={() => setTopologyQuery('')}
-                  className="text-[#91a4bd] hover:text-white cursor-pointer"
+                  className="text-[#AEB9C4] hover:text-[#F0F0ED] cursor-pointer"
                   aria-label="Clear topology search"
                 >
                   <X className="w-3 h-3" />
@@ -619,12 +619,12 @@ export const WiringCanvas: React.FC<WiringCanvasProps> = ({
           </div>
 
           {wireSourcePin && (
-            <div className="flex items-center gap-1.5 text-[#ffb020] font-medium truncate">
+            <div className="flex items-center gap-1.5 text-[#B58A58] font-medium truncate">
               <Link2 className="w-3.5 h-3.5 shrink-0" />
               <span className="truncate">Connect &ldquo;{wireSourcePin.label}&rdquo; &rarr; Tap target</span>
               <button
                 onClick={() => setWireSourcePin(null)}
-                className="text-[10px] text-[#91a4bd] hover:text-white underline ml-1 shrink-0 cursor-pointer"
+                className="text-[10px] text-[#AEB9C4] hover:text-[#F0F0ED] underline ml-1 shrink-0 cursor-pointer"
               >
                 Cancel
               </button>
@@ -633,15 +633,15 @@ export const WiringCanvas: React.FC<WiringCanvasProps> = ({
 
           {(redAnimated.isMoving || blackAnimated.isMoving) && (
             <div
-              className="flex items-center gap-1.5 px-2 py-0.5 rounded-md border border-[#203653] bg-[#050A12] text-[10px] font-mono shrink-0"
+              className="flex items-center gap-1.5 px-2 py-0.5 rounded-md border border-[#384550] bg-[#111820] text-[10px] font-mono shrink-0"
               aria-live="polite"
             >
               <span
                 className={`w-2 h-2 rounded-full animate-ping ${
-                  redAnimated.isMoving ? 'bg-[#ff4d62]' : 'bg-[#eaf3ff]'
+                  redAnimated.isMoving ? 'bg-[#CF6464]' : 'bg-[#F0F0ED]'
                 }`}
               />
-              <span className={redAnimated.isMoving ? 'text-rose-300 font-bold' : 'text-[#eaf3ff] font-bold'}>
+              <span className={redAnimated.isMoving ? 'text-[#E59292] font-bold' : 'text-[#F0F0ED] font-bold'}>
                 {redAnimated.isMoving
                   ? `RED: ${formatProbeMoveBadge(redAnimated.fromLabel, redAnimated.toLabel)}`
                   : `COM: ${formatProbeMoveBadge(blackAnimated.fromLabel, blackAnimated.toLabel)}`}
@@ -652,7 +652,7 @@ export const WiringCanvas: React.FC<WiringCanvasProps> = ({
 
         {/* Wire Overview Map, Component Library Toggle & Zoom / Fit / Reset HUD */}
         <div className="flex flex-wrap sm:flex-nowrap items-center gap-1.5 shrink-0">
-          <div className="flex items-center gap-1 bg-[#050A12] border border-[#203653] p-0.5 rounded-lg">
+          <div className="flex items-center gap-1 bg-[#111820] border border-[#384550] p-0.5 rounded-lg">
             <button
               type="button"
               onClick={() => setIsWireOverviewOpen((prev) => !prev)}
@@ -660,14 +660,14 @@ export const WiringCanvas: React.FC<WiringCanvasProps> = ({
               className={`hw-btn flex items-center gap-1 px-2 py-1 rounded-md text-[10px] font-mono font-bold whitespace-nowrap transition cursor-pointer ${
                 isWireOverviewOpen
                   ? 'hw-btn-amber'
-                  : 'text-[#d9e8fa] hover:text-white'
+                  : 'text-[#F0F0ED] hover:text-white'
               }`}
               title="Open Searchable Wire Overview Map Panel"
             >
               <LabDrawerIcon name="split-drawer" size={24} className="w-3.5 h-3.5 shrink-0" />
               <span className="hidden 2xl:inline">Wire Map</span>
               <span className="2xl:hidden">Wires</span>
-              <span className="text-[10px] font-bold text-[#20d889] tabular-nums">
+              <span className="text-[10px] font-bold text-[#7BC4A3] tabular-nums">
                 ({wires.filter((w) => !w.isCut).length})
               </span>
             </button>
@@ -678,7 +678,7 @@ export const WiringCanvas: React.FC<WiringCanvasProps> = ({
               className={`hw-btn flex items-center gap-1 px-2 py-1 rounded-md text-[10px] font-mono font-bold whitespace-nowrap transition cursor-pointer ${
                 isLibraryOpen
                   ? 'hw-btn-amber'
-                  : 'text-[#d9e8fa] hover:text-white'
+                  : 'text-[#F0F0ED] hover:text-white'
               }`}
               title="Open Searchable Bench Component Library"
             >
@@ -686,30 +686,30 @@ export const WiringCanvas: React.FC<WiringCanvasProps> = ({
               <span className="hidden 2xl:inline">Bench Library</span>
               <span className="2xl:hidden">Parts</span>
               {components.filter((c) => c.isAuxiliary).length > 0 && (
-                <span className="text-[10px] font-bold text-[#ffb020] tabular-nums">
+                <span className="text-[10px] font-bold text-[#B58A58] tabular-nums">
                   ({components.filter((c) => c.isAuxiliary).length})
                 </span>
               )}
             </button>
           </div>
 
-          <div className="flex items-center gap-0.5 bg-[#050A12] border border-[#203653] p-0.5 rounded-lg text-[#d9e8fa]">
+          <div className="flex items-center gap-0.5 bg-[#111820] border border-[#384550] p-0.5 rounded-lg text-[#F0F0ED]">
             <button
               type="button"
               onClick={() => handleManualZoomDelta(-0.1)}
-              className="p-1 hover:bg-[#132238] rounded-md text-[#91a4bd] hover:text-white cursor-pointer"
+              className="p-1 hover:bg-[#263440] rounded-md text-[#AEB9C4] hover:text-[#F0F0ED] cursor-pointer"
               title="Zoom Out"
               aria-label="Zoom out harness schematic"
             >
               <ZoomOut className="w-3.5 h-3.5" />
             </button>
-            <span className="text-[10px] font-mono px-1 text-[#eaf3ff] tabular-nums min-w-[34px] text-center">
+            <span className="text-[10px] font-mono px-1 text-[#F0F0ED] tabular-nums min-w-[34px] text-center">
               {Math.round(zoomLevel * 100)}%
             </span>
             <button
               type="button"
               onClick={() => handleManualZoomDelta(0.1)}
-              className="p-1 hover:bg-[#132238] rounded-md text-[#91a4bd] hover:text-white cursor-pointer"
+              className="p-1 hover:bg-[#263440] rounded-md text-[#AEB9C4] hover:text-[#F0F0ED] cursor-pointer"
               title="Zoom In"
               aria-label="Zoom in harness schematic"
             >
@@ -718,7 +718,7 @@ export const WiringCanvas: React.FC<WiringCanvasProps> = ({
             <button
               type="button"
               onClick={handleFitCanvas}
-              className="px-1.5 py-0.5 text-[10px] font-mono font-bold bg-[#0E192A] hover:bg-[#132238] border border-[#203653] hover:border-[#19c8f5]/60 rounded-md text-[#19c8f5] cursor-pointer whitespace-nowrap"
+              className="px-1.5 py-0.5 text-[10px] font-mono font-bold bg-[#202B35] hover:bg-[#263440] border border-[#384550] hover:border-[#B58A58] rounded-md text-[#B8C1CA] cursor-pointer whitespace-nowrap"
               title="Auto-Fit Full Harness to Stage"
             >
               Fit
@@ -726,7 +726,7 @@ export const WiringCanvas: React.FC<WiringCanvasProps> = ({
             <button
               type="button"
               onClick={handleResetZoom}
-              className="p-1 hover:bg-[#132238] rounded-md text-[#91a4bd] hover:text-white cursor-pointer"
+              className="p-1 hover:bg-[#263440] rounded-md text-[#AEB9C4] hover:text-[#F0F0ED] cursor-pointer"
               title="Reset View 100%"
               aria-label="Reset zoom to 100 percent"
             >
@@ -741,16 +741,16 @@ export const WiringCanvas: React.FC<WiringCanvasProps> = ({
         return (
           <div
             data-testid="wiring-standard-connection-tag"
-            className="flex items-center justify-between gap-2 px-3 py-1 bg-[#081220] border-b border-[#182B46] text-[10px] font-mono shrink-0"
+            className="flex items-center justify-between gap-2 px-3 py-1 bg-[#18222C] border-b border-[#384550] text-[10px] font-mono shrink-0"
             title="Standardized EFI Connection Tag (Synced with 3D Digital Twin)"
           >
             <div className="flex items-center gap-2 min-w-0">
-              <span className="text-[9px] uppercase tracking-wider text-slate-400 shrink-0">
+              <span className="text-[9px] uppercase tracking-wider text-[#8795A2] shrink-0">
                 3D-Synced Pin Tag
               </span>
-              <span className="font-semibold text-cyan-200 truncate">{tag.formattedTag}</span>
+              <span className="font-semibold text-[#B8C1CA] truncate">{tag.formattedTag}</span>
             </div>
-            <span className="text-[9px] text-amber-300/90 shrink-0 hidden sm:inline">
+            <span className="text-[9px] text-[#B58A58] shrink-0 hidden sm:inline">
               {tag.corridor.replace(/_/g, ' ')}
             </span>
           </div>
@@ -923,15 +923,15 @@ export const WiringCanvas: React.FC<WiringCanvasProps> = ({
                           width={boxWidth}
                           height="28"
                           rx="2"
-                          fill="#0d1016"
-                          stroke="#f59e0b"
+                          fill="#18222C"
+                          stroke="#B58A58"
                           strokeWidth="1.2"
                           className="shadow-xl"
                         />
                         <text
                           x="0"
                           y="4"
-                          fill="#e2e8f0"
+                          fill="#F0F0ED"
                           fontSize="10"
                           fontFamily="monospace"
                           fontWeight="bold"
@@ -975,26 +975,26 @@ export const WiringCanvas: React.FC<WiringCanvasProps> = ({
               left: `${ECU_BOX_X}px`,
               width: `${ECU_BOX_WIDTH}px`,
             }}
-            className="bg-[#161a22] border border-[#343c4b] rounded-[3px] p-3 shadow-2xl"
+            className="bg-[#18222C] border border-[#384550] rounded-[3px] p-3 shadow-2xl"
           >
             {/* Header */}
-            <div className="h-[36px] flex items-center justify-between border-b border-[#2a313d] pb-2 mb-2">
+            <div className="h-[36px] flex items-center justify-between border-b border-[#384550] pb-2 mb-2">
               <div className="flex items-center gap-1.5">
-                <div className={`w-2 h-2 rounded-full ${isPowerOn ? 'bg-amber-400' : 'bg-slate-600'}`} />
-                <span className="text-xs font-mono font-bold text-slate-100">ECU BREAKOUT</span>
+                <div className={`w-2 h-2 rounded-full ${isPowerOn ? 'bg-[#4D9A78]' : 'bg-[#8795A2]'}`} />
+                <span className="text-xs font-mono font-bold text-[#F0F0ED]">ECU BREAKOUT</span>
               </div>
               <div className="flex items-center gap-1.5">
                 {onOpenEcuPinouts && (
                   <button
                     onClick={onOpenEcuPinouts}
-                    className="hw-btn text-[9px] font-mono text-slate-200 hover:text-amber-300 px-1.5 py-0.5 rounded-[2px] transition cursor-pointer"
+                    className="hw-btn text-[9px] font-mono text-[#F0F0ED] hover:text-[#B58A58] px-1.5 py-0.5 rounded-[2px] transition cursor-pointer"
                     title="Inspect Actual ECU Connector Socket & Pinout Tracking"
                   >
                     Socket View
                   </button>
                 )}
                 <span
-                  className="text-[10px] font-mono text-slate-400 truncate max-w-[92px]"
+                  className="text-[10px] font-mono text-[#AEB9C4] truncate max-w-[92px]"
                   title={
                     ecuProfileLabel && ecuProfileLabel !== 'Universal 16-Pin'
                       ? `${ecuProfileLabel} (Simulated Bench Node Model)`
@@ -1191,19 +1191,19 @@ export const WiringCanvas: React.FC<WiringCanvasProps> = ({
                     {/* Interactive ECU Pin Tooltip on Hover */}
                     {hoveredEcuPinId === pin.id && !isMenuOpen && !wireSourcePin && (
                       <div
-                        className="absolute left-[244px] top-1/2 -translate-y-1/2 z-40 w-64 bg-[#141820] border border-[#4a5466] rounded-[3px] p-2.5 shadow-2xl pointer-events-none transition-all duration-150"
+                        className="absolute left-[244px] top-1/2 -translate-y-1/2 z-40 w-64 bg-[#18222C] border border-[#4A5A67] rounded-[3px] p-2.5 shadow-2xl pointer-events-none transition-all duration-150"
                       >
                         {/* Header: Pin Number, Label, Category */}
-                        <div className="flex items-center justify-between border-b border-[#2b323e] pb-1.5 mb-1.5">
+                        <div className="flex items-center justify-between border-b border-[#384550] pb-1.5 mb-1.5">
                           <div className="flex items-center gap-1.5">
-                            <span className="w-5 h-5 rounded-[2px] bg-[#0c0f14] border border-amber-500/60 font-bold flex items-center justify-center text-amber-300 text-[10px]">
+                            <span className="w-5 h-5 rounded-[2px] bg-[#111820] border border-[#B58A58]/65 font-bold flex items-center justify-center text-[#B58A58] text-[10px]">
                               #{pin.pinNumber}
                             </span>
-                            <span className="font-bold text-slate-100 text-xs tracking-tight">
+                            <span className="font-bold text-[#F0F0ED] text-xs tracking-tight">
                               {pin.label}
                             </span>
                           </div>
-                          <span className="text-[9px] font-semibold uppercase text-slate-300 bg-[#0e1218] border border-[#303744] px-1.5 py-0.5 rounded-[2px]">
+                          <span className="text-[9px] font-semibold uppercase text-[#AEB9C4] bg-[#111820] border border-[#384550] px-1.5 py-0.5 rounded-[2px]">
                             {pin.category.replace('_', ' ')}
                           </span>
                         </div>
@@ -1213,8 +1213,8 @@ export const WiringCanvas: React.FC<WiringCanvasProps> = ({
                           <div
                             className={`mb-2 rounded-[2px] border px-2 py-1.5 text-[10px] ${
                               isCriticalFault
-                                ? 'border-rose-500/75 bg-rose-950/80 text-rose-100'
-                                : 'border-amber-400/75 bg-amber-950/80 text-amber-100'
+                                ? 'border-[#CF6464]/75 bg-[#CF6464]/18 text-[#E59292]'
+                                : 'border-[#D2A052]/75 bg-[#D2A052]/18 text-[#E4BA75]'
                             }`}
                           >
                             <div className="flex items-center justify-between font-bold uppercase tracking-wider text-[9.5px]">
@@ -1231,27 +1231,27 @@ export const WiringCanvas: React.FC<WiringCanvasProps> = ({
                         )}
 
                         {/* Full Pin Name */}
-                        <div className="text-[11px] font-semibold text-slate-200 mb-1 leading-tight">
+                        <div className="text-[11px] font-semibold text-[#F0F0ED] mb-1 leading-tight">
                           {pin.name}
                         </div>
 
                         {/* Purpose / Description */}
-                        <div className="text-[10px] text-slate-400 font-sans leading-relaxed mb-2">
-                          <strong className="text-slate-300 font-mono text-[9px] uppercase tracking-wider block">PURPOSE:</strong>
+                        <div className="text-[10px] text-[#AEB9C4] font-sans leading-relaxed mb-2">
+                          <strong className="text-[#F0F0ED] font-mono text-[9px] uppercase tracking-wider block">PURPOSE:</strong>
                           {pin.description}
                         </div>
 
                         {/* Voltage & Electrical Stats */}
-                        <div className="bg-slate-950 p-1.5 rounded border border-slate-800 flex items-center justify-between text-[10px] mb-1.5">
+                        <div className="bg-[#111820] p-1.5 rounded border border-[#384550] flex items-center justify-between text-[10px] mb-1.5">
                           <div className="flex flex-col">
-                            <span className="text-[9px] text-slate-500 uppercase tracking-wider">CURRENT VOLTAGE</span>
-                            <span className="text-amber-400 font-bold text-xs tabular-nums">
+                            <span className="text-[9px] text-[#8795A2] uppercase tracking-wider">CURRENT VOLTAGE</span>
+                            <span className="text-[#B58A58] font-bold text-xs tabular-nums">
                               {v.toFixed(2)} V
                             </span>
                           </div>
                           <div className="flex flex-col text-right">
-                            <span className="text-[9px] text-slate-500 uppercase tracking-wider">NOMINAL / IMPEDANCE</span>
-                            <span className="text-slate-300 font-medium text-[10px] tabular-nums">
+                            <span className="text-[9px] text-[#8795A2] uppercase tracking-wider">NOMINAL / IMPEDANCE</span>
+                            <span className="text-[#AEB9C4] font-medium text-[10px] tabular-nums">
                               {pin.nominalVoltage.toFixed(1)}V · {pin.internalResistance >= 1000 ? `${(pin.internalResistance / 1000).toFixed(1)}kΩ` : `${pin.internalResistance}Ω`}
                             </span>
                           </div>
@@ -1259,16 +1259,16 @@ export const WiringCanvas: React.FC<WiringCanvasProps> = ({
 
                         {/* Multimeter Probes Indicator */}
                         {(isRedProbe || isBlackProbe) && (
-                          <div className="flex flex-col gap-0.5 text-[9px] border-t border-slate-800/80 pt-1">
+                          <div className="flex flex-col gap-0.5 text-[9px] border-t border-[#384550] pt-1">
                             {isRedProbe && (
-                              <span className="text-rose-400 font-semibold flex items-center gap-1">
-                                <span className="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse" />
+                              <span className="text-[#E59292] font-semibold flex items-center gap-1">
+                                <span className="w-1.5 h-1.5 rounded-full bg-[#CF6464] animate-pulse" />
                                 Red Multimeter Probe (+) Attached
                               </span>
                             )}
                             {isBlackProbe && (
-                              <span className="text-slate-300 font-semibold flex items-center gap-1">
-                                <span className="w-1.5 h-1.5 rounded-full bg-slate-300" />
+                              <span className="text-[#AEB9C4] font-semibold flex items-center gap-1">
+                                <span className="w-1.5 h-1.5 rounded-full bg-[#B8C1CA]" />
                                 Black COM Multimeter Probe (-) Attached
                               </span>
                             )}
@@ -1276,7 +1276,7 @@ export const WiringCanvas: React.FC<WiringCanvasProps> = ({
                         )}
 
                         {/* Indicator Pointer */}
-                        <div className="absolute -left-1.5 top-1/2 -translate-y-1/2 w-3 h-3 bg-[#141820] border-l border-b border-[#4a5466] rotate-45" />
+                        <div className="absolute -left-1.5 top-1/2 -translate-y-1/2 w-3 h-3 bg-[#18222C] border-l border-b border-[#4A5A67] rotate-45" />
                       </div>
                     )}
 
@@ -1284,17 +1284,17 @@ export const WiringCanvas: React.FC<WiringCanvasProps> = ({
                     {isMenuOpen && (
                       <div
                         onPointerDown={(e) => e.stopPropagation()}
-                        className="absolute left-[242px] top-0 z-30 w-56 bg-[#141820] border border-[#3e4756] rounded-[3px] p-1.5 shadow-2xl flex flex-col gap-1 text-[10px] font-mono"
+                        className="absolute left-[242px] top-0 z-30 w-56 bg-[#18222C] border border-[#4A5A67] rounded-[3px] p-1.5 shadow-2xl flex flex-col gap-1 text-[10px] font-mono"
                       >
-                        <div className="flex items-center justify-between border-b border-[#28303e] px-1.5 pb-1">
-                          <span className="text-[9.5px] font-bold uppercase tracking-wider text-slate-300">
+                        <div className="flex items-center justify-between border-b border-[#384550] px-1.5 pb-1">
+                          <span className="text-[9.5px] font-bold uppercase tracking-wider text-[#F0F0ED]">
                             Pin #{pin.pinNumber} · {pin.label}
                           </span>
                           <button
                             type="button"
                             onClick={() => setActivePinMenuId(null)}
                             aria-label="Close pin menu"
-                            className="rounded-[2px] p-0.5 text-slate-400 hover:bg-[#232934] hover:text-white cursor-pointer"
+                            className="rounded-[2px] p-0.5 text-[#AEB9C4] hover:bg-[#263440] hover:text-[#F0F0ED] cursor-pointer"
                           >
                             <X className="w-3 h-3" />
                           </button>
@@ -1305,9 +1305,9 @@ export const WiringCanvas: React.FC<WiringCanvasProps> = ({
                             onAttachProbe('red', pin.id, `${pin.label} (${pin.name})`);
                             setActivePinMenuId(null);
                           }}
-                          className="px-2 py-1 text-left text-rose-300 hover:bg-rose-950/60 rounded-[2px] flex items-center gap-1.5 cursor-pointer"
+                          className="px-2 py-1 text-left text-[#E59292] hover:bg-[#CF6464]/15 rounded-[2px] flex items-center gap-1.5 cursor-pointer"
                         >
-                          <Disc className="w-3 h-3 text-rose-400 shrink-0" />
+                          <Disc className="w-3 h-3 text-[#CF6464] shrink-0" />
                           <span>Attach Red Probe (+)</span>
                         </button>
                         <button
@@ -1315,9 +1315,9 @@ export const WiringCanvas: React.FC<WiringCanvasProps> = ({
                             onAttachProbe('black', pin.id, `${pin.label} (${pin.name})`);
                             setActivePinMenuId(null);
                           }}
-                          className="px-2 py-1 text-left text-slate-300 hover:bg-[#232934] rounded-[2px] flex items-center gap-1.5 cursor-pointer"
+                          className="px-2 py-1 text-left text-[#F0F0ED] hover:bg-[#263440] rounded-[2px] flex items-center gap-1.5 cursor-pointer"
                         >
-                          <Disc className="w-3 h-3 text-slate-400 shrink-0" />
+                          <Disc className="w-3 h-3 text-[#B8C1CA] shrink-0" />
                           <span>Attach Black COM (-)</span>
                         </button>
                         <button
@@ -1325,9 +1325,9 @@ export const WiringCanvas: React.FC<WiringCanvasProps> = ({
                             setWireSourcePin({ id: pin.id, label: pin.label });
                             setActivePinMenuId(null);
                           }}
-                          className="px-2 py-1 text-left text-amber-300 hover:bg-amber-950/40 rounded-[2px] flex items-center gap-1.5 cursor-pointer"
+                          className="px-2 py-1 text-left text-[#B58A58] hover:bg-[#263440] rounded-[2px] flex items-center gap-1.5 cursor-pointer"
                         >
-                          <Link2 className="w-3 h-3 text-amber-400 shrink-0" />
+                          <Link2 className="w-3 h-3 text-[#B58A58] shrink-0" />
                           <span>Route Wire From Here</span>
                         </button>
 
@@ -1450,46 +1450,46 @@ export const WiringCanvas: React.FC<WiringCanvasProps> = ({
                   top: `${comp.y}px`,
                   width: `${COMP_WIDTH}px`,
                 }}
-                className={`bg-[#161a22] border rounded-[3px] p-3 shadow-xl relative group/compCard transition-opacity ${
+                className={`bg-[#18222C] border rounded-[3px] p-3 shadow-xl relative group/compCard transition-opacity ${
                   isSearchActive && isCompSearchMatch
-                    ? 'border-amber-400 ring-1 ring-amber-400/70 opacity-100'
+                    ? 'border-[#B58A58] ring-1 ring-[#B58A58]/70 opacity-100'
                     : isCompSearchMatch
-                    ? 'border-[#343c4b] opacity-100'
-                    : 'border-[#252b36] opacity-35'
+                    ? 'border-[#384550] opacity-100'
+                    : 'border-[#303D48] opacity-35'
                 }`}
                 onMouseEnter={() => setHoveredCompCardId(comp.id)}
                 onMouseLeave={() => setHoveredCompCardId(null)}
               >
                 {/* Interactive Real-Time Operational Status Hover Tooltip */}
                 {hoveredCompCardId === comp.id && (
-                  <div className="absolute -top-2.5 translate-y-[-100%] left-0 right-0 z-50 bg-[#12161d] border border-[#4a5466] rounded-[3px] p-3 shadow-2xl pointer-events-none text-xs font-mono">
-                    <div className="flex items-center justify-between border-b border-[#2b323e] pb-1.5 mb-2">
+                  <div className="absolute -top-2.5 translate-y-[-100%] left-0 right-0 z-50 bg-[#18222C] border border-[#4A5A67] rounded-[3px] p-3 shadow-2xl pointer-events-none text-xs font-mono">
+                    <div className="flex items-center justify-between border-b border-[#384550] pb-1.5 mb-2">
                       <div className="flex items-center gap-1.5">
-                        <Activity className="w-3.5 h-3.5 text-emerald-400" />
-                        <span className="font-bold text-slate-100 uppercase tracking-wider">{comp.name}</span>
+                        <Activity className="w-3.5 h-3.5 text-[#4D9A78]" />
+                        <span className="font-bold text-[#F0F0ED] uppercase tracking-wider">{comp.name}</span>
                       </div>
-                      <span className="text-[9px] uppercase font-semibold text-amber-300 bg-amber-950/60 px-1.5 py-0.5 rounded-[2px] border border-amber-700/60">
+                      <span className="text-[9px] uppercase font-semibold text-[#7BC4A3] bg-[#4D9A78]/15 px-1.5 py-0.5 rounded-[2px] border border-[#4D9A78]/55">
                         LIVE
                       </span>
                     </div>
                     <div className="grid grid-cols-2 gap-2 text-[10.5px]">
                       <div className="hw-lcd-well p-1.5 rounded-[2px] flex flex-col">
-                        <span className="text-[9px] text-slate-400 uppercase">Voltage Drop:</span>
-                        <span className="text-amber-400 font-bold tabular-nums">{vDrop.toFixed(2)} V</span>
+                        <span className="text-[9px] text-[#AEB9C4] uppercase">Voltage Drop:</span>
+                        <span className="text-[#B58A58] font-bold tabular-nums">{vDrop.toFixed(2)} V</span>
                       </div>
                       <div className="hw-lcd-well p-1.5 rounded-[2px] flex flex-col">
-                        <span className="text-[9px] text-slate-400 uppercase">Current Load:</span>
-                        <span className="text-emerald-400 font-bold tabular-nums">{currentMa.toFixed(1)} mA</span>
+                        <span className="text-[9px] text-[#AEB9C4] uppercase">Current Load:</span>
+                        <span className="text-[#7BC4A3] font-bold tabular-nums">{currentMa.toFixed(1)} mA</span>
                       </div>
                       <div className="hw-lcd-well p-1.5 rounded-[2px] flex flex-col">
-                        <span className="text-[9px] text-slate-400 uppercase">Junction Temp:</span>
-                        <span className={`font-bold tabular-nums ${estTempC >= 85 ? 'text-rose-400' : estTempC >= 60 ? 'text-amber-400' : 'text-slate-200'}`}>
+                        <span className="text-[9px] text-[#AEB9C4] uppercase">Junction Temp:</span>
+                        <span className={`font-bold tabular-nums ${estTempC >= 85 ? 'text-[#E59292]' : estTempC >= 60 ? 'text-[#E4BA75]' : 'text-[#F0F0ED]'}`}>
                           {estTempC.toFixed(1)} °C
                         </span>
                       </div>
                       <div className="hw-lcd-well p-1.5 rounded-[2px] flex flex-col">
-                        <span className="text-[9px] text-slate-400 uppercase">Firing / State:</span>
-                        <span className="text-emerald-300 font-semibold truncate">
+                        <span className="text-[9px] text-[#AEB9C4] uppercase">Firing / State:</span>
+                        <span className="text-[#7BC4A3] font-semibold truncate">
                           {comp.type === 'led' ? (vDrop >= 1.7 ? 'EMITTING' : 'OFF') :
                            comp.type === 'switch' ? (comp.state?.isOpen ? 'OPEN' : 'CLOSED') :
                            comp.id.includes('inj') ? (hasInjectorFault ? 'FAULTED' : isPowerOn ? 'PULSING' : 'STANDBY') :
@@ -1501,28 +1501,28 @@ export const WiringCanvas: React.FC<WiringCanvasProps> = ({
                         </span>
                       </div>
                     </div>
-                    <div className="absolute left-1/2 -translate-x-1/2 bottom-[-6px] w-3 h-3 bg-[#12161d] border-r border-b border-[#4a5466] rotate-45" />
+                    <div className="absolute left-1/2 -translate-x-1/2 bottom-[-6px] w-3 h-3 bg-[#18222C] border-r border-b border-[#4A5A67] rotate-45" />
                   </div>
                 )}
                 {/* Component Card Header (Draggable on bench) */}
                 <div
                   onPointerDown={(e) => handleComponentHeaderPointerDown(e, comp)}
-                  className="h-[34px] flex items-center justify-between border-b border-[#2a313d] pb-1.5 mb-2 cursor-grab active:cursor-grabbing group/header"
+                  className="h-[34px] flex items-center justify-between border-b border-[#384550] pb-1.5 mb-2 cursor-grab active:cursor-grabbing group/header"
                   title="Drag component header to reposition on bench"
                 >
                 <div className="flex items-center gap-1.5 min-w-0 pr-1">
-                  <GripVertical className="w-3.5 h-3.5 text-slate-500 group-hover/header:text-amber-400 shrink-0" />
-                  <span className="text-xs font-mono font-semibold text-slate-200 truncate">{comp.name}</span>
+                  <GripVertical className="w-3.5 h-3.5 text-[#8795A2] group-hover/header:text-[#B58A58] shrink-0" />
+                  <span className="text-xs font-mono font-semibold text-[#F0F0ED] truncate">{comp.name}</span>
                 </div>
                 <div className="flex items-center gap-1 shrink-0">
-                  <span className="text-[9px] font-mono text-slate-400 uppercase tracking-wider">{comp.type}</span>
+                  <span className="text-[9px] font-mono text-[#AEB9C4] uppercase tracking-wider">{comp.type}</span>
                   {comp.isAuxiliary && onDeleteComponent && (
                     <button
                       onClick={(e) => {
                         e.stopPropagation();
                         onDeleteComponent(comp.id);
                       }}
-                      className="p-1 rounded-[2px] hover:bg-rose-950/80 text-slate-500 hover:text-rose-400 transition cursor-pointer"
+                      className="p-1 rounded-[2px] hover:bg-[#CF6464]/20 text-[#8795A2] hover:text-[#E59292] transition cursor-pointer"
                       title="Remove component from bench"
                     >
                       <Trash2 className="w-3 h-3" />
@@ -1551,28 +1551,28 @@ export const WiringCanvas: React.FC<WiringCanvasProps> = ({
                       <div
                         onPointerDown={(e) => e.stopPropagation()}
                         onClick={() => handlePinAction(cp.id, `${comp.name}: ${cp.label}`)}
-                        className={`h-full flex items-center justify-between px-2 rounded-[2px] border text-[10px] font-mono cursor-pointer transition bg-[#0e1117] ${
-                          isSelected ? 'ring-1 ring-amber-400 border-amber-400 text-white' : 'border-[#29303c] text-slate-300 hover:border-[#4c5669]'
-                        } ${isWireSource ? 'ring-1 ring-amber-400 animate-pulse' : ''}`}
+                        className={`h-full flex items-center justify-between px-2 rounded-[2px] border text-[10px] font-mono cursor-pointer transition bg-[#111820] ${
+                          isSelected ? 'ring-1 ring-[#B58A58] border-[#B58A58] text-[#F0F0ED]' : 'border-[#384550] text-[#AEB9C4] hover:border-[#4A5A67]'
+                        } ${isWireSource ? 'ring-1 ring-[#B58A58] animate-pulse' : ''}`}
                       >
                         <div className="flex items-center gap-2">
                           {/* Left Terminal Jack */}
                           <div
                             className={`w-3.5 h-3.5 rounded-full border flex items-center justify-center transition-all ${
                               isWireSource
-                                ? 'bg-amber-400 border-white'
+                                ? 'bg-[#B58A58] border-white'
                                 : isRedProbe
                                 ? 'bg-rose-500 border-white ring-2 ring-rose-400 animate-pulse shadow-sm shadow-rose-500/50'
                                 : isBlackProbe
                                 ? 'bg-slate-700 border-white ring-2 ring-slate-400 animate-pulse shadow-sm shadow-slate-400/50'
-                                : 'bg-[#1a1f28] border-[#4b5567]'
+                                : 'bg-[#202B35] border-[#4A5A67]'
                             }`}
                           >
-                            <div className={`w-1.5 h-1.5 rounded-full ${isRedProbe ? 'bg-white' : isBlackProbe ? 'bg-slate-200' : 'bg-[#0b0d11]'}`} />
+                            <div className={`w-1.5 h-1.5 rounded-full ${isRedProbe ? 'bg-white' : isBlackProbe ? 'bg-slate-200' : 'bg-[#111820]'}`} />
                           </div>
                           <span>{cp.label}</span>
                         </div>
-                        <span className="text-slate-300 tabular-nums">{v.toFixed(2)}V</span>
+                        <span className="text-[#AEB9C4] tabular-nums">{v.toFixed(2)}V</span>
 
                         {(isRedProbe || isBlackProbe) && (
                           <div className="absolute -left-2.5 flex flex-col gap-0.5">
@@ -1585,22 +1585,22 @@ export const WiringCanvas: React.FC<WiringCanvasProps> = ({
                       {/* Interactive Component Pin Tooltip on Hover */}
                       {hoveredCompPinId === cp.id && !isMenuOpen && !wireSourcePin && (
                         <div
-                          className="absolute left-[236px] top-1/2 -translate-y-1/2 z-40 w-56 bg-[#141820] border border-[#4a5466] rounded-[3px] p-2 shadow-2xl pointer-events-none transition-all duration-150"
+                          className="absolute left-[236px] top-1/2 -translate-y-1/2 z-40 w-56 bg-[#18222C] border border-[#4A5A67] rounded-[3px] p-2 shadow-2xl pointer-events-none transition-all duration-150"
                         >
-                          <div className="flex items-center justify-between border-b border-[#2b323e] pb-1 mb-1">
-                            <span className="font-bold text-slate-100 text-[11px] truncate">{comp.name}</span>
-                            <span className="text-[9px] uppercase font-semibold text-slate-300 bg-[#0e1218] px-1 rounded-[2px] border border-[#303744]">
+                          <div className="flex items-center justify-between border-b border-[#384550] pb-1 mb-1">
+                            <span className="font-bold text-[#F0F0ED] text-[11px] truncate">{comp.name}</span>
+                            <span className="text-[9px] uppercase font-semibold text-[#AEB9C4] bg-[#111820] px-1 rounded-[2px] border border-[#384550]">
                               {cp.type}
                             </span>
                           </div>
-                          <div className="text-[10px] text-slate-300 font-semibold mb-1">
+                          <div className="text-[10px] text-[#AEB9C4] font-semibold mb-1">
                             Terminal: {cp.label}
                           </div>
                           <div className="hw-lcd-well p-1.5 rounded-[2px] flex items-center justify-between text-[10px]">
-                            <span className="text-[9px] text-slate-400 uppercase">CURRENT VOLTAGE:</span>
-                            <span className="text-amber-400 font-bold tabular-nums">{v.toFixed(2)} V</span>
+                            <span className="text-[9px] text-[#AEB9C4] uppercase">CURRENT VOLTAGE:</span>
+                            <span className="text-[#B58A58] font-bold tabular-nums">{v.toFixed(2)} V</span>
                           </div>
-                          <div className="absolute -left-1.5 top-1/2 -translate-y-1/2 w-3 h-3 bg-[#141820] border-l border-b border-[#4a5466] rotate-45" />
+                          <div className="absolute -left-1.5 top-1/2 -translate-y-1/2 w-3 h-3 bg-[#18222C] border-l border-b border-[#4A5A67] rotate-45" />
                         </div>
                       )}
 
@@ -1608,16 +1608,16 @@ export const WiringCanvas: React.FC<WiringCanvasProps> = ({
                       {isMenuOpen && (
                         <div
                           onPointerDown={(e) => e.stopPropagation()}
-                          className="absolute left-[236px] top-0 z-30 w-44 bg-[#141820] border border-[#3e4756] rounded-[2px] p-1.5 shadow-2xl flex flex-col gap-1 text-[10px] font-mono"
+                          className="absolute left-[236px] top-0 z-30 w-44 bg-[#18222C] border border-[#4A5A67] rounded-[2px] p-1.5 shadow-2xl flex flex-col gap-1 text-[10px] font-mono"
                         >
                           <button
                             onClick={() => {
                               onAttachProbe('red', cp.id, `${comp.name}: ${cp.label}`);
                               setActivePinMenuId(null);
                             }}
-                            className="px-2 py-1 text-left text-rose-300 hover:bg-rose-950/60 rounded-[2px] flex items-center gap-1.5 cursor-pointer"
+                            className="px-2 py-1 text-left text-[#E59292] hover:bg-[#CF6464]/15 rounded-[2px] flex items-center gap-1.5 cursor-pointer"
                           >
-                            <Disc className="w-3 h-3 text-rose-400" />
+                            <Disc className="w-3 h-3 text-[#CF6464]" />
                             <span>Attach Red Probe (+)</span>
                           </button>
                           <button
@@ -1625,9 +1625,9 @@ export const WiringCanvas: React.FC<WiringCanvasProps> = ({
                               onAttachProbe('black', cp.id, `${comp.name}: ${cp.label}`);
                               setActivePinMenuId(null);
                             }}
-                            className="px-2 py-1 text-left text-slate-300 hover:bg-[#232934] rounded-[2px] flex items-center gap-1.5 cursor-pointer"
+                            className="px-2 py-1 text-left text-[#F0F0ED] hover:bg-[#263440] rounded-[2px] flex items-center gap-1.5 cursor-pointer"
                           >
-                            <Disc className="w-3 h-3 text-slate-400" />
+                            <Disc className="w-3 h-3 text-[#B8C1CA]" />
                             <span>Attach Black COM (-)</span>
                           </button>
                           <button
@@ -1635,9 +1635,9 @@ export const WiringCanvas: React.FC<WiringCanvasProps> = ({
                               setWireSourcePin({ id: cp.id, label: `${comp.name}: ${cp.label}` });
                               setActivePinMenuId(null);
                             }}
-                            className="px-2 py-1 text-left text-amber-300 hover:bg-amber-950/40 rounded-[2px] flex items-center gap-1.5 cursor-pointer"
+                            className="px-2 py-1 text-left text-[#B58A58] hover:bg-[#263440] rounded-[2px] flex items-center gap-1.5 cursor-pointer"
                           >
-                            <Link2 className="w-3 h-3 text-amber-400" />
+                            <Link2 className="w-3 h-3 text-[#B58A58]" />
                             <span>Route Wire From Here</span>
                           </button>
                         </div>
@@ -1729,10 +1729,10 @@ export const WiringCanvas: React.FC<WiringCanvasProps> = ({
               {comp.id === 'comp-inj' && (() => {
                 const isFiring = Boolean(comp.state?.isFiring ?? true);
                 return (
-                  <div className="bg-slate-950 p-2 rounded-md border border-slate-800 text-[10px] font-mono flex items-center justify-between mt-1">
-                    <span className="text-slate-400">PULSE:</span>
+                  <div className="bg-[#111820] p-2 rounded-md border border-[#384550] text-[10px] font-mono flex items-center justify-between mt-1">
+                    <span className="text-[#AEB9C4]">PULSE:</span>
                     {!isPowerOn ? (
-                      <span className="text-slate-500 font-semibold">STANDBY (0V)</span>
+                      <span className="text-[#8795A2] font-semibold">STANDBY (0V)</span>
                     ) : hasInjectorFault ? (
                       <span className="text-rose-400 font-semibold">FAULTED (P0201)</span>
                     ) : isFiring ? (
@@ -1941,7 +1941,7 @@ export const WiringCanvas: React.FC<WiringCanvasProps> = ({
                     onMouseLeave={() => setHoveredWireId((prev) => (prev === wire.id ? null : prev))}
                   >
                     {isEditing ? (
-                      <div className="flex items-center gap-1 rounded-[2px] border border-amber-400 bg-[#0d1016] px-1.5 py-0.5 shadow-xl">
+                      <div className="flex items-center gap-1 rounded-[2px] border border-[#B58A58] bg-[#18222C] px-1.5 py-0.5 shadow-xl">
                         <span
                           className="w-2 h-2 rounded-full shrink-0 border border-white/40"
                           style={{ backgroundColor: wire.isCut ? '#64748b' : wire.color }}
@@ -1963,13 +1963,13 @@ export const WiringCanvas: React.FC<WiringCanvasProps> = ({
                             }
                           }}
                           onBlur={() => commitEditingWireLabel(wire)}
-                          className="w-40 bg-[#151a22] text-[10px] font-mono text-slate-100 px-1.5 py-0.5 rounded-[2px] border border-[#3a4352] focus:outline-none focus:border-amber-400"
+                          className="w-40 bg-[#111820] text-[10px] font-mono text-[#F0F0ED] px-1.5 py-0.5 rounded-[2px] border border-[#384550] focus:outline-none focus:border-[#B58A58]"
                         />
                         <button
                           type="button"
                           onMouseDown={(e) => e.preventDefault()}
                           onClick={() => commitEditingWireLabel(wire)}
-                          className="p-0.5 rounded-[2px] text-emerald-400 hover:bg-emerald-950/80 cursor-pointer"
+                          className="p-0.5 rounded-[2px] text-[#7BC4A3] hover:bg-[#4D9A78]/20 cursor-pointer"
                           title="Save wire label"
                           aria-label="Save wire label"
                         >
@@ -1979,7 +1979,7 @@ export const WiringCanvas: React.FC<WiringCanvasProps> = ({
                           type="button"
                           onMouseDown={(e) => e.preventDefault()}
                           onClick={() => cancelEditingWireLabel()}
-                          className="p-0.5 rounded-[2px] text-slate-400 hover:text-rose-300 hover:bg-rose-950/60 cursor-pointer"
+                          className="p-0.5 rounded-[2px] text-[#AEB9C4] hover:text-[#E59292] hover:bg-[#CF6464]/15 cursor-pointer"
                           title="Cancel rename"
                           aria-label="Cancel rename"
                         >
@@ -1994,8 +1994,8 @@ export const WiringCanvas: React.FC<WiringCanvasProps> = ({
                         aria-label={`Rename custom wire: ${wire.label}`}
                         className={`group/wireLabel flex items-center gap-1.5 rounded-[2px] border px-2 py-0.5 text-[10px] font-mono shadow-lg transition cursor-pointer ${
                           wire.isCut
-                            ? 'bg-[#0e1117]/95 border-rose-700/70 text-slate-300 hover:border-amber-400'
-                            : 'bg-[#0e1117]/95 border-[#384150] text-slate-100 hover:border-amber-400 hover:text-amber-200'
+                            ? 'bg-[#18222C]/95 border-[#CF6464]/70 text-[#AEB9C4] hover:border-[#B58A58]'
+                            : 'bg-[#18222C]/95 border-[#384550] text-[#F0F0ED] hover:border-[#B58A58] hover:text-[#B58A58]'
                         }`}
                       >
                         <span
@@ -2003,7 +2003,7 @@ export const WiringCanvas: React.FC<WiringCanvasProps> = ({
                           style={{ backgroundColor: wire.isCut ? '#64748b' : wire.color }}
                         />
                         <span className="max-w-[170px] truncate">{wire.label}</span>
-                        <Pencil className="w-2.5 h-2.5 text-slate-400 group-hover/wireLabel:text-amber-300 shrink-0" />
+                        <Pencil className="w-2.5 h-2.5 text-[#8795A2] group-hover/wireLabel:text-[#B58A58] shrink-0" />
                       </button>
                     )}
                   </div>
@@ -2044,18 +2044,18 @@ export const WiringCanvas: React.FC<WiringCanvasProps> = ({
 
       {/* Wire Color Selector Modal Dialog */}
       {pendingWire && (
-        <div className="absolute inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
-          <div className="bg-[#151921] border border-[#4a5466] rounded-[3px] p-5 max-w-md w-full shadow-2xl flex flex-col gap-4 font-mono">
-            <div className="flex items-center justify-between border-b border-[#2b323e] pb-3">
+        <div className="absolute inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
+          <div className="bg-[#18222C] border border-[#4A5A67] rounded-[3px] p-5 max-w-md w-full shadow-2xl flex flex-col gap-4 font-mono">
+            <div className="flex items-center justify-between border-b border-[#384550] pb-3">
               <div className="flex items-center gap-2">
-                <Link2 className="w-5 h-5 text-amber-400" />
-                <h3 className="text-sm font-bold text-slate-100 uppercase tracking-wide">
+                <Link2 className="w-5 h-5 text-[#B58A58]" />
+                <h3 className="text-sm font-bold text-[#F0F0ED] uppercase tracking-wide">
                   New Harness Wire Connection
                 </h3>
               </div>
               <button
                 onClick={() => setPendingWire(null)}
-                className="text-slate-400 hover:text-white p-1 rounded-[2px] cursor-pointer"
+                className="text-[#AEB9C4] hover:text-[#F0F0ED] p-1 rounded-[2px] cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -2064,48 +2064,48 @@ export const WiringCanvas: React.FC<WiringCanvasProps> = ({
             <div className="flex flex-col gap-3 text-xs">
               <div className="hw-lcd-well p-2.5 rounded-[2px] flex items-center justify-between">
                 <div>
-                  <span className="text-[9px] text-slate-500 block">SOURCE TERMINAL</span>
-                  <span className="font-bold text-emerald-300">{pendingWire.sourceLabel}</span>
+                  <span className="text-[9px] text-[#8795A2] block">SOURCE TERMINAL</span>
+                  <span className="font-bold text-[#7BC4A3]">{pendingWire.sourceLabel}</span>
                 </div>
-                <ArrowRight className="w-4 h-4 text-slate-500" />
+                <ArrowRight className="w-4 h-4 text-[#8795A2]" />
                 <div className="text-right">
-                  <span className="text-[9px] text-slate-500 block">TARGET TERMINAL</span>
-                  <span className="font-bold text-amber-300">{pendingWire.targetLabel}</span>
+                  <span className="text-[9px] text-[#8795A2] block">TARGET TERMINAL</span>
+                  <span className="font-bold text-[#B58A58]">{pendingWire.targetLabel}</span>
                 </div>
               </div>
 
               {/* Wire Label Input */}
               <div className="flex flex-col gap-1">
-                <label className="text-[10px] text-slate-400 font-bold uppercase">Wire Harness Label / Circuit Note:</label>
+                <label className="text-[10px] text-[#AEB9C4] font-bold uppercase">Wire Harness Label / Circuit Note:</label>
                 <input
                   type="text"
                   maxLength={MAX_WIRE_LABEL_LENGTH}
                   value={selectedWireLabel}
                   onChange={e => setSelectedWireLabel(e.target.value)}
-                  className="bg-[#0d1016] border border-[#323a48] rounded-[2px] px-3 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-amber-400"
+                  className="bg-[#111820] border border-[#384550] rounded-[2px] px-3 py-1.5 text-xs text-[#F0F0ED] focus:outline-none focus:border-[#B58A58]"
                 />
               </div>
 
               {/* Automotive Standard Color Selector Dropdown / Grid */}
               <div className="flex flex-col gap-1.5">
-                <label className="text-[10px] text-slate-400 font-bold uppercase">
+                <label className="text-[10px] text-[#AEB9C4] font-bold uppercase">
                   Automotive Wire Color Standard:
                 </label>
-                <div className="grid grid-cols-2 gap-1.5 max-h-48 overflow-y-auto p-1 bg-[#0d1016] rounded-[2px] border border-[#2c3340]">
+                <div className="grid grid-cols-2 gap-1.5 max-h-48 overflow-y-auto p-1 bg-[#111820] rounded-[2px] border border-[#384550]">
                   {AUTOMOTIVE_WIRE_COLORS.map(c => (
                     <button
                       key={c.hex}
                       onClick={() => setSelectedWireColor(c.hex)}
                       className={`flex items-center gap-2 p-2 rounded-[2px] border text-left transition cursor-pointer ${
                         selectedWireColor === c.hex
-                          ? 'bg-[#252d3a] border-amber-400 text-white'
-                          : 'bg-[#151a22] border-[#2c3340] text-slate-300 hover:border-[#465164]'
+                          ? 'bg-[#263440] border-[#B58A58] text-[#F0F0ED]'
+                          : 'bg-[#18222C] border-[#384550] text-[#AEB9C4] hover:border-[#4A5A67]'
                       }`}
                     >
                       <div className="w-4 h-4 rounded-full border border-white/40 shrink-0" style={{ backgroundColor: c.hex }} />
                       <div className="flex flex-col truncate">
                         <span className="font-bold text-[11px] truncate">{c.name.split(' ')[0]}</span>
-                        <span className="text-[9px] text-slate-400 truncate">{c.name.split('(')[1]?.replace(')', '') || c.category}</span>
+                        <span className="text-[9px] text-[#8795A2] truncate">{c.name.split('(')[1]?.replace(')', '') || c.category}</span>
                       </div>
                     </button>
                   ))}
@@ -2113,10 +2113,10 @@ export const WiringCanvas: React.FC<WiringCanvasProps> = ({
               </div>
             </div>
 
-            <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#2b323e]">
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#384550]">
               <button
                 onClick={() => setPendingWire(null)}
-                className="hw-btn px-3 py-1.5 text-xs rounded-[2px] text-slate-300 font-semibold cursor-pointer"
+                className="hw-btn px-3 py-1.5 text-xs rounded-[2px] text-[#AEB9C4] font-semibold cursor-pointer"
               >
                 Cancel
               </button>

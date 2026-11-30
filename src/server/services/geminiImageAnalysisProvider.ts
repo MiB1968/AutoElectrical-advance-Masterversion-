@@ -5,6 +5,7 @@
 
 import { Type } from '@google/genai';
 import {
+  ImageAnalysisErrorCode,
   ImageAnalysisProvider,
   ImageAnalysisProviderError,
   ImageAnalysisResult,
@@ -17,6 +18,10 @@ import {
   resolveGeminiModelName,
   resolveVisionTimeoutMs,
 } from './imageAnalysisNormalizer';
+import {
+  evaluateUnifiedGatewayExecution,
+  recordUnifiedGatewayOutcome,
+} from './geminiFreeTierGateway';
 import {
   getGeminiClientForApiKey,
   hasConfiguredGeminiKeys,
@@ -58,6 +63,26 @@ export function createGeminiImageAnalysisProvider(): ImageAnalysisProvider {
       );
 
       const promptText = buildPcbPromptText(input.documentName, isMacroCrop);
+
+      const gatewayCheck = evaluateUnifiedGatewayExecution({
+        modelId: preferredModel,
+        prompt: input.documentName,
+        actor: 'pcb-vision-pipeline',
+      });
+      if (!gatewayCheck.allowed) {
+        const mappedCode: ImageAnalysisErrorCode =
+          gatewayCheck.code === 'MISSING_API_KEY'
+            ? 'MISSING_API_KEY'
+            : gatewayCheck.code === 'FREE_TIER_QUOTA_EXHAUSTED'
+              ? 'RATE_LIMITED'
+              : 'UPSTREAM_ERROR';
+        throw new ImageAnalysisProviderError(
+          gatewayCheck.error || 'Gemini cloud analysis blocked by Free-Tier Gateway policy.',
+          gatewayCheck.statusCode,
+          'gemini',
+          mappedCode
+        );
+      }
 
       const plan = selectFreeTierRoutes(preferredModel, ['gemini-3.1-flash-lite']);
       if (plan.allInCooldown || plan.candidates.length === 0) {
@@ -256,6 +281,12 @@ export function createGeminiImageAnalysisProvider(): ImageAnalysisProvider {
 
           const tokensUsed = response.usageMetadata?.totalTokenCount;
           recordRouteSuccess(route, tokensUsed);
+          recordUnifiedGatewayOutcome({
+            modelId: route.model,
+            actor: 'pcb-vision-pipeline',
+            outcome: 'ALLOWED',
+            detail: `PCB/Schematic vision analysis succeeded (${route.keyId}).`,
+          });
           return normalizeVisionPayload(parsed, {
             documentType: input.documentType,
             model: route.model,

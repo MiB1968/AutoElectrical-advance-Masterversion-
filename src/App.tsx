@@ -152,6 +152,19 @@ const BatchPinDiagnosticModal = lazyWithRetry(() =>
     default: m.BatchPinDiagnosticModal,
   }))
 );
+const BenchPresetManagerModal = lazyWithRetry(() =>
+  import('./components/BenchPresetManagerModal').then((m) => ({
+    default: m.BenchPresetManagerModal,
+  }))
+);
+import {
+  applyPresetToComponents,
+  type BenchSimulationPreset,
+  getAllBenchPresets,
+  loadActiveBenchPresetId,
+  saveActiveBenchPresetId,
+  subscribeBenchPresets,
+} from './services/benchPresetService';
 import { usePWA } from './hooks/usePWA';
 import { PWAUpdateBanner } from './components/PWAUpdateBanner';
 import type { DriveBenchSnapshot } from './services/googleDriveService';
@@ -321,6 +334,19 @@ function AuthorizedBenchLabWorkspace({
   const [savedSessions, setSavedSessions] = useState<SavedBenchSession[]>([]);
   const [savedFaultSequences, setSavedFaultSequences] = useState<CustomFaultSequence[]>([]);
   const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
+  const [benchPresets, setBenchPresets] = useState<BenchSimulationPreset[]>(() =>
+    getAllBenchPresets()
+  );
+  const [activeBenchPresetId, setActiveBenchPresetId] = useState<string | null>(() =>
+    loadActiveBenchPresetId()
+  );
+  const [showPresetManagerModal, setShowPresetManagerModal] = useState(false);
+
+  useEffect(() => {
+    return subscribeBenchPresets((nextPresets) => {
+      setBenchPresets(nextPresets);
+    });
+  }, []);
 
   const [cloudPrefsHydrated, setCloudPrefsHydrated] = useState(false);
   const applyingRemotePrefsRef = useRef(false);
@@ -1439,6 +1465,79 @@ function AuthorizedBenchLabWorkspace({
     }
   }, []);
 
+  // Swap live ECU bench configuration from a Factory or Custom Bench Simulation Preset
+  const handleApplyBenchPreset = useCallback((preset: BenchSimulationPreset) => {
+    stopRpmEmulatorAudio();
+    setActiveBenchPresetId(preset.id);
+    saveActiveBenchPresetId(preset.id);
+
+    const nextBrand = preset.selectedBrandKey || UNIVERSAL_BRAND_KEY;
+    const nextModel = preset.selectedModelName || 'Generic 16-Pin Bench';
+    const nextProfileId = preset.selectedEcuProfileId ?? null;
+    setSelectedBrandKey(nextBrand);
+    setSelectedModelName(nextModel);
+    setSelectedEcuProfileId(nextProfileId);
+    setPins(applyEcuProfileToPins(nextProfileId, DEFAULT_ECU_PINS));
+
+    setPowerSupply({
+      ...preset.powerSupply,
+      isOutputEnabled: false,
+    });
+    setRpmEmulator({
+      isActive: false,
+      rpm: Number(preset.rpmEmulator.rpm) || 850,
+      soundEnabled: preset.rpmEmulator.soundEnabled !== false,
+      camPhaseOffsetDeg: Number(preset.rpmEmulator.camPhaseOffsetDeg) || 0,
+      ckpSignalLost: Boolean(preset.rpmEmulator.ckpSignalLost),
+    });
+
+    const restoredGauge = forceSafeStoppedGaugeState(preset.gaugeMonitor);
+    setGaugeMonitor(restoredGauge);
+    setComponents((prev) => applyPresetToComponents(prev, preset));
+
+    if (Array.isArray(preset.wires) && preset.wires.length > 0) {
+      setWires(preset.wires.map((w) => ({ ...w })));
+    } else {
+      setWires(DEFAULT_WIRES);
+    }
+
+    if (Array.isArray(preset.faults)) {
+      setFaults(
+        preset.faults.map((f) => ({
+          pinId: f.pinId,
+          faultType: f.faultType as FaultType,
+          description: f.description,
+          timestamp: f.timestamp,
+          ...(typeof f.customSeriesOhms === 'number' ? { customSeriesOhms: f.customSeriesOhms } : {}),
+        }))
+      );
+    } else {
+      setFaults([]);
+    }
+
+    if (preset.multimeter) {
+      setMultimeter(preset.multimeter);
+      if (preset.multimeter.redProbe?.attachedToPinId) {
+        setSelectedPinId(preset.multimeter.redProbe.attachedToPinId);
+      }
+    }
+
+    if (Number.isFinite(preset.simulationSpeed)) {
+      setSimulationSpeed(preset.simulationSpeed);
+    }
+  }, []);
+
+  const handlePresetsChanged = useCallback(
+    (nextCustomPresets: BenchSimulationPreset[], nextActiveId?: string | null) => {
+      setBenchPresets(getAllBenchPresets(nextCustomPresets));
+      if (nextActiveId !== undefined) {
+        setActiveBenchPresetId(nextActiveId);
+        saveActiveBenchPresetId(nextActiveId);
+      }
+    },
+    []
+  );
+
   const handleLoadDriveBenchSnapshot = useCallback((snapshot: DriveBenchSnapshot) => {
     stopRpmEmulatorAudio();
     if (snapshot.powerSupply) {
@@ -1725,6 +1824,10 @@ function AuthorizedBenchLabWorkspace({
           setShowUnifiedAiDrawer(true);
         }}
         onOpenScraperPlugins={handleOpenScraperPlugins}
+        benchPresets={benchPresets}
+        activeBenchPresetId={activeBenchPresetId}
+        onSelectBenchPreset={handleApplyBenchPreset}
+        onOpenPresetManager={() => setShowPresetManagerModal(true)}
       />
 
       <CircuitAudioAlertBar
@@ -2006,6 +2109,38 @@ function AuthorizedBenchLabWorkspace({
                 setActiveSessionId((prev) => (prev === sessionId ? null : prev));
               }}
               onLoadBenchSession={handleLoadBenchSession}
+            />
+          </Suspense>
+        </AppErrorBoundary>
+      )}
+
+      {/* Custom ECU Bench Simulation Preset Manager Modal */}
+      {showPresetManagerModal && (
+        <AppErrorBoundary
+          variant="modal"
+          label="ECU Bench Simulation Presets"
+          resetKey={`preset-mgr-${showPresetManagerModal}-${activeBenchPresetId || 'none'}`}
+          onClose={() => setShowPresetManagerModal(false)}
+        >
+          <Suspense fallback={null}>
+            <BenchPresetManagerModal
+              isOpen={showPresetManagerModal}
+              onClose={() => setShowPresetManagerModal(false)}
+              presets={benchPresets}
+              activePresetId={activeBenchPresetId}
+              onApplyPreset={handleApplyBenchPreset}
+              onPresetsChanged={handlePresetsChanged}
+              selectedBrandKey={selectedBrandKey}
+              selectedModelName={selectedModelName}
+              selectedEcuProfileId={selectedEcuProfileId}
+              powerSupply={powerSupply}
+              rpmEmulator={rpmEmulator}
+              gaugeMonitor={gaugeMonitor}
+              multimeter={multimeter}
+              wires={wires}
+              faults={faults}
+              components={components}
+              simulationSpeed={simulationSpeed}
             />
           </Suspense>
         </AppErrorBoundary>
@@ -2404,12 +2539,12 @@ export default function App() {
 
   if (!accessReady) {
     return (
-      <div className="flex min-h-[100dvh] items-center justify-center bg-[#060B14] text-[#EAF3FF] font-body">
+      <div className="flex min-h-[100dvh] items-center justify-center bg-[var(--ael-bg)] text-[var(--ael-text)] font-body">
         <div className="text-center space-y-2">
-          <div className="font-hud text-lg font-bold tracking-wide text-[#EAF3FF]">
+          <div className="font-hud text-lg font-bold tracking-wide text-[var(--ael-text)]">
             AutoElectric Lab Pro
           </div>
-          <p className="font-mono text-xs text-[#91A4BD]">
+          <p className="font-mono text-xs text-[#AEB9C4]">
             Checking workstation PIN verification...
           </p>
         </div>

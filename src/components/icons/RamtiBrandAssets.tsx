@@ -105,7 +105,7 @@ export const RAMTI_CORE_AND_HARDWARE_ICONS: ReadonlyArray<{
 
 export interface RamtiVectorEmblemProps {
   size?: number;
-  variant?: 'flat-white' | 'high-flat' | 'cyan-circuit';
+  variant?: 'flat-white' | 'high-flat' | 'cyan-circuit' | 'executive-platinum' | 'light';
   showWordmark?: boolean;
   showSubtitle?: boolean;
   compactSubtitle?: boolean;
@@ -113,7 +113,7 @@ export interface RamtiVectorEmblemProps {
 }
 
 /**
- * Primary Flat-Vector White-on-Dark RAMTi Trademark Emblem
+ * Primary Flat-Vector Platinum-on-Graphite RAMTi Trademark Emblem
  * Combines the geometric ram's head, the letter 'R', and the upward 45° innovation arrow,
  * with pixel-perfect centered "Ruben AutoMotive / Modern Technology / Innovation" typography
  * and generous breathing room below.
@@ -130,14 +130,22 @@ export const RamtiVectorEmblem: React.FC<RamtiVectorEmblemProps> = React.memo(
     const rawId = useId();
     const uid = `ramti-${rawId.replace(/[^a-zA-Z0-9_-]/g, '')}`;
 
-    const primaryFill =
-      variant === 'flat-white'
-        ? '#EAF3FF'
-        : variant === 'high-flat'
+    const isLight = variant === 'light';
+    const primaryFill = isLight
+      ? '#111820'
+      : variant === 'flat-white'
+        ? '#F0F0ED'
+        : variant === 'high-flat' || variant === 'executive-platinum'
           ? `url(#${uid}-silver)`
           : `url(#${uid}-cyan-silver)`;
-    const secondaryFill = variant === 'flat-white' ? '#BCCDEF' : '#91A4BD';
-    const traceStroke = variant === 'cyan-circuit' ? '#19C8F5' : '#08111E';
+    const secondaryFill = isLight
+      ? '#384550'
+      : variant === 'flat-white'
+        ? '#B8C1CA'
+        : '#8795A2';
+    const traceStroke = isLight || variant === 'cyan-circuit' ? '#B58A58' : '#111820';
+    const cutoutFill = isLight ? '#F0F0ED' : '#111820';
+    const nodeFill = isLight || variant === 'cyan-circuit' ? '#B58A58' : '#F0F0ED';
 
     return (
       <div
@@ -158,14 +166,14 @@ export const RamtiVectorEmblem: React.FC<RamtiVectorEmblemProps> = React.memo(
         >
           <defs>
             <linearGradient id={`${uid}-silver`} x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#FFFFFF" />
-              <stop offset="55%" stopColor="#BCCDEF" />
-              <stop offset="100%" stopColor="#7C93B6" />
+              <stop offset="0%" stopColor="#F0F0ED" />
+              <stop offset="55%" stopColor="#B8C1CA" />
+              <stop offset="100%" stopColor="#8795A2" />
             </linearGradient>
             <linearGradient id={`${uid}-cyan-silver`} x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#FFFFFF" />
-              <stop offset="60%" stopColor="#BCCDEF" />
-              <stop offset="100%" stopColor="#19C8F5" />
+              <stop offset="0%" stopColor="#F0F0ED" />
+              <stop offset="60%" stopColor="#B8C1CA" />
+              <stop offset="100%" stopColor="#B58A58" />
             </linearGradient>
           </defs>
 
@@ -185,7 +193,7 @@ export const RamtiVectorEmblem: React.FC<RamtiVectorEmblemProps> = React.memo(
             fill={primaryFill}
           />
           {/* Ram Eye & Cheek Cutout */}
-          <path d="M35 48 L43 45 L40 51 L33 52 Z" fill="#060B14" />
+          <path d="M35 48 L43 45 L40 51 L33 52 Z" fill={cutoutFill} />
           {/* Ram Jaw / Chin Facet */}
           <path d="M25 74 L39 63 L48 66 L36 81 L26 80 Z" fill={secondaryFill} />
 
@@ -218,13 +226,15 @@ export const RamtiVectorEmblem: React.FC<RamtiVectorEmblemProps> = React.memo(
             strokeWidth="1.8"
             strokeLinecap="round"
           />
-          <circle cx="54" cy="66" r="2.2" fill={variant === 'cyan-circuit' ? '#19C8F5' : '#EAF3FF'} />
-          <circle cx="82" cy="38" r="2.2" fill={variant === 'cyan-circuit' ? '#19C8F5' : '#EAF3FF'} />
+          <circle cx="54" cy="66" r="2.2" fill={nodeFill} />
+          <circle cx="82" cy="38" r="2.2" fill={nodeFill} />
         </svg>
 
         {showWordmark && (
           <div
-            className="mt-1.5 font-hud font-extrabold uppercase tracking-[0.22em] text-[#EAF3FF] leading-none"
+            className={`mt-1.5 font-hud font-extrabold uppercase tracking-[0.22em] leading-none ${
+              isLight ? 'text-[#111820]' : 'text-[#F0F0ED]'
+            }`}
             style={{ fontSize: Math.max(13, Math.round(size * 0.34)) }}
           >
             {RAMTI_TRADEMARK_WORDMARK}
@@ -234,7 +244,9 @@ export const RamtiVectorEmblem: React.FC<RamtiVectorEmblemProps> = React.memo(
         {showSubtitle && (
           <div
             data-testid="ramti-centered-subtitle"
-            className={`mt-1.5 flex flex-col items-center justify-center text-center font-body tracking-[0.12em] text-[#BCCDEF] ${
+            className={`mt-1.5 flex flex-col items-center justify-center text-center font-body tracking-[0.12em] ${
+              isLight ? 'text-[#384550]' : 'text-[#AEB9C4]'
+            } ${
               compactSubtitle ? 'text-[9.5px] leading-[1.35]' : 'text-[11px] sm:text-[12px] leading-[1.42]'
             }`}
           >
@@ -245,6 +257,76 @@ export const RamtiVectorEmblem: React.FC<RamtiVectorEmblemProps> = React.memo(
             ))}
           </div>
         )}
+      </div>
+    );
+  }
+);
+
+export interface AutoElectricLogoLockupProps {
+  variant?: 'dark' | 'light';
+  size?: 'sm' | 'md' | 'lg';
+  layout?: 'horizontal' | 'stacked';
+  showSubtitle?: boolean;
+  className?: string;
+}
+
+/**
+ * Primary AutoElectric Lab Pro Brand Lockup
+ * Provides restrained Platinum & Champagne executive engineering typography on dark or light surfaces.
+ */
+export const AutoElectricLogoLockup: React.FC<AutoElectricLogoLockupProps> = React.memo(
+  ({
+    variant = 'dark',
+    size = 'md',
+    layout = 'horizontal',
+    showSubtitle = true,
+    className = '',
+  }) => {
+    const isLight = variant === 'light';
+    const emblemSize = size === 'sm' ? 28 : size === 'lg' ? 52 : 36;
+    const titleSize =
+      size === 'sm'
+        ? 'text-[13px]'
+        : size === 'lg'
+          ? 'text-xl sm:text-2xl'
+          : 'text-[15px] sm:text-[16px]';
+
+    return (
+      <div
+        data-testid="autoelectric-primary-logo"
+        className={`inline-flex ${
+          layout === 'stacked' ? 'flex-col text-center' : 'flex-row text-left'
+        } items-center gap-2.5 select-none ${className}`}
+      >
+        <div
+          className={`flex shrink-0 items-center justify-center rounded-lg border ${
+            isLight
+              ? 'border-[#B58A58]/55 bg-[#F0F0ED] p-1'
+              : 'border-[#384550] bg-[#18222C] p-1'
+          }`}
+        >
+          <RamtiVectorEmblem
+            size={emblemSize}
+            variant={isLight ? 'light' : 'executive-platinum'}
+          />
+        </div>
+        <div className="min-w-0">
+          <div className={`flex items-baseline gap-1.5 font-hud font-bold tracking-tight leading-none ${titleSize}`}>
+            <span className={isLight ? 'text-[#111820]' : 'text-[#F0F0ED]'}>
+              AutoElectric Lab
+            </span>
+            <span className="text-[#B58A58] uppercase tracking-[0.08em]">Pro</span>
+          </div>
+          {showSubtitle && (
+            <div
+              className={`mt-1 font-mono text-[9.5px] uppercase tracking-[0.16em] ${
+                isLight ? 'text-[#384550]' : 'text-[#AEB9C4]'
+              }`}
+            >
+              Automotive Electronics · RAMTi
+            </div>
+          )}
+        </div>
       </div>
     );
   }
@@ -263,9 +345,9 @@ export interface RamtiModuleIconProps {
  */
 export const RamtiModuleIcon: React.FC<RamtiModuleIconProps> = React.memo(
   ({ name, size = 24, active = false, className = '' }) => {
-    const strokeMain = active ? '#19C8F5' : '#EAF3FF';
-    const strokeAccent = active ? '#7AE5FF' : '#19C8F5';
-    const fillSubtle = active ? 'rgba(25,200,245,0.16)' : 'rgba(188,205,239,0.08)';
+    const strokeMain = active ? '#B58A58' : '#F0F0ED';
+    const strokeAccent = active ? '#F0F0ED' : '#B8C1CA';
+    const fillSubtle = active ? 'rgba(181,138,88,0.16)' : 'rgba(184,193,202,0.08)';
 
     return (
       <svg
@@ -451,7 +533,7 @@ export const RamtiModuleIcon: React.FC<RamtiModuleIconProps> = React.memo(
               strokeLinejoin="round"
             />
             <path d="M13.5 25A2.5 2.5 0 0 0 18.5 25" stroke={strokeMain} strokeWidth="1.6" />
-            <circle cx="22" cy="9" r="3" fill="#060B14" stroke={strokeAccent} strokeWidth="1.5" />
+            <circle cx="22" cy="9" r="3" fill="#111820" stroke={strokeAccent} strokeWidth="1.5" />
           </>
         )}
 
@@ -552,10 +634,10 @@ export const RamtiModuleIcon: React.FC<RamtiModuleIconProps> = React.memo(
               strokeWidth="1.6"
               strokeLinejoin="round"
             />
-            <ellipse cx="23" cy="19" rx="4.5" ry="2" fill="#060B14" stroke={strokeAccent} strokeWidth="1.4" />
+            <ellipse cx="23" cy="19" rx="4.5" ry="2" fill="#111820" stroke={strokeAccent} strokeWidth="1.4" />
             <path
               d="M18.5 19V24C18.5 25.1 20.5 26 23 26C25.5 26 27.5 25.1 27.5 24V19"
-              fill="#060B14"
+              fill="#111820"
               stroke={strokeAccent}
               strokeWidth="1.4"
             />
@@ -641,7 +723,7 @@ export const RamtiModuleIcon: React.FC<RamtiModuleIconProps> = React.memo(
               stroke={strokeMain}
               strokeWidth="1.5"
             />
-            <circle cx="17.5" cy="17.5" r="5.5" fill="#060B14" stroke={strokeAccent} strokeWidth="1.7" />
+            <circle cx="17.5" cy="17.5" r="5.5" fill="#111820" stroke={strokeAccent} strokeWidth="1.7" />
             <path d="M21.5 21.5L27 27" stroke={strokeAccent} strokeWidth="2" strokeLinecap="round" />
             <path d="M7.5 11H13M7.5 15H11" stroke={strokeMain} strokeWidth="1.4" strokeLinecap="round" />
           </>
@@ -735,7 +817,7 @@ export const RamtiModuleIcon: React.FC<RamtiModuleIconProps> = React.memo(
               strokeWidth="1.5"
             />
             <rect x="8" y="11" width="5" height="5" stroke={strokeMain} strokeWidth="1.3" />
-            <circle cx="21" cy="19" r="5" fill="#060B14" stroke={strokeAccent} strokeWidth="1.6" />
+            <circle cx="21" cy="19" r="5" fill="#111820" stroke={strokeAccent} strokeWidth="1.6" />
             <path d="M24.5 22.5L28 26" stroke={strokeAccent} strokeWidth="1.9" strokeLinecap="round" />
           </>
         )}
@@ -823,8 +905,8 @@ export const RamtiStudioVisualCard: React.FC<RamtiStudioVisualCardProps> = React
         data-testid={`ramti-studio-card-${studio}`}
         className={`group relative w-full overflow-hidden rounded-xl border text-left transition-all cursor-pointer ${
           isActive
-            ? 'border-[#19C8F5] bg-[#0E2238]/90 shadow-[0_0_20px_rgba(25,200,245,0.25)]'
-            : 'border-[#203653] bg-[#08101D]/90 hover:border-[#19C8F5]/70 hover:bg-[#0D1A2D]'
+            ? 'border-[#B58A58] bg-[#263440]/95 shadow-[0_10px_24px_rgba(17,24,32,0.7)]'
+            : 'border-[#384550] bg-[#202B35]/95 hover:border-[#B58A58]/70 hover:bg-[#263440]'
         } ${compact ? 'p-2.5' : 'p-3.5'}`}
       >
         {/* Subtle Reference Asset Backdrop */}
@@ -832,37 +914,37 @@ export const RamtiStudioVisualCard: React.FC<RamtiStudioVisualCardProps> = React
           src={bgSrc}
           alt=""
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-15 mix-blend-screen transition-opacity group-hover:opacity-25"
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-12 mix-blend-screen transition-opacity group-hover:opacity-20"
         />
 
         <div className="relative z-10 flex flex-col gap-2">
           {/* Top RAMTi Brand Strip */}
-          <div className="flex items-center justify-between gap-2 border-b border-[#203653]/80 pb-1.5">
+          <div className="flex items-center justify-between gap-2 border-b border-[#384550]/85 pb-1.5">
             <div className="flex items-center gap-1.5 min-w-0">
               <RamtiVectorEmblem size={18} variant="flat-white" />
-              <span className="font-hud text-[11px] font-extrabold tracking-[0.18em] text-[#EAF3FF]">
+              <span className="font-hud text-[11px] font-extrabold tracking-[0.18em] text-[#F0F0ED]">
                 RAMTi
               </span>
-              <span className="hidden sm:inline truncate font-body text-[9px] text-[#91A4BD]">
+              <span className="hidden sm:inline truncate font-body text-[9px] text-[#AEB9C4]">
                 Ruben AutoMotive · Modern Technology · Innovation
               </span>
             </div>
-            <span className="shrink-0 rounded border border-[#19C8F5]/40 bg-[#050A12]/90 px-1.5 py-0.5 font-mono text-[9.5px] font-bold text-[#19C8F5]">
+            <span className="shrink-0 rounded border border-[#B58A58]/45 bg-[#111820]/90 px-1.5 py-0.5 font-mono text-[9.5px] font-bold text-[#B58A58]">
               {metaBadge || info.badge}
             </span>
           </div>
 
           {/* Schematic Vector Artwork Viewport */}
-          <div className="relative flex items-center justify-between gap-3 rounded-lg border border-[#203653]/70 bg-[#040912]/85 px-3 py-2">
+          <div className="relative flex items-center justify-between gap-3 rounded-lg border border-[#384550]/80 bg-[#18222C]/90 px-3 py-2">
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#19C8F5]/40 bg-[#0A1424] text-[#EAF3FF] group-hover:border-[#19C8F5]">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#384550] bg-[#111820] text-[#F0F0ED] group-hover:border-[#B58A58]/70">
                 <RamtiModuleIcon name={studio} size={22} active={isActive} />
               </div>
               <div className="min-w-0">
-                <div className="truncate font-hud text-[14px] font-bold text-[#EAF3FF] group-hover:text-white">
+                <div className="truncate font-hud text-[14px] font-bold text-[#F0F0ED] group-hover:text-white">
                   {info.title}
                 </div>
-                <div className="truncate font-mono text-[10px] uppercase tracking-wider text-[#19C8F5]">
+                <div className="truncate font-mono text-[10px] uppercase tracking-wider text-[#B8C1CA]">
                   {info.subtitle}
                 </div>
               </div>
@@ -879,56 +961,56 @@ export const RamtiStudioVisualCard: React.FC<RamtiStudioVisualCardProps> = React
             >
               {studio === 'academy_lab' && (
                 <>
-                  <path d="M12 6L4 10L12 14L20 10L12 6Z" stroke="#EAF3FF" strokeWidth="1.3" />
-                  <rect x="26" y="6" width="12" height="16" rx="1.5" stroke="#19C8F5" strokeWidth="1.3" />
-                  <path d="M28 12L31 9L34 15L36 12" stroke="#EAF3FF" strokeWidth="1.2" />
-                  <rect x="42" y="7" width="13" height="11" rx="1.5" stroke="#EAF3FF" strokeWidth="1.3" />
+                  <path d="M12 6L4 10L12 14L20 10L12 6Z" stroke="#F0F0ED" strokeWidth="1.3" />
+                  <rect x="26" y="6" width="12" height="16" rx="1.5" stroke="#B58A58" strokeWidth="1.3" />
+                  <path d="M28 12L31 9L34 15L36 12" stroke="#F0F0ED" strokeWidth="1.2" />
+                  <rect x="42" y="7" width="13" height="11" rx="1.5" stroke="#B8C1CA" strokeWidth="1.3" />
                 </>
               )}
               {studio === 'scenario_lookup' && (
                 <>
-                  <rect x="2" y="4" width="34" height="20" rx="2" stroke="#91A4BD" strokeWidth="1.1" />
-                  <text x="6" y="13" fill="#EAF3FF" fontSize="6" fontFamily="JetBrains Mono, monospace">
+                  <rect x="2" y="4" width="34" height="20" rx="2" stroke="#8795A2" strokeWidth="1.1" />
+                  <text x="6" y="13" fill="#F0F0ED" fontSize="6" fontFamily="JetBrains Mono, monospace">
                     P0301
                   </text>
-                  <text x="6" y="20" fill="#19C8F5" fontSize="6" fontFamily="JetBrains Mono, monospace">
+                  <text x="6" y="20" fill="#B58A58" fontSize="6" fontFamily="JetBrains Mono, monospace">
                     P0302
                   </text>
-                  <circle cx="44" cy="13" r="6" stroke="#EAF3FF" strokeWidth="1.6" />
-                  <path d="M48.5 17.5L54 23" stroke="#19C8F5" strokeWidth="2" strokeLinecap="round" />
+                  <circle cx="44" cy="13" r="6" stroke="#F0F0ED" strokeWidth="1.6" />
+                  <path d="M48.5 17.5L54 23" stroke="#B58A58" strokeWidth="2" strokeLinecap="round" />
                 </>
               )}
               {studio === 'ai_diagnostic_studio' && (
                 <>
                   <path
                     d="M3 14C7 4, 11 4, 15 14C19 24, 23 24, 27 14C31 4, 35 4, 39 14"
-                    stroke="#19C8F5"
+                    stroke="#B58A58"
                     strokeWidth="1.5"
                   />
-                  <path d="M43 20L46 10L49 18L52 8L55 19" stroke="#EAF3FF" strokeWidth="1.2" />
+                  <path d="M43 20L46 10L49 18L52 8L55 19" stroke="#B8C1CA" strokeWidth="1.2" />
                 </>
               )}
               {studio === 'bench_fault_isolation' && (
                 <>
-                  <path d="M4 8H18V20H4V8Z" stroke="#91A4BD" strokeWidth="1.1" />
-                  <path d="M8 14H14M11 11V17" stroke="#19C8F5" strokeWidth="1.3" />
-                  <rect x="23" y="6" width="14" height="16" rx="1.5" stroke="#EAF3FF" strokeWidth="1.4" />
-                  <circle cx="48" cy="14" r="4" stroke="#19C8F5" strokeWidth="1.3" />
+                  <path d="M4 8H18V20H4V8Z" stroke="#8795A2" strokeWidth="1.1" />
+                  <path d="M8 14H14M11 11V17" stroke="#B58A58" strokeWidth="1.3" />
+                  <rect x="23" y="6" width="14" height="16" rx="1.5" stroke="#F0F0ED" strokeWidth="1.4" />
+                  <circle cx="48" cy="14" r="4" stroke="#B8C1CA" strokeWidth="1.3" />
                 </>
               )}
               {studio === 'harness_ecu_pinouts' && (
                 <>
-                  <rect x="4" y="4" width="8" height="20" stroke="#EAF3FF" strokeWidth="1.3" />
-                  <path d="M12 9H36M12 14H36M12 19H36" stroke="#19C8F5" strokeWidth="1.3" />
-                  <rect x="36" y="7" width="18" height="14" rx="2" stroke="#EAF3FF" strokeWidth="1.4" />
+                  <rect x="4" y="4" width="8" height="20" stroke="#F0F0ED" strokeWidth="1.3" />
+                  <path d="M12 9H36M12 14H36M12 19H36" stroke="#B58A58" strokeWidth="1.3" />
+                  <rect x="36" y="7" width="18" height="14" rx="2" stroke="#B8C1CA" strokeWidth="1.4" />
                 </>
               )}
               {studio === 'pcb_scanners' && (
                 <>
-                  <rect x="3" y="4" width="38" height="20" rx="2" stroke="#EAF3FF" strokeWidth="1.2" />
-                  <rect x="9" y="9" width="8" height="8" stroke="#19C8F5" strokeWidth="1.2" />
-                  <circle cx="45" cy="14" r="6" fill="#040912" stroke="#EAF3FF" strokeWidth="1.6" />
-                  <path d="M49.5 18.5L55 24" stroke="#19C8F5" strokeWidth="1.8" strokeLinecap="round" />
+                  <rect x="3" y="4" width="38" height="20" rx="2" stroke="#B8C1CA" strokeWidth="1.2" />
+                  <rect x="9" y="9" width="8" height="8" stroke="#B58A58" strokeWidth="1.2" />
+                  <circle cx="45" cy="14" r="6" fill="#111820" stroke="#F0F0ED" strokeWidth="1.6" />
+                  <path d="M49.5 18.5L55 24" stroke="#B58A58" strokeWidth="1.8" strokeLinecap="round" />
                 </>
               )}
             </svg>

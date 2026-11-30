@@ -1345,7 +1345,7 @@ export const Oscilloscope: React.FC<OscilloscopeProps> = ({
 
       {/* Signal Source Tactile Selector Bar */}
       <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-mono">
-        <span className="text-[10px] text-[#91A4BD] uppercase font-bold tracking-wider mr-0.5 shrink-0">
+        <span className="text-[10px] text-[#AEB9C4] uppercase font-bold tracking-wider mr-0.5 shrink-0">
           INPUT:
         </span>
         {pins.length >= 2 && (
@@ -1355,7 +1355,7 @@ export const Oscilloscope: React.FC<OscilloscopeProps> = ({
             className={`px-2.5 py-1 text-[10px] rounded-lg transition whitespace-nowrap shrink-0 flex items-center gap-1 cursor-pointer ${
               activeSignal === 'DUAL_PIN'
                 ? 'diag-tab-active font-bold border'
-                : 'hw-btn text-[#EAF3FF]'
+                : 'hw-btn text-[#F0F0ED]'
             }`}
           >
             <GitCompare className="w-3 h-3" />
@@ -1379,7 +1379,7 @@ export const Oscilloscope: React.FC<OscilloscopeProps> = ({
             className={`px-2.5 py-1 text-[10px] rounded-lg transition whitespace-nowrap shrink-0 cursor-pointer ${
               activeSignal === item.id
                 ? 'diag-tab-active font-bold border'
-                : 'hw-btn text-[#EAF3FF]'
+                : 'hw-btn text-[#F0F0ED]'
             }`}
           >
             {item.label}
@@ -1391,13 +1391,13 @@ export const Oscilloscope: React.FC<OscilloscopeProps> = ({
       {activeSignal === 'DUAL_PIN' && pins.length > 0 && (
         <div className="hud-subwell flex flex-wrap items-center justify-between gap-2 text-[10px] font-mono px-2.5 py-1.5">
           <div className="flex flex-wrap items-center gap-2">
-            <label className="flex items-center gap-1 text-[#FFB020] font-semibold">
+            <label className="flex items-center gap-1 text-[#B58A58] font-semibold">
               <span>CH1 Pin:</span>
               <select
                 aria-label="CRT Scope CH1 Pin"
                 value={ch1Pin?.id || ''}
                 onChange={(e) => handleSelectCh1Pin(e.target.value)}
-                className="bg-[#050A12] border border-[#203653] rounded-md px-1.5 py-0.5 text-[#FFE29E] focus:outline-none cursor-pointer"
+                className="bg-[#111820] border border-[#384550] rounded-md px-1.5 py-0.5 text-[#E4BA75] focus:outline-none cursor-pointer"
               >
                 {pins.map((pin) => (
                   <option key={pin.id} value={pin.id}>
@@ -1412,18 +1412,18 @@ export const Oscilloscope: React.FC<OscilloscopeProps> = ({
               onClick={handleSwapDualPins}
               aria-label="Swap CRT CH1 and CH2 pins"
               title="Swap CH1 and CH2 pins"
-              className="hw-btn p-1 rounded-md text-[#91A4BD] hover:text-[#19C8F5] cursor-pointer"
+              className="hw-btn p-1 rounded-md text-[#AEB9C4] hover:text-[#B58A58] cursor-pointer"
             >
               <ArrowLeftRight className="w-3 h-3" />
             </button>
 
-            <label className="flex items-center gap-1 text-[#20D889] font-semibold">
+            <label className="flex items-center gap-1 text-[#7BC4A3] font-semibold">
               <span>CH2 Pin:</span>
               <select
                 aria-label="CRT Scope CH2 Pin"
                 value={ch2Pin?.id || ''}
                 onChange={(e) => setCh2PinId(e.target.value)}
-                className="bg-[#050A12] border border-[#203653] rounded-md px-1.5 py-0.5 text-[#93F7C8] focus:outline-none cursor-pointer"
+                className="bg-[#111820] border border-[#384550] rounded-md px-1.5 py-0.5 text-[#7BC4A3] focus:outline-none cursor-pointer"
               >
                 {pins.map((pin) => (
                   <option key={pin.id} value={pin.id}>
@@ -1439,7 +1439,7 @@ export const Oscilloscope: React.FC<OscilloscopeProps> = ({
               aria-pressed={isAutoScale}
               aria-label="Toggle CRT Auto-Scale normalized overlay"
               className={`px-2 py-0.5 rounded-md text-[10px] font-bold flex items-center gap-1 transition cursor-pointer ${
-                isAutoScale ? 'hw-btn-green text-[#93F7C8]' : 'hw-btn text-[#EAF3FF]'
+                isAutoScale ? 'hw-btn-green text-[#7BC4A3]' : 'hw-btn text-[#F0F0ED]'
               }`}
             >
               <ArrowUpDown className="w-3 h-3" />
@@ -1447,9 +1447,9 @@ export const Oscilloscope: React.FC<OscilloscopeProps> = ({
             </button>
           </div>
           {dualTelemetry && (
-            <div className="flex flex-wrap items-center gap-2 text-[#EAF3FF] tabular-nums">
+            <div className="flex flex-wrap items-center gap-2 text-[#F0F0ED] tabular-nums">
               {isAutoScale && (
-                <span className="px-1.5 py-0.5 rounded-md border bg-[#20D889]/15 border-[#20D889]/45 text-[#20D889] text-[9px] font-bold">
+                <span className="px-1.5 py-0.5 rounded-md border bg-[#4D9A78]/15 border-[#4D9A78]/55 text-[#7BC4A3] text-[9px] font-bold">
                   AUTO-SCALE 0–100%
                   {dualTelemetry.autoScale.amplitudeRatio !== null
                     ? ` · ${dualTelemetry.autoScale.amplitudeRatio.toFixed(2)}×`
@@ -1458,7 +1458,7 @@ export const Oscilloscope: React.FC<OscilloscopeProps> = ({
               )}
               <span>
                 Avg ΔV:{' '}
-                <strong className="text-[#FFB020]">
+                <strong className="text-[#B58A58]">
                   {dualTelemetry.avgDiffV >= 0 ? '+' : ''}
                   {dualTelemetry.avgDiffV.toFixed(2)}V
                 </strong>
@@ -1507,15 +1507,15 @@ export const Oscilloscope: React.FC<OscilloscopeProps> = ({
         {/* Trigger Controls Box */}
         <div className="md:col-span-6 hud-subwell p-2.5 flex flex-wrap sm:flex-nowrap items-center justify-between gap-3">
           <div className="flex flex-col gap-2 min-w-0 flex-1">
-            <div className="flex items-center gap-1.5 text-[10px] font-mono font-bold uppercase tracking-wider text-[#EAF3FF]">
-              <Zap className="w-3.5 h-3.5 text-[#19C8F5] shrink-0" aria-hidden="true" />
+            <div className="flex items-center gap-1.5 text-[10px] font-mono font-bold uppercase tracking-wider text-[#F0F0ED]">
+              <Zap className="w-3.5 h-3.5 text-[#B58A58] shrink-0" aria-hidden="true" />
               <span>TRIGGER</span>
             </div>
 
             <div className="flex flex-wrap items-center gap-3">
               <div>
-                <div className="text-[9px] font-mono uppercase text-[#91A4BD] mb-1">SOURCE</div>
-                <div className="inline-flex rounded-lg border border-[#203653] overflow-hidden">
+                <div className="text-[9px] font-mono uppercase text-[#AEB9C4] mb-1">SOURCE</div>
+                <div className="inline-flex rounded-lg border border-[#384550] overflow-hidden">
                   {(['CH1', 'CH2'] as const).map((src) => (
                     <button
                       key={src}
@@ -1523,8 +1523,8 @@ export const Oscilloscope: React.FC<OscilloscopeProps> = ({
                       onClick={() => setTriggerSource(src)}
                       className={`px-2.5 py-1 text-[10px] font-mono font-semibold cursor-pointer ${
                         triggerSource === src
-                          ? 'bg-[#1677FF]/25 text-[#19C8F5] border-r border-[#19C8F5]/40'
-                          : 'bg-[#050A12] text-[#91A4BD] hover:text-[#EAF3FF] border-r border-[#203653] last:border-r-0'
+                          ? 'bg-[#263440] text-[#B58A58] border-r border-[#B58A58]/50'
+                          : 'bg-[#111820] text-[#AEB9C4] hover:text-[#F0F0ED] border-r border-[#384550] last:border-r-0'
                       }`}
                     >
                       {src}
@@ -1534,17 +1534,17 @@ export const Oscilloscope: React.FC<OscilloscopeProps> = ({
               </div>
 
               <div>
-                <div className="text-[9px] font-mono uppercase text-[#91A4BD] mb-1">MODE</div>
-                <div className="inline-flex rounded-lg border border-[#203653] overflow-hidden">
+                <div className="text-[9px] font-mono uppercase text-[#AEB9C4] mb-1">MODE</div>
+                <div className="inline-flex rounded-lg border border-[#384550] overflow-hidden">
                   {(['Auto', 'Normal', 'Single'] as const).map((m) => (
                     <button
                       key={m}
                       type="button"
                       onClick={() => setTriggerMode(m)}
-                      className={`px-2 py-1 text-[10px] font-mono font-semibold cursor-pointer border-r border-[#203653] last:border-r-0 ${
+                      className={`px-2 py-1 text-[10px] font-mono font-semibold cursor-pointer border-r border-[#384550] last:border-r-0 ${
                         triggerMode === m
-                          ? 'bg-[#1677FF]/25 text-[#19C8F5]'
-                          : 'bg-[#050A12] text-[#91A4BD] hover:text-[#EAF3FF]'
+                          ? 'bg-[#263440] text-[#B58A58]'
+                          : 'bg-[#111820] text-[#AEB9C4] hover:text-[#F0F0ED]'
                       }`}
                     >
                       {m}

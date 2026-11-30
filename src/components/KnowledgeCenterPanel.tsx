@@ -164,18 +164,18 @@ export const KnowledgeCenterPanel: React.FC<KnowledgeCenterPanelProps> = ({
   };
 
   return (
-    <div className="flex flex-col h-full w-full bg-[#050A14] text-[#EAF3FF] overflow-y-auto p-3.5 sm:p-5 lg:p-6">
+    <div className="flex flex-col h-full w-full bg-[#111820] text-[#F0F0ED] overflow-y-auto p-3.5 sm:p-5 lg:p-6">
       {/* Compact Header Banner + Studio Switcher */}
-      <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3 pb-4 mb-4 border-b border-[#203653]">
+      <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3 pb-4 mb-4 border-b border-[#384550]">
         <div className="min-w-0">
-          <div className="flex items-center gap-2 text-[#19C8F5] text-[11px] font-mono uppercase tracking-widest mb-0.5">
+          <div className="flex items-center gap-2 text-[#B58A58] text-[11px] font-mono uppercase tracking-widest mb-0.5">
             <BookOpen className="h-3.5 w-3.5 shrink-0" />
-            <span>Automotive Knowledge Index & ECU Scraper Master Plugins</span>
+            <span>Automotive Knowledge Index &amp; ECU Scraper Master Plugins</span>
           </div>
-          <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-white">
-            OEM Metadata & Service Knowledge Center
+          <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[#F0F0ED]">
+            OEM Metadata &amp; Service Knowledge Center
           </h1>
-          <p className="text-xs sm:text-sm text-[#91A4BD] mt-0.5 max-w-2xl">
+          <p className="text-xs sm:text-sm text-[#AEB9C4] mt-0.5 max-w-2xl">
             {activeView === 'SCRAPER_PLUGINS'
               ? '7-category automotive extractor, bulk CSV URL queue, OEM allowlist governance, anti-placeholder quarantine, and hierarchical ZIP export.'
               : `Search indexed service manuals, Dual-OEM fuse/relay layouts, and ${catalog.manufacturers.length} deduplicated OEM manufacturer directories with verified provenance.`}
@@ -186,7 +186,7 @@ export const KnowledgeCenterPanel: React.FC<KnowledgeCenterPanelProps> = ({
           <div
             role="tablist"
             aria-label="Knowledge Center Studio Mode"
-            className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-[#1E3350] bg-[#08111F] p-1"
+            className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-[#384550] bg-[#18222C] p-1"
           >
             <button
               type="button"
@@ -199,11 +199,11 @@ export const KnowledgeCenterPanel: React.FC<KnowledgeCenterPanelProps> = ({
               }}
               className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-mono text-xs font-semibold transition cursor-pointer ${
                 activeView === 'DIRECTORY'
-                  ? 'bg-[#0F2642] text-[#7EE2FF] border border-[#19C8F5]/60'
-                  : 'text-[#91A4BD] hover:text-[#EAF3FF] border border-transparent'
+                  ? 'bg-[#263440] text-[#F0F0ED] border border-[#B58A58]/75'
+                  : 'text-[#AEB9C4] hover:text-[#F0F0ED] border border-transparent'
               }`}
             >
-              <BookOpen className="h-3.5 w-3.5" />
+              <BookOpen className="h-3.5 w-3.5 text-[#B8C1CA]" />
               <span>OEM Directory</span>
             </button>
 
@@ -218,11 +218,11 @@ export const KnowledgeCenterPanel: React.FC<KnowledgeCenterPanelProps> = ({
               }}
               className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-mono text-xs font-semibold transition cursor-pointer ${
                 activeView === 'SCRAPER_PLUGINS'
-                  ? 'bg-[#0F2642] text-[#7EE2FF] border border-[#19C8F5]/60'
-                  : 'text-[#91A4BD] hover:text-[#EAF3FF] border border-transparent'
+                  ? 'bg-[#263440] text-[#F0F0ED] border border-[#B58A58]/75'
+                  : 'text-[#AEB9C4] hover:text-[#F0F0ED] border border-transparent'
               }`}
             >
-              <Globe className="h-3.5 w-3.5 text-[#20D889]" />
+              <Globe className="h-3.5 w-3.5 text-[#4D9A78]" />
               <span>ECU Scraper Master Plugins</span>
             </button>
           </div>
@@ -234,11 +234,11 @@ export const KnowledgeCenterPanel: React.FC<KnowledgeCenterPanelProps> = ({
               playCockpitTabDetent();
               setHistoryModalOpen(true);
             }}
-            className="flex min-h-[36px] items-center gap-1.5 px-3 py-1.5 font-mono text-xs font-semibold rounded-lg bg-[#0A1220] border border-[#203653] text-[#7EE2FF] hover:border-[#19C8F5]/70 hover:bg-[#102036] transition cursor-pointer whitespace-nowrap"
+            className="flex min-h-[36px] items-center gap-1.5 px-3 py-1.5 font-mono text-xs font-semibold rounded-lg bg-[#202B35] border border-[#384550] text-[#F0F0ED] hover:border-[#B58A58]/70 hover:bg-[#263440] transition cursor-pointer whitespace-nowrap"
           >
-            <History className="h-3.5 w-3.5 text-[#19C8F5]" />
+            <History className="h-3.5 w-3.5 text-[#B58A58]" />
             <span>Scraper History</span>
-            <span className="tabular-nums text-[11px] text-[#8FA4C0]">({historyCount})</span>
+            <span className="tabular-nums text-[11px] text-[#AEB9C4]">({historyCount})</span>
           </button>
 
           {activeView === 'DIRECTORY' && (
@@ -249,13 +249,13 @@ export const KnowledgeCenterPanel: React.FC<KnowledgeCenterPanelProps> = ({
                   playCockpitTabDetent();
                   handleExport();
                 }}
-                className="flex min-h-[36px] items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-[#0A1220] border border-[#203653] text-[#19C8F5] hover:bg-[#121E33] transition cursor-pointer whitespace-nowrap"
+                className="flex min-h-[36px] items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-[#202B35] border border-[#384550] text-[#B8C1CA] hover:text-[#F0F0ED] hover:border-[#B58A58]/70 hover:bg-[#263440] transition cursor-pointer whitespace-nowrap"
               >
-                <Download className="h-3.5 w-3.5" />
+                <Download className="h-3.5 w-3.5 text-[#B8C1CA]" />
                 <span>Export JSON</span>
               </button>
 
-              <label className="flex min-h-[36px] items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-[#0A1220] border border-[#203653] text-[#20D889] hover:bg-[#121E33] transition cursor-pointer whitespace-nowrap">
+              <label className="flex min-h-[36px] items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-[#202B35] border border-[#384550] text-[#4D9A78] hover:border-[#4D9A78]/70 hover:bg-[#263440] transition cursor-pointer whitespace-nowrap">
                 <Upload className="h-3.5 w-3.5" />
                 <span>Import JSON / CSV</span>
                 <input type="file" accept=".json,.csv" onChange={handleImportFile} className="hidden" />
@@ -275,7 +275,7 @@ export const KnowledgeCenterPanel: React.FC<KnowledgeCenterPanelProps> = ({
       ) : (
         <>
           {importExportStatus && (
-            <div className="my-4 p-3 rounded-lg bg-[#0A1220] border border-[#19C8F5]/30 text-xs text-[#19C8F5] font-mono">
+            <div className="my-4 p-3 rounded-lg bg-[#18222C] border border-[#6D9FC4]/40 text-xs text-[#6D9FC4] font-mono">
               {importExportStatus}
             </div>
           )}
@@ -309,13 +309,13 @@ export const KnowledgeCenterPanel: React.FC<KnowledgeCenterPanelProps> = ({
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 my-6">
         {/* Search Bar */}
         <div className="sm:col-span-2 relative">
-          <Search className="absolute left-3.5 top-3 h-4 w-4 text-[#91A4BD]" />
+          <Search className="absolute left-3.5 top-3 h-4 w-4 text-[#8795A2]" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search vehicle, engine, DTC, component, or topic..."
-            className="w-full h-10 pl-10 pr-4 bg-[#0A1220] border border-[#203653] rounded-lg text-sm text-white placeholder-[#91A4BD] focus:outline-none focus:border-[#19C8F5]"
+            className="w-full h-10 pl-10 pr-4 bg-[#18222C] border border-[#384550] rounded-lg text-sm text-[#F0F0ED] placeholder-[#8795A2] focus:outline-none focus:border-[#B58A58]"
           />
         </div>
 
@@ -329,7 +329,7 @@ export const KnowledgeCenterPanel: React.FC<KnowledgeCenterPanelProps> = ({
               setSelectedMake(e.target.value);
               setSelectedModel('all');
             }}
-            className="w-full h-10 px-3 bg-[#0A1220] border border-[#203653] rounded-lg text-sm text-white focus:outline-none focus:border-[#19C8F5]"
+            className="w-full h-10 px-3 bg-[#18222C] border border-[#384550] rounded-lg text-sm text-[#F0F0ED] focus:outline-none focus:border-[#B58A58]"
           >
             <option value="all">
               All Manufacturers ({sortedManufacturers.length})
@@ -347,7 +347,7 @@ export const KnowledgeCenterPanel: React.FC<KnowledgeCenterPanelProps> = ({
           <select
             value={selectedModel}
             onChange={(e) => setSelectedModel(e.target.value)}
-            className="w-full h-10 px-3 bg-[#0A1220] border border-[#203653] rounded-lg text-sm text-white focus:outline-none focus:border-[#19C8F5]"
+            className="w-full h-10 px-3 bg-[#18222C] border border-[#384550] rounded-lg text-sm text-[#F0F0ED] focus:outline-none focus:border-[#B58A58]"
           >
             <option value="all">All Models</option>
             {Array.from(new Set(availableModels)).map((modelName) => (
@@ -363,7 +363,7 @@ export const KnowledgeCenterPanel: React.FC<KnowledgeCenterPanelProps> = ({
           <select
             value={selectedCategory}
             onChange={(e) => setSelectedCategory(e.target.value)}
-            className="w-full h-10 px-3 bg-[#0A1220] border border-[#203653] rounded-lg text-sm text-white focus:outline-none focus:border-[#19C8F5]"
+            className="w-full h-10 px-3 bg-[#18222C] border border-[#384550] rounded-lg text-sm text-[#F0F0ED] focus:outline-none focus:border-[#B58A58]"
           >
             <option value="all">All System Categories</option>
             {SYSTEM_CATEGORIES.map((cat) => (
@@ -375,7 +375,7 @@ export const KnowledgeCenterPanel: React.FC<KnowledgeCenterPanelProps> = ({
         </div>
       </div>
 
-      {/* Category Pills & Verified Toggle */}
+      {/* Category Filter Tabs & Verified Toggle */}
       <div className="flex flex-wrap items-center justify-between gap-3 sm:gap-4 mb-6 min-w-0">
         <div className="flex min-w-0 max-w-full items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
           <button
@@ -386,8 +386,8 @@ export const KnowledgeCenterPanel: React.FC<KnowledgeCenterPanelProps> = ({
             }}
             className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition whitespace-nowrap shrink-0 cursor-pointer ${
               selectedCategory === 'all'
-                ? 'bg-[#19C8F5] text-slate-950 font-bold'
-                : 'bg-[#0A1220] border border-[#203653] text-[#91A4BD] hover:text-white'
+                ? 'bg-[#263440] border border-[#B58A58] text-[#F0F0ED] font-bold'
+                : 'bg-[#18222C] border border-[#384550] text-[#AEB9C4] hover:text-[#F0F0ED]'
             }`}
           >
             All Systems
@@ -402,8 +402,8 @@ export const KnowledgeCenterPanel: React.FC<KnowledgeCenterPanelProps> = ({
               }}
               className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition whitespace-nowrap shrink-0 cursor-pointer ${
                 selectedCategory === cat.id
-                  ? 'bg-[#19C8F5] text-slate-950 font-bold'
-                  : 'bg-[#0A1220] border border-[#203653] text-[#91A4BD] hover:text-white'
+                  ? 'bg-[#263440] border border-[#B58A58] text-[#F0F0ED] font-bold'
+                  : 'bg-[#18222C] border border-[#384550] text-[#AEB9C4] hover:text-[#F0F0ED]'
               }`}
             >
               {cat.name}
@@ -416,14 +416,14 @@ export const KnowledgeCenterPanel: React.FC<KnowledgeCenterPanelProps> = ({
             type="checkbox"
             checked={verifiedOnly}
             onChange={(e) => setVerifiedOnly(e.target.checked)}
-            className="rounded bg-[#0A1220] border-[#203653] text-[#19C8F5] focus:ring-0 h-4 w-4"
+            className="rounded bg-[#18222C] border-[#384550] accent-[#B58A58] focus:ring-0 h-4 w-4"
           />
-          <span className="text-xs font-medium text-[#91A4BD]">Verified OEM Sources Only</span>
+          <span className="text-xs font-medium text-[#AEB9C4]">Verified OEM Sources Only</span>
         </label>
       </div>
 
       {/* Results Count & Statistics */}
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#91A4BD] mb-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#AEB9C4] mb-4">
         <span>Showing {searchResults.length} indexed repair references</span>
         <span>
           Catalog Version: {catalog.schemaVersion} ({catalog.statistics.manufacturerCount} OEM makes · {catalog.statistics.referenceCount} records)
@@ -435,21 +435,21 @@ export const KnowledgeCenterPanel: React.FC<KnowledgeCenterPanelProps> = ({
         selectedManufacturerRecord && selectedManufacturerRecord.catalogUrl ? (
           <div
             data-testid="oem-directory-manufacturer-card"
-            className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-6 rounded-xl border border-[#203653] bg-[#0A1220]/90 mb-8"
+            className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-6 rounded-xl border border-[#384550] bg-[#18222C] mb-8"
           >
             <div className="space-y-1.5">
               <div className="flex items-center gap-2">
-                <span className="text-[10px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-[#19C8F5]/10 text-[#19C8F5] border border-[#19C8F5]/30">
+                <span className="text-[10px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-[#202B35] text-[#B58A58] border border-[#B58A58]/40">
                   OEM Directory Indexed
                 </span>
-                <span className="text-xs font-mono text-[#91A4BD]">
+                <span className="text-xs font-mono text-[#AEB9C4]">
                   ID: {selectedManufacturerRecord.id}
                 </span>
               </div>
-              <h3 className="text-lg font-bold text-white">
+              <h3 className="text-lg font-bold text-[#F0F0ED]">
                 {selectedManufacturerRecord.make} — StartMyCar OEM Model Directory
               </h3>
-              <p className="text-xs text-[#91A4BD] max-w-2xl leading-relaxed">
+              <p className="text-xs text-[#AEB9C4] max-w-2xl leading-relaxed">
                 Saved in the local OEM knowledge database without duplication. Deep fuse-box cavity maps are not fabricated until individual model diagrams are ingested.
               </p>
             </div>
@@ -457,17 +457,17 @@ export const KnowledgeCenterPanel: React.FC<KnowledgeCenterPanelProps> = ({
               href={selectedManufacturerRecord.catalogUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg bg-[#19C8F5]/15 text-[#19C8F5] hover:bg-[#19C8F5]/25 transition whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg bg-[#202B35] border border-[#B58A58]/60 text-[#F0F0ED] hover:bg-[#263440] transition whitespace-nowrap shrink-0"
             >
               <span>Open OEM Model Index</span>
-              <ExternalLink className="h-3.5 w-3.5" />
+              <ExternalLink className="h-3.5 w-3.5 text-[#B58A58]" />
             </a>
           </div>
         ) : (
-          <div className="flex flex-col items-center justify-center py-20 px-4 rounded-xl border border-[#203653] bg-[#0A1220]/60 text-center my-auto">
-            <Database className="h-12 w-12 text-[#91A4BD] mb-3 opacity-60" />
-            <p className="text-base font-semibold text-white">Reference not available in the current database.</p>
-            <p className="text-xs text-[#91A4BD] mt-1 max-w-md">
+          <div className="flex flex-col items-center justify-center py-20 px-4 rounded-xl border border-[#384550] bg-[#18222C] text-center my-auto">
+            <Database className="h-12 w-12 text-[#8795A2] mb-3 opacity-60" />
+            <p className="text-base font-semibold text-[#F0F0ED]">Reference not available in the current database.</p>
+            <p className="text-xs text-[#AEB9C4] mt-1 max-w-md">
               Try adjusting your search filters or select a different manufacturer/model from the catalog.
             </p>
           </div>
@@ -479,27 +479,27 @@ export const KnowledgeCenterPanel: React.FC<KnowledgeCenterPanelProps> = ({
             return (
               <div
                 key={reference.id}
-                className="flex flex-col justify-between p-5 rounded-xl border border-[#203653] bg-[#0A1220]/90 hover:border-[#19C8F5]/60 transition"
+                className="flex flex-col justify-between p-5 rounded-xl border border-[#384550] bg-[#202B35] hover:border-[#B58A58]/70 transition"
               >
                 <div>
                   <div className="flex items-center justify-between gap-2 mb-2">
-                    <span className="text-[10px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-[#19C8F5]/10 text-[#19C8F5] border border-[#19C8F5]/30">
+                    <span className="text-[10px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-[#18222C] text-[#B8C1CA] border border-[#384550]">
                       {reference.make} {reference.model}
                     </span>
-                    <span className="text-xs font-mono text-[#91A4BD]">{reference.years}</span>
+                    <span className="text-xs font-mono text-[#AEB9C4]">{reference.years}</span>
                   </div>
 
-                  <h3 className="text-base font-bold text-white mb-2 leading-snug">
+                  <h3 className="text-base font-bold text-[#F0F0ED] mb-2 leading-snug">
                     {reference.title}
                   </h3>
 
-                  <p className="text-xs text-[#BCCDEF] line-clamp-3 mb-4 leading-relaxed">
+                  <p className="text-xs text-[#AEB9C4] line-clamp-3 mb-4 leading-relaxed">
                     {reference.summary}
                   </p>
                 </div>
 
                 <div>
-                  <div className="flex items-center gap-2 text-[11px] text-[#91A4BD] mb-4 pt-3 border-t border-[#203653] font-mono">
+                  <div className="flex items-center gap-2 text-[11px] text-[#AEB9C4] mb-4 pt-3 border-t border-[#384550] font-mono">
                     <span>Source: {reference.source.sourceName}</span>
                     <span aria-hidden="true">·</span>
                     <span>{reference.source.pageCount ? `${reference.source.pageCount} pages` : 'Metadata'}</span>
@@ -510,9 +510,9 @@ export const KnowledgeCenterPanel: React.FC<KnowledgeCenterPanelProps> = ({
                       <button
                         type="button"
                         onClick={() => onSelectVehicleContext(reference.make, reference.model)}
-                        className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-[#19C8F5]/15 text-[#19C8F5] hover:bg-[#19C8F5]/25 transition"
+                        className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-[#263440] border border-[#B58A58]/60 text-[#F0F0ED] hover:border-[#B58A58] transition cursor-pointer"
                       >
-                        <Car className="h-3.5 w-3.5" />
+                        <Car className="h-3.5 w-3.5 text-[#B58A58]" />
                         <span>Select Vehicle</span>
                       </button>
                     )}
@@ -522,10 +522,10 @@ export const KnowledgeCenterPanel: React.FC<KnowledgeCenterPanelProps> = ({
                         href={reference.source.originalUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-[#203653]/50 text-[#EAF3FF] hover:bg-[#203653] transition ml-auto"
+                        className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-[#18222C] border border-[#384550] text-[#F0F0ED] hover:border-[#B8C1CA] transition ml-auto"
                       >
                         <span>Source Link</span>
-                        <ExternalLink className="h-3.5 w-3.5 text-[#91A4BD]" />
+                        <ExternalLink className="h-3.5 w-3.5 text-[#AEB9C4]" />
                       </a>
                     )}
                   </div>
@@ -539,7 +539,7 @@ export const KnowledgeCenterPanel: React.FC<KnowledgeCenterPanelProps> = ({
       {/* Knowledge Center Footer — Compiled OEM Database Timestamp */}
       <footer
         aria-label="Knowledge Center database metadata"
-        className="mt-auto pt-4 pb-2 border-t border-[#203653] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-[#91A4BD]"
+        className="mt-auto pt-4 pb-2 border-t border-[#384550] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-[#AEB9C4]"
       >
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono tabular-nums">
           <span>OEM Knowledge Database</span>
@@ -558,16 +558,16 @@ export const KnowledgeCenterPanel: React.FC<KnowledgeCenterPanelProps> = ({
               ? lastUpdatedMeta.sources.map((s) => `${s.label}: ${s.iso}`).join('\n')
               : 'Compiled OEM knowledge metadata timestamp'
           }
-          className="inline-flex items-center gap-1.5 font-mono tabular-nums text-[#91A4BD] whitespace-nowrap"
+          className="inline-flex items-center gap-1.5 font-mono tabular-nums text-[#AEB9C4] whitespace-nowrap"
         >
-          <Clock className="h-3.5 w-3.5 text-[#19C8F5] shrink-0" aria-hidden="true" />
+          <Clock className="h-3.5 w-3.5 text-[#B58A58] shrink-0" aria-hidden="true" />
           <span>Last updated:</span>
           {lastUpdatedMeta.latestIso ? (
-            <time dateTime={lastUpdatedMeta.latestIso} className="text-[#EAF3FF] font-semibold">
+            <time dateTime={lastUpdatedMeta.latestIso} className="text-[#F0F0ED] font-semibold">
               {lastUpdatedMeta.formattedUtc}
             </time>
           ) : (
-            <span className="text-[#EAF3FF] font-semibold">Unavailable</span>
+            <span className="text-[#F0F0ED] font-semibold">Unavailable</span>
           )}
         </div>
       </footer>

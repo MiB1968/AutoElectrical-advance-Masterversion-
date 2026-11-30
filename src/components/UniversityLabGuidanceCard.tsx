@@ -175,36 +175,36 @@ export const UniversityLabGuidanceCard: React.FC<UniversityLabGuidanceCardProps>
 
   const tierAccentClass =
     tierMeta.accentTone === 'emerald'
-      ? 'text-emerald-400'
+      ? 'text-[#7BC4A3]'
       : tierMeta.accentTone === 'amber'
-        ? 'text-amber-400'
-        : 'text-rose-400';
+        ? 'text-[#E4BA75]'
+        : 'text-[#E59292]';
 
   return (
     <section
       aria-label="University Lab Step-by-Step Guidance Card"
-      className="shrink-0 rounded-xl border border-[#203653] bg-[#0a1220] text-[#eaf3ff]"
+      className="shrink-0 rounded-lg border border-[#384550] bg-[#111820] text-[#F0F0ED]"
     >
       {/* Header Row */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#203653] bg-[#0e192a] px-3.5 py-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#384550] bg-[#18222C] px-3.5 py-2.5">
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-[#91a4bd]">
+          <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-[#AEB9C4]">
             <GraduationCap className={`h-3.5 w-3.5 shrink-0 ${tierAccentClass}`} aria-hidden="true" />
             <span className={`font-semibold ${tierAccentClass}`}>{tierMeta.titleTaglish}</span>
             <span aria-hidden="true">·</span>
-            <span className="font-mono font-semibold text-[#eaf3ff]">{module.exerciseCode}</span>
+            <span className="font-mono font-semibold text-[#F0F0ED]">{module.exerciseCode}</span>
             {module.dtcCodes.length > 0 && (
               <>
                 <span aria-hidden="true">·</span>
-                <span className="font-mono text-amber-300">DTC {module.dtcCodes.join(', ')}</span>
+                <span className="font-mono text-[#E4BA75]">DTC {module.dtcCodes.join(', ')}</span>
               </>
             )}
             <span aria-hidden="true">·</span>
-            <span className="font-mono tabular-nums text-cyan-300">
+            <span className="font-mono tabular-nums text-[#B58A58]">
               {capturedCount}/{module.steps.length} Steps Captured
             </span>
           </div>
-          <h3 className="mt-0.5 truncate text-sm font-semibold text-[#eaf3ff]">
+          <h3 className="mt-0.5 truncate text-sm font-semibold text-[#F0F0ED]">
             {module.titleTaglish}
           </h3>
         </div>
@@ -219,15 +219,15 @@ export const UniversityLabGuidanceCard: React.FC<UniversityLabGuidanceCardProps>
                 setIsCollapsed(false);
                 setShowInstructorPanel((prev) => !prev);
               }}
-              className={`hw-btn inline-flex min-h-[34px] items-center gap-1.5 rounded-lg px-2.5 py-1.5 font-mono text-[11px] whitespace-nowrap shrink-0 cursor-pointer ${
+              className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border px-2.5 py-1.5 font-mono text-[11px] whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
                 showInstructorPanel
-                  ? 'border-[#19C8F5]/65 bg-[#0E2238] text-[#19C8F5]'
-                  : 'text-cyan-200 hover:text-white'
+                  ? 'border-[#B58A58] bg-[#263440] text-[#B58A58]'
+                  : 'border-[#384550] bg-[#202B35] text-[#AEB9C4] hover:border-[#B8C1CA] hover:text-[#F0F0ED]'
               }`}
             >
               <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>Tutorial Controls</span>
-              <span className="rounded bg-[#050A12] px-1.5 py-0.5 text-[10px] text-[#91a4bd] tabular-nums">
+              <span className="rounded bg-[#111820] px-1.5 py-0.5 text-[10px] text-[#8795A2] tabular-nums">
                 {cachedTutorialCount}/{module.steps.length}
               </span>
             </button>
@@ -235,7 +235,7 @@ export const UniversityLabGuidanceCard: React.FC<UniversityLabGuidanceCardProps>
           <button
             type="button"
             onClick={() => onOpenVerifiedPdfExport('EXPORT')}
-            className="hw-btn hw-btn-amber inline-flex min-h-[34px] items-center gap-1.5 rounded-lg px-3 py-1.5 font-mono text-[11px] font-bold text-amber-100 whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-[#B58A58] bg-[#B58A58] hover:bg-[#C39866] px-3 py-1.5 font-mono text-[11px] font-bold text-[#111820] whitespace-nowrap shrink-0 cursor-pointer transition-colors"
           >
             <FileCheck2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>Export Verified Lab PDF</span>
@@ -243,7 +243,7 @@ export const UniversityLabGuidanceCard: React.FC<UniversityLabGuidanceCardProps>
           <button
             type="button"
             onClick={() => onOpenVerifiedPdfExport('VERIFY')}
-            className="hw-btn inline-flex min-h-[34px] items-center gap-1.5 rounded-lg px-2.5 py-1.5 font-mono text-[11px] text-cyan-200 hover:text-white whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-[#384550] bg-[#202B35] hover:bg-[#263440] px-2.5 py-1.5 font-mono text-[11px] text-[#B8C1CA] hover:text-[#F0F0ED] whitespace-nowrap shrink-0 cursor-pointer transition-colors"
           >
             <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>Offline Verifier</span>
@@ -253,7 +253,7 @@ export const UniversityLabGuidanceCard: React.FC<UniversityLabGuidanceCardProps>
             onClick={() => setIsCollapsed((prev) => !prev)}
             aria-expanded={!isCollapsed}
             aria-label={isCollapsed ? 'Palawakin ang lab guidance' : 'Itupi ang lab guidance'}
-            className="hw-btn inline-flex min-h-[34px] items-center gap-1 rounded-lg px-2.5 py-1.5 font-mono text-[11px] text-[#91a4bd] hover:text-white whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-[#384550] bg-[#202B35] hover:bg-[#263440] px-2.5 py-1.5 font-mono text-[11px] text-[#AEB9C4] hover:text-[#F0F0ED] whitespace-nowrap shrink-0 cursor-pointer transition-colors"
           >
             {isCollapsed ? (
               <>
@@ -271,7 +271,7 @@ export const UniversityLabGuidanceCard: React.FC<UniversityLabGuidanceCardProps>
             type="button"
             onClick={onExitModule}
             aria-label="Isara ang University Lab module"
-            className="hw-btn inline-flex h-[34px] w-[34px] items-center justify-center rounded-lg text-[#91a4bd] hover:text-white cursor-pointer"
+            className="inline-flex h-[34px] w-[34px] items-center justify-center rounded-lg border border-[#384550] bg-[#202B35] hover:bg-[#263440] text-[#AEB9C4] hover:text-[#F0F0ED] cursor-pointer transition-colors"
           >
             <X className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
@@ -285,14 +285,14 @@ export const UniversityLabGuidanceCard: React.FC<UniversityLabGuidanceCardProps>
           {tutorialEligible && showInstructorPanel && (
             <div
               data-testid="instructor-tutorial-panel"
-              className="rounded-xl border border-[#19C8F5]/35 bg-[#060E1B] p-3 space-y-2.5"
+              className="rounded-lg border border-[#B58A58]/45 bg-[#18222C] p-3 space-y-2.5"
             >
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#203653] pb-2">
-                <div className="flex items-center gap-2 font-mono text-[11px] font-bold text-[#19C8F5]">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#303D48] pb-2">
+                <div className="flex items-center gap-2 font-mono text-[11px] font-bold text-[#B58A58]">
                   <Film className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   <span>Instructor Step Video &amp; Schematic Customization</span>
                 </div>
-                <span className="font-mono text-[10.5px] text-[#91A4BD] tabular-nums">
+                <span className="font-mono text-[10.5px] text-[#AEB9C4] tabular-nums">
                   Step Cache: {cachedTutorialCount}/{module.steps.length} Ready
                 </span>
               </div>
@@ -300,7 +300,7 @@ export const UniversityLabGuidanceCard: React.FC<UniversityLabGuidanceCardProps>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5 text-xs">
                 {/* Narration Style */}
                 <label className="space-y-1">
-                  <span className="block font-mono text-[10px] uppercase tracking-wider text-[#91A4BD]">
+                  <span className="block font-mono text-[10px] uppercase tracking-wider text-[#8795A2]">
                     Narration Style
                   </span>
                   <select
@@ -312,7 +312,7 @@ export const UniversityLabGuidanceCard: React.FC<UniversityLabGuidanceCardProps>
                         narrationStyle: e.target.value as TutorialNarrationStyle,
                       }))
                     }
-                    className="w-full rounded-md border border-[#203653] bg-[#0A1220] px-2.5 py-1.5 font-mono text-[11px] text-[#EAF3FF] focus:border-[#19C8F5] focus:outline-none"
+                    className="w-full rounded-md border border-[#384550] bg-[#111820] px-2.5 py-1.5 font-mono text-[11px] text-[#F0F0ED] focus:border-[#B58A58] focus:outline-none"
                   >
                     {NARRATION_STYLE_OPTIONS.map((opt) => (
                       <option key={opt.value} value={opt.value}>
@@ -324,7 +324,7 @@ export const UniversityLabGuidanceCard: React.FC<UniversityLabGuidanceCardProps>
 
                 {/* Clip Duration (5s / 6s / 8s) */}
                 <div className="space-y-1">
-                  <span className="block font-mono text-[10px] uppercase tracking-wider text-[#91A4BD]">
+                  <span className="block font-mono text-[10px] uppercase tracking-wider text-[#8795A2]">
                     Clip Duration (16:9)
                   </span>
                   <div className="grid grid-cols-3 gap-1.5">
@@ -335,10 +335,10 @@ export const UniversityLabGuidanceCard: React.FC<UniversityLabGuidanceCardProps>
                         onClick={() =>
                           setTutorialSettings((prev) => ({ ...prev, durationSec: sec }))
                         }
-                        className={`min-h-[30px] rounded-md border font-mono text-[11px] tabular-nums cursor-pointer ${
+                        className={`min-h-[30px] rounded-md border font-mono text-[11px] tabular-nums cursor-pointer transition-colors ${
                           tutorialSettings.durationSec === sec
-                            ? 'border-[#19C8F5]/75 bg-[#0E2238] text-[#19C8F5] font-bold'
-                            : 'border-[#203653] bg-[#0A1220] text-[#91A4BD] hover:text-white'
+                            ? 'border-[#B58A58] bg-[#263440] text-[#B58A58] font-bold'
+                            : 'border-[#384550] bg-[#202B35] text-[#AEB9C4] hover:text-[#F0F0ED]'
                         }`}
                       >
                         {sec}s
@@ -349,7 +349,7 @@ export const UniversityLabGuidanceCard: React.FC<UniversityLabGuidanceCardProps>
 
                 {/* Voice Default & Batch Actions */}
                 <div className="space-y-1">
-                  <span className="block font-mono text-[10px] uppercase tracking-wider text-[#91A4BD]">
+                  <span className="block font-mono text-[10px] uppercase tracking-wider text-[#8795A2]">
                     Voice &amp; Cache Actions
                   </span>
                   <div className="flex flex-wrap items-center gap-1.5">
@@ -361,10 +361,10 @@ export const UniversityLabGuidanceCard: React.FC<UniversityLabGuidanceCardProps>
                           voiceGuidanceEnabled: !prev.voiceGuidanceEnabled,
                         }))
                       }
-                      className={`inline-flex min-h-[30px] items-center gap-1 rounded-md border px-2 font-mono text-[11px] cursor-pointer ${
+                      className={`inline-flex min-h-[30px] items-center gap-1 rounded-md border px-2 font-mono text-[11px] cursor-pointer transition-colors ${
                         tutorialSettings.voiceGuidanceEnabled
-                          ? 'border-[#20D889]/55 bg-[#0A261B] text-[#8DF0C1]'
-                          : 'border-[#203653] bg-[#0A1220] text-[#91A4BD]'
+                          ? 'border-[#4D9A78]/60 bg-[#4D9A78]/15 text-[#7BC4A3]'
+                          : 'border-[#384550] bg-[#202B35] text-[#8795A2]'
                       }`}
                     >
                       <Volume2 className="h-3 w-3" aria-hidden="true" />
@@ -381,9 +381,9 @@ export const UniversityLabGuidanceCard: React.FC<UniversityLabGuidanceCardProps>
                           void handleBatchPregenerate();
                         }
                       }}
-                      className="inline-flex min-h-[30px] items-center gap-1 rounded-md border border-[#19C8F5]/60 bg-[#0E2238] px-2.5 font-mono text-[11px] font-semibold text-[#EAF3FF] hover:bg-[#14304E] cursor-pointer"
+                      className="inline-flex min-h-[30px] items-center gap-1 rounded-md border border-[#B58A58]/60 bg-[#202B35] px-2.5 font-mono text-[11px] font-semibold text-[#F0F0ED] hover:bg-[#263440] cursor-pointer transition-colors"
                     >
-                      <Sparkles className="h-3 w-3 text-[#19C8F5]" aria-hidden="true" />
+                      <Sparkles className="h-3 w-3 text-[#B58A58]" aria-hidden="true" />
                       <span>
                         {batchProgress.running
                           ? `Cancel (${batchProgress.completed}/${batchProgress.total})`
@@ -394,7 +394,7 @@ export const UniversityLabGuidanceCard: React.FC<UniversityLabGuidanceCardProps>
                     <button
                       type="button"
                       onClick={() => void clearStepTutorialCacheForModule(module.id)}
-                      className="inline-flex min-h-[30px] items-center gap-1 rounded-md border border-[#203653] bg-[#0A1220] px-2 font-mono text-[11px] text-[#91A4BD] hover:border-rose-400/50 hover:text-rose-200 cursor-pointer"
+                      className="inline-flex min-h-[30px] items-center gap-1 rounded-md border border-[#384550] bg-[#202B35] px-2 font-mono text-[11px] text-[#AEB9C4] hover:border-[#CF6464]/60 hover:text-[#E59292] cursor-pointer transition-colors"
                       title="Clear cached tutorials for this module"
                     >
                       <Trash2 className="h-3 w-3" aria-hidden="true" />
@@ -407,13 +407,13 @@ export const UniversityLabGuidanceCard: React.FC<UniversityLabGuidanceCardProps>
           )}
 
           {/* Target Unit & Taglish Objective */}
-          <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs text-[#91a4bd]">
+          <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs text-[#AEB9C4]">
             <div>
-              <span className="font-semibold text-[#eaf3ff]">Target Unit:</span> {module.targetUnit}
+              <span className="font-semibold text-[#F0F0ED]">Target Unit:</span> {module.targetUnit}
               <span className="mx-2" aria-hidden="true">·</span>
-              <span className="font-semibold text-[#eaf3ff]">Layunin:</span> {module.objectiveTaglish}
+              <span className="font-semibold text-[#F0F0ED]">Layunin:</span> {module.objectiveTaglish}
             </div>
-            <span className="font-mono text-[10.5px] text-slate-400">
+            <span className="font-mono text-[10.5px] text-[#8795A2]">
               Simulated Bench MNA Auto-Grade
             </span>
           </div>
@@ -429,29 +429,29 @@ export const UniversityLabGuidanceCard: React.FC<UniversityLabGuidanceCardProps>
                 evalResult.status === 'PASSED'
                   ? {
                       text: 'PASSED',
-                      color: 'text-emerald-300',
-                      border: 'border-emerald-500/40 bg-[#082119]/45',
-                      icon: <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-400" aria-hidden="true" />,
+                      color: 'text-[#7BC4A3]',
+                      border: 'border-[#4D9A78]/55 bg-[#4D9A78]/12',
+                      icon: <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#4D9A78]" aria-hidden="true" />,
                     }
                   : evalResult.status === 'FAULT_CONFIRMED'
                     ? {
                         text: 'FAULT CONFIRMED',
-                        color: 'text-amber-300',
-                        border: 'border-amber-500/45 bg-[#261a08]/45',
-                        icon: <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-400" aria-hidden="true" />,
+                        color: 'text-[#E4BA75]',
+                        border: 'border-[#D2A052]/55 bg-[#D2A052]/10',
+                        icon: <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-[#D2A052]" aria-hidden="true" />,
                       }
                     : evalResult.status === 'OUT_OF_RANGE'
                       ? {
                           text: 'OUT OF TOLERANCE',
-                          color: 'text-rose-300',
-                          border: 'border-rose-500/45 bg-[#290c16]/45',
-                          icon: <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-rose-400" aria-hidden="true" />,
+                          color: 'text-[#E59292]',
+                          border: 'border-[#CF6464]/60 bg-[#CF6464]/12',
+                          icon: <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-[#CF6464]" aria-hidden="true" />,
                         }
                       : {
                           text: 'WAITING SETUP',
-                          color: 'text-slate-300',
-                          border: 'border-[#203653] bg-[#0e1726]',
-                          icon: <Crosshair className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden="true" />,
+                          color: 'text-[#AEB9C4]',
+                          border: 'border-[#384550] bg-[#18222C]',
+                          icon: <Crosshair className="h-3.5 w-3.5 shrink-0 text-[#8795A2]" aria-hidden="true" />,
                         };
 
               const canCapture =
@@ -468,7 +468,7 @@ export const UniversityLabGuidanceCard: React.FC<UniversityLabGuidanceCardProps>
                 >
                   <div className="space-y-1.5">
                     <div className="flex items-start justify-between gap-2">
-                      <h4 className="font-mono text-[11.5px] font-bold text-[#eaf3ff] leading-snug">
+                      <h4 className="font-mono text-[11.5px] font-bold text-[#F0F0ED] leading-snug">
                         {step.titleTaglish}
                       </h4>
                       <span
@@ -479,33 +479,33 @@ export const UniversityLabGuidanceCard: React.FC<UniversityLabGuidanceCardProps>
                       </span>
                     </div>
 
-                    <p className="text-[11.5px] leading-relaxed text-slate-300">
+                    <p className="text-[11.5px] leading-relaxed text-[#AEB9C4]">
                       {step.instructionTaglish}
                     </p>
 
                     {/* Clean Unboxed Technical Metadata */}
-                    <div className="space-y-0.5 border-t border-white/10 pt-1.5 font-mono text-[10.5px] text-slate-300 tabular-nums">
+                    <div className="space-y-0.5 border-t border-[#303D48] pt-1.5 font-mono text-[10.5px] text-[#AEB9C4] tabular-nums">
                       <div>
-                        <span className="text-slate-400">DMM:</span> {step.dmmModeDisplay}
-                        <span className="mx-1.5 text-slate-500" aria-hidden="true">·</span>
-                        <span className="text-slate-400">PSU:</span>{' '}
-                        <span className={evalResult.psuOk ? 'text-emerald-300' : 'text-amber-300'}>
+                        <span className="text-[#8795A2]">DMM:</span> {step.dmmModeDisplay}
+                        <span className="mx-1.5 text-[#4A5A67]" aria-hidden="true">·</span>
+                        <span className="text-[#8795A2]">PSU:</span>{' '}
+                        <span className={evalResult.psuOk ? 'text-[#7BC4A3]' : 'text-[#E4BA75]'}>
                           {step.requiredPsuState} {evalResult.psuOk ? 'OK' : 'Check'}
                         </span>
                       </div>
                       <div>
-                        <span className="text-slate-400">Probes:</span> Red (+) {step.redProbeLabel} → Black (-) {step.blackProbeLabel}
+                        <span className="text-[#8795A2]">Probes:</span> Red (+) {step.redProbeLabel} → Black (-) {step.blackProbeLabel}
                       </div>
                       <div>
-                        <span className="text-slate-400">Criteria:</span> {step.expectedReadingLabel}
-                        <span className="mx-1.5 text-slate-500" aria-hidden="true">·</span>
-                        <span className="text-slate-400">{step.toleranceLabel}</span>
+                        <span className="text-[#8795A2]">Criteria:</span> {step.expectedReadingLabel}
+                        <span className="mx-1.5 text-[#4A5A67]" aria-hidden="true">·</span>
+                        <span className="text-[#8795A2]">{step.toleranceLabel}</span>
                       </div>
                     </div>
 
                     {/* Live MNA Reading + Feedback */}
-                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-white/10 bg-[#070d17] px-2.5 py-1.5 font-mono tabular-nums">
-                      <span className="text-[10.5px] text-slate-400">Live DMM:</span>
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-[#384550] bg-[#111820] px-2.5 py-1.5 font-mono tabular-nums">
+                      <span className="text-[10.5px] text-[#8795A2]">Live DMM:</span>
                       <span className={`text-xs font-bold ${statusVisual.color}`}>
                         {evalResult.setupReady
                           ? `${evalResult.liveDisplay} ${evalResult.liveUnit}`
@@ -513,18 +513,18 @@ export const UniversityLabGuidanceCard: React.FC<UniversityLabGuidanceCardProps>
                       </span>
                     </div>
 
-                    <p className="text-[11px] leading-snug text-slate-300">
+                    <p className="text-[11px] leading-snug text-[#AEB9C4]">
                       {evalResult.feedbackTaglish}
                     </p>
                   </div>
 
                   {/* Step Actions */}
-                  <div className="flex flex-wrap items-center justify-between gap-1.5 border-t border-white/10 pt-2">
+                  <div className="flex flex-wrap items-center justify-between gap-1.5 border-t border-[#303D48] pt-2">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <button
                         type="button"
                         onClick={() => onFocusProbePin(step.focusPinId, step.focusPinLabel, false)}
-                        className="hw-btn inline-flex min-h-[30px] items-center gap-1 rounded-md px-2 py-1 font-mono text-[10.5px] text-cyan-200 hover:text-white whitespace-nowrap cursor-pointer"
+                        className="inline-flex min-h-[30px] items-center gap-1 rounded-md border border-[#384550] bg-[#202B35] hover:bg-[#263440] px-2 py-1 font-mono text-[10.5px] text-[#B8C1CA] hover:text-[#F0F0ED] whitespace-nowrap cursor-pointer transition-colors"
                       >
                         <Crosshair className="h-3 w-3 shrink-0" aria-hidden="true" />
                         <span>Focus {step.focusPinLabel}</span>
@@ -535,14 +535,14 @@ export const UniversityLabGuidanceCard: React.FC<UniversityLabGuidanceCardProps>
                           type="button"
                           data-testid={`watch-step-tutorial-${step.id}`}
                           onClick={() => setActiveTutorialStep(step)}
-                          className="inline-flex min-h-[30px] items-center gap-1 rounded-md border border-[#19C8F5]/55 bg-[#0E2238] px-2 py-1 font-mono text-[10.5px] font-semibold text-[#EAF3FF] hover:bg-[#14304E] hover:border-[#19C8F5] whitespace-nowrap cursor-pointer transition-colors"
+                          className="inline-flex min-h-[30px] items-center gap-1 rounded-md border border-[#B58A58]/60 bg-[#202B35] px-2 py-1 font-mono text-[10.5px] font-semibold text-[#F0F0ED] hover:bg-[#263440] hover:border-[#B58A58] whitespace-nowrap cursor-pointer transition-colors"
                         >
-                          <PlayCircle className="h-3 w-3 shrink-0 text-[#19C8F5]" aria-hidden="true" />
+                          <PlayCircle className="h-3 w-3 shrink-0 text-[#B58A58]" aria-hidden="true" />
                           <span>Watch Step Tutorial</span>
                           {cachedTutorial && (
                             <span
                               title="Cached locally"
-                              className="rounded bg-[#060E1B] px-1 py-0.2 text-[9px] text-[#20D889]"
+                              className="rounded bg-[#111820] px-1 py-0.2 text-[9px] text-[#7BC4A3]"
                             >
                               {cachedTutorial.mode === 'AI_VIDEO' ? 'HD' : 'SIM'}
                             </span>
@@ -557,10 +557,10 @@ export const UniversityLabGuidanceCard: React.FC<UniversityLabGuidanceCardProps>
                       onClick={() => onCaptureStep(step, evalResult)}
                       className={`inline-flex min-h-[30px] items-center gap-1 rounded-md border px-2.5 py-1 font-mono text-[10.5px] font-bold whitespace-nowrap transition-colors ${
                         captured
-                          ? 'border-emerald-500/50 bg-emerald-950/60 text-emerald-200 cursor-pointer hover:bg-emerald-900/60'
+                          ? 'border-[#4D9A78]/60 bg-[#4D9A78]/15 text-[#7BC4A3] cursor-pointer hover:bg-[#4D9A78]/25'
                           : canCapture
-                            ? 'border-amber-400/60 bg-amber-950/60 text-amber-100 cursor-pointer hover:bg-amber-900/60'
-                            : 'border-slate-700 bg-slate-900/50 text-slate-500 cursor-not-allowed'
+                            ? 'border-[#B58A58] bg-[#B58A58] text-[#111820] cursor-pointer hover:bg-[#C39866]'
+                            : 'border-[#384550] bg-[#18222C] text-[#8795A2] cursor-not-allowed opacity-60'
                       }`}
                     >
                       <Lock className="h-3 w-3 shrink-0" aria-hidden="true" />

@@ -10,7 +10,10 @@ import os from 'node:os';
 import path from 'node:path';
 import { createAutoelectricApiApp } from '../../server/createApiApp';
 import { classifyGeminiError } from '../../server/services/geminiErrorClassifier';
-import { getSinglePrimaryGeminiApiKey } from '../../server/services/geminiFreeTierGateway';
+import {
+  getSinglePrimaryGeminiApiKey,
+  resetGeminiFreeTierGatewayForTests,
+} from '../../server/services/geminiFreeTierGateway';
 import {
   GEMINI_SDK_VOICE_PRIORITY_MODELS,
   recordModelFailure,
@@ -434,6 +437,7 @@ async function main() {
     resetTrialStoreForTests();
     resetLicenseStoreForTests();
     resetFreeTierRouterForTests();
+    resetGeminiFreeTierGatewayForTests();
 
     const app = createAutoelectricApiApp();
     const server = http.createServer(app);
@@ -523,6 +527,7 @@ async function main() {
       if (prevTypo === undefined) delete process.env.GEMEMINI_API_KEY;
       else process.env.GEMEMINI_API_KEY = prevTypo;
       resetFreeTierRouterForTests();
+      resetGeminiFreeTierGatewayForTests();
       resetTrialStoreForTests();
       setTrialStoreFilePathForTests(null);
       resetLicenseStoreForTests();

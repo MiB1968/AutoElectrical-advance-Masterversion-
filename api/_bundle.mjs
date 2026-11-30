@@ -6,7 +6,7 @@ var __export = (target, all) => {
 
 // src/server/createApiApp.ts
 import express2 from "express";
-import { ThinkingLevel as ThinkingLevel2 } from "@google/genai";
+import { ThinkingLevel as ThinkingLevel4 } from "@google/genai";
 
 // src/server/services/geminiImageAnalysisProvider.ts
 import { Type } from "@google/genai";
@@ -305,10 +305,9 @@ function resolveGeminiModelName(rawModel, fallback = "gemini-4-hydrogen") {
   return cleaned;
 }
 
-// src/server/services/geminiFreeTierRouter.ts
-import { GoogleGenAI as GoogleGenAI2, ThinkingLevel } from "@google/genai";
-
 // src/server/services/geminiFreeTierGateway.ts
+import fs from "node:fs";
+import path from "node:path";
 import { GoogleGenAI } from "@google/genai";
 
 // src/services/ai/privacyFilter.ts
@@ -359,447 +358,6 @@ function scrubSensitiveDataForCloud(input) {
     redactedCount,
     redactedCategories: Array.from(categories)
   };
-}
-
-// src/server/services/geminiFreeTierGateway.ts
-var PROHIBITED_PAID_MODEL_PATTERNS = [
-  /^(?:gpt-|o[1-9]|chatgpt-|dall-e|whisper|text-embedding)/i,
-  /^(?:claude-|anthropic)/i,
-  /^gemini-omni-1\.2-flash$/i,
-  /^gemini-nano-banana/i,
-  /^gemini-.*-pro(?:$|[-.])/i,
-  /^gemini-ultra/i,
-  /^(?:veo-|imagen-)/i
-];
-var DEFAULT_FREE_TIER_CANDIDATES = [
-  { modelId: "gemini-2.5-flash", displayName: "Gemini 2.5 Flash (Free Tier)", rpmLimit: 10, rpdLimit: 250 },
-  { modelId: "gemini-2.5-flash-lite", displayName: "Gemini 2.5 Flash-Lite (Free Tier)", rpmLimit: 15, rpdLimit: 500 },
-  { modelId: "gemini-3.5-flash-lite", displayName: "Gemini 3.5 Flash-Lite (Free Tier)", rpmLimit: 15, rpdLimit: 500 },
-  { modelId: "gemini-2.0-flash", displayName: "Gemini 2.0 Flash (Free Tier)", rpmLimit: 10, rpdLimit: 250 },
-  { modelId: "gemini-4-hydrogen", displayName: "Gemini 4 Hydrogen (Free Tier)", rpmLimit: 8, rpdLimit: 200 },
-  { modelId: "gemini-3.1-flash-lite", displayName: "Gemini 3.1 Flash-Lite (Free Tier)", rpmLimit: 12, rpdLimit: 400 }
-];
-var CREDENTIAL_ROTATION_CHECKLIST = [
-  "1. Create a new restricted Gemini API key in Google AI Studio (billing disabled on project).",
-  "2. Apply API restrictions (Generative Language API only) and server IP/referrer restrictions.",
-  "3. Store the new key in secure backend secret storage (GEMINI_API_KEY) \u2014 never in repo or client code.",
-  "4. Test the new key against an admin-allowlisted free-tier model.",
-  "5. Activate the new key in the server runtime environment.",
-  "6. Monitor error and quota logs for 15 minutes.",
-  "7. Revoke the previous API key in Google AI Studio.",
-  "8. Record the rotation audit entry in the Admin AI Control Center."
-];
-var CLOUD_PRIVACY_RULE_NOTICE = "PRIVACY POLICY (Section 10): Free-tier Gemini inputs may be used by Google to improve its products. AutoElectric Lab Pro strips all user identifiers, personal data, emails, phone numbers, full VINs, and credentials before any cloud request and sends only minimal technical context.";
-function isProhibitedPaidModel(modelId) {
-  const clean = (modelId || "").trim().replace(/^models\//i, "");
-  if (!clean) return true;
-  return PROHIBITED_PAID_MODEL_PATTERNS.some((re) => re.test(clean));
-}
-function createInitialAllowlist() {
-  const map = /* @__PURE__ */ new Map();
-  for (const c of DEFAULT_FREE_TIER_CANDIDATES) {
-    map.set(c.modelId, {
-      modelId: c.modelId,
-      displayName: c.displayName,
-      enabled: false,
-      // STRICT DEFAULT: DISABLED until admin verifies free-tier eligibility
-      freeTierEligibilityVerified: false,
-      verifiedByAdmin: null,
-      verifiedAt: null,
-      verificationNotes: "Disabled by default. Admin must verify free-tier eligibility before enabling.",
-      rpmLimit: c.rpmLimit,
-      rpdLimit: c.rpdLimit
-    });
-  }
-  return map;
-}
-var allowlistMap = createInitialAllowlist();
-var cloudShutoffActive = false;
-var shutoffReason = null;
-var dailyQuotaLimit = 200;
-var globalRpmLimit = 10;
-var minuteTimestamps = [];
-var dailyTimestamps = [];
-var blockedPaidAttempts = 0;
-var blockedUnallowlistedAttempts = 0;
-var privacyRedactionsCount = 0;
-var auditLog = [];
-var adminNotifications = [];
-var credentialRotationIntervalDays = 90;
-var lastKeyRotatedAt = null;
-var rotationHistory = [];
-function appendAudit(entry) {
-  const rec = {
-    id: `aud-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-    timestamp: (/* @__PURE__ */ new Date()).toISOString(),
-    ...entry
-  };
-  auditLog.unshift(rec);
-  if (auditLog.length > 500) {
-    auditLog.length = 500;
-  }
-  return rec;
-}
-function pushAdminNotification(severity, message) {
-  adminNotifications.unshift({
-    id: `ntf-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
-    timestamp: (/* @__PURE__ */ new Date()).toISOString(),
-    severity,
-    message
-  });
-  if (adminNotifications.length > 50) {
-    adminNotifications.length = 50;
-  }
-}
-function pruneUsageWindows(nowMs) {
-  const minCutoff = nowMs - 6e4;
-  const dayCutoff = nowMs - 864e5;
-  minuteTimestamps = minuteTimestamps.filter((t) => t > minCutoff);
-  dailyTimestamps = dailyTimestamps.filter((t) => t > dayCutoff);
-}
-function getSinglePrimaryGeminiApiKey(env = process.env) {
-  const raw = env.GEMINI_API_KEY?.trim() || env.GEMEMINI_API_KEY?.trim() || env.GEMINIAPI_KEY?.trim();
-  if (!raw || raw.length < 12 || /YOUR_|MY_GEMINI|PLACEHOLDER/i.test(raw)) {
-    return null;
-  }
-  return raw;
-}
-function getMaskedKeyFingerprint(env = process.env) {
-  const key = getSinglePrimaryGeminiApiKey(env);
-  if (!key) return "NOT_CONFIGURED";
-  return `***${key.slice(-4)} (server-side only)`;
-}
-function setFreeTierModelAllowlistState(params) {
-  const cleanId = (params.modelId || "").trim().replace(/^models\//i, "");
-  if (!cleanId) {
-    return { ok: false, statusCode: 400, error: "Missing modelId." };
-  }
-  if (isProhibitedPaidModel(cleanId)) {
-    blockedPaidAttempts += 1;
-    appendAudit({
-      actor: params.actor,
-      action: "ALLOWLIST_UPDATE_BLOCKED",
-      target: cleanId,
-      outcome: "BLOCKED",
-      detail: "Prohibited paid/non-free model cannot be allowlisted even by an admin."
-    });
-    return {
-      ok: false,
-      statusCode: 403,
-      error: `Model "${cleanId}" is permanently prohibited under the Free-Tier AI Only policy. Admins cannot override this prohibition.`
-    };
-  }
-  if (params.enabled && !params.freeTierEligibilityVerified) {
-    appendAudit({
-      actor: params.actor,
-      action: "ALLOWLIST_UPDATE_BLOCKED",
-      target: cleanId,
-      outcome: "BLOCKED",
-      detail: "Admin must confirm free-tier eligibility before enabling a model."
-    });
-    return {
-      ok: false,
-      statusCode: 400,
-      error: `Cannot enable "${cleanId}" until free-tier eligibility is explicitly verified.`
-    };
-  }
-  const existing = allowlistMap.get(cleanId);
-  if (!existing) {
-    appendAudit({
-      actor: params.actor,
-      action: "ALLOWLIST_UPDATE_BLOCKED",
-      target: cleanId,
-      outcome: "BLOCKED",
-      detail: "Unknown model eligibility \u2014 blocked by default."
-    });
-    return {
-      ok: false,
-      statusCode: 403,
-      error: `Model "${cleanId}" has unknown free-tier eligibility and is blocked.`
-    };
-  }
-  const nowIso = (/* @__PURE__ */ new Date()).toISOString();
-  const updated = {
-    ...existing,
-    enabled: params.enabled,
-    freeTierEligibilityVerified: params.freeTierEligibilityVerified,
-    verifiedByAdmin: params.freeTierEligibilityVerified ? params.actor : null,
-    verifiedAt: params.freeTierEligibilityVerified ? nowIso : null,
-    verificationNotes: params.verificationNotes?.trim() || (params.enabled ? `Free-tier eligibility verified and enabled by ${params.actor}.` : `Disabled by ${params.actor}.`)
-  };
-  allowlistMap.set(cleanId, updated);
-  appendAudit({
-    actor: params.actor,
-    action: params.enabled ? "ALLOWLIST_MODEL_ENABLED" : "ALLOWLIST_MODEL_DISABLED",
-    target: cleanId,
-    outcome: "UPDATED",
-    detail: updated.verificationNotes
-  });
-  return { ok: true, statusCode: 200, entry: updated };
-}
-function setEmergencyCloudShutoff(params) {
-  cloudShutoffActive = params.active;
-  shutoffReason = params.active ? params.reason?.trim() || "Emergency cloud shutoff activated by administrator." : null;
-  appendAudit({
-    actor: params.actor,
-    action: params.active ? "CLOUD_SHUTOFF_ENABLED" : "CLOUD_SHUTOFF_CLEARED",
-    target: "gemini-free-tier-gateway",
-    outcome: params.active ? "SHUTOFF" : "UPDATED",
-    detail: shutoffReason || "Cloud free-tier gateway re-opened by admin (subject to allowlist)."
-  });
-  if (params.active) {
-    pushAdminNotification("CRITICAL", shutoffReason);
-  }
-}
-function setGatewayQuotaLimits(params) {
-  if (typeof params.dailyQuotaLimit === "number" && params.dailyQuotaLimit >= 1) {
-    dailyQuotaLimit = Math.min(2e3, Math.floor(params.dailyQuotaLimit));
-  }
-  if (typeof params.rpmLimit === "number" && params.rpmLimit >= 1) {
-    globalRpmLimit = Math.min(60, Math.floor(params.rpmLimit));
-  }
-  appendAudit({
-    actor: params.actor,
-    action: "QUOTA_LIMITS_UPDATED",
-    target: "gemini-free-tier-gateway",
-    outcome: "UPDATED",
-    detail: `Updated limits: daily=${dailyQuotaLimit} RPD, rpm=${globalRpmLimit} RPM.`
-  });
-}
-function recordCredentialRotationAudit(params) {
-  if (typeof params.intervalDays === "number" && params.intervalDays >= 7 && params.intervalDays <= 365) {
-    credentialRotationIntervalDays = Math.floor(params.intervalDays);
-  }
-  const nowIso = (/* @__PURE__ */ new Date()).toISOString();
-  lastKeyRotatedAt = nowIso;
-  rotationHistory.unshift({
-    rotatedAt: nowIso,
-    actor: params.actor,
-    note: params.note.trim() || "Manual key rotation completed per checklist."
-  });
-  appendAudit({
-    actor: params.actor,
-    action: "CREDENTIAL_ROTATION_RECORDED",
-    target: "GEMINI_API_KEY",
-    outcome: "UPDATED",
-    detail: `Key rotation recorded (schedule: ${credentialRotationIntervalDays} days). Raw secret never logged.`
-  });
-  return getGatewayUsageSnapshot().credentialRotation;
-}
-function recordAdminKnowledgeAuditEvent(params) {
-  return appendAudit({
-    actor: params.actor,
-    action: params.action,
-    target: params.targetId,
-    outcome: "UPDATED",
-    detail: params.detail
-  });
-}
-function getGatewayAuditLog() {
-  return [...auditLog];
-}
-function getGatewayUsageSnapshot(env = process.env) {
-  pruneUsageWindows(Date.now());
-  const nextDueAt = lastKeyRotatedAt ? new Date(
-    new Date(lastKeyRotatedAt).getTime() + credentialRotationIntervalDays * 864e5
-  ).toISOString() : null;
-  return {
-    cloudShutoffActive,
-    shutoffReason,
-    totalRequestsToday: dailyTimestamps.length,
-    dailyQuotaLimit,
-    requestsInLastMinute: minuteTimestamps.length,
-    rpmLimit: globalRpmLimit,
-    blockedPaidAttempts,
-    blockedUnallowlistedAttempts,
-    privacyRedactionsCount,
-    adminNotifications: [...adminNotifications],
-    allowlist: Array.from(allowlistMap.values()),
-    credentialRotation: {
-      rotationIntervalDays: credentialRotationIntervalDays,
-      lastRotatedAt: lastKeyRotatedAt,
-      nextDueAt,
-      isConfigured: Boolean(getSinglePrimaryGeminiApiKey(env)),
-      keyFingerprintMasked: getMaskedKeyFingerprint(env),
-      checklistSteps: CREDENTIAL_ROTATION_CHECKLIST,
-      rotationHistory: [...rotationHistory]
-    },
-    privacyRuleNotice: CLOUD_PRIVACY_RULE_NOTICE
-  };
-}
-function evaluateGatewayRequestPolicy(params) {
-  const nowMs = params.nowMs ?? Date.now();
-  const cleanModel = (params.modelId || "").trim().replace(/^models\//i, "");
-  if (isProhibitedPaidModel(cleanModel)) {
-    blockedPaidAttempts += 1;
-    appendAudit({
-      actor: params.actor,
-      action: "GATEWAY_REQUEST_BLOCKED",
-      target: cleanModel || "(empty)",
-      outcome: "BLOCKED",
-      detail: "Rejected prohibited paid or non-free model identifier."
-    });
-    return {
-      allowed: false,
-      statusCode: 403,
-      code: "PAID_MODEL_PROHIBITED",
-      error: `Model "${cleanModel}" is prohibited under the Free-Tier AI Only policy. Falling back to Local AI / Database-Only mode.`,
-      fallbackToLocalAi: true
-    };
-  }
-  if (cloudShutoffActive) {
-    appendAudit({
-      actor: params.actor,
-      action: "GATEWAY_REQUEST_BLOCKED",
-      target: cleanModel,
-      outcome: "SHUTOFF",
-      detail: shutoffReason || "Cloud shutoff active."
-    });
-    return {
-      allowed: false,
-      statusCode: 503,
-      code: "CLOUD_SHUTOFF_ACTIVE",
-      error: `${shutoffReason || "Cloud AI shutoff is active."} Continuing with Local AI / Database-Only mode.`,
-      fallbackToLocalAi: true
-    };
-  }
-  const entry = allowlistMap.get(cleanModel);
-  if (!entry || !entry.enabled || !entry.freeTierEligibilityVerified) {
-    blockedUnallowlistedAttempts += 1;
-    appendAudit({
-      actor: params.actor,
-      action: "GATEWAY_REQUEST_BLOCKED",
-      target: cleanModel,
-      outcome: "BLOCKED",
-      detail: "Model is not enabled on the admin-verified free-tier allowlist."
-    });
-    return {
-      allowed: false,
-      statusCode: 403,
-      code: "MODEL_NOT_ALLOWLISTED",
-      error: `Model "${cleanModel}" is blocked because it is not enabled on the admin-verified free-tier allowlist (default disabled). Continuing with Local AI / Database-Only mode.`,
-      fallbackToLocalAi: true
-    };
-  }
-  pruneUsageWindows(nowMs);
-  if (dailyTimestamps.length >= dailyQuotaLimit) {
-    cloudShutoffActive = true;
-    shutoffReason = `Daily free-tier quota limit (${dailyQuotaLimit} RPD) reached \u2014 cloud calls automatically shut off.`;
-    pushAdminNotification("CRITICAL", shutoffReason);
-    appendAudit({
-      actor: "system:quota-guard",
-      action: "AUTO_CLOUD_SHUTOFF",
-      target: cleanModel,
-      outcome: "SHUTOFF",
-      detail: shutoffReason
-    });
-    return {
-      allowed: false,
-      statusCode: 429,
-      code: "FREE_TIER_QUOTA_EXHAUSTED",
-      error: `${shutoffReason} Local AI continues with zero paid fallback.`,
-      fallbackToLocalAi: true
-    };
-  }
-  if (minuteTimestamps.length >= Math.min(globalRpmLimit, entry.rpmLimit)) {
-    return {
-      allowed: false,
-      statusCode: 429,
-      code: "FREE_TIER_QUOTA_EXHAUSTED",
-      error: `Per-minute free-tier quota reached (${minuteTimestamps.length} RPM). Local AI continues with zero paid fallback.`,
-      fallbackToLocalAi: true
-    };
-  }
-  const apiKey = getSinglePrimaryGeminiApiKey(params.env);
-  if (!apiKey) {
-    return {
-      allowed: false,
-      statusCode: 503,
-      code: "MISSING_API_KEY",
-      error: "Server GEMINI_API_KEY is not configured. Continuing with Local AI / Database-Only mode.",
-      fallbackToLocalAi: true
-    };
-  }
-  const scrubbed = scrubSensitiveDataForCloud(params.prompt);
-  privacyRedactionsCount += scrubbed.redactedCount;
-  return {
-    allowed: true,
-    statusCode: 200,
-    code: "ALLOWED",
-    fallbackToLocalAi: false,
-    sanitizedPrompt: scrubbed.sanitizedText,
-    privacyRedactions: scrubbed.redactedCount
-  };
-}
-async function executeFreeTierGatewayPrompt(params) {
-  const policy = evaluateGatewayRequestPolicy({
-    modelId: params.modelId,
-    prompt: params.prompt,
-    actor: params.actor,
-    env: params.env
-  });
-  if (!policy.allowed) {
-    return {
-      ok: false,
-      statusCode: policy.statusCode,
-      code: policy.code,
-      error: policy.error,
-      fallbackToLocalAi: true
-    };
-  }
-  const nowMs = Date.now();
-  minuteTimestamps.push(nowMs);
-  dailyTimestamps.push(nowMs);
-  try {
-    let text2 = "";
-    if (params.customExecutorForTests) {
-      text2 = await params.customExecutorForTests({
-        model: params.modelId,
-        prompt: policy.sanitizedPrompt || ""
-      });
-    } else {
-      const apiKey = getSinglePrimaryGeminiApiKey(params.env);
-      const ai = new GoogleGenAI({ apiKey });
-      const res = await ai.models.generateContent({
-        model: params.modelId,
-        contents: policy.sanitizedPrompt || "",
-        config: params.systemInstruction ? { systemInstruction: params.systemInstruction } : void 0
-      });
-      text2 = res.text || "";
-    }
-    appendAudit({
-      actor: params.actor,
-      action: "GATEWAY_REQUEST_SUCCEEDED",
-      target: params.modelId,
-      outcome: "ALLOWED",
-      detail: `Completed free-tier request (privacyRedactions=${policy.privacyRedactions ?? 0}).`
-    });
-    return {
-      ok: true,
-      statusCode: 200,
-      code: "SUCCESS",
-      reply: text2,
-      model: params.modelId,
-      fallbackToLocalAi: false,
-      privacyRedactions: policy.privacyRedactions
-    };
-  } catch (err) {
-    const msg = err instanceof Error ? err.message : "Upstream free-tier Gemini error";
-    appendAudit({
-      actor: params.actor,
-      action: "GATEWAY_UPSTREAM_FAILED",
-      target: params.modelId,
-      outcome: "BLOCKED",
-      detail: msg.slice(0, 180)
-    });
-    return {
-      ok: false,
-      statusCode: 502,
-      code: "UPSTREAM_FREE_TIER_UNAVAILABLE",
-      error: "Free-tier Gemini gateway unavailable. Continuing with Local AI / Database-Only mode.",
-      fallbackToLocalAi: true
-    };
-  }
 }
 
 // src/server/services/quotaManager.ts
@@ -1390,7 +948,601 @@ var QuotaManager = class {
   }
 };
 
+// src/server/services/geminiFreeTierGateway.ts
+var PROHIBITED_PAID_MODEL_PATTERNS = [
+  /^(?:gpt-|o[1-9]|chatgpt-|dall-e|whisper|text-embedding)/i,
+  /^(?:claude-|anthropic)/i,
+  /^gemini-omni-1\.2-flash$/i,
+  /^gemini-nano-banana/i,
+  /^gemini-.*-pro(?:$|[-.])/i,
+  /^gemini-ultra/i,
+  /^(?:veo-|imagen-)/i
+];
+var DEFAULT_FREE_TIER_CANDIDATES = [
+  { modelId: "gemini-2.5-flash", displayName: "Gemini 2.5 Flash (Free Tier)", rpmLimit: 10, rpdLimit: 250 },
+  { modelId: "gemini-2.5-flash-lite", displayName: "Gemini 2.5 Flash-Lite (Free Tier)", rpmLimit: 15, rpdLimit: 500 },
+  { modelId: "gemini-3.5-flash-lite", displayName: "Gemini 3.5 Flash-Lite (Free Tier)", rpmLimit: 15, rpdLimit: 500 },
+  { modelId: "gemini-2.0-flash", displayName: "Gemini 2.0 Flash (Free Tier)", rpmLimit: 10, rpdLimit: 250 },
+  { modelId: "gemini-4-hydrogen", displayName: "Gemini 4 Hydrogen (Free Tier)", rpmLimit: 8, rpdLimit: 200 },
+  { modelId: "gemini-3.1-flash-lite", displayName: "Gemini 3.1 Flash-Lite (Free Tier)", rpmLimit: 12, rpdLimit: 400 }
+];
+var CREDENTIAL_ROTATION_CHECKLIST = [
+  "1. Create a new restricted Gemini API key in Google AI Studio (billing disabled on project).",
+  "2. Apply API restrictions (Generative Language API only) and server IP/referrer restrictions.",
+  "3. Store the new key in secure backend secret storage (GEMINI_API_KEY) \u2014 never in repo or client code.",
+  "4. Test the new key against an admin-allowlisted free-tier model.",
+  "5. Activate the new key in the server runtime environment.",
+  "6. Monitor error and quota logs for 15 minutes.",
+  "7. Revoke the previous API key in Google AI Studio.",
+  "8. Record the rotation audit entry in the Admin AI Control Center."
+];
+var CLOUD_PRIVACY_RULE_NOTICE = "PRIVACY POLICY (Section 10): Free-tier Gemini inputs may be used by Google to improve its products. AutoElectric Lab Pro strips all user identifiers, personal data, emails, phone numbers, full VINs, and credentials before any cloud request and sends only minimal technical context.";
+function isProhibitedPaidModel(modelId) {
+  const clean = (modelId || "").trim().replace(/^models\//i, "");
+  if (!clean) return true;
+  return PROHIBITED_PAID_MODEL_PATTERNS.some((re) => re.test(clean));
+}
+function createInitialAllowlist() {
+  const map = /* @__PURE__ */ new Map();
+  for (const c of DEFAULT_FREE_TIER_CANDIDATES) {
+    map.set(c.modelId, {
+      modelId: c.modelId,
+      displayName: c.displayName,
+      enabled: false,
+      // STRICT DEFAULT: DISABLED until admin verifies free-tier eligibility
+      freeTierEligibilityVerified: false,
+      verifiedByAdmin: null,
+      verifiedAt: null,
+      verificationNotes: "Disabled by default. Admin must verify free-tier eligibility before enabling.",
+      rpmLimit: c.rpmLimit,
+      rpdLimit: c.rpdLimit
+    });
+  }
+  return map;
+}
+var allowlistMap = createInitialAllowlist();
+var cloudShutoffActive = false;
+var shutoffReason = null;
+var dailyQuotaLimit = 200;
+var globalRpmLimit = 10;
+var minuteTimestamps = [];
+var dailyTimestamps = [];
+var blockedPaidAttempts = 0;
+var blockedUnallowlistedAttempts = 0;
+var privacyRedactionsCount = 0;
+var auditLog = [];
+var adminNotifications = [];
+var credentialRotationIntervalDays = 90;
+var lastKeyRotatedAt = null;
+var rotationHistory = [];
+var GATEWAY_STATE_DIR = path.resolve(process.cwd(), "data");
+var GATEWAY_STATE_FILE = path.join(GATEWAY_STATE_DIR, "gemini_gateway_state.json");
+var gatewayPersistenceDisabled = false;
+var gatewaySqlSyncHook = null;
+function exportGatewayStateSnapshot() {
+  return {
+    cloudShutoffActive,
+    shutoffReason,
+    dailyQuotaLimit,
+    globalRpmLimit,
+    minuteTimestamps: [...minuteTimestamps],
+    dailyTimestamps: [...dailyTimestamps],
+    blockedPaidAttempts,
+    blockedUnallowlistedAttempts,
+    privacyRedactionsCount,
+    credentialRotationIntervalDays,
+    lastKeyRotatedAt,
+    allowlist: Array.from(allowlistMap.values()).map((e) => ({ ...e })),
+    auditLog: auditLog.map((a) => ({ ...a })),
+    adminNotifications: adminNotifications.map((n) => ({ ...n })),
+    rotationHistory: rotationHistory.map((r) => ({ ...r }))
+  };
+}
+function hydrateGatewayStateFromSnapshot(snapshot) {
+  if (!snapshot || typeof snapshot !== "object") return;
+  if (typeof snapshot.cloudShutoffActive === "boolean") {
+    cloudShutoffActive = snapshot.cloudShutoffActive;
+  }
+  if (snapshot.shutoffReason === null || typeof snapshot.shutoffReason === "string") {
+    shutoffReason = snapshot.shutoffReason;
+  }
+  if (typeof snapshot.dailyQuotaLimit === "number" && snapshot.dailyQuotaLimit >= 1) {
+    dailyQuotaLimit = Math.min(2e3, Math.floor(snapshot.dailyQuotaLimit));
+  }
+  if (typeof snapshot.globalRpmLimit === "number" && snapshot.globalRpmLimit >= 1) {
+    globalRpmLimit = Math.min(60, Math.floor(snapshot.globalRpmLimit));
+  }
+  if (Array.isArray(snapshot.minuteTimestamps)) {
+    minuteTimestamps = snapshot.minuteTimestamps.filter((n) => typeof n === "number" && Number.isFinite(n));
+  }
+  if (Array.isArray(snapshot.dailyTimestamps)) {
+    dailyTimestamps = snapshot.dailyTimestamps.filter((n) => typeof n === "number" && Number.isFinite(n));
+  }
+  if (typeof snapshot.blockedPaidAttempts === "number") {
+    blockedPaidAttempts = Math.max(0, Math.floor(snapshot.blockedPaidAttempts));
+  }
+  if (typeof snapshot.blockedUnallowlistedAttempts === "number") {
+    blockedUnallowlistedAttempts = Math.max(0, Math.floor(snapshot.blockedUnallowlistedAttempts));
+  }
+  if (typeof snapshot.privacyRedactionsCount === "number") {
+    privacyRedactionsCount = Math.max(0, Math.floor(snapshot.privacyRedactionsCount));
+  }
+  if (typeof snapshot.credentialRotationIntervalDays === "number" && snapshot.credentialRotationIntervalDays >= 7) {
+    credentialRotationIntervalDays = Math.min(365, Math.floor(snapshot.credentialRotationIntervalDays));
+  }
+  if (snapshot.lastKeyRotatedAt === null || typeof snapshot.lastKeyRotatedAt === "string") {
+    lastKeyRotatedAt = snapshot.lastKeyRotatedAt;
+  }
+  if (Array.isArray(snapshot.allowlist)) {
+    const fresh = createInitialAllowlist();
+    for (const item of snapshot.allowlist) {
+      if (item && typeof item.modelId === "string" && fresh.has(item.modelId) && !isProhibitedPaidModel(item.modelId)) {
+        fresh.set(item.modelId, { ...fresh.get(item.modelId), ...item });
+      }
+    }
+    allowlistMap = fresh;
+  }
+  if (Array.isArray(snapshot.auditLog)) {
+    auditLog.length = 0;
+    auditLog.push(...snapshot.auditLog.slice(0, 500));
+  }
+  if (Array.isArray(snapshot.adminNotifications)) {
+    adminNotifications.length = 0;
+    adminNotifications.push(...snapshot.adminNotifications.slice(0, 50));
+  }
+  if (Array.isArray(snapshot.rotationHistory)) {
+    rotationHistory.length = 0;
+    rotationHistory.push(...snapshot.rotationHistory.slice(0, 100));
+  }
+}
+function persistGatewayState() {
+  const snapshot = exportGatewayStateSnapshot();
+  if (gatewaySqlSyncHook) {
+    Promise.resolve(gatewaySqlSyncHook(snapshot)).catch(() => {
+    });
+  }
+  if (gatewayPersistenceDisabled || process.env.NODE_ENV === "test" || process.env.VERCEL) {
+    return;
+  }
+  try {
+    if (!fs.existsSync(GATEWAY_STATE_DIR)) {
+      fs.mkdirSync(GATEWAY_STATE_DIR, { recursive: true });
+    }
+    const tmp = `${GATEWAY_STATE_FILE}.tmp`;
+    fs.writeFileSync(tmp, JSON.stringify(snapshot, null, 2), "utf8");
+    fs.renameSync(tmp, GATEWAY_STATE_FILE);
+  } catch {
+    gatewayPersistenceDisabled = true;
+  }
+}
+function loadPersistedGatewayStateOnStartup() {
+  if (process.env.NODE_ENV === "test" || process.env.VERCEL) {
+    return;
+  }
+  try {
+    if (!fs.existsSync(GATEWAY_STATE_FILE)) return;
+    const raw = fs.readFileSync(GATEWAY_STATE_FILE, "utf8");
+    const parsed = JSON.parse(raw);
+    hydrateGatewayStateFromSnapshot(parsed);
+  } catch {
+  }
+}
+loadPersistedGatewayStateOnStartup();
+function appendAudit(entry) {
+  const rec = {
+    id: `aud-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    timestamp: (/* @__PURE__ */ new Date()).toISOString(),
+    ...entry
+  };
+  auditLog.unshift(rec);
+  if (auditLog.length > 500) {
+    auditLog.length = 500;
+  }
+  return rec;
+}
+function pushAdminNotification(severity, message) {
+  adminNotifications.unshift({
+    id: `ntf-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+    timestamp: (/* @__PURE__ */ new Date()).toISOString(),
+    severity,
+    message
+  });
+  if (adminNotifications.length > 50) {
+    adminNotifications.length = 50;
+  }
+}
+function pruneUsageWindows(nowMs) {
+  const minCutoff = nowMs - 6e4;
+  const dayCutoff = nowMs - 864e5;
+  minuteTimestamps = minuteTimestamps.filter((t) => t > minCutoff);
+  dailyTimestamps = dailyTimestamps.filter((t) => t > dayCutoff);
+}
+function getSinglePrimaryGeminiApiKey(env = process.env) {
+  const raw = env.GEMINI_API_KEY?.trim() || env.GEMEMINI_API_KEY?.trim() || env.GEMINIAPI_KEY?.trim();
+  if (!raw || raw.length < 12 || /YOUR_|MY_GEMINI|PLACEHOLDER/i.test(raw)) {
+    return null;
+  }
+  return raw;
+}
+function getMaskedKeyFingerprint(env = process.env) {
+  const key = getSinglePrimaryGeminiApiKey(env);
+  if (!key) return "NOT_CONFIGURED";
+  return `***${key.slice(-4)} (server-side only)`;
+}
+function setFreeTierModelAllowlistState(params) {
+  const cleanId = (params.modelId || "").trim().replace(/^models\//i, "");
+  if (!cleanId) {
+    return { ok: false, statusCode: 400, error: "Missing modelId." };
+  }
+  if (isProhibitedPaidModel(cleanId)) {
+    blockedPaidAttempts += 1;
+    appendAudit({
+      actor: params.actor,
+      action: "ALLOWLIST_UPDATE_BLOCKED",
+      target: cleanId,
+      outcome: "BLOCKED",
+      detail: "Prohibited paid/non-free model cannot be allowlisted even by an admin."
+    });
+    return {
+      ok: false,
+      statusCode: 403,
+      error: `Model "${cleanId}" is permanently prohibited under the Free-Tier AI Only policy. Admins cannot override this prohibition.`
+    };
+  }
+  if (params.enabled && !params.freeTierEligibilityVerified) {
+    appendAudit({
+      actor: params.actor,
+      action: "ALLOWLIST_UPDATE_BLOCKED",
+      target: cleanId,
+      outcome: "BLOCKED",
+      detail: "Admin must confirm free-tier eligibility before enabling a model."
+    });
+    return {
+      ok: false,
+      statusCode: 400,
+      error: `Cannot enable "${cleanId}" until free-tier eligibility is explicitly verified.`
+    };
+  }
+  const existing = allowlistMap.get(cleanId);
+  if (!existing) {
+    appendAudit({
+      actor: params.actor,
+      action: "ALLOWLIST_UPDATE_BLOCKED",
+      target: cleanId,
+      outcome: "BLOCKED",
+      detail: "Unknown model eligibility \u2014 blocked by default."
+    });
+    return {
+      ok: false,
+      statusCode: 403,
+      error: `Model "${cleanId}" has unknown free-tier eligibility and is blocked.`
+    };
+  }
+  const nowIso = (/* @__PURE__ */ new Date()).toISOString();
+  const updated = {
+    ...existing,
+    enabled: params.enabled,
+    freeTierEligibilityVerified: params.freeTierEligibilityVerified,
+    verifiedByAdmin: params.freeTierEligibilityVerified ? params.actor : null,
+    verifiedAt: params.freeTierEligibilityVerified ? nowIso : null,
+    verificationNotes: params.verificationNotes?.trim() || (params.enabled ? `Free-tier eligibility verified and enabled by ${params.actor}.` : `Disabled by ${params.actor}.`)
+  };
+  allowlistMap.set(cleanId, updated);
+  appendAudit({
+    actor: params.actor,
+    action: params.enabled ? "ALLOWLIST_MODEL_ENABLED" : "ALLOWLIST_MODEL_DISABLED",
+    target: cleanId,
+    outcome: "UPDATED",
+    detail: updated.verificationNotes
+  });
+  persistGatewayState();
+  return { ok: true, statusCode: 200, entry: updated };
+}
+function setEmergencyCloudShutoff(params) {
+  cloudShutoffActive = params.active;
+  shutoffReason = params.active ? params.reason?.trim() || "Emergency cloud shutoff activated by administrator." : null;
+  appendAudit({
+    actor: params.actor,
+    action: params.active ? "CLOUD_SHUTOFF_ENABLED" : "CLOUD_SHUTOFF_CLEARED",
+    target: "gemini-free-tier-gateway",
+    outcome: params.active ? "SHUTOFF" : "UPDATED",
+    detail: shutoffReason || "Cloud free-tier gateway re-opened by admin (subject to allowlist)."
+  });
+  if (params.active) {
+    pushAdminNotification("CRITICAL", shutoffReason);
+  }
+  persistGatewayState();
+}
+function setGatewayQuotaLimits(params) {
+  if (typeof params.dailyQuotaLimit === "number" && params.dailyQuotaLimit >= 1) {
+    dailyQuotaLimit = Math.min(2e3, Math.floor(params.dailyQuotaLimit));
+  }
+  if (typeof params.rpmLimit === "number" && params.rpmLimit >= 1) {
+    globalRpmLimit = Math.min(60, Math.floor(params.rpmLimit));
+  }
+  appendAudit({
+    actor: params.actor,
+    action: "QUOTA_LIMITS_UPDATED",
+    target: "gemini-free-tier-gateway",
+    outcome: "UPDATED",
+    detail: `Updated limits: daily=${dailyQuotaLimit} RPD, rpm=${globalRpmLimit} RPM.`
+  });
+  persistGatewayState();
+}
+function recordCredentialRotationAudit(params) {
+  if (typeof params.intervalDays === "number" && params.intervalDays >= 7 && params.intervalDays <= 365) {
+    credentialRotationIntervalDays = Math.floor(params.intervalDays);
+  }
+  const nowIso = (/* @__PURE__ */ new Date()).toISOString();
+  lastKeyRotatedAt = nowIso;
+  rotationHistory.unshift({
+    rotatedAt: nowIso,
+    actor: params.actor,
+    note: params.note.trim() || "Manual key rotation completed per checklist."
+  });
+  appendAudit({
+    actor: params.actor,
+    action: "CREDENTIAL_ROTATION_RECORDED",
+    target: "GEMINI_API_KEY",
+    outcome: "UPDATED",
+    detail: `Key rotation recorded (schedule: ${credentialRotationIntervalDays} days). Raw secret never logged.`
+  });
+  persistGatewayState();
+  return getGatewayUsageSnapshot().credentialRotation;
+}
+function recordAdminKnowledgeAuditEvent(params) {
+  const entry = appendAudit({
+    actor: params.actor,
+    action: params.action,
+    target: params.targetId,
+    outcome: "UPDATED",
+    detail: params.detail
+  });
+  persistGatewayState();
+  return entry;
+}
+function getGatewayAuditLog() {
+  return [...auditLog];
+}
+function getGatewayUsageSnapshot(env = process.env) {
+  pruneUsageWindows(Date.now());
+  const nextDueAt = lastKeyRotatedAt ? new Date(
+    new Date(lastKeyRotatedAt).getTime() + credentialRotationIntervalDays * 864e5
+  ).toISOString() : null;
+  return {
+    cloudShutoffActive,
+    shutoffReason,
+    totalRequestsToday: dailyTimestamps.length,
+    dailyQuotaLimit,
+    requestsInLastMinute: minuteTimestamps.length,
+    rpmLimit: globalRpmLimit,
+    blockedPaidAttempts,
+    blockedUnallowlistedAttempts,
+    privacyRedactionsCount,
+    adminNotifications: [...adminNotifications],
+    allowlist: Array.from(allowlistMap.values()),
+    credentialRotation: {
+      rotationIntervalDays: credentialRotationIntervalDays,
+      lastRotatedAt: lastKeyRotatedAt,
+      nextDueAt,
+      isConfigured: Boolean(getSinglePrimaryGeminiApiKey(env)),
+      keyFingerprintMasked: getMaskedKeyFingerprint(env),
+      checklistSteps: CREDENTIAL_ROTATION_CHECKLIST,
+      rotationHistory: [...rotationHistory]
+    },
+    privacyRuleNotice: CLOUD_PRIVACY_RULE_NOTICE
+  };
+}
+function isCloudShutoffActive() {
+  return cloudShutoffActive;
+}
+function evaluateUnifiedGatewayExecution(params) {
+  const nowMs = params.nowMs ?? Date.now();
+  const env = params.env ?? process.env;
+  const cleanModel = (params.modelId || "").trim().replace(/^models\//i, "");
+  if (isProhibitedPaidModel(cleanModel)) {
+    blockedPaidAttempts += 1;
+    appendAudit({
+      actor: params.actor,
+      action: "GATEWAY_REQUEST_BLOCKED",
+      target: cleanModel || "(empty)",
+      outcome: "BLOCKED",
+      detail: "Rejected prohibited paid or non-free model identifier."
+    });
+    persistGatewayState();
+    return {
+      allowed: false,
+      statusCode: 403,
+      code: "PAID_MODEL_PROHIBITED",
+      error: `Model "${cleanModel}" is prohibited under the Free-Tier AI Only policy. Falling back to Local AI / Database-Only mode.`,
+      fallbackToLocalAi: true
+    };
+  }
+  if (cloudShutoffActive) {
+    appendAudit({
+      actor: params.actor,
+      action: "GATEWAY_REQUEST_BLOCKED",
+      target: cleanModel,
+      outcome: "SHUTOFF",
+      detail: shutoffReason || "Cloud shutoff active."
+    });
+    return {
+      allowed: false,
+      statusCode: 503,
+      code: "CLOUD_SHUTOFF_ACTIVE",
+      error: `${shutoffReason || "Cloud AI shutoff is active."} Continuing with Local AI / Database-Only mode.`,
+      fallbackToLocalAi: true
+    };
+  }
+  const entry = allowlistMap.get(cleanModel);
+  if (params.requireAllowlist && (!entry || !entry.enabled || !entry.freeTierEligibilityVerified)) {
+    blockedUnallowlistedAttempts += 1;
+    appendAudit({
+      actor: params.actor,
+      action: "GATEWAY_REQUEST_BLOCKED",
+      target: cleanModel,
+      outcome: "BLOCKED",
+      detail: "Model is not enabled on the admin-verified free-tier allowlist."
+    });
+    persistGatewayState();
+    return {
+      allowed: false,
+      statusCode: 403,
+      code: "MODEL_NOT_ALLOWLISTED",
+      error: `Model "${cleanModel}" is blocked because it is not enabled on the admin-verified free-tier allowlist (default disabled). Continuing with Local AI / Database-Only mode.`,
+      fallbackToLocalAi: true
+    };
+  }
+  pruneUsageWindows(nowMs);
+  if (dailyTimestamps.length >= dailyQuotaLimit) {
+    cloudShutoffActive = true;
+    shutoffReason = `Daily free-tier quota limit (${dailyQuotaLimit} RPD) reached \u2014 cloud calls automatically shut off.`;
+    pushAdminNotification("CRITICAL", shutoffReason);
+    appendAudit({
+      actor: "system:quota-guard",
+      action: "AUTO_CLOUD_SHUTOFF",
+      target: cleanModel,
+      outcome: "SHUTOFF",
+      detail: shutoffReason
+    });
+    persistGatewayState();
+    return {
+      allowed: false,
+      statusCode: 429,
+      code: "FREE_TIER_QUOTA_EXHAUSTED",
+      error: `${shutoffReason} Local AI continues with zero paid fallback.`,
+      fallbackToLocalAi: true
+    };
+  }
+  const effectiveRpm = params.requireAllowlist && entry ? Math.min(globalRpmLimit, entry.rpmLimit) : globalRpmLimit;
+  if (params.requireAllowlist && minuteTimestamps.length >= effectiveRpm) {
+    return {
+      allowed: false,
+      statusCode: 429,
+      code: "FREE_TIER_QUOTA_EXHAUSTED",
+      error: `Per-minute free-tier quota reached (${minuteTimestamps.length} RPM). Local AI continues with zero paid fallback.`,
+      fallbackToLocalAi: true
+    };
+  }
+  const configuredKeys = loadConfiguredGeminiKeysFromEnv(env);
+  const primaryKey = getSinglePrimaryGeminiApiKey(env);
+  if (configuredKeys.length === 0 && !primaryKey) {
+    return {
+      allowed: false,
+      statusCode: 503,
+      code: "MISSING_API_KEY",
+      error: "Server GEMINI_API_KEY is not configured. Continuing with Local AI / Database-Only mode.",
+      fallbackToLocalAi: true
+    };
+  }
+  const scrubbed = scrubSensitiveDataForCloud(params.prompt || "");
+  privacyRedactionsCount += scrubbed.redactedCount;
+  return {
+    allowed: true,
+    statusCode: 200,
+    code: "ALLOWED",
+    fallbackToLocalAi: false,
+    sanitizedPrompt: scrubbed.sanitizedText,
+    privacyRedactions: scrubbed.redactedCount
+  };
+}
+function recordUnifiedGatewayOutcome(params) {
+  const nowMs = params.nowMs ?? Date.now();
+  pruneUsageWindows(nowMs);
+  if (params.outcome === "ALLOWED") {
+    minuteTimestamps.push(nowMs);
+    dailyTimestamps.push(nowMs);
+  }
+  appendAudit({
+    actor: params.actor,
+    action: params.outcome === "ALLOWED" ? "GATEWAY_REQUEST_SUCCEEDED" : "GATEWAY_UPSTREAM_FAILED",
+    target: params.modelId,
+    outcome: params.outcome,
+    detail: (params.detail || (params.outcome === "ALLOWED" ? "Completed free-tier request." : "Upstream failure.")).slice(0, 220)
+  });
+  persistGatewayState();
+}
+function evaluateGatewayRequestPolicy(params) {
+  return evaluateUnifiedGatewayExecution({
+    ...params,
+    requireAllowlist: true
+  });
+}
+async function executeFreeTierGatewayPrompt(params) {
+  const policy = evaluateGatewayRequestPolicy({
+    modelId: params.modelId,
+    prompt: params.prompt,
+    actor: params.actor,
+    env: params.env
+  });
+  if (!policy.allowed) {
+    return {
+      ok: false,
+      statusCode: policy.statusCode,
+      code: policy.code,
+      error: policy.error,
+      fallbackToLocalAi: true
+    };
+  }
+  const nowMs = Date.now();
+  minuteTimestamps.push(nowMs);
+  dailyTimestamps.push(nowMs);
+  try {
+    let text2 = "";
+    if (params.customExecutorForTests) {
+      text2 = await params.customExecutorForTests({
+        model: params.modelId,
+        prompt: policy.sanitizedPrompt || ""
+      });
+    } else {
+      const apiKey = getSinglePrimaryGeminiApiKey(params.env);
+      const ai = new GoogleGenAI({ apiKey });
+      const res = await ai.models.generateContent({
+        model: params.modelId,
+        contents: policy.sanitizedPrompt || "",
+        config: params.systemInstruction ? { systemInstruction: params.systemInstruction } : void 0
+      });
+      text2 = res.text || "";
+    }
+    appendAudit({
+      actor: params.actor,
+      action: "GATEWAY_REQUEST_SUCCEEDED",
+      target: params.modelId,
+      outcome: "ALLOWED",
+      detail: `Completed free-tier request (privacyRedactions=${policy.privacyRedactions ?? 0}).`
+    });
+    persistGatewayState();
+    return {
+      ok: true,
+      statusCode: 200,
+      code: "SUCCESS",
+      reply: text2,
+      model: params.modelId,
+      fallbackToLocalAi: false,
+      privacyRedactions: policy.privacyRedactions
+    };
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : "Upstream free-tier Gemini error";
+    appendAudit({
+      actor: params.actor,
+      action: "GATEWAY_UPSTREAM_FAILED",
+      target: params.modelId,
+      outcome: "BLOCKED",
+      detail: msg.slice(0, 180)
+    });
+    persistGatewayState();
+    return {
+      ok: false,
+      statusCode: 502,
+      code: "UPSTREAM_FREE_TIER_UNAVAILABLE",
+      error: "Free-tier Gemini gateway unavailable. Continuing with Local AI / Database-Only mode.",
+      fallbackToLocalAi: true
+    };
+  }
+}
+
 // src/server/services/geminiFreeTierRouter.ts
+import { GoogleGenAI as GoogleGenAI2, ThinkingLevel } from "@google/genai";
 var GEMINI_SDK_VOICE_PRIORITY_MODELS = [
   "gemini-2.5-flash",
   "gemini-2.5-flash-lite",
@@ -1582,6 +1734,20 @@ function createGeminiImageAnalysisProvider() {
         input.regionBox && (input.regionBox.xmin !== void 0 || input.regionBox.ymin !== void 0)
       );
       const promptText = buildPcbPromptText(input.documentName, isMacroCrop);
+      const gatewayCheck = evaluateUnifiedGatewayExecution({
+        modelId: preferredModel,
+        prompt: input.documentName,
+        actor: "pcb-vision-pipeline"
+      });
+      if (!gatewayCheck.allowed) {
+        const mappedCode = gatewayCheck.code === "MISSING_API_KEY" ? "MISSING_API_KEY" : gatewayCheck.code === "FREE_TIER_QUOTA_EXHAUSTED" ? "RATE_LIMITED" : "UPSTREAM_ERROR";
+        throw new ImageAnalysisProviderError(
+          gatewayCheck.error || "Gemini cloud analysis blocked by Free-Tier Gateway policy.",
+          gatewayCheck.statusCode,
+          "gemini",
+          mappedCode
+        );
+      }
       const plan = selectFreeTierRoutes(preferredModel, ["gemini-3.1-flash-lite"]);
       if (plan.allInCooldown || plan.candidates.length === 0) {
         throw new ImageAnalysisProviderError(
@@ -1770,6 +1936,12 @@ function createGeminiImageAnalysisProvider() {
           }
           const tokensUsed = response.usageMetadata?.totalTokenCount;
           recordRouteSuccess(route, tokensUsed);
+          recordUnifiedGatewayOutcome({
+            modelId: route.model,
+            actor: "pcb-vision-pipeline",
+            outcome: "ALLOWED",
+            detail: `PCB/Schematic vision analysis succeeded (${route.keyId}).`
+          });
           return normalizeVisionPayload(parsed, {
             documentType: input.documentType,
             model: route.model,
@@ -1891,14 +2063,14 @@ function resolveConfiguredMasterAdminPin(env = process.env) {
 
 // src/server/services/firebaseAuthMiddleware.ts
 import crypto2 from "node:crypto";
-import fs2 from "node:fs";
-import path2 from "node:path";
+import fs3 from "node:fs";
+import path3 from "node:path";
 
 // src/server/services/trialPinService.ts
 import crypto from "node:crypto";
-import fs from "node:fs";
+import fs2 from "node:fs";
 import os from "node:os";
-import path from "node:path";
+import path2 from "node:path";
 var VALID_TRIAL_DURATIONS = /* @__PURE__ */ new Set([3, 4, 5, 6, 720, 2160, 4320, 8760]);
 var DEFAULT_UNUSED_EXPIRY_HOURS = 72;
 var ADMIN_SESSION_TTL_MS = 12 * 60 * 60 * 1e3;
@@ -1984,28 +2156,28 @@ function ensureBackfilledRecordHistory(rec) {
 function resolveDurableDataDir() {
   const envDir = (process.env.VECL_DATA_DIR || "").trim();
   if (envDir) {
-    return path.resolve(envDir);
+    return path2.resolve(envDir);
   }
   if (process.env.VERCEL === "1") {
-    return path.join(os.tmpdir(), "autoelectric-lab-pro-data");
+    return path2.join(os.tmpdir(), "autoelectric-lab-pro-data");
   }
-  return path.resolve(process.cwd(), ".data");
+  return path2.resolve(process.cwd(), ".data");
 }
 function resolveTrialStoreFilePath() {
   if (customTrialStoreFilePath) {
     return customTrialStoreFilePath;
   }
   if (process.env.VECL_TRIAL_STORE_PATH && process.env.VECL_TRIAL_STORE_PATH.trim()) {
-    return path.resolve(process.env.VECL_TRIAL_STORE_PATH.trim());
+    return path2.resolve(process.env.VECL_TRIAL_STORE_PATH.trim());
   }
   if (process.env.VECL_LICENSE_STORE_PATH && process.env.VECL_LICENSE_STORE_PATH.trim()) {
-    return path.join(path.dirname(path.resolve(process.env.VECL_LICENSE_STORE_PATH.trim())), "vecl-trials.store.json");
+    return path2.join(path2.dirname(path2.resolve(process.env.VECL_LICENSE_STORE_PATH.trim())), "vecl-trials.store.json");
   }
-  return path.join(resolveDurableDataDir(), "vecl-trials.store.json");
+  return path2.join(resolveDurableDataDir(), "vecl-trials.store.json");
 }
 function resolveHmacKeyFilePath() {
-  const storeDir = path.dirname(resolveTrialStoreFilePath());
-  return path.join(storeDir, "vecl-license-hmac.key");
+  const storeDir = path2.dirname(resolveTrialStoreFilePath());
+  return path2.join(storeDir, "vecl-license-hmac.key");
 }
 function getHmacSecret() {
   const envSecret = (process.env.VECL_LICENSE_HMAC_SECRET || "").trim();
@@ -2025,18 +2197,18 @@ function getHmacSecret() {
   }
   try {
     const keyPath = resolveHmacKeyFilePath();
-    if (fs.existsSync(keyPath)) {
-      const existing = fs.readFileSync(keyPath, "utf8").trim();
+    if (fs2.existsSync(keyPath)) {
+      const existing = fs2.readFileSync(keyPath, "utf8").trim();
       if (existing.length >= 64) {
         cachedHmacSecret = existing;
         return existing;
       }
     }
-    fs.mkdirSync(path.dirname(keyPath), { recursive: true });
+    fs2.mkdirSync(path2.dirname(keyPath), { recursive: true });
     const generated = crypto.randomBytes(32).toString("hex");
     const tmpKeyPath = `${keyPath}.${process.pid}.tmp`;
-    fs.writeFileSync(tmpKeyPath, generated, { encoding: "utf8", mode: 384 });
-    fs.renameSync(tmpKeyPath, keyPath);
+    fs2.writeFileSync(tmpKeyPath, generated, { encoding: "utf8", mode: 384 });
+    fs2.renameSync(tmpKeyPath, keyPath);
     cachedHmacSecret = generated;
     return generated;
   } catch {
@@ -2057,7 +2229,7 @@ function persistTrialStoreToDisk(nowMs = Date.now()) {
   try {
     pruneExpiredRevokedAdminTokens(nowMs);
     const filePath = resolveTrialStoreFilePath();
-    fs.mkdirSync(path.dirname(filePath), { recursive: true });
+    fs2.mkdirSync(path2.dirname(filePath), { recursive: true });
     const payload = {
       schemaVersion: 2,
       updatedAtMs: nowMs,
@@ -2071,11 +2243,11 @@ function persistTrialStoreToDisk(nowMs = Date.now()) {
       adminSessionMinIssuedAtMs
     };
     const tmpPath = `${filePath}.${process.pid}.${nowMs}.tmp`;
-    fs.writeFileSync(tmpPath, JSON.stringify(payload, null, 2), {
+    fs2.writeFileSync(tmpPath, JSON.stringify(payload, null, 2), {
       encoding: "utf8",
       mode: 384
     });
-    fs.renameSync(tmpPath, filePath);
+    fs2.renameSync(tmpPath, filePath);
   } catch (err) {
     console.warn("[TrialPinService] Durable store write warning:", err);
   }
@@ -2089,11 +2261,11 @@ function reloadTrialStoreFromDisk() {
   adminSessionMinIssuedAtMs = 0;
   storedAdminCredential = null;
   isTrialStoreLoaded = true;
-  if (!fs.existsSync(filePath)) {
+  if (!fs2.existsSync(filePath)) {
     return { loadedTrials: 0, storeFilePath: filePath };
   }
   try {
-    const raw = fs.readFileSync(filePath, "utf8");
+    const raw = fs2.readFileSync(filePath, "utf8");
     const parsed = JSON.parse(raw);
     if (Array.isArray(parsed.trials)) {
       for (const rec of parsed.trials) {
@@ -3595,9 +3767,9 @@ function parseJsonSegment(segment) {
 }
 function readLocalFirebaseConfig() {
   try {
-    const configPath = path2.resolve(process.cwd(), "firebase-applet-config.json");
-    if (!fs2.existsSync(configPath)) return null;
-    const raw = fs2.readFileSync(configPath, "utf8");
+    const configPath = path3.resolve(process.cwd(), "firebase-applet-config.json");
+    if (!fs3.existsSync(configPath)) return null;
+    const raw = fs3.readFileSync(configPath, "utf8");
     return JSON.parse(raw);
   } catch {
     return null;
@@ -3849,10 +4021,125 @@ async function requireAuthOrTrialSession(req, res, next) {
   }
   next();
 }
+var DEFAULT_PRIMARY_OWNER_ADMIN_EMAIL = "rubenllego12@gmail.com";
+var verifiedAdminUidChecker = null;
+function registerVerifiedAdminUidChecker(checker) {
+  verifiedAdminUidChecker = checker;
+}
+function parseCsvEnvSet(raw) {
+  if (!raw || typeof raw !== "string") return /* @__PURE__ */ new Set();
+  return new Set(
+    raw.split(",").map((s) => s.trim()).filter(Boolean)
+  );
+}
+function isVerifiedFirebaseAdminUser(user) {
+  if (!user || !user.emailVerified) return false;
+  const adminUids = parseCsvEnvSet(process.env.VECL_ADMIN_UIDS);
+  if (adminUids.has(user.uid)) {
+    return true;
+  }
+  const emailLower = (user.email || "").trim().toLowerCase();
+  if (emailLower) {
+    if (emailLower === DEFAULT_PRIMARY_OWNER_ADMIN_EMAIL) {
+      return true;
+    }
+    const adminEmails = parseCsvEnvSet(process.env.VECL_ADMIN_EMAILS);
+    for (const allowed of adminEmails) {
+      if (allowed.toLowerCase() === emailLower) {
+        return true;
+      }
+    }
+  }
+  if (verifiedAdminUidChecker) {
+    try {
+      return Boolean(verifiedAdminUidChecker(user));
+    } catch {
+      return false;
+    }
+  }
+  return false;
+}
+function resolveAdminActor(req) {
+  if (req.isPinAdmin) return "Master Admin";
+  if (req.authUser?.email) return `Admin (${req.authUser.email})`;
+  if (req.authUser?.uid) return `Admin (${req.authUser.uid})`;
+  return "Admin";
+}
+async function requirePinOrFirebaseAdmin(req, res, next) {
+  const authHeader = req.headers.authorization;
+  if (!authHeader || typeof authHeader !== "string" || !authHeader.startsWith("Bearer ")) {
+    res.status(401).json({
+      error: "Administrator authentication required. Unlock with the Master Admin PIN or Verified Admin Google account.",
+      code: "AUTH_REQUIRED"
+    });
+    return;
+  }
+  const token = authHeader.slice("Bearer ".length).trim();
+  if (!token) {
+    res.status(401).json({
+      error: "Administrator authentication required. Unlock with the Master Admin PIN or Verified Admin Google account.",
+      code: "AUTH_REQUIRED"
+    });
+    return;
+  }
+  if (token.startsWith("vecl_trial_v1.")) {
+    res.status(403).json({
+      error: "Trial PIN credentials are not authorized for Administrator governance endpoints.",
+      code: "FORBIDDEN_ADMIN_ONLY"
+    });
+    return;
+  }
+  if (token.startsWith("vecl_admin_v1.")) {
+    const check = verifyAdminSessionToken(token);
+    if (!check.valid) {
+      const status = check.code === "LICENSE_HMAC_SECRET_MISSING_OR_WEAK" ? 503 : 401;
+      res.status(status).json({
+        error: check.error || "Admin session token invalid or expired.",
+        code: check.code || "INVALID_TOKEN"
+      });
+      return;
+    }
+    req.isPinAdmin = true;
+    req.authUser = { uid: "pin-admin:master", email: null, emailVerified: true };
+    next();
+    return;
+  }
+  try {
+    const user = await verifyFirebaseIdToken(token);
+    if (!user.emailVerified) {
+      res.status(403).json({
+        error: "Verified Google email required to access administrator endpoints.",
+        code: "EMAIL_NOT_VERIFIED"
+      });
+      return;
+    }
+    if (!isVerifiedFirebaseAdminUser(user)) {
+      res.status(403).json({
+        error: "Administrator privileges required. Your account is not authorized for governance actions.",
+        code: "FORBIDDEN_ADMIN_ONLY"
+      });
+      return;
+    }
+    req.authUser = user;
+    next();
+  } catch (err) {
+    if (err instanceof FirebaseTokenVerificationError) {
+      res.status(err.statusCode).json({
+        error: err.message,
+        code: err.code
+      });
+      return;
+    }
+    res.status(401).json({
+      error: "Master Admin PIN or Verified Admin Google session is required for administrator endpoints.",
+      code: "INVALID_TOKEN"
+    });
+  }
+}
 
 // src/server/services/connectionHealthService.ts
 import net from "node:net";
-import path3 from "node:path";
+import path4 from "node:path";
 var DEFAULT_PG_PROBE_TIMEOUT_MS = 3e3;
 var PG_SSL_REQUEST_PACKET = Buffer.from([
   0,
@@ -3901,7 +4188,7 @@ async function probePostgresConnection(options) {
   const startedAt = Date.now();
   return new Promise((resolve) => {
     let settled = false;
-    const socketPath = isUnixSocket ? sqlHost.includes(".s.PGSQL.") ? sqlHost : path3.join(sqlHost, `.s.PGSQL.${port}`) : null;
+    const socketPath = isUnixSocket ? sqlHost.includes(".s.PGSQL.") ? sqlHost : path4.join(sqlHost, `.s.PGSQL.${port}`) : null;
     const socket = socketPath ? net.createConnection({ path: socketPath }) : net.createConnection({ host: sqlHost, port });
     const finish = (result) => {
       if (settled) return;
@@ -4033,6 +4320,16 @@ var schema_exports = {};
 __export(schema_exports, {
   diagnosticSessions: () => diagnosticSessions,
   diagnosticSessionsRelations: () => diagnosticSessionsRelations,
+  geminiGatewayAuditLogs: () => geminiGatewayAuditLogs,
+  geminiGatewayState: () => geminiGatewayState,
+  scraperConflicts: () => scraperConflicts,
+  scraperDuplicateFlags: () => scraperDuplicateFlags,
+  scraperHistoryRuns: () => scraperHistoryRuns,
+  scraperJsonArchives: () => scraperJsonArchives,
+  scraperOemRegistry: () => scraperOemRegistry,
+  scraperQuarantine: () => scraperQuarantine,
+  scraperRecords: () => scraperRecords,
+  scraperRuntimeState: () => scraperRuntimeState,
   users: () => users,
   usersRelations: () => usersRelations
 });
@@ -4074,15 +4371,85 @@ var diagnosticSessionsRelations = relations(diagnosticSessions, ({ one }) => ({
     references: [users.id]
   })
 }));
+var scraperRecords = pgTable("scraper_records", {
+  recordId: text("record_id").primaryKey(),
+  recordType: text("record_type").notNull(),
+  informationCategory: text("information_category").notNull(),
+  verificationStatus: text("verification_status").notNull(),
+  sourceDomain: text("source_domain"),
+  payloadJson: text("payload_json").notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull()
+});
+var scraperHistoryRuns = pgTable("scraper_history_runs", {
+  runId: text("run_id").primaryKey(),
+  query: text("query").notNull(),
+  status: text("status").notNull(),
+  rotatedModel: text("rotated_model"),
+  payloadJson: text("payload_json").notNull(),
+  startedAt: timestamp("started_at").defaultNow().notNull()
+});
+var scraperJsonArchives = pgTable("scraper_json_archives", {
+  archiveId: text("archive_id").primaryKey(),
+  runId: text("run_id").notNull(),
+  filename: text("filename").notNull(),
+  entryJson: text("entry_json").notNull(),
+  documentJson: text("document_json"),
+  createdAt: timestamp("created_at").defaultNow().notNull()
+});
+var scraperOemRegistry = pgTable("scraper_oem_registry", {
+  domain: text("domain").primaryKey(),
+  sourceTier: text("source_tier").notNull(),
+  enabled: integer("enabled").default(1).notNull(),
+  entryJson: text("entry_json").notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull()
+});
+var scraperQuarantine = pgTable("scraper_quarantine", {
+  quarantineId: text("quarantine_id").primaryKey(),
+  status: text("status").notNull(),
+  payloadJson: text("payload_json").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull()
+});
+var scraperConflicts = pgTable("scraper_conflicts", {
+  conflictId: text("conflict_id").primaryKey(),
+  status: text("status").notNull(),
+  payloadJson: text("payload_json").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull()
+});
+var scraperDuplicateFlags = pgTable("scraper_duplicate_flags", {
+  flagId: text("flag_id").primaryKey(),
+  status: text("status").notNull(),
+  similarityScore: text("similarity_score").notNull(),
+  payloadJson: text("payload_json").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull()
+});
+var scraperRuntimeState = pgTable("scraper_runtime_state", {
+  key: text("key").primaryKey(),
+  stateJson: text("state_json").notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull()
+});
+var geminiGatewayState = pgTable("gemini_gateway_state", {
+  key: text("key").primaryKey(),
+  stateJson: text("state_json").notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull()
+});
+var geminiGatewayAuditLogs = pgTable("gemini_gateway_audit_logs", {
+  auditId: text("audit_id").primaryKey(),
+  actor: text("actor").notNull(),
+  action: text("action").notNull(),
+  target: text("target").notNull(),
+  outcome: text("outcome").notNull(),
+  detail: text("detail").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull()
+});
 
 // src/db/index.ts
 var createPool = () => {
   if (!global._postgresPool) {
     global._postgresPool = new Pool({
-      host: process.env.SQL_HOST,
-      user: process.env.SQL_USER,
+      host: process.env.SQL_HOST || "127.0.0.1",
+      user: process.env.SQL_USER || "postgres",
       password: process.env.SQL_PASSWORD,
-      database: process.env.SQL_DB_NAME,
+      database: process.env.SQL_DB_NAME || "postgres",
       max: 10,
       connectionTimeoutMillis: 15e3
     });
@@ -4092,8 +4459,14 @@ var createPool = () => {
   }
   return global._postgresPool;
 };
-var pool = createPool();
-var db = drizzle(pool, { schema: schema_exports });
+var cachedDb = null;
+var db = new Proxy({}, {
+  get(_target, prop, receiver) {
+    const instance = cachedDb ?? drizzle(createPool(), { schema: schema_exports });
+    cachedDb = instance;
+    return Reflect.get(instance, prop, receiver);
+  }
+});
 
 // src/db/users.ts
 async function getOrCreateUser(uid, email, displayName) {
@@ -20738,6 +21111,7 @@ function listAdaptiveKnowledgeQueue() {
 import express from "express";
 
 // src/types/scraperPlugin.ts
+var INFORMATION_DUPLICATION_NOTE = "information duplication";
 var SCRAPER_RECORD_TYPES = [
   "vehicle_identification",
   "ecu_pinout",
@@ -20747,6 +21121,15 @@ var SCRAPER_RECORD_TYPES = [
   "dtc_record",
   "diagnostic_procedure"
 ];
+var SCRAPER_RECORD_TYPE_LABELS = {
+  vehicle_identification: "Vehicle ID & ECU",
+  ecu_pinout: "ECU Pinouts",
+  sensor_specification: "Sensor Specs",
+  oscilloscope_waveform: "Waveforms",
+  component_specification: "Components",
+  dtc_record: "OBD-II DTCs",
+  diagnostic_procedure: "Procedures"
+};
 
 // src/utils/scraper/bulkUrlParser.ts
 var HEADER_KEYWORDS = /* @__PURE__ */ new Set([
@@ -21115,313 +21498,265 @@ function validateScraperRecord(candidate) {
   };
 }
 
-// src/server/scraperPlugin/csvExportService.ts
-import JSZip from "jszip";
-var CATEGORY_CSV_FILENAMES = {
-  vehicle_identification: "vehicle_identification.csv",
-  ecu_pinout: "ecu_pinout.csv",
-  sensor_specification: "sensor_specification.csv",
-  oscilloscope_waveform: "oscilloscope_waveform.csv",
-  component_specification: "component_specification.csv",
-  dtc_record: "dtc_record.csv",
-  diagnostic_procedure: "diagnostic_procedure.csv"
-};
-function sanitizeCsvPathSegment(raw, fallback) {
-  const cleaned = (raw ?? "").trim().replace(/\0/g, "").replace(/[\\/:*?"<>|]+/g, " ").replace(/\.\.+/g, "").replace(/\s+/g, "_").replace(/^_+|_+$/g, "").slice(0, 64);
-  return cleaned || fallback;
+// src/utils/scraper/tokenCounter.ts
+var MAX_RECENT_TOKEN_EVENTS = 200;
+function toNonNegativeInt(value) {
+  const num = Number(value);
+  if (!Number.isFinite(num) || num <= 0) return 0;
+  return Math.trunc(num);
 }
-function escapeCsvCell(value) {
-  if (value === null || value === void 0) return "";
-  let str = typeof value === "string" ? value : JSON.stringify(value);
-  if (/^[=+\-@\t\r]/.test(str)) {
-    str = `'${str}`;
+function estimateTokensDeterministic(text2) {
+  const clean = String(text2 || "").trim();
+  if (!clean) return 0;
+  const wordAndSymbolChunks = clean.match(/[A-Za-z0-9_]+|[^\sA-Za-z0-9_]/g) ?? [];
+  let estimated = 0;
+  for (const chunk of wordAndSymbolChunks) {
+    if (chunk.length <= 4) {
+      estimated += 1;
+    } else {
+      estimated += Math.ceil(chunk.length / 3.8);
+    }
   }
-  if (/[",\r\n]/.test(str)) {
-    return `"${str.replace(/"/g, '""')}"`;
+  return Math.max(1, estimated);
+}
+function extractExactUsageFromGeminiResponse(params) {
+  const meta = params.usageMetadata;
+  const nowIso = params.timestamp ?? (/* @__PURE__ */ new Date()).toISOString();
+  const safeLatency = Math.max(0, Math.round(Number(params.latencyMs) || 0));
+  const hasApiUsage = Boolean(meta) && (toNonNegativeInt(meta?.promptTokenCount) > 0 || toNonNegativeInt(meta?.candidatesTokenCount) > 0 || toNonNegativeInt(meta?.totalTokenCount) > 0 || toNonNegativeInt(meta?.thoughtsTokenCount) > 0 || toNonNegativeInt(meta?.toolUsePromptTokenCount) > 0);
+  if (hasApiUsage && meta) {
+    const prompt_tokens2 = toNonNegativeInt(meta.promptTokenCount);
+    const candidates_tokens2 = toNonNegativeInt(meta.candidatesTokenCount);
+    const thoughts_tokens = toNonNegativeInt(meta.thoughtsTokenCount);
+    const tool_use_prompt_tokens = toNonNegativeInt(meta.toolUsePromptTokenCount);
+    const cached_content_tokens = toNonNegativeInt(meta.cachedContentTokenCount);
+    const apiTotal = toNonNegativeInt(meta.totalTokenCount);
+    const componentSum = prompt_tokens2 + candidates_tokens2 + thoughts_tokens + tool_use_prompt_tokens;
+    return {
+      stage: params.stage,
+      model: params.model,
+      prompt_tokens: prompt_tokens2,
+      candidates_tokens: candidates_tokens2,
+      thoughts_tokens,
+      tool_use_prompt_tokens,
+      cached_content_tokens,
+      total_tokens: Math.max(apiTotal, componentSum),
+      accounting_source: "gemini_usage_metadata",
+      latency_ms: safeLatency,
+      timestamp: nowIso
+    };
   }
-  return str;
-}
-function serializeCsv(headers, rows) {
-  const lines = [
-    headers.map(escapeCsvCell).join(","),
-    ...rows.map((row) => row.map(escapeCsvCell).join(","))
-  ];
-  return `${lines.join("\r\n")}\r
-`;
-}
-function resolveCsvHierarchyForRecord(record) {
-  const rawManufacturer = record.vehicle.manufacturer?.trim() || null;
-  const rawBrand = record.vehicle.brand?.trim() || rawManufacturer || "Generic_Automotive";
-  const manufacturer = sanitizeCsvPathSegment(rawManufacturer || rawBrand, "Generic_OEM");
-  const brand = sanitizeCsvPathSegment(rawBrand, "Generic_Automotive");
-  const model = sanitizeCsvPathSegment(record.vehicle.model, "Universal_Platform");
-  let yearLabel = "Unspecified_Year";
-  if (record.vehicle.year_start && record.vehicle.year_end) {
-    yearLabel = record.vehicle.year_start === record.vehicle.year_end ? String(record.vehicle.year_start) : `${record.vehicle.year_start}-${record.vehicle.year_end}`;
-  } else if (record.vehicle.year_start) {
-    yearLabel = String(record.vehicle.year_start);
-  }
-  const year = sanitizeCsvPathSegment(yearLabel, "Unspecified_Year");
-  return { brand, manufacturer, model, year };
-}
-function buildCategoryCsvTable(recordType, items) {
-  const baseHeaders = [
-    "record_id",
-    "brand",
-    "manufacturer",
-    "model",
-    "year_range",
-    "engine_code",
-    "component_name",
-    "source_tier",
-    "verification_status",
-    "source_url"
-  ];
-  const baseCells = (r) => {
-    const h = resolveCsvHierarchyForRecord(r);
-    return [
-      r.record_id,
-      h.brand,
-      h.manufacturer,
-      h.model,
-      h.year,
-      r.vehicle.engine_code ?? "",
-      r.component.name ?? "",
-      r.source.source_tier,
-      r.data_quality.verification_status,
-      r.source.source_url ?? ""
-    ];
+  const prompt_tokens = estimateTokensDeterministic(params.fallbackInputText ?? "");
+  const candidates_tokens = estimateTokensDeterministic(params.fallbackOutputText ?? "");
+  return {
+    stage: params.stage,
+    model: params.model,
+    prompt_tokens,
+    candidates_tokens,
+    thoughts_tokens: 0,
+    tool_use_prompt_tokens: 0,
+    cached_content_tokens: 0,
+    total_tokens: prompt_tokens + candidates_tokens,
+    accounting_source: "deterministic_bpe_estimate",
+    latency_ms: safeLatency,
+    timestamp: nowIso
   };
-  if (recordType === "ecu_pinout") {
-    const headers2 = [
-      ...baseHeaders,
-      "connector_id",
-      "pin_number",
-      "terminal_id",
-      "wire_color",
-      "function",
-      "expected_voltage_koeo",
-      "expected_voltage_idle"
-    ];
-    const rows2 = [];
-    for (const r of items) {
-      if (r.pin_configuration.length === 0) {
-        rows2.push([...baseCells(r), "", "", "", "", "", "", ""]);
-      } else {
-        for (const p of r.pin_configuration) {
-          rows2.push([
-            ...baseCells(r),
-            p.connector_id ?? "",
-            p.pin_number ?? p.pin ?? "",
-            p.terminal_id ?? p.terminal ?? "",
-            p.wire_color ?? "",
-            p.function ?? "",
-            p.expected_voltage_koeo ?? p.expected_voltage ?? "",
-            p.expected_voltage_idle ?? ""
-          ]);
-        }
-      }
-    }
-    return { headers: headers2, rows: rows2 };
-  }
-  if (recordType === "dtc_record") {
-    const headers2 = [...baseHeaders, "obd2_code", "severity", "description", "possible_causes"];
-    const rows2 = items.map((r) => [
-      ...baseCells(r),
-      r.dtc_details?.obd2_code ?? "",
-      r.dtc_details?.severity ?? "",
-      r.dtc_details?.description ?? "",
-      (r.dtc_details?.possible_causes ?? []).join(" | ")
-    ]);
-    return { headers: headers2, rows: rows2 };
-  }
-  if (recordType === "oscilloscope_waveform") {
-    const headers2 = [
-      ...baseHeaders,
-      "signal_type",
-      "amplitude",
-      "frequency",
-      "time_base",
-      "voltage_scale",
-      "normal_waveform"
-    ];
-    const rows2 = items.map((r) => [
-      ...baseCells(r),
-      r.waveform_profile?.signal_type ?? "",
-      r.waveform_profile?.expected_amplitude ?? "",
-      r.waveform_profile?.frequency ?? r.technical_specifications.frequency ?? "",
-      r.waveform_profile?.time_base ?? "",
-      r.waveform_profile?.voltage_scale ?? "",
-      r.waveform_profile?.normal_waveform_description ?? ""
-    ]);
-    return { headers: headers2, rows: rows2 };
-  }
-  const headers = [
-    ...baseHeaders,
-    "operating_voltage",
-    "reference_voltage",
-    "resistance",
-    "signal_voltage",
-    "frequency",
-    "measurement_conditions"
-  ];
-  const rows = items.map((r) => [
-    ...baseCells(r),
-    r.technical_specifications.operating_voltage ?? "",
-    r.technical_specifications.reference_voltage ?? "",
-    r.technical_specifications.resistance ?? "",
-    r.technical_specifications.signal_voltage ?? "",
-    r.technical_specifications.frequency ?? "",
-    r.technical_specifications.measurement_conditions ?? ""
-  ]);
-  return { headers, rows };
 }
-function compileCsvDatabaseInMemory(records) {
-  const filesByPath = /* @__PURE__ */ new Map();
-  const grouped = /* @__PURE__ */ new Map();
-  for (const rec of records) {
-    const h = resolveCsvHierarchyForRecord(rec);
-    if (!grouped.has(h.brand)) grouped.set(h.brand, /* @__PURE__ */ new Map());
-    const mfrMap = grouped.get(h.brand);
-    if (!mfrMap.has(h.manufacturer)) mfrMap.set(h.manufacturer, /* @__PURE__ */ new Map());
-    const modelMap = mfrMap.get(h.manufacturer);
-    if (!modelMap.has(h.model)) modelMap.set(h.model, /* @__PURE__ */ new Map());
-    const yearMap = modelMap.get(h.model);
-    if (!yearMap.has(h.year)) yearMap.set(h.year, /* @__PURE__ */ new Map());
-    const typeMap = yearMap.get(h.year);
-    if (!typeMap.has(rec.record_type)) typeMap.set(rec.record_type, []);
-    typeMap.get(rec.record_type).push(rec);
+function buildPreflightTokenCount(params) {
+  const promptTokens = toNonNegativeInt(params.totalTokens);
+  return {
+    stage: "preflight_count",
+    model: params.model,
+    prompt_tokens: promptTokens,
+    candidates_tokens: 0,
+    thoughts_tokens: 0,
+    tool_use_prompt_tokens: 0,
+    cached_content_tokens: 0,
+    total_tokens: promptTokens,
+    accounting_source: params.accountingSource,
+    latency_ms: Math.max(0, Math.round(Number(params.latencyMs) || 0)),
+    timestamp: params.timestamp ?? (/* @__PURE__ */ new Date()).toISOString()
+  };
+}
+function sumBilledTokenBreakdowns(stages) {
+  const totals = {
+    prompt_tokens: 0,
+    candidates_tokens: 0,
+    thoughts_tokens: 0,
+    tool_use_prompt_tokens: 0,
+    cached_content_tokens: 0,
+    total_tokens: 0
+  };
+  for (const s of stages) {
+    if (s.stage === "preflight_count") continue;
+    totals.prompt_tokens += toNonNegativeInt(s.prompt_tokens);
+    totals.candidates_tokens += toNonNegativeInt(s.candidates_tokens);
+    totals.thoughts_tokens += toNonNegativeInt(s.thoughts_tokens);
+    totals.tool_use_prompt_tokens += toNonNegativeInt(s.tool_use_prompt_tokens);
+    totals.cached_content_tokens += toNonNegativeInt(s.cached_content_tokens);
+    totals.total_tokens += toNonNegativeInt(s.total_tokens);
   }
-  const masterHeaders = [
-    "brand",
-    "manufacturer",
-    "model",
-    "year",
-    "record_type",
-    "relative_path",
-    "row_count"
-  ];
-  const masterRows = [];
-  const brands = [];
-  let totalFiles = 0;
-  let totalRows = 0;
-  for (const [brand, mfrMap] of Array.from(grouped.entries()).sort(
-    (a, b) => a[0].localeCompare(b[0])
-  )) {
-    const manufacturers = [];
-    let brandRows = 0;
-    for (const [manufacturer, modelMap] of Array.from(mfrMap.entries()).sort(
-      (a, b) => a[0].localeCompare(b[0])
-    )) {
-      const models = [];
-      let mfrRows = 0;
-      for (const [model, yearMap] of Array.from(modelMap.entries()).sort(
-        (a, b) => a[0].localeCompare(b[0])
-      )) {
-        const years = [];
-        let modelRows = 0;
-        for (const [year, typeMap] of Array.from(yearMap.entries()).sort(
-          (a, b) => a[0].localeCompare(b[0])
-        )) {
-          const files = [];
-          let yearRows = 0;
-          for (const [recordType, list] of Array.from(typeMap.entries()).sort(
-            (a, b) => a[0].localeCompare(b[0])
-          )) {
-            const filename = CATEGORY_CSV_FILENAMES[recordType];
-            const relativePath = `${brand}/${manufacturer}/${model}/${year}/${filename}`;
-            const table = buildCategoryCsvTable(recordType, list);
-            const content = serializeCsv(table.headers, table.rows);
-            const sizeBytes = Buffer.byteLength(content, "utf-8");
-            filesByPath.set(relativePath, {
-              content,
-              headers: table.headers,
-              rows: table.rows
-            });
-            files.push({
-              record_type: recordType,
-              filename,
-              relative_path: relativePath,
-              row_count: table.rows.length,
-              size_bytes: sizeBytes
-            });
-            masterRows.push([
-              brand,
-              manufacturer,
-              model,
-              year,
-              recordType,
-              relativePath,
-              String(table.rows.length)
-            ]);
-            yearRows += table.rows.length;
-            totalFiles += 1;
-            totalRows += table.rows.length;
-          }
-          years.push({ year, files, total_rows: yearRows });
-          modelRows += yearRows;
-        }
-        models.push({ model, years, total_rows: modelRows });
-        mfrRows += modelRows;
-      }
-      manufacturers.push({ manufacturer, models, total_rows: mfrRows });
-      brandRows += mfrRows;
-    }
-    brands.push({ brand, manufacturers, total_rows: brandRows });
+  return totals;
+}
+function createEmptyTokenLedger(nowIso = (/* @__PURE__ */ new Date()).toISOString()) {
+  return {
+    session_started_at: nowIso,
+    updated_at: nowIso,
+    total_runs: 0,
+    total_api_calls: 0,
+    prompt_tokens: 0,
+    candidates_tokens: 0,
+    thoughts_tokens: 0,
+    tool_use_prompt_tokens: 0,
+    cached_content_tokens: 0,
+    grand_total_tokens: 0,
+    by_model: {},
+    by_stage: {},
+    recent_events: []
+  };
+}
+function recordTokenBreakdownInLedger(ledger, params) {
+  const b = params.breakdown;
+  const nowIso = b.timestamp || (/* @__PURE__ */ new Date()).toISOString();
+  if (b.stage === "preflight_count") {
+    return ledger;
   }
-  const masterContent = serializeCsv(masterHeaders, masterRows);
-  const globalIndexPath = "global_master_index.csv";
-  filesByPath.set(globalIndexPath, {
-    content: masterContent,
-    headers: masterHeaders,
-    rows: masterRows
-  });
-  const globalIndex = {
-    record_type: "global_master_index",
-    filename: globalIndexPath,
-    relative_path: globalIndexPath,
-    row_count: masterRows.length,
-    size_bytes: Buffer.byteLength(masterContent, "utf-8")
+  const promptTokens = toNonNegativeInt(b.prompt_tokens);
+  const candidatesTokens = toNonNegativeInt(b.candidates_tokens);
+  const thoughtsTokens = toNonNegativeInt(b.thoughts_tokens);
+  const toolTokens = toNonNegativeInt(b.tool_use_prompt_tokens);
+  const cachedTokens = toNonNegativeInt(b.cached_content_tokens);
+  const totalTokens = Math.max(
+    toNonNegativeInt(b.total_tokens),
+    promptTokens + candidatesTokens + thoughtsTokens + toolTokens
+  );
+  const event = {
+    event_id: `tok-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+    run_id: params.runId,
+    query: params.query.slice(0, 180),
+    stage: b.stage,
+    model: b.model,
+    prompt_tokens: promptTokens,
+    candidates_tokens: candidatesTokens,
+    thoughts_tokens: thoughtsTokens,
+    tool_use_prompt_tokens: toolTokens,
+    cached_content_tokens: cachedTokens,
+    total_tokens: totalTokens,
+    accounting_source: b.accounting_source,
+    latency_ms: Math.max(0, Math.round(b.latency_ms)),
+    created_at: nowIso
+  };
+  const prevModel = ledger.by_model[b.model] ?? {
+    calls: 0,
+    prompt_tokens: 0,
+    candidates_tokens: 0,
+    thoughts_tokens: 0,
+    tool_use_prompt_tokens: 0,
+    cached_content_tokens: 0,
+    total_tokens: 0
+  };
+  const prevStage = ledger.by_stage[b.stage] ?? {
+    calls: 0,
+    total_tokens: 0
   };
   return {
-    tree: {
-      total_files: totalFiles + 1,
-      total_rows: totalRows,
-      global_index: globalIndex,
-      brands,
-      generated_at: (/* @__PURE__ */ new Date()).toISOString()
+    ...ledger,
+    updated_at: nowIso,
+    total_runs: ledger.total_runs + (params.incrementRunCount ? 1 : 0),
+    total_api_calls: ledger.total_api_calls + 1,
+    prompt_tokens: ledger.prompt_tokens + promptTokens,
+    candidates_tokens: ledger.candidates_tokens + candidatesTokens,
+    thoughts_tokens: ledger.thoughts_tokens + thoughtsTokens,
+    tool_use_prompt_tokens: ledger.tool_use_prompt_tokens + toolTokens,
+    cached_content_tokens: ledger.cached_content_tokens + cachedTokens,
+    grand_total_tokens: ledger.grand_total_tokens + totalTokens,
+    by_model: {
+      ...ledger.by_model,
+      [b.model]: {
+        calls: prevModel.calls + 1,
+        prompt_tokens: prevModel.prompt_tokens + promptTokens,
+        candidates_tokens: prevModel.candidates_tokens + candidatesTokens,
+        thoughts_tokens: prevModel.thoughts_tokens + thoughtsTokens,
+        tool_use_prompt_tokens: prevModel.tool_use_prompt_tokens + toolTokens,
+        cached_content_tokens: prevModel.cached_content_tokens + cachedTokens,
+        total_tokens: prevModel.total_tokens + totalTokens
+      }
     },
-    filesByPath
+    by_stage: {
+      ...ledger.by_stage,
+      [b.stage]: {
+        calls: prevStage.calls + 1,
+        total_tokens: prevStage.total_tokens + totalTokens
+      }
+    },
+    recent_events: [event, ...ledger.recent_events].slice(0, MAX_RECENT_TOKEN_EVENTS)
   };
 }
-function previewCompiledCsvFile(records, relativePath, maxRows = 50) {
-  if (!relativePath || relativePath.includes("..") || relativePath.includes("\0")) {
-    return null;
+function checkTokenBudget(params) {
+  if (params.maxTokenBudget === null || params.maxTokenBudget === void 0 || !Number.isFinite(params.maxTokenBudget) || params.maxTokenBudget <= 0) {
+    return { allowed: true, remaining: null, reason: null };
   }
-  const bundle = compileCsvDatabaseInMemory(records);
-  const file = bundle.filesByPath.get(relativePath);
-  if (!file) return null;
-  return {
-    relative_path: relativePath,
-    headers: file.headers,
-    rows: file.rows.slice(0, maxRows),
-    total_rows: file.rows.length,
-    truncated: file.rows.length > maxRows
-  };
+  const budget = Math.trunc(params.maxTokenBudget);
+  const spent = toNonNegativeInt(params.spentTokens);
+  const projected = toNonNegativeInt(params.projectedNextCallTokens);
+  const remaining = Math.max(0, budget - spent);
+  if (spent + projected > budget) {
+    return {
+      allowed: false,
+      remaining,
+      reason: `Token budget limit reached (${spent.toLocaleString()} spent + ${projected.toLocaleString()} projected exceeds ${budget.toLocaleString()} max tokens).`
+    };
+  }
+  return { allowed: true, remaining, reason: null };
 }
-async function buildCompiledCsvZipBuffer(records) {
-  const bundle = compileCsvDatabaseInMemory(records);
-  const zip = new JSZip();
-  for (const [relativePath, file] of bundle.filesByPath.entries()) {
-    zip.file(relativePath, file.content);
+function escapeAuditCsvCell(raw) {
+  const str = String(raw ?? "");
+  const safe = /^[=+\-@\t\r]/.test(str) ? `'${str}` : str;
+  if (/[",\r\n]/.test(safe)) {
+    return `"${safe.replace(/"/g, '""')}"`;
   }
-  return zip.generateAsync({ type: "nodebuffer", compression: "DEFLATE" });
+  return safe;
+}
+function exportTokenLedgerToCsv(ledger) {
+  const headers = [
+    "event_id",
+    "run_id",
+    "created_at",
+    "stage",
+    "model",
+    "accounting_source",
+    "prompt_tokens",
+    "candidates_tokens",
+    "thoughts_tokens",
+    "tool_use_prompt_tokens",
+    "cached_content_tokens",
+    "total_tokens",
+    "latency_ms",
+    "query"
+  ];
+  const rows = ledger.recent_events.map(
+    (ev) => [
+      ev.event_id,
+      ev.run_id,
+      ev.created_at,
+      ev.stage,
+      ev.model,
+      ev.accounting_source,
+      ev.prompt_tokens,
+      ev.candidates_tokens,
+      ev.thoughts_tokens,
+      ev.tool_use_prompt_tokens,
+      ev.cached_content_tokens,
+      ev.total_tokens,
+      ev.latency_ms,
+      ev.query
+    ].map(escapeAuditCsvCell).join(",")
+  );
+  return [headers.join(","), ...rows].join("\n");
 }
 
-// src/server/scraperPlugin/scraperEngine.ts
-import dns from "node:dns/promises";
-import net2 from "node:net";
-import * as cheerio from "cheerio";
+// src/server/scraperPlugin/autoSearchService.ts
+import { ThinkingLevel as ThinkingLevel2, Type as Type2 } from "@google/genai";
 
 // src/utils/scraper/unitNormalizer.ts
 var roundNum = (n, decimals = 2) => {
@@ -21631,9 +21966,16 @@ function normalizeRecordInPlace(record) {
   return record;
 }
 
+// src/server/scraperPlugin/scraperEngine.ts
+import dns from "node:dns/promises";
+import http from "node:http";
+import https from "node:https";
+import net2 from "node:net";
+import * as cheerio from "cheerio";
+
 // src/server/scraperPlugin/scraperStore.ts
-import fs3 from "node:fs";
-import path4 from "node:path";
+import fs4 from "node:fs";
+import path5 from "node:path";
 
 // src/data/scraperPluginSeed.ts
 var SEED_TIMESTAMP = "2026-11-28T08:00:00Z";
@@ -22344,7 +22686,203 @@ var INITIAL_SCRAPER_RECORDS = [
       verification_status: "verified",
       confidence_score: 0.97,
       conflict_flags: [],
-      notes: "Standard safe isolation protocol for shared 5V LDO rails."
+      notes: "Standard safe isolation protocol for shared 5V LDO rails.",
+      information_category: "OEM"
+    }
+  },
+  {
+    schema_version: "1.0.0",
+    record_id: "sen-bosch-lsu49-wideband-aftermarket-2021",
+    record_type: "sensor_specification",
+    category: "oxygen_sensor",
+    vehicle: {
+      manufacturer: "Volkswagen",
+      brand: "Volkswagen",
+      model: "Golf GTI",
+      generation: "Mk7.5",
+      year_start: 2018,
+      year_end: 2021,
+      engine_code: "EA888",
+      engine_displacement: "2.0L TSI",
+      fuel_type: "Gasoline",
+      ecu_manufacturer: "Bosch",
+      ecu_model: "MED17.5.25"
+    },
+    component: {
+      name: "Bosch LSU 4.9 Wideband Lambda Oxygen Sensor",
+      manufacturer: "Bosch",
+      part_number: "0258017025",
+      component_type: "Planar Wideband AFR Sensor",
+      total_pins: 6
+    },
+    technical_specifications: {
+      operating_voltage: "12.0 to 14.4 V DC (Heater PWM)",
+      reference_voltage: "2.50 V DC (Virtual Ground)",
+      resistance: "3.2 to 4.1 \u03A9 at 20 \xB0C (Heater Pins 3-4)",
+      signal_voltage: "0.45 V Nernst cell target (pump current -2.0 to +2.5 mA)",
+      frequency: "100 Hz heater PWM",
+      duty_cycle: "35% to 75% at warm idle",
+      waveform_type: "Heater PWM + Bidirectional Pump Current",
+      measurement_conditions: "Closed-loop stoichiometric operation at 780 \xB0C element temperature"
+    },
+    pin_configuration: [
+      { pin_number: "1", terminal_id: "APE", function: "Pump Cell Current (Ip)", expected_voltage_koeo: "2.50 V" },
+      { pin_number: "2", terminal_id: "IPN", function: "Virtual Ground Reference", expected_voltage_koeo: "2.50 V" },
+      { pin_number: "3", terminal_id: "H-", function: "Heater PWM Low-Side Control", expected_voltage_koeo: "12.2 V" },
+      { pin_number: "4", terminal_id: "H+", function: "Heater 12V Supply", expected_voltage_koeo: "12.4 V" }
+    ],
+    expected_measurements: [
+      { condition: "Cold (20 \xB0C)", parameter: "Heater Resistance", expected_value: "3.2\u20134.1", unit: "\u03A9" },
+      { condition: "Warm Idle (Lambda 1.00)", parameter: "Pump Current", expected_value: "0.00", unit: "mA" }
+    ],
+    diagnostic_procedure: [
+      "Measure heater coil resistance across pins 3 and 4 at ambient temperature (3.2\u20134.1 \u03A9).",
+      "Verify 2.50 V virtual ground stability on pin 2 with ignition ON before starting engine."
+    ],
+    failure_symptoms: ["DTC P2237 pump current open circuit", "Slow closed-loop fuel trim response"],
+    source: {
+      source_name: "PicoAuto Guided Test & Bosch Motorsport Datasheet",
+      source_url: "https://www.picoauto.com/library/automotive-guided-tests/wideband-lambda",
+      document_title: "Bosch LSU 4.9 Wideband Oxygen Sensor Aftermarket Technical Reference",
+      publication_date: "2025-04-12",
+      license: "Aftermarket Technical Reference",
+      extracted_at: SEED_TIMESTAMP,
+      source_tier: "aftermarket_reference"
+    },
+    data_quality: {
+      verification_status: "verified",
+      confidence_score: 0.91,
+      conflict_flags: [],
+      notes: "Tier-1 aftermarket wideband sensor reference values.",
+      information_category: "Aftermarket information"
+    }
+  },
+  {
+    schema_version: "1.0.0",
+    record_id: "cmp-denso-scv-1gdftv-aftermarket-2020",
+    record_type: "component_specification",
+    category: "fuel_injection_actuator",
+    vehicle: {
+      manufacturer: "Toyota Motor Corporation",
+      brand: "Toyota",
+      model: "Hilux",
+      generation: "AN120",
+      year_start: 2016,
+      year_end: 2022,
+      engine_code: "1GD-FTV",
+      engine_displacement: "2.8L Turbo Diesel",
+      fuel_type: "Diesel (Common-Rail)",
+      ecu_manufacturer: "Denso",
+      ecu_model: "HP5 Common-Rail ECM"
+    },
+    component: {
+      name: "Denso Suction Control Valve (SCV) Metering Solenoid",
+      manufacturer: "Denso",
+      part_number: "294200-2760",
+      component_type: "Proportional PWM Fuel Metering Valve",
+      total_pins: 2
+    },
+    technical_specifications: {
+      operating_voltage: "12.0 to 14.2 V DC",
+      reference_voltage: null,
+      resistance: "1.9 to 2.3 \u03A9 at 20 \xB0C",
+      signal_voltage: "12 V PWM low-side switched",
+      frequency: "250 Hz",
+      duty_cycle: "28% to 42% at warm idle",
+      waveform_type: "Inductive PWM Current-Controlled Solenoid",
+      measurement_conditions: "Warm idle 720 RPM, target rail pressure 32 MPa"
+    },
+    pin_configuration: [
+      { pin_number: "1", terminal_id: "SCV+", function: "12V Main Relay Feed", expected_voltage_koeo: "12.4 V" },
+      { pin_number: "2", terminal_id: "SCV-", function: "ECM Low-Side PWM Driver", expected_voltage_idle: "250 Hz PWM" }
+    ],
+    expected_measurements: [
+      { condition: "Cold (20 \xB0C)", parameter: "Solenoid Coil Resistance", expected_value: "1.9\u20132.3", unit: "\u03A9" }
+    ],
+    diagnostic_procedure: [
+      "Disconnect SCV connector and verify coil resistance is 1.9\u20132.3 \u03A9 at 20 \xB0C.",
+      "Capture current clamp waveform at idle and verify stable 250 Hz current ripple without hunting."
+    ],
+    failure_symptoms: ["Surging idle rail pressure", "Hard cold start with DTC P0088 / P0093"],
+    source: {
+      source_name: "Denso Aftermarket Common-Rail Technical Catalog",
+      source_url: "https://www.startmycar.com/toyota/hilux/info/scv-specs",
+      document_title: "Denso HP5 SCV Solenoid Resistance and PWM Duty Reference",
+      publication_date: "2025-07-20",
+      license: "Aftermarket Reference Sheet",
+      extracted_at: SEED_TIMESTAMP,
+      source_tier: "aftermarket_reference"
+    },
+    data_quality: {
+      verification_status: "verified",
+      confidence_score: 0.88,
+      conflict_flags: [],
+      notes: "Aftermarket diesel injection pump SCV reference.",
+      information_category: "Aftermarket information"
+    }
+  },
+  {
+    schema_version: "1.0.0",
+    record_id: "sen-suzuki-k15b-app-unverified-2020",
+    record_type: "sensor_specification",
+    category: "throttle_pedal_sensor",
+    vehicle: {
+      manufacturer: "Suzuki",
+      brand: "Suzuki",
+      model: "Jimny",
+      generation: "JB74",
+      year_start: 2019,
+      year_end: 2023,
+      engine_code: "K15B",
+      engine_displacement: "1.5L Inline-4",
+      fuel_type: "Gasoline",
+      ecu_manufacturer: "Bosch",
+      ecu_model: "ME17.9.64"
+    },
+    component: {
+      name: "Accelerator Pedal Position (APP) Dual Hall Sensor",
+      manufacturer: "Suzuki / Bosch",
+      part_number: "49400-78R00",
+      component_type: "Dual-Track Hall Pedal Sensor",
+      total_pins: 6
+    },
+    technical_specifications: {
+      operating_voltage: "5.0 V DC (Dual Isolated Reference)",
+      reference_voltage: "5.0 V DC (VPA1 / VPA2)",
+      resistance: null,
+      signal_voltage: "APP1 0.75\u20134.15 V / APP2 0.38\u20132.08 V (2:1 ratio)",
+      frequency: null,
+      duty_cycle: null,
+      waveform_type: "Linear Dual-Slope Analog Voltage",
+      measurement_conditions: "KOEO pedal sweep from 0% released to 100% floor stop"
+    },
+    pin_configuration: [
+      { pin_number: "1", terminal_id: "VPA1", function: "5V Reference Track 1", expected_voltage_koeo: "5.0 V" },
+      { pin_number: "2", terminal_id: "EPA1", function: "Sensor Ground Track 1", expected_voltage_koeo: "0.02 V" },
+      { pin_number: "3", terminal_id: "PA1", function: "Pedal Signal Track 1", expected_voltage_koeo: "0.75 V" }
+    ],
+    expected_measurements: [
+      { condition: "Pedal Released (KOEO)", parameter: "APP1 / APP2 Voltage", expected_value: "0.75 / 0.38", unit: "V" }
+    ],
+    diagnostic_procedure: [
+      "Monitor APP1 and APP2 live voltage ratio during slow pedal sweep to verify 2:1 correlation."
+    ],
+    failure_symptoms: ["Limp mode stuck at 1500 RPM", "DTC P2138 pedal correlation fault"],
+    source: {
+      source_name: "Community Field Workshop Bench Note",
+      source_url: "https://obd-codes.com/p2138",
+      document_title: "Suzuki K15B APP Dual-Track Voltage Field Observation",
+      publication_date: "2025-11-05",
+      license: "Community Unverified Note",
+      extracted_at: SEED_TIMESTAMP,
+      source_tier: "generic_guidance"
+    },
+    data_quality: {
+      verification_status: "unverified",
+      confidence_score: 0.56,
+      conflict_flags: [],
+      notes: "Pending OEM Suzuki factory service manual confirmation.",
+      information_category: "Unverified"
     }
   }
 ];
@@ -22447,18 +22985,629 @@ var INITIAL_QUARANTINE_ITEMS = [
     promoted_record_id: null
   }
 ];
+var INITIAL_SCRAPER_HISTORY_RUNS = [
+  {
+    run_id: "hist-oem-toyota-2zrfe-01",
+    query: "Toyota Corolla 2ZR-FE OEM Denso ECM pinout CKP crankshaft sensor resistance waveform P0335",
+    vehicle_context: { make: "Toyota", model: "Corolla", year: 2019, engine_code: "2ZR-FE" },
+    extract_mode: "all_categories",
+    target_record_type: "all_categories",
+    status: "completed",
+    summary: "Extracted OEM Denso 89661-02K70 ECM connector pinout, inductive CKP 36-2 tooth waveform amplitude, and factory P0335 diagnostic test table.",
+    search_queries_executed: [
+      "Toyota Corolla 2ZR-FE Denso ECM pinout NE+ NE-",
+      "Toyota 2ZR-FE CKP resistance 1850 ohm P0335"
+    ],
+    discovered_sources: [
+      {
+        url: "https://charm.li/Toyota/2014/Corolla%20L4-1.8L%20(2ZR-FE)/",
+        title: "Operation CHARM \u2014 Toyota Corolla 2ZR-FE Service Archive",
+        domain: "charm.li",
+        oem_authorized: true,
+        oem_label: "Operation CHARM Public Service & Wiring Archive",
+        source_tier: "oem_verified",
+        queued_job_id: null
+      }
+    ],
+    saved_record_ids: ["veh-toyota-corolla-2zrfe-2014"],
+    quarantined_count: 1,
+    queued_job_ids: [],
+    token_stages: [],
+    token_totals: {
+      prompt_tokens: 1420,
+      candidates_tokens: 890,
+      thoughts_tokens: 180,
+      tool_use_prompt_tokens: 340,
+      cached_content_tokens: 0,
+      total_tokens: 2830
+    },
+    token_budget: null,
+    error_message: null,
+    started_at: "2026-11-28T07:55:00Z",
+    completed_at: "2026-11-28T07:55:14Z",
+    automation_mode: "one_button_free_tier_rotation",
+    rotated_model: "gemini-4-hydrogen",
+    fallback_models_tried: ["gemini-4-hydrogen"],
+    duplication_note: INFORMATION_DUPLICATION_NOTE,
+    category_counts: { oem: 3, aftermarket: 0, unverified: 0 },
+    duplicate_count: 0,
+    json_archive_id: null,
+    json_archive_filename: null
+  },
+  {
+    run_id: "hist-oem-honda-r18a1-02",
+    query: "Honda Civic R18A1 OEM Keihin PCM ECT coolant sensor resistance curve and 5V reference",
+    vehicle_context: { make: "Honda", model: "Civic", year: 2015, engine_code: "R18A1" },
+    extract_mode: "all_categories",
+    target_record_type: "sensor_specification",
+    status: "completed",
+    summary: "Collected factory Honda Keihin PCM ECT thermistor temperature-resistance curve (2.1\u20132.9 k\u03A9 at 20 \xB0C) and cross-checked aftermarket tolerance delta.",
+    search_queries_executed: ["Honda Civic R18A1 ECT sensor resistance 20C 80C OEM"],
+    discovered_sources: [
+      {
+        url: "https://charm.li/Honda/2012/Civic%20L4-1.8L/",
+        title: "Operation CHARM \u2014 Honda Civic 1.8L R18A1 ECT Spec",
+        domain: "charm.li",
+        oem_authorized: true,
+        oem_label: "Operation CHARM Public Service & Wiring Archive",
+        source_tier: "oem_verified",
+        queued_job_id: null
+      }
+    ],
+    saved_record_ids: ["sen-honda-civic-r18a1-ect-2012"],
+    quarantined_count: 0,
+    queued_job_ids: [],
+    token_stages: [],
+    token_totals: {
+      prompt_tokens: 1180,
+      candidates_tokens: 740,
+      thoughts_tokens: 120,
+      tool_use_prompt_tokens: 290,
+      cached_content_tokens: 0,
+      total_tokens: 2330
+    },
+    token_budget: null,
+    error_message: null,
+    started_at: "2026-11-28T06:40:00Z",
+    completed_at: "2026-11-28T06:40:11Z",
+    automation_mode: "one_button_free_tier_rotation",
+    rotated_model: "gemini-3.1-flash-lite",
+    fallback_models_tried: ["gemini-3.1-flash-lite"],
+    duplication_note: INFORMATION_DUPLICATION_NOTE,
+    category_counts: { oem: 2, aftermarket: 1, unverified: 0 },
+    duplicate_count: 0,
+    json_archive_id: null,
+    json_archive_filename: null
+  },
+  {
+    run_id: "hist-oem-vw-ea888-03",
+    query: "Volkswagen Golf GTI EA888 Bosch MED17 LSU 4.9 wideband lambda heater resistance & PWM",
+    vehicle_context: { make: "Volkswagen", model: "Golf GTI", year: 2020, engine_code: "EA888" },
+    extract_mode: "all_categories",
+    target_record_type: "sensor_specification",
+    status: "completed",
+    summary: "Gathered Bosch LSU 4.9 wideband O2 sensor pinout, 2.50 V virtual ground reference, and 3.2\u20134.1 \u03A9 heater coil specifications.",
+    search_queries_executed: ["Bosch LSU 4.9 pinout heater resistance PicoAuto"],
+    discovered_sources: [
+      {
+        url: "https://www.picoauto.com/library/automotive-guided-tests/wideband-lambda",
+        title: "PicoAuto Guided Test \u2014 Wideband Lambda Sensor",
+        domain: "picoauto.com",
+        oem_authorized: true,
+        oem_label: "PicoScope Automotive Guided Tests & Reference Waveforms",
+        source_tier: "aftermarket_reference",
+        queued_job_id: null
+      }
+    ],
+    saved_record_ids: ["sen-bosch-lsu49-wideband-aftermarket-2021"],
+    quarantined_count: 0,
+    queued_job_ids: [],
+    token_stages: [],
+    token_totals: {
+      prompt_tokens: 1310,
+      candidates_tokens: 810,
+      thoughts_tokens: 95,
+      tool_use_prompt_tokens: 310,
+      cached_content_tokens: 0,
+      total_tokens: 2525
+    },
+    token_budget: null,
+    error_message: null,
+    started_at: "2026-11-27T19:15:00Z",
+    completed_at: "2026-11-27T19:15:13Z",
+    automation_mode: "one_button_free_tier_rotation",
+    rotated_model: "gemini-2.5-flash",
+    fallback_models_tried: ["gemini-2.5-flash"],
+    duplication_note: INFORMATION_DUPLICATION_NOTE,
+    category_counts: { oem: 0, aftermarket: 1, unverified: 0 },
+    duplicate_count: 0,
+    json_archive_id: null,
+    json_archive_filename: null
+  },
+  {
+    run_id: "hist-oem-toyota-1gdftv-04",
+    query: "Toyota Hilux 1GD-FTV common rail Denso SCV solenoid coil resistance 250Hz PWM duty cycle",
+    vehicle_context: { make: "Toyota", model: "Hilux", year: 2020, engine_code: "1GD-FTV" },
+    extract_mode: "all_categories",
+    target_record_type: "component_specification",
+    status: "completed",
+    summary: "Captured Denso HP5 common-rail suction control valve resistance (1.9\u20132.3 \u03A9) and idle 250 Hz low-side PWM duty window.",
+    search_queries_executed: ["Toyota Hilux 1GD-FTV Denso SCV 294200-2760 resistance PWM"],
+    discovered_sources: [
+      {
+        url: "https://www.startmycar.com/toyota/hilux/info/scv-specs",
+        title: "StartMyCar \u2014 Toyota Hilux 1GD-FTV Fuel Metering Specs",
+        domain: "startmycar.com",
+        oem_authorized: true,
+        oem_label: "StartMyCar Public Fuse Box & Relay Layout Directory",
+        source_tier: "aftermarket_reference",
+        queued_job_id: null
+      }
+    ],
+    saved_record_ids: ["cmp-denso-scv-1gdftv-aftermarket-2020"],
+    quarantined_count: 0,
+    queued_job_ids: [],
+    token_stages: [],
+    token_totals: {
+      prompt_tokens: 1245,
+      candidates_tokens: 775,
+      thoughts_tokens: 0,
+      tool_use_prompt_tokens: 280,
+      cached_content_tokens: 0,
+      total_tokens: 2300
+    },
+    token_budget: null,
+    error_message: null,
+    started_at: "2026-11-27T14:22:00Z",
+    completed_at: "2026-11-27T14:22:10Z",
+    automation_mode: "one_button_free_tier_rotation",
+    rotated_model: "gemini-2.5-flash-lite",
+    fallback_models_tried: ["gemini-2.5-flash-lite"],
+    duplication_note: INFORMATION_DUPLICATION_NOTE,
+    category_counts: { oem: 0, aftermarket: 1, unverified: 0 },
+    duplicate_count: 0,
+    json_archive_id: null,
+    json_archive_filename: null
+  },
+  {
+    run_id: "hist-oem-ford-can-05",
+    query: "Ford Ranger 2.0 EcoBlue OEM HS-CAN 500kbps bus termination 60 ohm oscilloscope waveform U0100",
+    vehicle_context: { make: "Ford", model: "Ranger", year: 2020, engine_code: "YN2X" },
+    extract_mode: "all_categories",
+    target_record_type: "oscilloscope_waveform",
+    status: "completed",
+    summary: "Verified ISO 11898-2 HS-CAN differential voltage (CAN-H 2.5\u20133.5 V, CAN-L 2.5\u20131.5 V) and 60 \u03A9 parallel termination resistance procedure.",
+    search_queries_executed: ["Ford Ranger HS-CAN 500kbps 60 ohm termination U0100"],
+    discovered_sources: [
+      {
+        url: "https://www.picoauto.com/library/",
+        title: "PicoAuto \u2014 High-Speed CAN Bus Differential Reference",
+        domain: "picoauto.com",
+        oem_authorized: true,
+        oem_label: "PicoScope Automotive Guided Tests & Reference Waveforms",
+        source_tier: "aftermarket_reference",
+        queued_job_id: null
+      }
+    ],
+    saved_record_ids: [],
+    quarantined_count: 0,
+    queued_job_ids: [],
+    token_stages: [],
+    token_totals: {
+      prompt_tokens: 1390,
+      candidates_tokens: 845,
+      thoughts_tokens: 140,
+      tool_use_prompt_tokens: 305,
+      cached_content_tokens: 0,
+      total_tokens: 2680
+    },
+    token_budget: null,
+    error_message: null,
+    started_at: "2026-11-26T22:10:00Z",
+    completed_at: "2026-11-26T22:10:15Z",
+    automation_mode: "one_button_free_tier_rotation",
+    rotated_model: "gemini-4-hydrogen",
+    fallback_models_tried: ["gemini-4-hydrogen"],
+    duplication_note: INFORMATION_DUPLICATION_NOTE,
+    category_counts: { oem: 1, aftermarket: 1, unverified: 0 },
+    duplicate_count: 0,
+    json_archive_id: null,
+    json_archive_filename: null
+  },
+  {
+    run_id: "hist-oem-suzuki-k15b-06",
+    query: "Suzuki Jimny K15B Bosch ME17.9.64 APP pedal dual Hall voltage 2:1 correlation P2138",
+    vehicle_context: { make: "Suzuki", model: "Jimny", year: 2020, engine_code: "K15B" },
+    extract_mode: "all_categories",
+    target_record_type: "sensor_specification",
+    status: "completed",
+    summary: "Collected community workshop dual-track pedal correlation sweep (APP1 0.75\u20134.15 V, APP2 0.38\u20132.08 V); flagged as Unverified pending factory manual.",
+    search_queries_executed: ["Suzuki Jimny K15B APP1 APP2 sensor voltage P2138"],
+    discovered_sources: [
+      {
+        url: "https://obd-codes.com/p2138",
+        title: "OBD-Codes \u2014 P2138 Throttle/Pedal Position Correlation",
+        domain: "obd-codes.com",
+        oem_authorized: true,
+        oem_label: "OBD-II Generic & Enhanced Trouble Code Reference",
+        source_tier: "generic_guidance",
+        queued_job_id: null
+      }
+    ],
+    saved_record_ids: ["sen-suzuki-k15b-app-unverified-2020"],
+    quarantined_count: 0,
+    queued_job_ids: [],
+    token_stages: [],
+    token_totals: {
+      prompt_tokens: 980,
+      candidates_tokens: 615,
+      thoughts_tokens: 0,
+      tool_use_prompt_tokens: 245,
+      cached_content_tokens: 0,
+      total_tokens: 1840
+    },
+    token_budget: null,
+    error_message: null,
+    started_at: "2026-11-26T16:45:00Z",
+    completed_at: "2026-11-26T16:45:09Z",
+    automation_mode: "manual_search",
+    rotated_model: "gemini-3.1-flash-lite",
+    fallback_models_tried: ["gemini-3.1-flash-lite"],
+    duplication_note: INFORMATION_DUPLICATION_NOTE,
+    category_counts: { oem: 0, aftermarket: 0, unverified: 1 },
+    duplicate_count: 0,
+    json_archive_id: null,
+    json_archive_filename: null
+  },
+  {
+    run_id: "hist-oem-isuzu-4jj1-07",
+    query: "Isuzu D-Max 4JJ1-TCX OEM Transtron ECM pinout common rail pressure sensor 5V P0087",
+    vehicle_context: { make: "Isuzu", model: "D-Max", year: 2019, engine_code: "4JJ1-TCX" },
+    extract_mode: "all_categories",
+    target_record_type: "ecu_pinout",
+    status: "completed",
+    summary: "Extracted Isuzu 4JJ1-TCX Transtron ECM 5V rail pressure sensor reference pinout and P0087 low rail pressure isolation checklist.",
+    search_queries_executed: ["Isuzu D-Max 4JJ1-TCX rail pressure sensor 5V pinout P0087"],
+    discovered_sources: [
+      {
+        url: "https://nhtsa.gov/",
+        title: "NHTSA Technical Service Communications \u2014 Diesel Fuel System",
+        domain: "nhtsa.gov",
+        oem_authorized: true,
+        oem_label: "NHTSA Technical Service Bulletins & Manufacturer Communications",
+        source_tier: "oem_verified",
+        queued_job_id: null
+      }
+    ],
+    saved_record_ids: [],
+    quarantined_count: 0,
+    queued_job_ids: [],
+    token_stages: [],
+    token_totals: {
+      prompt_tokens: 1120,
+      candidates_tokens: 690,
+      thoughts_tokens: 110,
+      tool_use_prompt_tokens: 260,
+      cached_content_tokens: 0,
+      total_tokens: 2180
+    },
+    token_budget: null,
+    error_message: null,
+    started_at: "2026-11-25T11:30:00Z",
+    completed_at: "2026-11-25T11:30:12Z",
+    automation_mode: "one_button_free_tier_rotation",
+    rotated_model: "gemini-2.5-flash",
+    fallback_models_tried: ["gemini-2.5-flash"],
+    duplication_note: INFORMATION_DUPLICATION_NOTE,
+    category_counts: { oem: 2, aftermarket: 0, unverified: 0 },
+    duplicate_count: 0,
+    json_archive_id: null,
+    json_archive_filename: null
+  },
+  {
+    run_id: "hist-oem-nissan-yd25-08",
+    query: "Nissan Navara YD25DDTi OEM Denso ECM 5V sensor reference bus short-to-ground isolation",
+    vehicle_context: { make: "Nissan", model: "Navara", year: 2018, engine_code: "YD25DDTi" },
+    extract_mode: "all_categories",
+    target_record_type: "diagnostic_procedure",
+    status: "completed",
+    summary: "Compiled universal shared 5V LDO reference pull-down diagnostic sequence covering MAP, FRP, and A/C pressure sensor isolation.",
+    search_queries_executed: ["Nissan YD25DDTi 5V reference short to ground diagnostic"],
+    discovered_sources: [
+      {
+        url: "https://www.picoauto.com/library/",
+        title: "RAMTi Automotive Bench Engineering Standard \u2014 5V Reference Isolation",
+        domain: "picoauto.com",
+        oem_authorized: true,
+        oem_label: "PicoScope Automotive Guided Tests & Reference Waveforms",
+        source_tier: "oem_verified",
+        queued_job_id: null
+      }
+    ],
+    saved_record_ids: [],
+    quarantined_count: 0,
+    queued_job_ids: [],
+    token_stages: [],
+    token_totals: {
+      prompt_tokens: 1050,
+      candidates_tokens: 640,
+      thoughts_tokens: 80,
+      tool_use_prompt_tokens: 220,
+      cached_content_tokens: 0,
+      total_tokens: 1990
+    },
+    token_budget: null,
+    error_message: null,
+    started_at: "2026-11-24T15:05:00Z",
+    completed_at: "2026-11-24T15:05:11Z",
+    automation_mode: "one_button_free_tier_rotation",
+    rotated_model: "gemini-2.5-flash-lite",
+    fallback_models_tried: ["gemini-2.5-flash-lite"],
+    duplication_note: INFORMATION_DUPLICATION_NOTE,
+    category_counts: { oem: 1, aftermarket: 0, unverified: 0 },
+    duplicate_count: 0,
+    json_archive_id: null,
+    json_archive_filename: null
+  }
+];
+
+// src/utils/scraper/informationClassifier.ts
+var OEM_DOMAIN_KEYWORDS = [
+  "techinfo.toyota.com",
+  "techinfo.honda.com",
+  "motorcraftservice.com",
+  "acdelcotds.com",
+  "erwin.volkswagen.de",
+  "erwin.audi.com",
+  "tis.bmw.com",
+  "charm.li",
+  "nhtsa.gov",
+  "service.gm.com",
+  "subarunet.com",
+  "hyundaitechinfo.com",
+  "kiatechinfo.com",
+  "nissantechinfo.com",
+  "mazdaserviceinfo.com",
+  "mitsubishitechinfo.com",
+  "isuzu"
+];
+var AFTERMARKET_DOMAIN_KEYWORDS = [
+  "bosch",
+  "denso",
+  "ngk",
+  "delphi",
+  "hella",
+  "picoauto.com",
+  "alldata",
+  "mitchell",
+  "identifix",
+  "autodoc",
+  "continental",
+  "valeo",
+  "marelli",
+  "hitachi",
+  "autodata",
+  "obd-codes.com",
+  "troublecodes.net",
+  "standardbrand",
+  "rockauto"
+];
+function extractHostname(rawUrl) {
+  if (!rawUrl) return "";
+  try {
+    return new URL(rawUrl).hostname.toLowerCase().replace(/^www\./, "");
+  } catch {
+    return "";
+  }
+}
+function classifyInformationCategory(record, options) {
+  const hint = (options?.explicitHint || "").trim().toLowerCase();
+  const hostname = extractHostname(record.source?.source_url);
+  const sourceName = (record.source?.source_name || "").toLowerCase();
+  const tier = record.source?.source_tier;
+  const verification = record.data_quality?.verification_status;
+  const confidence = Number(record.data_quality?.confidence_score ?? 0);
+  const matchesOemDomain = Boolean(options?.sourceOemAuthorized) || OEM_DOMAIN_KEYWORDS.some((kw) => hostname.includes(kw) || sourceName.includes(kw));
+  const matchesAftermarketDomain = AFTERMARKET_DOMAIN_KEYWORDS.some(
+    (kw) => hostname.includes(kw) || sourceName.includes(kw)
+  );
+  if (tier === "oem_verified" || matchesOemDomain) {
+    if (verification !== "unverified" || matchesOemDomain) {
+      return "OEM";
+    }
+  }
+  if (hint === "oem" && (confidence >= 0.85 || verification === "verified")) {
+    return "OEM";
+  }
+  if (tier === "aftermarket_reference" || matchesAftermarketDomain || hint === "aftermarket" || hint === "aftermarket information") {
+    if (confidence >= 0.6 || matchesAftermarketDomain || tier === "aftermarket_reference") {
+      return "Aftermarket information";
+    }
+  }
+  if (verification === "unverified" || tier === "generic_guidance" || tier === "ai_interpretation" || confidence < 0.6) {
+    return "Unverified";
+  }
+  return "Aftermarket information";
+}
+function getRecordInformationCategory(record) {
+  const existing = record.data_quality?.information_category;
+  if (existing === "OEM" || existing === "Aftermarket information" || existing === "Unverified") {
+    return existing;
+  }
+  return classifyInformationCategory(record);
+}
+function normalizeToken(val) {
+  return (val || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+}
+function computeRecordDuplicationFingerprint(record) {
+  const make = normalizeToken(record.vehicle?.manufacturer || record.vehicle?.brand);
+  const model = normalizeToken(record.vehicle?.model);
+  const engine = normalizeToken(record.vehicle?.engine_code);
+  const type = normalizeToken(record.record_type);
+  const dtc = normalizeToken(record.dtc_details?.obd2_code);
+  const part = normalizeToken(record.component?.part_number);
+  const comp = normalizeToken(record.component?.name);
+  if (dtc) {
+    return `dtc::${make}|${model}|${engine}|${dtc}`;
+  }
+  if (part) {
+    return `part::${type}|${make}|${model}|${part}`;
+  }
+  return `spec::${type}|${make}|${model}|${engine}|${comp}`;
+}
+function annotateRecordsWithCategoryAndDuplication(incomingRecords, existingRecords, options) {
+  const existingByFingerprint = /* @__PURE__ */ new Map();
+  const existingByDtc = /* @__PURE__ */ new Map();
+  for (const rec of existingRecords) {
+    const fp = computeRecordDuplicationFingerprint(rec);
+    if (!existingByFingerprint.has(fp)) {
+      existingByFingerprint.set(fp, rec);
+    }
+    const dtc = normalizeToken(rec.dtc_details?.obd2_code);
+    if (dtc && !existingByDtc.has(dtc)) {
+      existingByDtc.set(dtc, rec);
+    }
+  }
+  let duplicateCount = 0;
+  const categoryCounts = {
+    oem: 0,
+    aftermarket: 0,
+    unverified: 0
+  };
+  const annotatedRecords = [];
+  for (const rec of incomingRecords) {
+    const urlKey = (rec.source?.source_url || "").toLowerCase();
+    const isOemAuth = Boolean(options?.authorizedUrls?.has(urlKey));
+    const explicitHint = options?.categoryHintsByRecordId?.get(rec.record_id) ?? null;
+    const infoCategory = classifyInformationCategory(rec, {
+      sourceOemAuthorized: isOemAuth,
+      explicitHint
+    });
+    if (infoCategory === "OEM") categoryCounts.oem += 1;
+    else if (infoCategory === "Aftermarket information") categoryCounts.aftermarket += 1;
+    else categoryCounts.unverified += 1;
+    if (infoCategory === "OEM" && isOemAuth) {
+      rec.source.source_tier = "oem_verified";
+    } else if (infoCategory === "Unverified" && rec.source.source_tier === "oem_verified" && !isOemAuth) {
+      rec.source.source_tier = "generic_guidance";
+    }
+    const fp = computeRecordDuplicationFingerprint(rec);
+    const dtc = normalizeToken(rec.dtc_details?.obd2_code);
+    let matched = existingByFingerprint.get(fp);
+    let matchReason = null;
+    if (matched && matched.record_id !== rec.record_id) {
+      matchReason = `Matched existing ${matched.record_type} for ${matched.vehicle.manufacturer ?? "vehicle"} ${matched.vehicle.model ?? ""} (${matched.component.name ?? matched.record_id})`.trim();
+    } else if (dtc && existingByDtc.has(dtc)) {
+      const dtcMatch = existingByDtc.get(dtc);
+      if (dtcMatch && dtcMatch.record_id !== rec.record_id) {
+        matched = dtcMatch;
+        matchReason = `Matched existing OBD-II DTC ${dtcMatch.dtc_details?.obd2_code ?? dtc.toUpperCase()} (${dtcMatch.record_id})`;
+      }
+    }
+    const isDuplicate = Boolean(matched && matchReason);
+    if (isDuplicate) {
+      duplicateCount += 1;
+    }
+    const prevNotes = (rec.data_quality.notes || "").trim();
+    const hasDuplicationNote = prevNotes.toLowerCase().includes(INFORMATION_DUPLICATION_NOTE);
+    const mergedNotes = hasDuplicationNote ? prevNotes : prevNotes ? `${prevNotes} | Note: ${INFORMATION_DUPLICATION_NOTE}` : INFORMATION_DUPLICATION_NOTE;
+    const existingFlags = Array.isArray(rec.data_quality.conflict_flags) ? [...rec.data_quality.conflict_flags] : [];
+    if (isDuplicate && !existingFlags.includes(INFORMATION_DUPLICATION_NOTE)) {
+      existingFlags.push(INFORMATION_DUPLICATION_NOTE);
+    }
+    rec.data_quality = {
+      ...rec.data_quality,
+      information_category: infoCategory,
+      duplication_note: INFORMATION_DUPLICATION_NOTE,
+      is_duplicate: isDuplicate,
+      duplicate_of_record_id: isDuplicate && matched ? matched.record_id : null,
+      duplicate_match_reason: matchReason,
+      notes: mergedNotes,
+      conflict_flags: existingFlags
+    };
+    if (!existingByFingerprint.has(fp)) {
+      existingByFingerprint.set(fp, rec);
+    }
+    if (dtc && !existingByDtc.has(dtc)) {
+      existingByDtc.set(dtc, rec);
+    }
+    annotatedRecords.push(rec);
+  }
+  return {
+    annotatedRecords,
+    duplicateCount,
+    categoryCounts
+  };
+}
+function countInformationCategories(records) {
+  const counts = { oem: 0, aftermarket: 0, unverified: 0 };
+  for (const rec of records) {
+    const cat = getRecordInformationCategory(rec);
+    if (cat === "OEM") counts.oem += 1;
+    else if (cat === "Aftermarket information") counts.aftermarket += 1;
+    else counts.unverified += 1;
+  }
+  return counts;
+}
+function buildJsonArchiveDocument(params) {
+  const oemRecords = [];
+  const aftermarketRecords = [];
+  const unverifiedRecords = [];
+  let duplicateCount = 0;
+  for (const rec of params.records) {
+    const cat = getRecordInformationCategory(rec);
+    if (cat === "OEM") oemRecords.push(rec);
+    else if (cat === "Aftermarket information") aftermarketRecords.push(rec);
+    else unverifiedRecords.push(rec);
+    if (rec.data_quality?.is_duplicate) {
+      duplicateCount += 1;
+    }
+  }
+  return {
+    schema_version: "2.0.0",
+    archive_id: params.archiveId,
+    run_id: params.runId,
+    generated_at: params.generatedAt,
+    note: INFORMATION_DUPLICATION_NOTE,
+    automation_mode: params.automationMode,
+    rotated_free_tier_ai: params.rotatedFreeTierAi,
+    fallback_models_tried: [...params.fallbackModelsTried],
+    target: params.target,
+    summary: params.summary,
+    category_counts: {
+      oem: oemRecords.length,
+      aftermarket: aftermarketRecords.length,
+      unverified: unverifiedRecords.length
+    },
+    duplicate_count: duplicateCount,
+    token_usage: {
+      totals: params.tokenTotals,
+      stages: params.tokenStages
+    },
+    discovered_sources: params.discoveredSources,
+    categories: {
+      OEM: oemRecords,
+      "Aftermarket information": aftermarketRecords,
+      Unverified: unverifiedRecords
+    }
+  };
+}
 
 // src/server/scraperPlugin/scraperStore.ts
-var DATA_DIR = path4.resolve(process.cwd(), "data");
-var STORE_PATH = path4.join(DATA_DIR, "scraper_plugin_store.json");
+var DATA_DIR = path5.resolve(process.cwd(), "data");
+var STORE_PATH = path5.join(DATA_DIR, "scraper_plugin_store.json");
+var JSON_ARCHIVE_DIR = path5.resolve(DATA_DIR, "scraper_json_archives");
+var ARCHIVE_ID_REGEX = /^[a-z0-9_-]{4,64}$/i;
+var jsonArchiveMemoryCache = /* @__PURE__ */ new Map();
 var storeState = null;
 var persistenceDisabled = false;
+var scraperSqlSyncHook = null;
 function buildSeedState() {
   const seededRecords = INITIAL_SCRAPER_RECORDS.map(
     (r) => normalizeRecordInPlace(JSON.parse(JSON.stringify(r)))
   );
   return {
-    version: 1,
+    version: 2,
     offline_mode: false,
     records: seededRecords,
     jobs: [],
@@ -22467,20 +23616,40 @@ function buildSeedState() {
       allowed_path_prefixes: [...e.allowed_path_prefixes]
     })),
     quarantine: INITIAL_QUARANTINE_ITEMS.map((q) => JSON.parse(JSON.stringify(q))),
-    conflicts: INITIAL_SCRAPER_CONFLICTS.map((c) => ({ ...c }))
+    conflicts: INITIAL_SCRAPER_CONFLICTS.map((c) => ({ ...c })),
+    auto_search_runs: INITIAL_SCRAPER_HISTORY_RUNS.map(
+      (run) => JSON.parse(JSON.stringify(run))
+    ),
+    token_ledger: createEmptyTokenLedger(),
+    rotation_state: {
+      ai_rotation_index: 0,
+      curated_target_index: 0,
+      total_one_click_runs: 0,
+      last_run_at: null
+    },
+    json_archives: [],
+    duplicate_flags: []
   };
 }
 function persistStore(state) {
+  if (process.env.NODE_ENV !== "test" && scraperSqlSyncHook) {
+    Promise.resolve(scraperSqlSyncHook(state)).catch((err) => {
+      console.warn(
+        "[ScraperStore] PostgreSQL sync failed (non-fatal):",
+        err instanceof Error ? err.message : err
+      );
+    });
+  }
   if (persistenceDisabled || process.env.NODE_ENV === "test" || process.env.VERCEL) {
     return;
   }
   try {
-    if (!fs3.existsSync(DATA_DIR)) {
-      fs3.mkdirSync(DATA_DIR, { recursive: true });
+    if (!fs4.existsSync(DATA_DIR)) {
+      fs4.mkdirSync(DATA_DIR, { recursive: true });
     }
     const tmpPath = `${STORE_PATH}.tmp`;
-    fs3.writeFileSync(tmpPath, JSON.stringify(state, null, 2), "utf-8");
-    fs3.renameSync(tmpPath, STORE_PATH);
+    fs4.writeFileSync(tmpPath, JSON.stringify(state, null, 2), "utf-8");
+    fs4.renameSync(tmpPath, STORE_PATH);
   } catch {
     persistenceDisabled = true;
   }
@@ -22489,19 +23658,60 @@ function getStore() {
   if (storeState) return storeState;
   if (!process.env.VERCEL && process.env.NODE_ENV !== "test") {
     try {
-      if (fs3.existsSync(STORE_PATH)) {
-        const raw = fs3.readFileSync(STORE_PATH, "utf-8");
+      if (fs4.existsSync(STORE_PATH)) {
+        const raw = fs4.readFileSync(STORE_PATH, "utf-8");
         const parsed = JSON.parse(raw);
         if (parsed && Array.isArray(parsed.records) && Array.isArray(parsed.oem_registry)) {
+          const prevVersion = typeof parsed.version === "number" ? parsed.version : 1;
+          const loadedRecords = parsed.records.map((r) => normalizeRecordInPlace(r));
+          const loadedRuns = Array.isArray(parsed.auto_search_runs) ? parsed.auto_search_runs.slice(0, 50) : [];
+          let needsPersist = false;
+          if (prevVersion < 2) {
+            const existingRecordIds = new Set(loadedRecords.map((r) => r.record_id));
+            for (const seedRec of INITIAL_SCRAPER_RECORDS) {
+              if (!existingRecordIds.has(seedRec.record_id)) {
+                loadedRecords.push(
+                  normalizeRecordInPlace(
+                    JSON.parse(JSON.stringify(seedRec))
+                  )
+                );
+              }
+            }
+            const existingRunIds = new Set(loadedRuns.map((r) => r.run_id));
+            for (const seedRun of INITIAL_SCRAPER_HISTORY_RUNS) {
+              if (!existingRunIds.has(seedRun.run_id) && loadedRuns.length < 50) {
+                loadedRuns.push(JSON.parse(JSON.stringify(seedRun)));
+              }
+            }
+            needsPersist = true;
+          }
           storeState = {
-            version: 1,
+            version: 2,
             offline_mode: Boolean(parsed.offline_mode),
-            records: parsed.records.map((r) => normalizeRecordInPlace(r)),
+            records: loadedRecords,
             jobs: Array.isArray(parsed.jobs) ? parsed.jobs : [],
             oem_registry: parsed.oem_registry,
             quarantine: Array.isArray(parsed.quarantine) ? parsed.quarantine : [],
-            conflicts: Array.isArray(parsed.conflicts) ? parsed.conflicts : []
+            conflicts: Array.isArray(parsed.conflicts) ? parsed.conflicts : [],
+            auto_search_runs: loadedRuns,
+            token_ledger: parsed.token_ledger && typeof parsed.token_ledger.grand_total_tokens === "number" ? parsed.token_ledger : createEmptyTokenLedger(),
+            rotation_state: parsed.rotation_state && typeof parsed.rotation_state.ai_rotation_index === "number" && typeof parsed.rotation_state.curated_target_index === "number" ? {
+              ai_rotation_index: Math.max(0, Math.trunc(parsed.rotation_state.ai_rotation_index)),
+              curated_target_index: Math.max(0, Math.trunc(parsed.rotation_state.curated_target_index)),
+              total_one_click_runs: Math.max(0, Math.trunc(parsed.rotation_state.total_one_click_runs || 0)),
+              last_run_at: typeof parsed.rotation_state.last_run_at === "string" ? parsed.rotation_state.last_run_at : null
+            } : {
+              ai_rotation_index: 0,
+              curated_target_index: 0,
+              total_one_click_runs: 0,
+              last_run_at: null
+            },
+            json_archives: Array.isArray(parsed.json_archives) ? parsed.json_archives.slice(0, 100) : [],
+            duplicate_flags: Array.isArray(parsed.duplicate_flags) ? parsed.duplicate_flags.slice(0, 250) : []
           };
+          if (needsPersist) {
+            persistStore(storeState);
+          }
           return storeState;
         }
       }
@@ -22523,6 +23733,26 @@ function setOfflineMode(enabled) {
 }
 function listScraperRecords() {
   return getStore().records;
+}
+function getScraperRecordById(recordId) {
+  return getStore().records.find((r) => r.record_id === recordId) ?? null;
+}
+function deleteScraperRecordById(recordId) {
+  const s = getStore();
+  const before = s.records.length;
+  s.records = s.records.filter((r) => r.record_id !== recordId);
+  if (s.records.length !== before) {
+    const nowIso = (/* @__PURE__ */ new Date()).toISOString();
+    for (const flag of s.duplicate_flags) {
+      if (flag.status === "open" && (flag.new_record_id === recordId || flag.existing_record_id === recordId)) {
+        flag.status = "duplicate_deleted";
+        flag.resolved_at = nowIso;
+      }
+    }
+    persistStore(s);
+    return true;
+  }
+  return false;
 }
 function upsertScraperRecord(incoming) {
   const s = getStore();
@@ -22769,6 +23999,231 @@ function resolveSpecConflict(conflictId, resolution) {
   persistStore(s);
   return conflict;
 }
+function getTokenLedger() {
+  return getStore().token_ledger;
+}
+function recordScraperTokenBreakdown(params) {
+  const s = getStore();
+  s.token_ledger = recordTokenBreakdownInLedger(s.token_ledger, params);
+  persistStore(s);
+  return s.token_ledger;
+}
+function resetTokenLedger() {
+  const s = getStore();
+  s.token_ledger = createEmptyTokenLedger();
+  persistStore(s);
+  return s.token_ledger;
+}
+function listAutoSearchRuns() {
+  return getStore().auto_search_runs;
+}
+function getAutoSearchRunById(runId) {
+  return getStore().auto_search_runs.find((r) => r.run_id === runId) ?? null;
+}
+function listPaginatedAutoSearchRuns(options) {
+  const all = getStore().auto_search_runs;
+  const search = (options?.q || "").trim().toLowerCase();
+  const filtered = search ? all.filter((run) => {
+    const hay = [
+      run.query,
+      run.summary,
+      run.vehicle_context?.make,
+      run.vehicle_context?.model,
+      run.vehicle_context?.engine_code,
+      run.rotated_model,
+      run.run_id
+    ].filter(Boolean).join(" ").toLowerCase();
+    return hay.includes(search);
+  }) : all;
+  const pageSize = Math.max(1, Math.min(25, Math.trunc(Number(options?.pageSize) || 6)));
+  const totalItems = filtered.length;
+  const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
+  const page = Math.max(1, Math.min(totalPages, Math.trunc(Number(options?.page) || 1)));
+  const start = (page - 1) * pageSize;
+  return {
+    items: filtered.slice(start, start + pageSize),
+    page,
+    page_size: pageSize,
+    total_items: totalItems,
+    total_pages: totalPages
+  };
+}
+function deleteAutoSearchRunById(runId) {
+  const s = getStore();
+  const before = s.auto_search_runs.length;
+  s.auto_search_runs = s.auto_search_runs.filter((r) => r.run_id !== runId);
+  if (s.auto_search_runs.length !== before) {
+    persistStore(s);
+    return true;
+  }
+  return false;
+}
+function listDuplicateSimilarityFlags(status = "all") {
+  const flags = getStore().duplicate_flags;
+  if (status === "open") {
+    return flags.filter((f) => f.status === "open");
+  }
+  return flags;
+}
+function addDuplicateSimilarityFlags(incoming) {
+  if (!Array.isArray(incoming) || incoming.length === 0) return [];
+  const s = getStore();
+  const existingPairs = new Set(
+    s.duplicate_flags.filter((f) => f.status !== "duplicate_deleted").map((f) => [f.new_record_id, f.existing_record_id].sort().join("::"))
+  );
+  const added = [];
+  for (const flag of incoming) {
+    const pairKey = [flag.new_record_id, flag.existing_record_id].sort().join("::");
+    if (existingPairs.has(pairKey)) continue;
+    existingPairs.add(pairKey);
+    s.duplicate_flags.unshift(flag);
+    added.push(flag);
+  }
+  if (s.duplicate_flags.length > 250) {
+    s.duplicate_flags = s.duplicate_flags.slice(0, 250);
+  }
+  if (added.length > 0) {
+    persistStore(s);
+  }
+  return added;
+}
+function resolveDuplicateSimilarityFlag(flagId, action) {
+  const s = getStore();
+  const flag = s.duplicate_flags.find((f) => f.flag_id === flagId);
+  if (!flag) return null;
+  let deletedRecordId = null;
+  const nowIso = (/* @__PURE__ */ new Date()).toISOString();
+  if (action === "duplicate_deleted") {
+    const removed = deleteScraperRecordById(flag.new_record_id);
+    if (removed) {
+      deletedRecordId = flag.new_record_id;
+    }
+  } else if (action === "dismissed" || action === "kept_both") {
+    const rec = s.records.find((r) => r.record_id === flag.new_record_id);
+    if (rec && action === "dismissed") {
+      rec.data_quality = {
+        ...rec.data_quality,
+        is_duplicate: false
+      };
+    }
+  }
+  flag.status = action;
+  flag.resolved_at = nowIso;
+  persistStore(s);
+  return { flag, deletedRecordId };
+}
+function saveAutoSearchRun(run) {
+  const s = getStore();
+  const idx = s.auto_search_runs.findIndex((r) => r.run_id === run.run_id);
+  if (idx !== -1) {
+    s.auto_search_runs[idx] = run;
+  } else {
+    s.auto_search_runs.unshift(run);
+    if (s.auto_search_runs.length > 50) {
+      s.auto_search_runs = s.auto_search_runs.slice(0, 50);
+    }
+  }
+  persistStore(s);
+  return run;
+}
+function getRotationState() {
+  return { ...getStore().rotation_state };
+}
+function advanceRotationState(options) {
+  const s = getStore();
+  if (options.advanceModel) {
+    s.rotation_state.ai_rotation_index += 1;
+  }
+  if (options.advanceTarget) {
+    s.rotation_state.curated_target_index += 1;
+  }
+  if (options.incrementRuns) {
+    s.rotation_state.total_one_click_runs += 1;
+    s.rotation_state.last_run_at = options.runTimestamp ?? (/* @__PURE__ */ new Date()).toISOString();
+  }
+  persistStore(s);
+  return { ...s.rotation_state };
+}
+function isValidArchiveId(archiveId) {
+  return ARCHIVE_ID_REGEX.test(archiveId);
+}
+function resolveSafeJsonArchiveFilePath(archiveId) {
+  if (!isValidArchiveId(archiveId)) {
+    return null;
+  }
+  const safeFileName = `${archiveId}.json`;
+  const resolved = path5.resolve(JSON_ARCHIVE_DIR, safeFileName);
+  if (!resolved.startsWith(JSON_ARCHIVE_DIR + path5.sep)) {
+    return null;
+  }
+  return resolved;
+}
+function saveJsonArchive(entry, document) {
+  const serialized = JSON.stringify(document, null, 2);
+  const fileSizeBytes = Buffer.byteLength(serialized, "utf-8");
+  let savedToDisk = false;
+  jsonArchiveMemoryCache.set(entry.archive_id, document);
+  if (!persistenceDisabled && process.env.NODE_ENV !== "test" && !process.env.VERCEL) {
+    const filePath = resolveSafeJsonArchiveFilePath(entry.archive_id);
+    if (filePath) {
+      try {
+        if (!fs4.existsSync(JSON_ARCHIVE_DIR)) {
+          fs4.mkdirSync(JSON_ARCHIVE_DIR, { recursive: true });
+        }
+        const tmpPath = `${filePath}.tmp`;
+        fs4.writeFileSync(tmpPath, serialized, "utf-8");
+        fs4.renameSync(tmpPath, filePath);
+        savedToDisk = true;
+      } catch {
+        savedToDisk = false;
+      }
+    }
+  }
+  const storedEntry = {
+    ...entry,
+    file_size_bytes: fileSizeBytes,
+    saved_to_disk: savedToDisk
+  };
+  const s = getStore();
+  const idx = s.json_archives.findIndex((a) => a.archive_id === storedEntry.archive_id);
+  if (idx !== -1) {
+    s.json_archives[idx] = storedEntry;
+  } else {
+    s.json_archives.unshift(storedEntry);
+    if (s.json_archives.length > 100) {
+      s.json_archives = s.json_archives.slice(0, 100);
+    }
+  }
+  persistStore(s);
+  return storedEntry;
+}
+function listJsonArchives() {
+  return getStore().json_archives;
+}
+function getJsonArchiveById(archiveId) {
+  if (!isValidArchiveId(archiveId)) {
+    return null;
+  }
+  const s = getStore();
+  const entry = s.json_archives.find((a) => a.archive_id === archiveId);
+  if (!entry) return null;
+  const cached = jsonArchiveMemoryCache.get(archiveId);
+  if (cached) {
+    return { entry, document: cached };
+  }
+  const filePath = resolveSafeJsonArchiveFilePath(archiveId);
+  if (filePath && fs4.existsSync(filePath)) {
+    try {
+      const raw = fs4.readFileSync(filePath, "utf-8");
+      const parsed = JSON.parse(raw);
+      jsonArchiveMemoryCache.set(archiveId, parsed);
+      return { entry, document: parsed };
+    } catch {
+      return { entry, document: null };
+    }
+  }
+  return { entry, document: null };
+}
 function getScraperOverviewStats() {
   const s = getStore();
   const byType = {};
@@ -22776,10 +24231,14 @@ function getScraperOverviewStats() {
     byType[rt] = 0;
   }
   let oemVerifiedCount = 0;
+  let duplicateFlaggedCount = 0;
   for (const r of s.records) {
     byType[r.record_type] = (byType[r.record_type] ?? 0) + 1;
     if (r.source.source_tier === "oem_verified") {
       oemVerifiedCount += 1;
+    }
+    if (r.data_quality?.is_duplicate) {
+      duplicateFlaggedCount += 1;
     }
   }
   return {
@@ -22795,7 +24254,483 @@ function getScraperOverviewStats() {
       (j) => j.status === "failed" || j.status === "blocked_robots" || j.status === "blocked_registry"
     ).length,
     authorized_domains: s.oem_registry.filter((e) => e.enabled).length,
-    offline_mode: s.offline_mode
+    offline_mode: s.offline_mode,
+    ai_search_runs: s.auto_search_runs.length,
+    ai_total_tokens: s.token_ledger.grand_total_tokens,
+    ai_prompt_tokens: s.token_ledger.prompt_tokens,
+    ai_output_tokens: s.token_ledger.candidates_tokens,
+    ai_thoughts_tokens: s.token_ledger.thoughts_tokens,
+    ai_tool_tokens: s.token_ledger.tool_use_prompt_tokens,
+    category_counts: countInformationCategories(s.records),
+    duplicate_flagged_records: duplicateFlaggedCount,
+    open_duplicate_flags: s.duplicate_flags.filter((f) => f.status === "open").length,
+    json_archive_count: s.json_archives.length
+  };
+}
+
+// src/utils/scraper/contentSimilarity.ts
+var DEFAULT_SIMILARITY_THRESHOLD = 0.75;
+var STOP_WORDS = /* @__PURE__ */ new Set([
+  "the",
+  "and",
+  "for",
+  "with",
+  "from",
+  "that",
+  "this",
+  "into",
+  "your",
+  "motor",
+  "corporation",
+  "automotive",
+  "system",
+  "module"
+]);
+function normalizeText(value) {
+  return (value || "").toLowerCase().replace(/kω|kohm/g, " kohm ").replace(/ω|ohm/g, " ohm ").replace(/°c/g, " c ").replace(/°f/g, " f ").replace(/[^a-z0-9.]+/g, " ").replace(/\s+/g, " ").trim();
+}
+function tokenize(value) {
+  const norm = normalizeText(value);
+  if (!norm) return /* @__PURE__ */ new Set();
+  const tokens = norm.split(" ").map((t) => t.trim()).filter((t) => t.length >= 2 && !STOP_WORDS.has(t));
+  return new Set(tokens.length > 0 ? tokens : norm.split(" ").filter(Boolean));
+}
+function buildCharBigrams(value) {
+  const compact = normalizeText(value).replace(/\s+/g, "");
+  const map = /* @__PURE__ */ new Map();
+  if (compact.length < 2) {
+    if (compact.length === 1) map.set(compact, 1);
+    return map;
+  }
+  for (let i = 0; i < compact.length - 1; i++) {
+    const gram = compact.slice(i, i + 2);
+    map.set(gram, (map.get(gram) ?? 0) + 1);
+  }
+  return map;
+}
+function computeTextSimilarity(aRaw, bRaw) {
+  const a = normalizeText(aRaw);
+  const b = normalizeText(bRaw);
+  if (!a && !b) return 1;
+  if (!a || !b) return 0;
+  if (a === b) return 1;
+  const tokensA = tokenize(a);
+  const tokensB = tokenize(b);
+  let tokenIntersection = 0;
+  for (const tok of tokensA) {
+    if (tokensB.has(tok)) tokenIntersection += 1;
+  }
+  const tokenUnion = tokensA.size + tokensB.size - tokenIntersection;
+  const jaccard = tokenUnion > 0 ? tokenIntersection / tokenUnion : 0;
+  const bigramsA = buildCharBigrams(a);
+  const bigramsB = buildCharBigrams(b);
+  let totalA = 0;
+  let totalB = 0;
+  let bigramOverlap = 0;
+  for (const [gram, countA] of bigramsA.entries()) {
+    totalA += countA;
+    const countB = bigramsB.get(gram) ?? 0;
+    bigramOverlap += Math.min(countA, countB);
+  }
+  for (const countB of bigramsB.values()) {
+    totalB += countB;
+  }
+  const dice = totalA + totalB > 0 ? 2 * bigramOverlap / (totalA + totalB) : 0;
+  return Math.max(0, Math.min(1, 0.55 * jaccard + 0.45 * dice));
+}
+function summarizeVehicle(rec) {
+  const v = rec.vehicle;
+  return [
+    v?.brand || v?.manufacturer,
+    v?.model,
+    v?.engine_code,
+    v?.ecu_manufacturer,
+    v?.ecu_part_number
+  ].filter(Boolean).join(" ").trim();
+}
+function summarizeComponent(rec) {
+  const c = rec.component;
+  return [c?.name, c?.part_number, c?.component_type, c?.manufacturer].filter(Boolean).join(" ").trim();
+}
+function summarizeTechnicalSpecs(rec) {
+  const ts = rec.technical_specifications;
+  return [
+    ts?.operating_voltage ? `op:${ts.operating_voltage}` : null,
+    ts?.reference_voltage ? `ref:${ts.reference_voltage}` : null,
+    ts?.resistance ? `res:${ts.resistance}` : null,
+    ts?.signal_voltage ? `sig:${ts.signal_voltage}` : null,
+    ts?.frequency ? `freq:${ts.frequency}` : null,
+    ts?.duty_cycle ? `duty:${ts.duty_cycle}` : null,
+    ts?.waveform_type ? `wave:${ts.waveform_type}` : null
+  ].filter(Boolean).join(" | ");
+}
+function summarizeDtcAndPins(rec) {
+  const parts = [];
+  if (rec.dtc_details?.obd2_code) {
+    parts.push(`${rec.dtc_details.obd2_code} ${rec.dtc_details.description || ""}`.trim());
+  }
+  if (Array.isArray(rec.pin_configuration) && rec.pin_configuration.length > 0) {
+    const pinText = rec.pin_configuration.slice(0, 12).map((p) => `${p.pin_number || p.pin || ""} ${p.terminal_id || ""} ${p.function || ""}`.trim()).join("; ");
+    parts.push(pinText);
+  }
+  return parts.join(" | ").trim();
+}
+function summarizeDiagnostics(rec) {
+  return [
+    ...Array.isArray(rec.diagnostic_procedure) ? rec.diagnostic_procedure.slice(0, 4) : [],
+    ...Array.isArray(rec.failure_symptoms) ? rec.failure_symptoms.slice(0, 4) : []
+  ].join(" | ").trim();
+}
+function compareScraperRecordsSimilarity(newRec, existingRec) {
+  const fieldSpecs = [
+    {
+      field: "record_type",
+      label: "Record Category",
+      weight: 0.14,
+      newVal: SCRAPER_RECORD_TYPE_LABELS[newRec.record_type] || newRec.record_type,
+      existingVal: SCRAPER_RECORD_TYPE_LABELS[existingRec.record_type] || existingRec.record_type,
+      customScore: newRec.record_type === existingRec.record_type ? 1 : 0.15
+    },
+    {
+      field: "vehicle",
+      label: "Vehicle & Engine",
+      weight: 0.24,
+      newVal: summarizeVehicle(newRec),
+      existingVal: summarizeVehicle(existingRec)
+    },
+    {
+      field: "component",
+      label: "Component & Part No.",
+      weight: 0.24,
+      newVal: summarizeComponent(newRec),
+      existingVal: summarizeComponent(existingRec)
+    },
+    {
+      field: "technical_specifications",
+      label: "Electrical Specifications",
+      weight: 0.18,
+      newVal: summarizeTechnicalSpecs(newRec),
+      existingVal: summarizeTechnicalSpecs(existingRec)
+    },
+    {
+      field: "dtc_and_pins",
+      label: "DTC / Pin Configuration",
+      weight: 0.12,
+      newVal: summarizeDtcAndPins(newRec),
+      existingVal: summarizeDtcAndPins(existingRec)
+    },
+    {
+      field: "diagnostics",
+      label: "Diagnostic Steps & Symptoms",
+      weight: 0.08,
+      newVal: summarizeDiagnostics(newRec),
+      existingVal: summarizeDiagnostics(existingRec)
+    }
+  ];
+  let activeWeightSum = 0;
+  let weightedScoreSum = 0;
+  const matchedFields = [];
+  const differingFields = [];
+  const fieldComparisons = [];
+  for (const spec of fieldSpecs) {
+    const bothEmpty = !spec.newVal.trim() && !spec.existingVal.trim();
+    if (bothEmpty) continue;
+    const fieldSim = spec.customScore !== void 0 ? spec.customScore : computeTextSimilarity(spec.newVal, spec.existingVal);
+    activeWeightSum += spec.weight;
+    weightedScoreSum += spec.weight * fieldSim;
+    const simPct = Math.round(fieldSim * 100);
+    const matched = fieldSim >= 0.72;
+    if (matched) {
+      matchedFields.push(spec.label);
+    } else {
+      differingFields.push(spec.label);
+    }
+    fieldComparisons.push({
+      field: spec.field,
+      label: spec.label,
+      new_value: spec.newVal || "\u2014",
+      existing_value: spec.existingVal || "\u2014",
+      matched,
+      similarity: simPct
+    });
+  }
+  const newDtc = normalizeText(newRec.dtc_details?.obd2_code);
+  const existingDtc = normalizeText(existingRec.dtc_details?.obd2_code);
+  const sameDtc = Boolean(newDtc && existingDtc && newDtc === existingDtc);
+  let finalScore = activeWeightSum > 0 ? weightedScoreSum / activeWeightSum : 0;
+  if (sameDtc && computeTextSimilarity(summarizeVehicle(newRec), summarizeVehicle(existingRec)) >= 0.6) {
+    finalScore = Math.max(finalScore, 0.85);
+  }
+  finalScore = Math.max(0, Math.min(1, finalScore));
+  const scorePercent = Math.round(finalScore * 100);
+  const reason = matchedFields.length > 0 ? `${scorePercent}% content similarity across ${matchedFields.slice(0, 3).join(", ")}` : `${scorePercent}% overall content similarity`;
+  return {
+    score: finalScore,
+    scorePercent,
+    matchedFields,
+    differingFields,
+    fieldComparisons,
+    reason
+  };
+}
+function findPotentialDuplicatesForBatch(newRecords, existingRecords, options) {
+  const threshold = Math.max(
+    0.5,
+    Math.min(0.99, Number(options?.threshold ?? DEFAULT_SIMILARITY_THRESHOLD))
+  );
+  const thresholdPct = Math.round(threshold * 100);
+  const detectedAt = options?.detectedAtIso ?? (/* @__PURE__ */ new Date()).toISOString();
+  const sourceRunId = options?.sourceRunId ?? null;
+  const flags = [];
+  const seenPairs = /* @__PURE__ */ new Set();
+  const pool = [...existingRecords];
+  for (const newRec of newRecords) {
+    let bestMatch = null;
+    for (const existing of pool) {
+      if (existing.record_id === newRec.record_id) continue;
+      const pairKey = [newRec.record_id, existing.record_id].sort().join("::");
+      if (seenPairs.has(pairKey)) continue;
+      const sim = compareScraperRecordsSimilarity(newRec, existing);
+      if (sim.score >= threshold) {
+        if (!bestMatch || sim.score > bestMatch.sim.score) {
+          bestMatch = { existing, sim };
+        }
+      }
+    }
+    if (bestMatch) {
+      const pairKey = [newRec.record_id, bestMatch.existing.record_id].sort().join("::");
+      seenPairs.add(pairKey);
+      flags.push({
+        flag_id: `dup-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+        new_record_id: newRec.record_id,
+        existing_record_id: bestMatch.existing.record_id,
+        similarity_score: bestMatch.sim.scorePercent,
+        threshold_used: thresholdPct,
+        matched_fields: bestMatch.sim.matchedFields,
+        differing_fields: bestMatch.sim.differingFields,
+        field_comparisons: bestMatch.sim.fieldComparisons,
+        reason: bestMatch.sim.reason,
+        source_run_id: sourceRunId,
+        status: "open",
+        detected_at: detectedAt,
+        resolved_at: null
+      });
+    }
+    if (!pool.some((r) => r.record_id === newRec.record_id)) {
+      pool.push(newRec);
+    }
+  }
+  return flags;
+}
+function scanAllRecordsSimilarity(allRecords, threshold = DEFAULT_SIMILARITY_THRESHOLD) {
+  const clamped = Math.max(0.5, Math.min(0.99, threshold));
+  const thresholdPct = Math.round(clamped * 100);
+  const nowIso = (/* @__PURE__ */ new Date()).toISOString();
+  const flags = [];
+  const seenPairs = /* @__PURE__ */ new Set();
+  for (let i = 0; i < allRecords.length; i++) {
+    const newer = allRecords[i];
+    for (let j = i + 1; j < allRecords.length; j++) {
+      const older = allRecords[j];
+      const pairKey = [newer.record_id, older.record_id].sort().join("::");
+      if (seenPairs.has(pairKey)) continue;
+      const sim = compareScraperRecordsSimilarity(newer, older);
+      if (sim.score >= clamped) {
+        seenPairs.add(pairKey);
+        flags.push({
+          flag_id: `dup-${Date.now().toString(36)}-${i}-${j}-${Math.random().toString(36).slice(2, 5)}`,
+          new_record_id: newer.record_id,
+          existing_record_id: older.record_id,
+          similarity_score: sim.scorePercent,
+          threshold_used: thresholdPct,
+          matched_fields: sim.matchedFields,
+          differing_fields: sim.differingFields,
+          field_comparisons: sim.fieldComparisons,
+          reason: sim.reason,
+          source_run_id: null,
+          status: "open",
+          detected_at: nowIso,
+          resolved_at: null
+        });
+      }
+    }
+  }
+  return flags.sort((a, b) => b.similarity_score - a.similarity_score);
+}
+function computeScraperAnalytics(params) {
+  const { records, quarantine = [], duplicateFlags = [], savedHistoryRuns = 0 } = params;
+  const byCategoryMap = /* @__PURE__ */ new Map();
+  for (const rt of SCRAPER_RECORD_TYPES) {
+    byCategoryMap.set(rt, {
+      record_type: rt,
+      label: SCRAPER_RECORD_TYPE_LABELS[rt],
+      oem: 0,
+      aftermarket: 0,
+      unverified: 0,
+      total: 0
+    });
+  }
+  let oemCount = 0;
+  let aftermarketCount = 0;
+  let unverifiedCategoryCount = 0;
+  let verifiedSourcesCount = 0;
+  let unverifiedSourcesCount = 0;
+  for (const rec of records) {
+    const infoCat = getRecordInformationCategory(rec);
+    const row = byCategoryMap.get(rec.record_type);
+    if (infoCat === "OEM") {
+      oemCount += 1;
+      if (row) row.oem += 1;
+    } else if (infoCat === "Aftermarket information") {
+      aftermarketCount += 1;
+      if (row) row.aftermarket += 1;
+    } else {
+      unverifiedCategoryCount += 1;
+      if (row) row.unverified += 1;
+    }
+    if (row) row.total += 1;
+    const isVerifiedSource = rec.data_quality?.verification_status === "verified" || rec.source?.source_tier === "oem_verified" && rec.data_quality?.verification_status !== "unverified";
+    if (isVerifiedSource) {
+      verifiedSourcesCount += 1;
+    } else {
+      unverifiedSourcesCount += 1;
+    }
+  }
+  const pendingQuarantineCount = quarantine.filter((q) => q.status === "pending").length;
+  unverifiedSourcesCount += pendingQuarantineCount;
+  const totalSourceSample = verifiedSourcesCount + unverifiedSourcesCount;
+  const verifiedPct = totalSourceSample > 0 ? Math.round(verifiedSourcesCount / totalSourceSample * 100) : 0;
+  const unverifiedPct = totalSourceSample > 0 ? 100 - verifiedPct : 0;
+  const openDuplicateFlags = duplicateFlags.filter((f) => f.status === "open").length;
+  return {
+    total_records: records.length,
+    oem_count: oemCount,
+    aftermarket_count: aftermarketCount,
+    unverified_count: unverifiedCategoryCount,
+    verified_sources_count: verifiedSourcesCount,
+    unverified_sources_count: unverifiedSourcesCount,
+    verified_percentage: verifiedPct,
+    oem_vs_aftermarket_totals: [
+      { name: "OEM", count: oemCount, fill: "#20D889" },
+      { name: "Aftermarket", count: aftermarketCount, fill: "#FFB020" }
+    ],
+    oem_vs_aftermarket_by_category: Array.from(byCategoryMap.values()),
+    verified_vs_unverified_sources: [
+      {
+        name: "Verified",
+        value: verifiedSourcesCount,
+        percentage: verifiedPct,
+        fill: "#20D889"
+      },
+      {
+        name: "Unverified",
+        value: unverifiedSourcesCount,
+        percentage: unverifiedPct,
+        fill: "#F59E0B"
+      }
+    ],
+    open_duplicate_flags: openDuplicateFlags,
+    total_duplicate_flags: duplicateFlags.length,
+    saved_history_runs: savedHistoryRuns,
+    generated_at: (/* @__PURE__ */ new Date()).toISOString()
+  };
+}
+
+// src/server/scraperPlugin/duplicateCheckerService.ts
+var lastBackgroundScanAt = null;
+var pendingBackgroundTasks = 0;
+function markRecordWithSimilarityFlag(recordId, flag) {
+  const rec = getScraperRecordById(recordId);
+  if (!rec) return;
+  const prevNotes = (rec.data_quality.notes || "").trim();
+  const hasNote = prevNotes.toLowerCase().includes(INFORMATION_DUPLICATION_NOTE);
+  const mergedNotes = hasNote ? prevNotes : prevNotes ? `${prevNotes} | Note: ${INFORMATION_DUPLICATION_NOTE}` : INFORMATION_DUPLICATION_NOTE;
+  const conflictFlags = Array.isArray(rec.data_quality.conflict_flags) ? [...rec.data_quality.conflict_flags] : [];
+  if (!conflictFlags.includes(INFORMATION_DUPLICATION_NOTE)) {
+    conflictFlags.push(INFORMATION_DUPLICATION_NOTE);
+  }
+  rec.data_quality = {
+    ...rec.data_quality,
+    duplication_note: INFORMATION_DUPLICATION_NOTE,
+    is_duplicate: true,
+    duplicate_of_record_id: flag.existing_record_id,
+    duplicate_match_reason: flag.reason,
+    notes: mergedNotes,
+    conflict_flags: conflictFlags
+  };
+  upsertScraperRecord(rec);
+}
+function runPostScrapeSimilarityCheck(newRecords, options) {
+  if (!Array.isArray(newRecords) || newRecords.length === 0) {
+    return [];
+  }
+  const threshold = options?.threshold ?? DEFAULT_SIMILARITY_THRESHOLD;
+  const newIds = new Set(newRecords.map((r) => r.record_id));
+  const baseline = options?.existingBaseline ?? listScraperRecords().filter((r) => !newIds.has(r.record_id));
+  const detected = findPotentialDuplicatesForBatch(newRecords, baseline, {
+    threshold,
+    sourceRunId: options?.sourceRunId ?? null
+  });
+  if (detected.length > 0) {
+    const added = addDuplicateSimilarityFlags(detected);
+    for (const flag of added) {
+      markRecordWithSimilarityFlag(flag.new_record_id, flag);
+    }
+    lastBackgroundScanAt = (/* @__PURE__ */ new Date()).toISOString();
+    return added;
+  }
+  lastBackgroundScanAt = (/* @__PURE__ */ new Date()).toISOString();
+  return [];
+}
+function scheduleBackgroundDuplicateCheck(newRecords, options) {
+  if (!Array.isArray(newRecords) || newRecords.length === 0) {
+    return Promise.resolve([]);
+  }
+  const clonedNew = JSON.parse(JSON.stringify(newRecords));
+  const clonedBaseline = options?.existingBaseline ? JSON.parse(JSON.stringify(options.existingBaseline)) : void 0;
+  pendingBackgroundTasks += 1;
+  return new Promise((resolve) => {
+    setImmediate(() => {
+      try {
+        const flags = runPostScrapeSimilarityCheck(clonedNew, {
+          threshold: options?.threshold ?? DEFAULT_SIMILARITY_THRESHOLD,
+          sourceRunId: options?.sourceRunId ?? null,
+          existingBaseline: clonedBaseline
+        });
+        resolve(flags);
+      } catch {
+        resolve([]);
+      } finally {
+        pendingBackgroundTasks = Math.max(0, pendingBackgroundTasks - 1);
+      }
+    });
+  });
+}
+function rescanDatabaseForDuplicates(threshold = DEFAULT_SIMILARITY_THRESHOLD) {
+  const allRecords = listScraperRecords();
+  const detected = scanAllRecordsSimilarity(allRecords, threshold);
+  const added = addDuplicateSimilarityFlags(detected);
+  for (const flag of added) {
+    markRecordWithSimilarityFlag(flag.new_record_id, flag);
+  }
+  lastBackgroundScanAt = (/* @__PURE__ */ new Date()).toISOString();
+  return added;
+}
+function listHydratedDuplicateFlags(status = "open") {
+  const allFlags = listDuplicateSimilarityFlags("all");
+  const filtered = status === "open" ? allFlags.filter((f) => f.status === "open") : allFlags;
+  const items = filtered.map((flag) => ({
+    flag,
+    new_record: getScraperRecordById(flag.new_record_id),
+    existing_record: getScraperRecordById(flag.existing_record_id)
+  }));
+  return {
+    items,
+    openCount: allFlags.filter((f) => f.status === "open").length,
+    totalCount: allFlags.length,
+    thresholdPercent: Math.round(DEFAULT_SIMILARITY_THRESHOLD * 100),
+    lastScannedAt: lastBackgroundScanAt,
+    backgroundScanRunning: pendingBackgroundTasks > 0
   };
 }
 
@@ -22805,25 +24740,43 @@ var MAX_FETCH_BYTES = 2 * 1024 * 1024;
 function isPrivateOrReservedIp(ipRaw) {
   const ip = ipRaw.trim().toLowerCase().replace(/^\[|\]$/g, "");
   if (!ip) return true;
-  if (ip === "::1" || ip === "::" || ip.startsWith("fe80:") || ip.startsWith("fc") || ip.startsWith("fd") || ip.startsWith("ff")) {
-    return true;
+  if (ip.startsWith("::ffff:")) {
+    const suffix = ip.slice(7);
+    let mappedV4 = suffix;
+    if (!net2.isIPv4(suffix)) {
+      const groups = suffix.split(":");
+      if (groups.length === 2 && groups.every((g) => /^[0-9a-f]{1,4}$/.test(g))) {
+        const hi = Number.parseInt(groups[0], 16);
+        const lo = Number.parseInt(groups[1], 16);
+        mappedV4 = [hi >> 8, hi & 255, lo >> 8, lo & 255].join(".");
+      } else {
+        return true;
+      }
+    }
+    return isPrivateOrReservedIp(mappedV4);
   }
-  const v4Candidate = ip.startsWith("::ffff:") ? ip.slice(7) : ip;
-  if (net2.isIPv4(v4Candidate)) {
-    const parts = v4Candidate.split(".").map((n) => Number.parseInt(n, 10));
+  if (net2.isIPv4(ip)) {
+    const parts = ip.split(".").map((n) => Number.parseInt(n, 10));
     if (parts.length !== 4 || parts.some((n) => !Number.isFinite(n))) return true;
-    const [a, b] = parts;
-    if (a === 0) return true;
-    if (a === 10) return true;
-    if (a === 127) return true;
+    const [a, b, c] = parts;
+    if (a === 0 || a === 10 || a === 127 || a >= 224) return true;
+    if (a === 100 && b >= 64 && b <= 127) return true;
     if (a === 169 && b === 254) return true;
     if (a === 172 && b >= 16 && b <= 31) return true;
     if (a === 192 && b === 168) return true;
-    if (a === 100 && b >= 64 && b <= 127) return true;
-    if (a >= 224) return true;
+    if (a === 192 && b === 0 && c === 0) return true;
+    if (a === 192 && b === 0 && c === 2) return true;
+    if (a === 192 && b === 88 && c === 99) return true;
+    if (a === 198 && (b === 18 || b === 19)) return true;
+    if (a === 198 && b === 51 && c === 100) return true;
+    if (a === 203 && b === 0 && c === 113) return true;
     return false;
   }
-  return !net2.isIPv6(ip);
+  if (!net2.isIPv6(ip)) return true;
+  if (ip === "::" || ip === "::1" || ip.startsWith("fe8") || ip.startsWith("fe9") || ip.startsWith("fea") || ip.startsWith("feb") || ip.startsWith("fc") || ip.startsWith("fd") || ip.startsWith("ff") || ip.startsWith("2001:db8:")) {
+    return true;
+  }
+  return false;
 }
 async function assertSafePublicUrl(rawUrl, options) {
   let parsed;
@@ -22928,7 +24881,12 @@ function isPathAllowedByRobots(pathname, rules) {
   if (longestDisallow === -1) return true;
   return longestAllow >= longestDisallow;
 }
-async function safeFetchAuthorized(rawUrl, timeoutMs = 12e3, maxRedirects = 3, enforceRegistry = true) {
+async function safeFetchWithPinnedDns(rawUrl, options) {
+  const timeoutMs = options?.timeoutMs ?? 12e3;
+  const maxRedirects = options?.maxRedirects ?? 3;
+  const maxBytes = options?.maxBytes ?? MAX_FETCH_BYTES;
+  const enforceRegistry = options?.enforceRegistry ?? true;
+  const dnsLookup = options?.dnsLookup ?? ((host) => dns.lookup(host, { all: true }));
   let currentUrl = rawUrl;
   for (let hop = 0; hop <= maxRedirects; hop++) {
     if (enforceRegistry) {
@@ -22937,43 +24895,158 @@ async function safeFetchAuthorized(rawUrl, timeoutMs = 12e3, maxRedirects = 3, e
         throw new Error(reg.reason);
       }
     }
-    await assertSafePublicUrl(currentUrl);
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
-    let res;
-    try {
-      res = await fetch(currentUrl, {
-        method: "GET",
-        redirect: "manual",
-        signal: controller.signal,
-        headers: {
-          "User-Agent": SCRAPER_USER_AGENT,
-          Accept: "text/html,application/xhtml+xml,text/plain;q=0.9,*/*;q=0.1"
+    const parsed = await assertSafePublicUrl(currentUrl, { skipDnsLookup: true });
+    const host = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, "");
+    let pinnedAddr;
+    const ipVersion = net2.isIP(host);
+    if (ipVersion) {
+      if (isPrivateOrReservedIp(host)) {
+        throw new Error(`Blocked private/reserved IP address "${host}".`);
+      }
+      pinnedAddr = { address: host, family: ipVersion };
+    } else {
+      let addresses;
+      try {
+        addresses = await dnsLookup(host);
+      } catch (err) {
+        if (err instanceof Error && err.message.startsWith("Blocked")) {
+          throw err;
         }
-      });
-    } finally {
-      clearTimeout(timer);
+        throw new Error(
+          `Unable to resolve hostname "${host}". Verify connectivity or switch to Offline Queue mode.`
+        );
+      }
+      if (!addresses || addresses.length === 0) {
+        throw new Error(`DNS resolution returned no addresses for "${host}".`);
+      }
+      for (const addr of addresses) {
+        if (isPrivateOrReservedIp(addr.address)) {
+          throw new Error(
+            `Blocked outbound fetch: "${host}" resolves to non-public address ${addr.address}.`
+          );
+        }
+      }
+      pinnedAddr = addresses[0];
     }
-    if (res.status >= 300 && res.status < 400) {
-      const loc = res.headers.get("location");
+    const hopResult = await new Promise((resolve, reject) => {
+      const transport = parsed.protocol === "https:" ? https : http;
+      let settled = false;
+      const fail = (err) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        reject(err);
+      };
+      const succeed = (val) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        resolve(val);
+      };
+      const req = transport.request(
+        parsed,
+        {
+          method: "GET",
+          headers: {
+            "User-Agent": SCRAPER_USER_AGENT,
+            Accept: "text/html,application/xhtml+xml,text/plain;q=0.9,*/*;q=0.1",
+            ...options?.headers || {}
+          },
+          autoSelectFamily: false,
+          lookup: (_hostname, lookupOpts, cb) => {
+            if (lookupOpts && typeof lookupOpts === "object" && lookupOpts.all) {
+              cb(null, [{ address: pinnedAddr.address, family: pinnedAddr.family }]);
+            } else {
+              cb(null, pinnedAddr.address, pinnedAddr.family);
+            }
+          }
+        },
+        (res) => {
+          const status = res.statusCode ?? 0;
+          const normalizedHeaders = {};
+          for (const [k, v] of Object.entries(res.headers)) {
+            if (typeof v === "string") normalizedHeaders[k.toLowerCase()] = v;
+            else if (Array.isArray(v) && v.length > 0) normalizedHeaders[k.toLowerCase()] = v.join(", ");
+          }
+          if (status >= 300 && status < 400) {
+            res.resume();
+            succeed({ status, headers: normalizedHeaders, bodyText: "" });
+            return;
+          }
+          const contentLengthHeader = normalizedHeaders["content-length"];
+          const contentLength = contentLengthHeader ? Number(contentLengthHeader) : 0;
+          if (contentLengthHeader && (!Number.isFinite(contentLength) || contentLength < 0 || contentLength > maxBytes)) {
+            res.destroy();
+            req.destroy();
+            fail(new Error(`Response exceeds maximum allowed size (${maxBytes} bytes).`));
+            return;
+          }
+          const chunks = [];
+          let totalBytes = 0;
+          res.on("data", (chunk) => {
+            const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+            totalBytes += buf.byteLength;
+            if (totalBytes > maxBytes) {
+              res.destroy();
+              req.destroy();
+              fail(new Error(`Response body exceeds maximum allowed size (${maxBytes} bytes).`));
+              return;
+            }
+            chunks.push(buf);
+          });
+          res.on("end", () => {
+            const bodyText = Buffer.concat(chunks, totalBytes).toString("utf8");
+            succeed({ status, headers: normalizedHeaders, bodyText });
+          });
+          res.on("error", (err) => {
+            fail(err instanceof Error ? err : new Error(String(err)));
+          });
+        }
+      );
+      const timer = setTimeout(() => {
+        const timeoutErr = new Error(`Outbound fetch timed out after ${timeoutMs}ms.`);
+        req.destroy(timeoutErr);
+        fail(timeoutErr);
+      }, timeoutMs);
+      req.on("error", (err) => {
+        fail(err instanceof Error ? err : new Error(String(err)));
+      });
+      req.end();
+    });
+    if (hopResult.status >= 300 && hopResult.status < 400) {
+      const loc = hopResult.headers["location"];
       if (!loc) {
-        throw new Error(`HTTP ${res.status} redirect without Location header.`);
+        throw new Error(`HTTP ${hopResult.status} redirect without Location header.`);
       }
       currentUrl = new URL(loc, currentUrl).toString();
       continue;
     }
-    const contentLength = Number(res.headers.get("content-length") || "0");
-    if (contentLength > MAX_FETCH_BYTES) {
-      throw new Error(`Response exceeds maximum allowed size (${MAX_FETCH_BYTES} bytes).`);
-    }
-    const buf = await res.arrayBuffer();
-    if (buf.byteLength > MAX_FETCH_BYTES) {
-      throw new Error(`Response body exceeds maximum allowed size (${MAX_FETCH_BYTES} bytes).`);
-    }
-    const bodyText = new TextDecoder("utf-8").decode(buf);
-    return { response: res, finalUrl: currentUrl, bodyText };
+    return {
+      status: hopResult.status,
+      ok: hopResult.status >= 200 && hopResult.status < 300,
+      headers: hopResult.headers,
+      finalUrl: currentUrl,
+      bodyText: hopResult.bodyText
+    };
   }
   throw new Error(`Exceeded maximum redirect hops (${maxRedirects}).`);
+}
+async function safeFetchAuthorized(rawUrl, timeoutMs = 12e3, maxRedirects = 3, enforceRegistry = true) {
+  const result = await safeFetchWithPinnedDns(rawUrl, {
+    timeoutMs,
+    maxRedirects,
+    maxBytes: MAX_FETCH_BYTES,
+    enforceRegistry
+  });
+  return {
+    response: {
+      status: result.status,
+      ok: result.ok,
+      headers: new Headers(result.headers)
+    },
+    finalUrl: result.finalUrl,
+    bodyText: result.bodyText
+  };
 }
 async function checkRobotsForUrl(rawUrl) {
   const reg = matchOemRegistryForUrl(rawUrl);
@@ -23277,7 +25350,8 @@ ${plainText}`;
   }
   return results;
 }
-function ingestExtractedCandidates(candidates, sourceUrl) {
+function ingestExtractedCandidates(candidates, sourceUrl, options) {
+  const existingBeforeIngest = [...listScraperRecords()];
   const savedRecords = [];
   const quarantinedItems = [];
   for (const candidate of candidates) {
@@ -23302,6 +25376,12 @@ function ingestExtractedCandidates(candidates, sourceUrl) {
       const { record } = upsertScraperRecord(candidate);
       savedRecords.push(record);
     }
+  }
+  if (savedRecords.length > 0 && !options?.skipBackgroundDuplicateCheck) {
+    void scheduleBackgroundDuplicateCheck(savedRecords, {
+      sourceRunId: options?.sourceRunId ?? null,
+      existingBaseline: existingBeforeIngest
+    });
   }
   return { savedRecords, quarantinedItems };
 }
@@ -23394,7 +25474,1906 @@ async function executeScrapeJob(jobId) {
   }
 }
 
+// src/server/scraperPlugin/autoSearchService.ts
+var AUTO_SCRAPER_MODEL = "gemini-4-hydrogen";
+function resolveAvailableGeminiApiKey() {
+  const keys = loadConfiguredGeminiKeysFromEnv(process.env);
+  if (keys.length > 0 && keys[0].apiKey) {
+    return keys[0].apiKey;
+  }
+  const direct = (process.env.GEMINI_API_KEY || "").trim();
+  return direct || null;
+}
+function slugifyId(input) {
+  return input.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
+}
+function buildAutomatedSearchPrompt(input) {
+  const scopeText = input.extractMode === "single_category" && input.targetRecordType ? `Focus strictly on extracting "${input.targetRecordType}" technical data.` : "Extract any verified technical specifications across all 7 categories (vehicle_identification, ecu_pinout, sensor_specification, oscilloscope_waveform, component_specification, dtc_record, diagnostic_procedure).";
+  const vehicleBits = [
+    input.vehicleMake ? `Make: ${input.vehicleMake}` : null,
+    input.vehicleModel ? `Model: ${input.vehicleModel}` : null,
+    input.vehicleYear ? `Year: ${input.vehicleYear}` : null,
+    input.engineCode ? `Engine Code: ${input.engineCode}` : null
+  ].filter(Boolean);
+  return [
+    "Perform a live automotive electrical & ECU engineering web search for verified OEM or trusted technical service data.",
+    `Search Query: ${input.query.trim()}`,
+    vehicleBits.length > 0 ? `Vehicle Context: ${vehicleBits.join(" | ")}` : null,
+    scopeText,
+    "Return ONLY factual, verifiable engineering values found in authoritative sources: exact pin numbers, terminal IDs, wire colors, KOEO/idle voltages, resistance specs (Ohms/kOhm), frequencies (Hz/kHz), pressure (kPa/psi), oscilloscope time-base/voltage scales, OBD-II DTC definitions, and step-by-step diagnostic procedures.",
+    "Do NOT invent placeholder values such as TBD, N/A, Unknown, or P0000. If a specific spec is not documented in search results, omit it explicitly."
+  ].filter(Boolean).join("\n");
+}
+var STRUCTURED_RECORDS_RESPONSE_SCHEMA = {
+  type: Type2.OBJECT,
+  properties: {
+    executive_summary: {
+      type: Type2.STRING,
+      description: "Concise 2-3 sentence technical summary of the verified findings."
+    },
+    records: {
+      type: Type2.ARRAY,
+      description: "Extracted structured automotive technical records (1 to 6 records).",
+      items: {
+        type: Type2.OBJECT,
+        properties: {
+          record_type: {
+            type: Type2.STRING,
+            description: "One of: vehicle_identification, ecu_pinout, sensor_specification, oscilloscope_waveform, component_specification, dtc_record, diagnostic_procedure"
+          },
+          category: { type: Type2.STRING },
+          manufacturer: { type: Type2.STRING },
+          model: { type: Type2.STRING },
+          year_start: { type: Type2.INTEGER },
+          year_end: { type: Type2.INTEGER },
+          engine_code: { type: Type2.STRING },
+          ecu_manufacturer: { type: Type2.STRING },
+          component_name: { type: Type2.STRING },
+          part_number: { type: Type2.STRING },
+          operating_voltage: { type: Type2.STRING },
+          reference_voltage: { type: Type2.STRING },
+          resistance: { type: Type2.STRING },
+          signal_voltage: { type: Type2.STRING },
+          frequency: { type: Type2.STRING },
+          duty_cycle: { type: Type2.STRING },
+          waveform_type: { type: Type2.STRING },
+          measurement_conditions: { type: Type2.STRING },
+          pins: {
+            type: Type2.ARRAY,
+            items: {
+              type: Type2.OBJECT,
+              properties: {
+                pin_number: { type: Type2.STRING },
+                terminal_id: { type: Type2.STRING },
+                wire_color: { type: Type2.STRING },
+                function: { type: Type2.STRING },
+                expected_voltage_koeo: { type: Type2.STRING }
+              },
+              required: ["pin_number", "function"]
+            }
+          },
+          dtc_code: { type: Type2.STRING },
+          dtc_description: { type: Type2.STRING },
+          dtc_causes: {
+            type: Type2.ARRAY,
+            items: { type: Type2.STRING }
+          },
+          waveform_signal_type: { type: Type2.STRING },
+          waveform_amplitude: { type: Type2.STRING },
+          waveform_time_base: { type: Type2.STRING },
+          waveform_voltage_scale: { type: Type2.STRING },
+          waveform_description: { type: Type2.STRING },
+          diagnostic_procedure: {
+            type: Type2.ARRAY,
+            items: { type: Type2.STRING }
+          },
+          failure_symptoms: {
+            type: Type2.ARRAY,
+            items: { type: Type2.STRING }
+          },
+          source_url: { type: Type2.STRING },
+          source_title: { type: Type2.STRING },
+          confidence_score: { type: Type2.NUMBER }
+        },
+        required: ["record_type", "component_name"]
+      }
+    }
+  },
+  required: ["executive_summary", "records"]
+};
+function cleanStr(val, maxLen = 240) {
+  if (typeof val !== "string") return null;
+  const trimmed = val.trim();
+  if (!trimmed) return null;
+  if (/^(?:null|undefined|none|n\/a|tbd|unknown|not\s+specified)$/i.test(trimmed)) {
+    return null;
+  }
+  return trimmed.slice(0, maxLen);
+}
+function safeValidHttpUrl(raw) {
+  if (!raw) return null;
+  try {
+    const parsed = new URL(raw.trim());
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return null;
+    return parsed.toString();
+  } catch {
+    return null;
+  }
+}
+function normalizeWaveformSignalType(raw) {
+  const s = (raw || "").toLowerCase();
+  if (s.includes("can")) return "can_bus";
+  if (s.includes("lin")) return "lin_bus";
+  if (s.includes("inject")) return "injector_control";
+  if (s.includes("ignit") || s.includes("coil")) return "ignition_primary";
+  if (s.includes("cmp") && s.includes("ckp")) return "ckp_cmp_sync";
+  if (s.includes("cmp") || s.includes("cam")) return "cmp_hall";
+  if (s.includes("hall")) return "ckp_hall";
+  if (s.includes("ckp") || s.includes("crank")) return "ckp_inductive";
+  if (s.includes("o2") || s.includes("oxygen")) return "oxygen_sensor";
+  if (s.includes("maf") || s.includes("map")) return "maf_map_signal";
+  if (s.includes("alt") || s.includes("ripple")) return "alternator_ripple";
+  return "pwm_actuator";
+}
+function mapAiExtractedRecordsToCanonical(rawRecords, context) {
+  const nowIso = (/* @__PURE__ */ new Date()).toISOString();
+  const stamp = Date.now().toString(36).slice(-5);
+  const defaultSource = context.discoveredSources[0] ?? null;
+  const results = [];
+  for (let i = 0; i < rawRecords.length && results.length < 8; i++) {
+    const raw = rawRecords[i];
+    const rtCandidate = String(raw.record_type || "").trim();
+    const recordType = SCRAPER_RECORD_TYPES.includes(rtCandidate) ? rtCandidate : "sensor_specification";
+    const make = cleanStr(raw.manufacturer, 80) ?? cleanStr(context.vehicleMake, 80);
+    const model = cleanStr(raw.model, 80) ?? cleanStr(context.vehicleModel, 80);
+    const engineCode = cleanStr(raw.engine_code, 48) ?? cleanStr(context.engineCode, 48);
+    const yearStart = typeof raw.year_start === "number" && raw.year_start >= 1980 && raw.year_start <= 2030 ? Math.trunc(raw.year_start) : context.vehicleYear ?? null;
+    const yearEnd = typeof raw.year_end === "number" && raw.year_end >= 1980 && raw.year_end <= 2030 ? Math.trunc(raw.year_end) : yearStart;
+    const chosenUrl = safeValidHttpUrl(raw.source_url) ?? defaultSource?.url ?? safeValidHttpUrl(context.fallbackSourceUrl);
+    const matchedSource = chosenUrl ? context.discoveredSources.find((s) => s.url === chosenUrl) ?? null : defaultSource;
+    const registryCheck = chosenUrl ? matchOemRegistryForUrl(chosenUrl) : null;
+    const sourceTier = matchedSource?.source_tier ?? registryCheck?.entry?.source_tier ?? "ai_interpretation";
+    const componentName = cleanStr(raw.component_name, 140) ?? cleanStr(raw.dtc_code, 40) ?? context.query.slice(0, 120);
+    const slug = slugifyId(
+      [make || "auto", model || "ecu", engineCode || componentName || "spec"].join("-")
+    );
+    const pins = Array.isArray(raw.pins) ? raw.pins.filter((p) => cleanStr(p?.pin_number, 24) && cleanStr(p?.function, 140)).slice(0, 48).map((p) => ({
+      pin_number: cleanStr(p.pin_number, 24),
+      terminal_id: cleanStr(p.terminal_id, 24) ?? void 0,
+      wire_color: cleanStr(p.wire_color, 32),
+      function: cleanStr(p.function, 140),
+      expected_voltage_koeo: cleanStr(p.expected_voltage_koeo, 48)
+    })) : [];
+    const steps = Array.isArray(raw.diagnostic_procedure) ? raw.diagnostic_procedure.map((s) => cleanStr(s, 260)).filter((s) => Boolean(s)).slice(0, 10) : [];
+    const symptoms = Array.isArray(raw.failure_symptoms) ? raw.failure_symptoms.map((s) => cleanStr(s, 180)).filter((s) => Boolean(s)).slice(0, 8) : [];
+    const confidence = typeof raw.confidence_score === "number" && Number.isFinite(raw.confidence_score) ? Math.max(0.35, Math.min(0.99, raw.confidence_score)) : sourceTier === "oem_verified" ? 0.9 : 0.78;
+    const record = {
+      schema_version: "1.0.0",
+      record_id: `${recordType.slice(0, 3)}-${slug || "search"}-${stamp}-${i + 1}`,
+      record_type: recordType,
+      category: cleanStr(raw.category, 64) ?? recordType,
+      vehicle: {
+        manufacturer: make,
+        brand: make,
+        model,
+        year_start: yearStart,
+        year_end: yearEnd,
+        engine_code: engineCode,
+        engine_displacement: null,
+        fuel_type: null,
+        ecu_manufacturer: cleanStr(raw.ecu_manufacturer, 64)
+      },
+      component: {
+        name: componentName,
+        manufacturer: cleanStr(raw.ecu_manufacturer, 64),
+        part_number: cleanStr(raw.part_number, 64),
+        component_type: cleanStr(raw.category, 64) ?? recordType
+      },
+      technical_specifications: {
+        operating_voltage: cleanStr(raw.operating_voltage, 64),
+        reference_voltage: cleanStr(raw.reference_voltage, 64),
+        resistance: cleanStr(raw.resistance, 64),
+        signal_voltage: cleanStr(raw.signal_voltage, 64),
+        frequency: cleanStr(raw.frequency, 64),
+        duty_cycle: cleanStr(raw.duty_cycle, 64),
+        waveform_type: cleanStr(raw.waveform_type, 64),
+        measurement_conditions: cleanStr(raw.measurement_conditions, 160)
+      },
+      pin_configuration: pins,
+      expected_measurements: [],
+      diagnostic_procedure: steps,
+      failure_symptoms: symptoms,
+      source: {
+        source_name: matchedSource?.oem_label ?? matchedSource?.domain ?? context.fallbackSourceName ?? (chosenUrl ? new URL(chosenUrl).hostname : "Gemini Search Grounded Extraction"),
+        source_url: chosenUrl,
+        document_title: cleanStr(raw.source_title, 160) ?? matchedSource?.title ?? componentName,
+        publication_date: null,
+        license: "Automated Search-Grounded Technical Extraction",
+        extracted_at: nowIso,
+        source_tier: sourceTier
+      },
+      data_quality: {
+        verification_status: sourceTier === "oem_verified" ? "verified" : "partially_verified",
+        confidence_score: confidence,
+        conflict_flags: [],
+        notes: "Extracted via Automated AI Web Search (token-metered pipeline)."
+      }
+    };
+    if (recordType === "dtc_record") {
+      const code = cleanStr(raw.dtc_code, 16)?.toUpperCase() ?? null;
+      if (code) {
+        record.dtc_details = {
+          obd2_code: code,
+          manufacturer_code: null,
+          description: cleanStr(raw.dtc_description, 240) ?? componentName,
+          severity: code.startsWith("U") ? "high" : "medium",
+          possible_causes: Array.isArray(raw.dtc_causes) ? raw.dtc_causes.map((c) => cleanStr(c, 180)).filter((c) => Boolean(c)).slice(0, 6) : [],
+          required_tools: ["Digital Multimeter", "Oscilloscope", "OBD-II Scan Tool"],
+          repair_verification_procedure: steps.length > 0 ? steps.slice(0, 4) : ["Clear DTC and verify no pending fault returns during live bench/road check."],
+          related_components: [componentName]
+        };
+      }
+    }
+    if (recordType === "oscilloscope_waveform") {
+      record.waveform_profile = {
+        signal_type: normalizeWaveformSignalType(cleanStr(raw.waveform_signal_type, 64)),
+        expected_amplitude: cleanStr(raw.waveform_amplitude, 64) ?? record.technical_specifications.signal_voltage,
+        frequency: record.technical_specifications.frequency,
+        duty_cycle: record.technical_specifications.duty_cycle,
+        time_base: cleanStr(raw.waveform_time_base, 32),
+        voltage_scale: cleanStr(raw.waveform_voltage_scale, 32),
+        normal_waveform_description: cleanStr(raw.waveform_description, 260) ?? "Search-grounded automotive oscilloscope waveform specification.",
+        abnormal_waveform_characteristics: symptoms.length > 0 ? symptoms.slice(0, 4) : ["Signal dropout, amplitude clipping, or irregular tooth spacing."]
+      };
+    }
+    if (recordType === "diagnostic_procedure") {
+      record.procedure_metadata = {
+        test_method: /oscilloscope|waveform/i.test(steps.join(" ")) ? "oscilloscope_capture" : /resistance|ohm/i.test(steps.join(" ")) ? "resistance_continuity" : "multimeter_voltage",
+        required_instruments: ["Digital Multimeter", "Oscilloscope"],
+        safety_precautions: ["Verify ignition OFF before disconnecting ECU connectors."],
+        pass_criteria: "Measured readings match OEM tolerance band.",
+        fail_criteria: "Out-of-spec voltage, open circuit, or short detected."
+      };
+    }
+    results.push(normalizeRecordInPlace(record));
+  }
+  return results;
+}
+async function sanitizeDiscoveredGroundingUrls(rawChunks, maxSources = 8) {
+  const seen = /* @__PURE__ */ new Set();
+  const discovered = [];
+  const cap = Math.max(1, Math.min(12, Math.trunc(maxSources)));
+  for (const chunk of rawChunks) {
+    if (discovered.length >= cap) break;
+    const rawUri = chunk?.web?.uri?.trim();
+    if (!rawUri) continue;
+    let parsed;
+    try {
+      parsed = await assertSafePublicUrl(rawUri, { skipDnsLookup: true });
+    } catch {
+      continue;
+    }
+    const canonicalUrl = parsed.toString();
+    const key = canonicalUrl.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const domain = parsed.hostname.toLowerCase().replace(/^www\./, "");
+    const reg = matchOemRegistryForUrl(canonicalUrl);
+    discovered.push({
+      url: canonicalUrl,
+      title: (chunk?.web?.title || domain).trim().slice(0, 160),
+      domain,
+      oem_authorized: reg.authorized,
+      oem_label: reg.entry?.label ?? null,
+      source_tier: reg.entry?.source_tier ?? "aftermarket_reference",
+      queued_job_id: null
+    });
+  }
+  return discovered;
+}
+async function estimateAutoSearchTokens(input) {
+  const prompt = buildAutomatedSearchPrompt(input);
+  const apiKey = resolveAvailableGeminiApiKey();
+  const startedAt = Date.now();
+  let searchPromptTokens = estimateTokensDeterministic(prompt);
+  let accountingSource = "deterministic_bpe_estimate";
+  if (apiKey) {
+    try {
+      const ai = getGeminiClientForApiKey(apiKey);
+      const countRes = await ai.models.countTokens({
+        model: AUTO_SCRAPER_MODEL,
+        contents: prompt
+      });
+      if (typeof countRes.totalTokens === "number" && countRes.totalTokens > 0) {
+        searchPromptTokens = Math.trunc(countRes.totalTokens);
+        accountingSource = "gemini_count_tokens_api";
+      }
+    } catch {
+    }
+  }
+  const estimatedStage2Input = Math.round(searchPromptTokens + 950);
+  const lowTotal = searchPromptTokens + 900 + estimatedStage2Input + 450;
+  const highTotal = searchPromptTokens + 2200 + estimatedStage2Input + 1400;
+  return {
+    model: AUTO_SCRAPER_MODEL,
+    search_prompt_tokens: searchPromptTokens,
+    estimated_stage2_input_tokens: estimatedStage2Input,
+    estimated_total_run_tokens_low: lowTotal,
+    estimated_total_run_tokens_high: highTotal,
+    accounting_source: accountingSource,
+    latency_ms: Date.now() - startedAt,
+    prompt_preview: prompt
+  };
+}
+var AUTO_SEARCH_FALLBACK_MODELS = [
+  "gemini-3.1-flash-lite",
+  "gemini-2.5-flash",
+  "gemini-2.5-flash-lite"
+];
+async function runAutomatedAiWebSearch(input) {
+  const gatewayCheck = evaluateUnifiedGatewayExecution({
+    modelId: AUTO_SCRAPER_MODEL,
+    prompt: input.query,
+    actor: "scraper:auto-search"
+  });
+  if (!gatewayCheck.allowed) {
+    throw new Error(
+      gatewayCheck.error || "Automated AI Web Search blocked by Gemini Free-Tier Gateway policy."
+    );
+  }
+  const stage1Plan = selectFreeTierRoutes(AUTO_SCRAPER_MODEL, [...AUTO_SEARCH_FALLBACK_MODELS]);
+  if (stage1Plan.allInCooldown || stage1Plan.candidates.length === 0) {
+    throw new Error(
+      `Free-tier Gemini Auto-Search pool is cooling down (retry in ~${stage1Plan.earliestRetryAfterSec || 30}s).`
+    );
+  }
+  const primaryCandidate = stage1Plan.candidates[0];
+  const primaryAi = getGeminiClientForApiKey(primaryCandidate.apiKey);
+  const runId = `asearch-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+  const startedAtIso = (/* @__PURE__ */ new Date()).toISOString();
+  const extractMode = input.extractMode === "single_category" ? "single_category" : "all_categories";
+  const targetRecordType = extractMode === "single_category" && input.targetRecordType ? input.targetRecordType : "all_categories";
+  const maxSources = Math.max(1, Math.min(10, Number(input.maxSources) || 6));
+  const autoIngest = input.autoIngest !== false;
+  const autoQueueDiscoveredUrls = Boolean(input.autoQueueDiscoveredUrls);
+  const maxTokenBudget = typeof input.maxTokenBudget === "number" && Number.isFinite(input.maxTokenBudget) && input.maxTokenBudget > 0 ? Math.trunc(input.maxTokenBudget) : null;
+  const searchPrompt = buildAutomatedSearchPrompt(input);
+  const tokenStages = [];
+  const preStart = Date.now();
+  let preflightTokens = estimateTokensDeterministic(searchPrompt);
+  let preflightSource = "deterministic_bpe_estimate";
+  try {
+    const countRes = await primaryAi.models.countTokens({
+      model: primaryCandidate.model,
+      contents: searchPrompt
+    });
+    if (typeof countRes.totalTokens === "number" && countRes.totalTokens > 0) {
+      preflightTokens = Math.trunc(countRes.totalTokens);
+      preflightSource = "gemini_count_tokens_api";
+    }
+  } catch {
+  }
+  tokenStages.push(
+    buildPreflightTokenCount({
+      totalTokens: preflightTokens,
+      model: primaryCandidate.model,
+      accountingSource: preflightSource,
+      latencyMs: Date.now() - preStart
+    })
+  );
+  const preBudgetCheck = checkTokenBudget({
+    spentTokens: 0,
+    projectedNextCallTokens: preflightTokens + 400,
+    maxTokenBudget
+  });
+  if (!preBudgetCheck.allowed) {
+    const failedRun = {
+      run_id: runId,
+      query: input.query.trim(),
+      vehicle_context: {
+        make: input.vehicleMake?.trim() || null,
+        model: input.vehicleModel?.trim() || null,
+        year: input.vehicleYear ?? null,
+        engine_code: input.engineCode?.trim() || null
+      },
+      extract_mode: extractMode,
+      target_record_type: targetRecordType,
+      status: "budget_exceeded",
+      summary: preBudgetCheck.reason || "Token budget too low to run automated search.",
+      search_queries_executed: [],
+      discovered_sources: [],
+      saved_record_ids: [],
+      quarantined_count: 0,
+      queued_job_ids: [],
+      token_stages: tokenStages,
+      token_totals: sumBilledTokenBreakdowns(tokenStages),
+      token_budget: maxTokenBudget,
+      error_message: preBudgetCheck.reason,
+      started_at: startedAtIso,
+      completed_at: (/* @__PURE__ */ new Date()).toISOString()
+    };
+    saveAutoSearchRun(failedRun);
+    return { run: failedRun, savedRecords: [], quarantinedItems: [] };
+  }
+  let stage1ModelUsed = primaryCandidate.model;
+  let stage1Text = "";
+  let searchQueriesExecuted = [];
+  let discoveredSources = [];
+  let stage1LastErr = null;
+  for (let i = 0; i < stage1Plan.candidates.length; i++) {
+    const route = stage1Plan.candidates[i];
+    if (isProhibitedPaidModel(route.model)) continue;
+    const stage1Start = Date.now();
+    const controller = new AbortController();
+    const timeoutHandle = setTimeout(() => controller.abort(), 25e3);
+    recordRouteAttemptStart(route);
+    try {
+      const routeAi = getGeminiClientForApiKey(route.apiKey);
+      const config2 = {
+        abortSignal: controller.signal,
+        systemInstruction: "You are an automotive electrical & ECU bench engineering researcher. Use Google Search to find real, authoritative OEM and technical service data (pinouts, sensor specs, voltages, resistances, waveforms, DTC definitions, and test procedures). Never fabricate measurements or placeholder strings.",
+        tools: [{ googleSearch: {} }]
+      };
+      if (route.model === "gemini-4-hydrogen") {
+        config2.thinkingConfig = { thinkingLevel: ThinkingLevel2.LOW };
+      }
+      const searchResponse = await Promise.race([
+        routeAi.models.generateContent({
+          model: route.model,
+          contents: searchPrompt,
+          config: config2
+        }),
+        new Promise((_resolve, reject) => {
+          controller.signal.addEventListener(
+            "abort",
+            () => reject(new Error(`Automated search timed out on ${route.model}`)),
+            { once: true }
+          );
+        })
+      ]);
+      stage1Text = (searchResponse.text ?? "").trim();
+      stage1ModelUsed = route.model;
+      const stage1Usage = extractExactUsageFromGeminiResponse({
+        usageMetadata: searchResponse.usageMetadata,
+        model: route.model,
+        stage: "web_search_grounding",
+        latencyMs: Date.now() - stage1Start,
+        fallbackInputText: searchPrompt,
+        fallbackOutputText: stage1Text
+      });
+      tokenStages.push(stage1Usage);
+      recordScraperTokenBreakdown({
+        runId,
+        query: input.query.trim(),
+        breakdown: stage1Usage,
+        incrementRunCount: true
+      });
+      recordRouteSuccess(route, stage1Usage.total_tokens);
+      recordUnifiedGatewayOutcome({
+        modelId: route.model,
+        actor: "scraper:auto-search",
+        outcome: "ALLOWED",
+        detail: `Auto-search Stage 1 grounded search succeeded (${route.keyId}).`
+      });
+      const groundingMeta = searchResponse.candidates?.[0]?.groundingMetadata;
+      const rawChunks = Array.isArray(groundingMeta?.groundingChunks) ? groundingMeta.groundingChunks : [];
+      searchQueriesExecuted = Array.isArray(groundingMeta?.webSearchQueries) ? groundingMeta.webSearchQueries.filter((q) => typeof q === "string").slice(0, 12) : [];
+      discoveredSources = await sanitizeDiscoveredGroundingUrls(rawChunks, maxSources);
+      stage1LastErr = null;
+      break;
+    } catch (err) {
+      const classified = classifyGeminiError(err, controller.signal.aborted);
+      const failure = recordRouteFailure(
+        route,
+        classified,
+        Date.now(),
+        stage1Plan.candidates.length - 1 - i
+      );
+      stage1LastErr = err instanceof Error ? err : new Error(classified.userMessage);
+      if (!failure.shouldTryNextRoute) {
+        break;
+      }
+    } finally {
+      clearTimeout(timeoutHandle);
+    }
+  }
+  if (stage1LastErr) {
+    const errMsg = stage1LastErr.message || "Automated Google Search grounding failed.";
+    const failedRun = {
+      run_id: runId,
+      query: input.query.trim(),
+      vehicle_context: {
+        make: input.vehicleMake?.trim() || null,
+        model: input.vehicleModel?.trim() || null,
+        year: input.vehicleYear ?? null,
+        engine_code: input.engineCode?.trim() || null
+      },
+      extract_mode: extractMode,
+      target_record_type: targetRecordType,
+      status: "failed",
+      summary: "Stage 1 live web search failed.",
+      search_queries_executed: [],
+      discovered_sources: [],
+      saved_record_ids: [],
+      quarantined_count: 0,
+      queued_job_ids: [],
+      token_stages: tokenStages,
+      token_totals: sumBilledTokenBreakdowns(tokenStages),
+      token_budget: maxTokenBudget,
+      error_message: errMsg,
+      started_at: startedAtIso,
+      completed_at: (/* @__PURE__ */ new Date()).toISOString()
+    };
+    saveAutoSearchRun(failedRun);
+    throw new Error(errMsg);
+  }
+  const queuedJobIds = [];
+  if (autoQueueDiscoveredUrls) {
+    for (const src of discoveredSources) {
+      if (!src.oem_authorized) continue;
+      try {
+        const job = enqueueScrapeJob({
+          url: src.url,
+          extractMode,
+          targetRecordType: extractMode === "single_category" ? input.targetRecordType : void 0,
+          sourceTier: src.source_tier
+        });
+        src.queued_job_id = job.job_id;
+        queuedJobIds.push(job.job_id);
+      } catch {
+      }
+    }
+  }
+  const spentAfterStage1 = sumBilledTokenBreakdowns(tokenStages).total_tokens;
+  const citationsList = discoveredSources.map((s, idx) => `[${idx + 1}] ${s.title} (${s.url})`).join("\n");
+  const stage2Prompt = [
+    "Convert the verified automotive search findings below into clean, structured JSON technical records.",
+    `Original Query: ${input.query.trim()}`,
+    extractMode === "single_category" && input.targetRecordType ? `Required record_type for all output records: ${input.targetRecordType}` : "Use the most accurate record_type per finding from: vehicle_identification, ecu_pinout, sensor_specification, oscilloscope_waveform, component_specification, dtc_record, diagnostic_procedure.",
+    "STRICT RULES:",
+    "- Include ONLY real numeric specs, pinouts, DTC codes, and procedures explicitly present in the findings.",
+    '- NEVER output placeholders such as "TBD", "N/A", "Unknown", "P0000", or "example.com".',
+    "- Leave unavailable fields omitted rather than filling them with guesses.",
+    "",
+    "=== GROUNDED SOURCES ===",
+    citationsList || "(none)",
+    "",
+    "=== STAGE 1 TECHNICAL FINDINGS ===",
+    stage1Text.slice(0, 18e3)
+  ].join("\n");
+  const projectedStage2Tokens = estimateTokensDeterministic(stage2Prompt) + 300;
+  const stage2Budget = checkTokenBudget({
+    spentTokens: spentAfterStage1,
+    projectedNextCallTokens: projectedStage2Tokens,
+    maxTokenBudget
+  });
+  if (!stage2Budget.allowed) {
+    const partialRun = {
+      run_id: runId,
+      query: input.query.trim(),
+      vehicle_context: {
+        make: input.vehicleMake?.trim() || null,
+        model: input.vehicleModel?.trim() || null,
+        year: input.vehicleYear ?? null,
+        engine_code: input.engineCode?.trim() || null
+      },
+      extract_mode: extractMode,
+      target_record_type: targetRecordType,
+      status: "budget_exceeded",
+      summary: stage1Text.slice(0, 420),
+      search_queries_executed: searchQueriesExecuted,
+      discovered_sources: discoveredSources,
+      saved_record_ids: [],
+      quarantined_count: 0,
+      queued_job_ids: queuedJobIds,
+      token_stages: tokenStages,
+      token_totals: sumBilledTokenBreakdowns(tokenStages),
+      token_budget: maxTokenBudget,
+      error_message: stage2Budget.reason,
+      started_at: startedAtIso,
+      completed_at: (/* @__PURE__ */ new Date()).toISOString()
+    };
+    saveAutoSearchRun(partialRun);
+    return { run: partialRun, savedRecords: [], quarantinedItems: [] };
+  }
+  let summary = stage1Text.slice(0, 420);
+  let savedRecords = [];
+  let quarantinedItems = [];
+  let finalStatus = "completed";
+  let errorMessage = null;
+  const stage2Plan = selectFreeTierRoutes(stage1ModelUsed, [
+    AUTO_SCRAPER_MODEL,
+    ...AUTO_SEARCH_FALLBACK_MODELS
+  ]);
+  let stage2Success = false;
+  let stage2LastErrMsg = "";
+  for (let i = 0; i < stage2Plan.candidates.length; i++) {
+    const route = stage2Plan.candidates[i];
+    if (isProhibitedPaidModel(route.model)) continue;
+    const stage2Start = Date.now();
+    const controller = new AbortController();
+    const timeoutHandle = setTimeout(() => controller.abort(), 25e3);
+    recordRouteAttemptStart(route);
+    try {
+      const routeAi = getGeminiClientForApiKey(route.apiKey);
+      const config2 = {
+        abortSignal: controller.signal,
+        systemInstruction: "You extract strict automotive electrical and ECU JSON records from grounded search research. Never invent values or use placeholders.",
+        responseMimeType: "application/json",
+        responseSchema: STRUCTURED_RECORDS_RESPONSE_SCHEMA
+      };
+      if (route.model === "gemini-4-hydrogen") {
+        config2.thinkingConfig = { thinkingLevel: ThinkingLevel2.LOW };
+      }
+      const extractResponse = await Promise.race([
+        routeAi.models.generateContent({
+          model: route.model,
+          contents: stage2Prompt,
+          config: config2
+        }),
+        new Promise((_resolve, reject) => {
+          controller.signal.addEventListener(
+            "abort",
+            () => reject(new Error(`Stage 2 extraction timed out on ${route.model}`)),
+            { once: true }
+          );
+        })
+      ]);
+      const jsonText = (extractResponse.text ?? "{}").trim();
+      const stage2Usage = extractExactUsageFromGeminiResponse({
+        usageMetadata: extractResponse.usageMetadata,
+        model: route.model,
+        stage: "structured_extraction",
+        latencyMs: Date.now() - stage2Start,
+        fallbackInputText: stage2Prompt,
+        fallbackOutputText: jsonText
+      });
+      tokenStages.push(stage2Usage);
+      recordScraperTokenBreakdown({
+        runId,
+        query: input.query.trim(),
+        breakdown: stage2Usage,
+        incrementRunCount: false
+      });
+      recordRouteSuccess(route, stage2Usage.total_tokens);
+      recordUnifiedGatewayOutcome({
+        modelId: route.model,
+        actor: "scraper:auto-search",
+        outcome: "ALLOWED",
+        detail: `Auto-search Stage 2 structured extraction succeeded (${route.keyId}).`
+      });
+      const parsed = JSON.parse(jsonText);
+      if (typeof parsed.executive_summary === "string" && parsed.executive_summary.trim()) {
+        summary = parsed.executive_summary.trim().slice(0, 600);
+      }
+      const canonicalCandidates = mapAiExtractedRecordsToCanonical(
+        Array.isArray(parsed.records) ? parsed.records : [],
+        {
+          query: input.query.trim(),
+          vehicleMake: input.vehicleMake,
+          vehicleModel: input.vehicleModel,
+          vehicleYear: input.vehicleYear,
+          engineCode: input.engineCode,
+          discoveredSources
+        }
+      );
+      if (autoIngest && canonicalCandidates.length > 0) {
+        const ingested = ingestExtractedCandidates(
+          canonicalCandidates,
+          discoveredSources[0]?.url ?? null
+        );
+        savedRecords = ingested.savedRecords;
+        quarantinedItems = ingested.quarantinedItems;
+      } else {
+        savedRecords = canonicalCandidates;
+      }
+      stage2Success = true;
+      break;
+    } catch (err) {
+      const classified = classifyGeminiError(err, controller.signal.aborted);
+      const failure = recordRouteFailure(
+        route,
+        classified,
+        Date.now(),
+        stage2Plan.candidates.length - 1 - i
+      );
+      stage2LastErrMsg = err instanceof Error ? err.message : classified.userMessage;
+      if (!failure.shouldTryNextRoute) {
+        break;
+      }
+    } finally {
+      clearTimeout(timeoutHandle);
+    }
+  }
+  if (!stage2Success) {
+    finalStatus = "partial";
+    errorMessage = stage2LastErrMsg ? `Stage 1 search succeeded (${discoveredSources.length} source(s)), but structured extraction encountered an issue: ${stage2LastErrMsg}` : "Stage 2 structured extraction failed after Stage 1 search succeeded.";
+  }
+  const runResult = {
+    run_id: runId,
+    query: input.query.trim(),
+    vehicle_context: {
+      make: input.vehicleMake?.trim() || null,
+      model: input.vehicleModel?.trim() || null,
+      year: input.vehicleYear ?? null,
+      engine_code: input.engineCode?.trim() || null
+    },
+    extract_mode: extractMode,
+    target_record_type: targetRecordType,
+    status: finalStatus,
+    summary,
+    search_queries_executed: searchQueriesExecuted,
+    discovered_sources: discoveredSources,
+    saved_record_ids: savedRecords.map((r) => r.record_id),
+    quarantined_count: quarantinedItems.length,
+    queued_job_ids: queuedJobIds,
+    token_stages: tokenStages,
+    token_totals: sumBilledTokenBreakdowns(tokenStages),
+    token_budget: maxTokenBudget,
+    error_message: errorMessage,
+    started_at: startedAtIso,
+    completed_at: (/* @__PURE__ */ new Date()).toISOString()
+  };
+  saveAutoSearchRun(runResult);
+  return { run: runResult, savedRecords, quarantinedItems };
+}
+async function extractManualContentWithAiMetered(params) {
+  const gatewayCheck = evaluateUnifiedGatewayExecution({
+    modelId: AUTO_SCRAPER_MODEL,
+    prompt: params.documentTitle || params.rawContent.slice(0, 400),
+    actor: "scraper:manual-ai"
+  });
+  if (!gatewayCheck.allowed) {
+    throw new Error(
+      gatewayCheck.error || "Manual AI extraction blocked by Gemini Free-Tier Gateway policy."
+    );
+  }
+  const plan = selectFreeTierRoutes(AUTO_SCRAPER_MODEL, [...AUTO_SEARCH_FALLBACK_MODELS]);
+  if (plan.allInCooldown || plan.candidates.length === 0) {
+    throw new Error(
+      `Free-tier Gemini models are cooling down (retry in ~${plan.earliestRetryAfterSec || 30}s).`
+    );
+  }
+  const runId = `manual-ai-${Date.now().toString(36)}`;
+  const prompt = [
+    "Extract structured automotive electrical/ECU technical records from the pasted document below.",
+    params.documentTitle ? `Document Title: ${params.documentTitle}` : null,
+    params.sourceUrl ? `Source URL: ${params.sourceUrl}` : null,
+    params.extractMode === "single_category" && params.targetRecordType ? `Target record_type: ${params.targetRecordType}` : "Extract across all applicable categories (vehicle_identification, ecu_pinout, sensor_specification, oscilloscope_waveform, component_specification, dtc_record, diagnostic_procedure).",
+    "Never fabricate values or emit TBD/N/A/P0000 placeholders.",
+    "",
+    "=== RAW DOCUMENT ===",
+    params.rawContent.slice(0, 24e3)
+  ].filter(Boolean).join("\n");
+  let lastErr = null;
+  for (let i = 0; i < plan.candidates.length; i++) {
+    const route = plan.candidates[i];
+    if (isProhibitedPaidModel(route.model)) continue;
+    const start = Date.now();
+    const controller = new AbortController();
+    const timeoutHandle = setTimeout(() => controller.abort(), 25e3);
+    recordRouteAttemptStart(route);
+    try {
+      const ai = getGeminiClientForApiKey(route.apiKey);
+      const config2 = {
+        abortSignal: controller.signal,
+        systemInstruction: "You extract accurate automotive electrical pinouts, sensor specifications, DTCs, and diagnostic procedures into strict JSON without placeholders.",
+        responseMimeType: "application/json",
+        responseSchema: STRUCTURED_RECORDS_RESPONSE_SCHEMA
+      };
+      if (route.model === "gemini-4-hydrogen") {
+        config2.thinkingConfig = { thinkingLevel: ThinkingLevel2.LOW };
+      }
+      const response = await Promise.race([
+        ai.models.generateContent({
+          model: route.model,
+          contents: prompt,
+          config: config2
+        }),
+        new Promise((_resolve, reject) => {
+          controller.signal.addEventListener(
+            "abort",
+            () => reject(new Error(`Manual AI extraction timed out on ${route.model}`)),
+            { once: true }
+          );
+        })
+      ]);
+      const jsonText = (response.text ?? "{}").trim();
+      const tokenUsage = extractExactUsageFromGeminiResponse({
+        usageMetadata: response.usageMetadata,
+        model: route.model,
+        stage: "manual_ai_extraction",
+        latencyMs: Date.now() - start,
+        fallbackInputText: prompt,
+        fallbackOutputText: jsonText
+      });
+      recordScraperTokenBreakdown({
+        runId,
+        query: params.documentTitle || params.sourceUrl || "Manual AI Extraction",
+        breakdown: tokenUsage,
+        incrementRunCount: true
+      });
+      recordRouteSuccess(route, tokenUsage.total_tokens);
+      recordUnifiedGatewayOutcome({
+        modelId: route.model,
+        actor: "scraper:manual-ai",
+        outcome: "ALLOWED",
+        detail: `Manual AI extraction succeeded (${route.keyId}).`
+      });
+      const parsed = JSON.parse(jsonText);
+      const candidates = mapAiExtractedRecordsToCanonical(
+        Array.isArray(parsed.records) ? parsed.records : [],
+        {
+          query: params.documentTitle || "Manual AI Extract",
+          discoveredSources: [],
+          fallbackSourceUrl: params.sourceUrl,
+          fallbackSourceName: params.sourceName
+        }
+      );
+      return { candidates, tokenUsage };
+    } catch (err) {
+      const classified = classifyGeminiError(err, controller.signal.aborted);
+      const failure = recordRouteFailure(
+        route,
+        classified,
+        Date.now(),
+        plan.candidates.length - 1 - i
+      );
+      lastErr = err instanceof Error ? err : new Error(classified.userMessage);
+      if (!failure.shouldTryNextRoute) {
+        break;
+      }
+    } finally {
+      clearTimeout(timeoutHandle);
+    }
+  }
+  throw lastErr || new Error("Manual AI extraction failed across configured free-tier Gemini routes.");
+}
+
+// src/server/scraperPlugin/csvExportService.ts
+import JSZip from "jszip";
+var CATEGORY_CSV_FILENAMES = {
+  vehicle_identification: "vehicle_identification.csv",
+  ecu_pinout: "ecu_pinout.csv",
+  sensor_specification: "sensor_specification.csv",
+  oscilloscope_waveform: "oscilloscope_waveform.csv",
+  component_specification: "component_specification.csv",
+  dtc_record: "dtc_record.csv",
+  diagnostic_procedure: "diagnostic_procedure.csv"
+};
+function sanitizeCsvPathSegment(raw, fallback) {
+  const cleaned = (raw ?? "").trim().replace(/\0/g, "").replace(/[\\/:*?"<>|]+/g, " ").replace(/\.\.+/g, "").replace(/\s+/g, "_").replace(/^_+|_+$/g, "").slice(0, 64);
+  return cleaned || fallback;
+}
+function escapeCsvCell(value) {
+  if (value === null || value === void 0) return "";
+  let str = typeof value === "string" ? value : JSON.stringify(value);
+  if (/^[=+\-@\t\r]/.test(str)) {
+    str = `'${str}`;
+  }
+  if (/[",\r\n]/.test(str)) {
+    return `"${str.replace(/"/g, '""')}"`;
+  }
+  return str;
+}
+function serializeCsv(headers, rows) {
+  const lines = [
+    headers.map(escapeCsvCell).join(","),
+    ...rows.map((row) => row.map(escapeCsvCell).join(","))
+  ];
+  return `${lines.join("\r\n")}\r
+`;
+}
+function resolveCsvHierarchyForRecord(record) {
+  const rawManufacturer = record.vehicle.manufacturer?.trim() || null;
+  const rawBrand = record.vehicle.brand?.trim() || rawManufacturer || "Generic_Automotive";
+  const manufacturer = sanitizeCsvPathSegment(rawManufacturer || rawBrand, "Generic_OEM");
+  const brand = sanitizeCsvPathSegment(rawBrand, "Generic_Automotive");
+  const model = sanitizeCsvPathSegment(record.vehicle.model, "Universal_Platform");
+  let yearLabel = "Unspecified_Year";
+  if (record.vehicle.year_start && record.vehicle.year_end) {
+    yearLabel = record.vehicle.year_start === record.vehicle.year_end ? String(record.vehicle.year_start) : `${record.vehicle.year_start}-${record.vehicle.year_end}`;
+  } else if (record.vehicle.year_start) {
+    yearLabel = String(record.vehicle.year_start);
+  }
+  const year = sanitizeCsvPathSegment(yearLabel, "Unspecified_Year");
+  return { brand, manufacturer, model, year };
+}
+function buildCategoryCsvTable(recordType, items) {
+  const baseHeaders = [
+    "record_id",
+    "brand",
+    "manufacturer",
+    "model",
+    "year_range",
+    "engine_code",
+    "component_name",
+    "source_tier",
+    "verification_status",
+    "source_url"
+  ];
+  const baseCells = (r) => {
+    const h = resolveCsvHierarchyForRecord(r);
+    return [
+      r.record_id,
+      h.brand,
+      h.manufacturer,
+      h.model,
+      h.year,
+      r.vehicle.engine_code ?? "",
+      r.component.name ?? "",
+      r.source.source_tier,
+      r.data_quality.verification_status,
+      r.source.source_url ?? ""
+    ];
+  };
+  if (recordType === "ecu_pinout") {
+    const headers2 = [
+      ...baseHeaders,
+      "connector_id",
+      "pin_number",
+      "terminal_id",
+      "wire_color",
+      "function",
+      "expected_voltage_koeo",
+      "expected_voltage_idle"
+    ];
+    const rows2 = [];
+    for (const r of items) {
+      if (r.pin_configuration.length === 0) {
+        rows2.push([...baseCells(r), "", "", "", "", "", "", ""]);
+      } else {
+        for (const p of r.pin_configuration) {
+          rows2.push([
+            ...baseCells(r),
+            p.connector_id ?? "",
+            p.pin_number ?? p.pin ?? "",
+            p.terminal_id ?? p.terminal ?? "",
+            p.wire_color ?? "",
+            p.function ?? "",
+            p.expected_voltage_koeo ?? p.expected_voltage ?? "",
+            p.expected_voltage_idle ?? ""
+          ]);
+        }
+      }
+    }
+    return { headers: headers2, rows: rows2 };
+  }
+  if (recordType === "dtc_record") {
+    const headers2 = [...baseHeaders, "obd2_code", "severity", "description", "possible_causes"];
+    const rows2 = items.map((r) => [
+      ...baseCells(r),
+      r.dtc_details?.obd2_code ?? "",
+      r.dtc_details?.severity ?? "",
+      r.dtc_details?.description ?? "",
+      (r.dtc_details?.possible_causes ?? []).join(" | ")
+    ]);
+    return { headers: headers2, rows: rows2 };
+  }
+  if (recordType === "oscilloscope_waveform") {
+    const headers2 = [
+      ...baseHeaders,
+      "signal_type",
+      "amplitude",
+      "frequency",
+      "time_base",
+      "voltage_scale",
+      "normal_waveform"
+    ];
+    const rows2 = items.map((r) => [
+      ...baseCells(r),
+      r.waveform_profile?.signal_type ?? "",
+      r.waveform_profile?.expected_amplitude ?? "",
+      r.waveform_profile?.frequency ?? r.technical_specifications.frequency ?? "",
+      r.waveform_profile?.time_base ?? "",
+      r.waveform_profile?.voltage_scale ?? "",
+      r.waveform_profile?.normal_waveform_description ?? ""
+    ]);
+    return { headers: headers2, rows: rows2 };
+  }
+  const headers = [
+    ...baseHeaders,
+    "operating_voltage",
+    "reference_voltage",
+    "resistance",
+    "signal_voltage",
+    "frequency",
+    "measurement_conditions"
+  ];
+  const rows = items.map((r) => [
+    ...baseCells(r),
+    r.technical_specifications.operating_voltage ?? "",
+    r.technical_specifications.reference_voltage ?? "",
+    r.technical_specifications.resistance ?? "",
+    r.technical_specifications.signal_voltage ?? "",
+    r.technical_specifications.frequency ?? "",
+    r.technical_specifications.measurement_conditions ?? ""
+  ]);
+  return { headers, rows };
+}
+function compileCsvDatabaseInMemory(records) {
+  const filesByPath = /* @__PURE__ */ new Map();
+  const grouped = /* @__PURE__ */ new Map();
+  for (const rec of records) {
+    const h = resolveCsvHierarchyForRecord(rec);
+    if (!grouped.has(h.brand)) grouped.set(h.brand, /* @__PURE__ */ new Map());
+    const mfrMap = grouped.get(h.brand);
+    if (!mfrMap.has(h.manufacturer)) mfrMap.set(h.manufacturer, /* @__PURE__ */ new Map());
+    const modelMap = mfrMap.get(h.manufacturer);
+    if (!modelMap.has(h.model)) modelMap.set(h.model, /* @__PURE__ */ new Map());
+    const yearMap = modelMap.get(h.model);
+    if (!yearMap.has(h.year)) yearMap.set(h.year, /* @__PURE__ */ new Map());
+    const typeMap = yearMap.get(h.year);
+    if (!typeMap.has(rec.record_type)) typeMap.set(rec.record_type, []);
+    typeMap.get(rec.record_type).push(rec);
+  }
+  const masterHeaders = [
+    "brand",
+    "manufacturer",
+    "model",
+    "year",
+    "record_type",
+    "relative_path",
+    "row_count"
+  ];
+  const masterRows = [];
+  const brands = [];
+  let totalFiles = 0;
+  let totalRows = 0;
+  for (const [brand, mfrMap] of Array.from(grouped.entries()).sort(
+    (a, b) => a[0].localeCompare(b[0])
+  )) {
+    const manufacturers = [];
+    let brandRows = 0;
+    for (const [manufacturer, modelMap] of Array.from(mfrMap.entries()).sort(
+      (a, b) => a[0].localeCompare(b[0])
+    )) {
+      const models = [];
+      let mfrRows = 0;
+      for (const [model, yearMap] of Array.from(modelMap.entries()).sort(
+        (a, b) => a[0].localeCompare(b[0])
+      )) {
+        const years = [];
+        let modelRows = 0;
+        for (const [year, typeMap] of Array.from(yearMap.entries()).sort(
+          (a, b) => a[0].localeCompare(b[0])
+        )) {
+          const files = [];
+          let yearRows = 0;
+          for (const [recordType, list] of Array.from(typeMap.entries()).sort(
+            (a, b) => a[0].localeCompare(b[0])
+          )) {
+            const filename = CATEGORY_CSV_FILENAMES[recordType];
+            const relativePath = `${brand}/${manufacturer}/${model}/${year}/${filename}`;
+            const table = buildCategoryCsvTable(recordType, list);
+            const content = serializeCsv(table.headers, table.rows);
+            const sizeBytes = Buffer.byteLength(content, "utf-8");
+            filesByPath.set(relativePath, {
+              content,
+              headers: table.headers,
+              rows: table.rows
+            });
+            files.push({
+              record_type: recordType,
+              filename,
+              relative_path: relativePath,
+              row_count: table.rows.length,
+              size_bytes: sizeBytes
+            });
+            masterRows.push([
+              brand,
+              manufacturer,
+              model,
+              year,
+              recordType,
+              relativePath,
+              String(table.rows.length)
+            ]);
+            yearRows += table.rows.length;
+            totalFiles += 1;
+            totalRows += table.rows.length;
+          }
+          years.push({ year, files, total_rows: yearRows });
+          modelRows += yearRows;
+        }
+        models.push({ model, years, total_rows: modelRows });
+        mfrRows += modelRows;
+      }
+      manufacturers.push({ manufacturer, models, total_rows: mfrRows });
+      brandRows += mfrRows;
+    }
+    brands.push({ brand, manufacturers, total_rows: brandRows });
+  }
+  const masterContent = serializeCsv(masterHeaders, masterRows);
+  const globalIndexPath = "global_master_index.csv";
+  filesByPath.set(globalIndexPath, {
+    content: masterContent,
+    headers: masterHeaders,
+    rows: masterRows
+  });
+  const globalIndex = {
+    record_type: "global_master_index",
+    filename: globalIndexPath,
+    relative_path: globalIndexPath,
+    row_count: masterRows.length,
+    size_bytes: Buffer.byteLength(masterContent, "utf-8")
+  };
+  return {
+    tree: {
+      total_files: totalFiles + 1,
+      total_rows: totalRows,
+      global_index: globalIndex,
+      brands,
+      generated_at: (/* @__PURE__ */ new Date()).toISOString()
+    },
+    filesByPath
+  };
+}
+function previewCompiledCsvFile(records, relativePath, maxRows = 50) {
+  if (!relativePath || relativePath.includes("..") || relativePath.includes("\0")) {
+    return null;
+  }
+  const bundle = compileCsvDatabaseInMemory(records);
+  const file = bundle.filesByPath.get(relativePath);
+  if (!file) return null;
+  return {
+    relative_path: relativePath,
+    headers: file.headers,
+    rows: file.rows.slice(0, maxRows),
+    total_rows: file.rows.length,
+    truncated: file.rows.length > maxRows
+  };
+}
+async function buildCompiledCsvZipBuffer(records) {
+  const bundle = compileCsvDatabaseInMemory(records);
+  const zip = new JSZip();
+  for (const [relativePath, file] of bundle.filesByPath.entries()) {
+    zip.file(relativePath, file.content);
+  }
+  return zip.generateAsync({ type: "nodebuffer", compression: "DEFLATE" });
+}
+
+// src/server/scraperPlugin/oneClickAutoScraper.ts
+import { ThinkingLevel as ThinkingLevel3, Type as Type3 } from "@google/genai";
+var RAW_FREE_TIER_POOL = [
+  {
+    model: "gemini-4-hydrogen",
+    display_name: "Free-Tier AI Slot 1 (Hydrogen Flash)",
+    soft_rpm_limit: 8,
+    supports_thinking_low: true
+  },
+  {
+    model: "gemini-3.1-flash-lite",
+    display_name: "Free-Tier AI Slot 2 (3.1 Flash-Lite)",
+    soft_rpm_limit: 12,
+    supports_thinking_low: false
+  },
+  {
+    model: "gemini-2.5-flash",
+    display_name: "Free-Tier AI Slot 3 (2.5 Flash)",
+    soft_rpm_limit: 10,
+    supports_thinking_low: false
+  },
+  {
+    model: "gemini-2.5-flash-lite",
+    display_name: "Free-Tier AI Slot 4 (2.5 Flash-Lite)",
+    soft_rpm_limit: 15,
+    supports_thinking_low: false
+  }
+];
+var DESIGNATED_FREE_TIER_SCRAPER_MODELS = RAW_FREE_TIER_POOL.filter((entry) => !isProhibitedPaidModel(entry.model));
+var CURATED_OEM_SCRAPE_TARGETS = [
+  {
+    target_id: "toyota-2zr-fe-ecm",
+    label: "Toyota Corolla 2ZR-FE \u2014 Denso ECM Pinout & CKP P0335",
+    query: "Toyota Corolla 2ZR-FE OEM Denso ECM pinout CKP crankshaft sensor resistance voltage waveform DTC P0335",
+    make: "Toyota",
+    model: "Corolla",
+    year: 2019,
+    engine_code: "2ZR-FE",
+    focus_hint: "OEM ECU pinout, CKP/CMP waveform, and P0335 diagnostic test"
+  },
+  {
+    target_id: "toyota-1gd-ftv-rail",
+    label: "Toyota Hilux 1GD-FTV \u2014 Common-Rail SCV & Fuel Pressure P0088",
+    query: "Toyota Hilux 1GD-FTV OEM common rail pressure sensor voltage pinout SCV resistance DTC P0088 diagnostic procedure",
+    make: "Toyota",
+    model: "Hilux",
+    year: 2020,
+    engine_code: "1GD-FTV",
+    focus_hint: "OEM fuel rail pressure spec, SCV ohms, and P0088 troubleshooting"
+  },
+  {
+    target_id: "honda-k20a-ckp-cmp",
+    label: "Honda Civic K20A / K20C \u2014 Keihin PCM Pinout & CKP/CMP Sync",
+    query: "Honda Civic K20A K20C OEM Keihin PCM pinout CKP CMP Hall sensor 5V reference oscilloscope waveform P0341",
+    make: "Honda",
+    model: "Civic",
+    year: 2018,
+    engine_code: "K20C2",
+    focus_hint: "OEM PCM connector pinout, Hall sensor waveform, and P0341 sync"
+  },
+  {
+    target_id: "isuzu-4jj1-tcx-ecu",
+    label: "Isuzu D-Max 4JJ1-TCX \u2014 Transtron ECU Pinout & Rail Sensor",
+    query: "Isuzu D-Max 4JJ1-TCX OEM Transtron ECM pinout fuel rail pressure sensor voltage SCV resistance P0087",
+    make: "Isuzu",
+    model: "D-Max",
+    year: 2019,
+    engine_code: "4JJ1-TCX",
+    focus_hint: "OEM diesel ECM pinout, SCV resistance, and P0087 procedure"
+  },
+  {
+    target_id: "mitsubishi-4n15-mivec",
+    label: "Mitsubishi Montero Sport 4N15 \u2014 Denso Diesel ECU & EGR / MAP",
+    query: "Mitsubishi Triton Montero Sport 4N15 OEM Denso ECU pinout MAP boost pressure sensor voltage MAF spec P0299",
+    make: "Mitsubishi",
+    model: "Montero Sport",
+    year: 2020,
+    engine_code: "4N15",
+    focus_hint: "OEM MAP/boost sensor voltage curve and P0299 diagnostics"
+  },
+  {
+    target_id: "ford-ecoblue-20-can",
+    label: "Ford Ranger 2.0 EcoBlue \u2014 PCM CAN-Bus & Ignition / Injector",
+    query: "Ford Ranger 2.0 EcoBlue OEM PCM pinout HS-CAN 500kbps termination 60 ohm oscilloscope waveform U0100",
+    make: "Ford",
+    model: "Ranger",
+    year: 2020,
+    engine_code: "YN2X",
+    focus_hint: "OEM HS-CAN bus waveform, termination ohms, and U0100 test"
+  },
+  {
+    target_id: "nissan-yd25ddti-ecm",
+    label: "Nissan Navara YD25DDTi \u2014 Denso ECM Pinout & Suction Control",
+    query: "Nissan Navara NP300 YD25DDTi OEM ECM pinout crankshaft sensor impedance fuel rail pressure sensor P0089",
+    make: "Nissan",
+    model: "Navara",
+    year: 2018,
+    engine_code: "YD25DDTi",
+    focus_hint: "OEM ECM power/ground pinout and fuel pressure regulator specs"
+  },
+  {
+    target_id: "hyundai-d4hb-crdi",
+    label: "Hyundai Santa Fe D4HB 2.2 CRDi \u2014 Bosch EDC17 Pinout & Piezo",
+    query: "Hyundai Santa Fe D4HB 2.2 CRDi OEM Bosch EDC17 ECU pinout rail pressure sensor 5V reference P0193",
+    make: "Hyundai",
+    model: "Santa Fe",
+    year: 2019,
+    engine_code: "D4HB",
+    focus_hint: "OEM Bosch EDC17 sensor reference and P0193 high rail pressure"
+  },
+  {
+    target_id: "vw-ea888-gen3-med17",
+    label: "Volkswagen Golf GTI EA888 \u2014 Bosch MED17 Pinout & COP Ignition",
+    query: "Volkswagen Golf GTI EA888 Gen3 OEM Bosch MED17 ECU pinout ignition coil trigger 5V square wave P0300",
+    make: "Volkswagen",
+    model: "Golf GTI",
+    year: 2019,
+    engine_code: "EA888",
+    focus_hint: "OEM MED17 ignition trigger waveform and misfire diagnostics"
+  },
+  {
+    target_id: "subaru-fb20-denso",
+    label: "Subaru Crosstrek FB20 \u2014 Denso ECM & Dual AVCS Cam Sensor",
+    query: "Subaru XV Crosstrek FB20 OEM Denso ECM pinout AVCS camshaft position sensor waveform P0016 P0018",
+    make: "Subaru",
+    model: "Crosstrek",
+    year: 2019,
+    engine_code: "FB20",
+    focus_hint: "OEM AVCS cam/crank sync waveform and OCV coil resistance"
+  },
+  {
+    target_id: "mazda-skyactiv-g-pe",
+    label: "Mazda 3 SkyActiv-G 2.0 \u2014 Mitsubishi PCM & Direct Injector Spec",
+    query: "Mazda 3 SkyActiv-G PE-VPS OEM PCM pinout high pressure fuel sensor voltage MAF frequency P0171",
+    make: "Mazda",
+    model: "Mazda3",
+    year: 2019,
+    engine_code: "PE-VPS",
+    focus_hint: "OEM SkyActiv fuel pressure, MAF sensor, and P0171 procedure"
+  },
+  {
+    target_id: "suzuki-k15b-bosch",
+    label: "Suzuki Jimny / Ertiga K15B \u2014 Bosch ECM Pinout & TPS / APP",
+    query: "Suzuki Jimny Ertiga K15B OEM Bosch ECM pinout electronic throttle body TPS APP dual voltage spec P2135",
+    make: "Suzuki",
+    model: "Jimny",
+    year: 2020,
+    engine_code: "K15B",
+    focus_hint: "OEM dual-track TPS/APP correlation voltages and P2135 test"
+  }
+];
+var ONE_CLICK_EXTRACTION_SCHEMA = {
+  type: Type3.OBJECT,
+  properties: {
+    executive_summary: {
+      type: Type3.STRING,
+      description: "Concise 2-3 sentence engineering summary of the gathered OEM/aftermarket findings."
+    },
+    records: {
+      type: Type3.ARRAY,
+      description: "Structured automotive technical records gathered (2 to 6 records).",
+      items: {
+        type: Type3.OBJECT,
+        properties: {
+          record_type: {
+            type: Type3.STRING,
+            description: "One of: vehicle_identification, ecu_pinout, sensor_specification, oscilloscope_waveform, component_specification, dtc_record, diagnostic_procedure"
+          },
+          information_category: {
+            type: Type3.STRING,
+            description: 'Classify strictly as one of: "OEM", "Aftermarket information", or "Unverified".'
+          },
+          category: { type: Type3.STRING },
+          manufacturer: { type: Type3.STRING },
+          model: { type: Type3.STRING },
+          year_start: { type: Type3.INTEGER },
+          year_end: { type: Type3.INTEGER },
+          engine_code: { type: Type3.STRING },
+          ecu_manufacturer: { type: Type3.STRING },
+          component_name: { type: Type3.STRING },
+          part_number: { type: Type3.STRING },
+          operating_voltage: { type: Type3.STRING },
+          reference_voltage: { type: Type3.STRING },
+          resistance: { type: Type3.STRING },
+          signal_voltage: { type: Type3.STRING },
+          frequency: { type: Type3.STRING },
+          duty_cycle: { type: Type3.STRING },
+          waveform_type: { type: Type3.STRING },
+          measurement_conditions: { type: Type3.STRING },
+          pins: {
+            type: Type3.ARRAY,
+            items: {
+              type: Type3.OBJECT,
+              properties: {
+                pin_number: { type: Type3.STRING },
+                terminal_id: { type: Type3.STRING },
+                wire_color: { type: Type3.STRING },
+                function: { type: Type3.STRING },
+                expected_voltage_koeo: { type: Type3.STRING }
+              },
+              required: ["pin_number", "function"]
+            }
+          },
+          dtc_code: { type: Type3.STRING },
+          dtc_description: { type: Type3.STRING },
+          dtc_causes: {
+            type: Type3.ARRAY,
+            items: { type: Type3.STRING }
+          },
+          waveform_signal_type: { type: Type3.STRING },
+          waveform_amplitude: { type: Type3.STRING },
+          waveform_time_base: { type: Type3.STRING },
+          waveform_voltage_scale: { type: Type3.STRING },
+          waveform_description: { type: Type3.STRING },
+          diagnostic_procedure: {
+            type: Type3.ARRAY,
+            items: { type: Type3.STRING }
+          },
+          failure_symptoms: {
+            type: Type3.ARRAY,
+            items: { type: Type3.STRING }
+          },
+          source_url: { type: Type3.STRING },
+          source_title: { type: Type3.STRING },
+          confidence_score: { type: Type3.NUMBER }
+        },
+        required: ["record_type", "component_name", "information_category"]
+      }
+    }
+  },
+  required: ["executive_summary", "records"]
+};
+function getAutoScraperRotationStatus(nowMs = Date.now()) {
+  const state = getRotationState();
+  const poolModelIds = DESIGNATED_FREE_TIER_SCRAPER_MODELS.map((m) => m.model);
+  const qmSnapshot = getSharedGeminiQuotaManager().getSnapshot(poolModelIds, nowMs);
+  const endpointsByModel = new Map(qmSnapshot.endpoints.map((ep) => [ep.model, ep]));
+  const poolLen = DESIGNATED_FREE_TIER_SCRAPER_MODELS.length;
+  const startIdx = state.ai_rotation_index % poolLen;
+  let nextModel = DESIGNATED_FREE_TIER_SCRAPER_MODELS[startIdx].model;
+  for (let offset = 0; offset < poolLen; offset++) {
+    const candidate = DESIGNATED_FREE_TIER_SCRAPER_MODELS[(startIdx + offset) % poolLen];
+    const ep = endpointsByModel.get(candidate.model);
+    if (!ep || !ep.inCooldown) {
+      nextModel = candidate.model;
+      break;
+    }
+  }
+  const models = DESIGNATED_FREE_TIER_SCRAPER_MODELS.map((def) => {
+    const ep = endpointsByModel.get(def.model);
+    const inCooldown = Boolean(ep?.inCooldown);
+    return {
+      model: def.model,
+      display_name: def.display_name,
+      tier: "free_tier",
+      available: !inCooldown,
+      in_cooldown: inCooldown,
+      cooldown_remaining_sec: ep?.cooldownRemainingSec ?? 0,
+      requests_last_60s: ep?.requestsInWindow ?? 0,
+      soft_rpm_limit: ep?.softRpmLimit ?? def.soft_rpm_limit,
+      is_next: def.model === nextModel
+    };
+  });
+  const targetIdx = state.curated_target_index % CURATED_OEM_SCRAPE_TARGETS.length;
+  const nextTarget = CURATED_OEM_SCRAPE_TARGETS[targetIdx];
+  return {
+    ai_rotation_index: state.ai_rotation_index,
+    curated_target_index: targetIdx,
+    total_curated_targets: CURATED_OEM_SCRAPE_TARGETS.length,
+    next_target: nextTarget,
+    next_model: nextModel,
+    models,
+    total_one_click_runs: state.total_one_click_runs,
+    total_json_archives: listJsonArchives().length,
+    last_run_at: state.last_run_at
+  };
+}
+function skipToNextCuratedTarget() {
+  advanceRotationState({ advanceTarget: true });
+  return getAutoScraperRotationStatus();
+}
+function buildOrderedFreeTierRotationOrder(rotationIndex, nowMs = Date.now()) {
+  const poolModelIds = DESIGNATED_FREE_TIER_SCRAPER_MODELS.map((m) => m.model);
+  const qmSnapshot = getSharedGeminiQuotaManager().getSnapshot(poolModelIds, nowMs);
+  const endpointsByModel = new Map(qmSnapshot.endpoints.map((ep) => [ep.model, ep]));
+  const poolLen = DESIGNATED_FREE_TIER_SCRAPER_MODELS.length;
+  const rotated = [];
+  for (let i = 0; i < poolLen; i++) {
+    rotated.push(DESIGNATED_FREE_TIER_SCRAPER_MODELS[(rotationIndex + i) % poolLen]);
+  }
+  const ready = rotated.filter((m) => !endpointsByModel.get(m.model)?.inCooldown);
+  const cooling = rotated.filter((m) => Boolean(endpointsByModel.get(m.model)?.inCooldown));
+  return [...ready, ...cooling];
+}
+function buildOneClickSearchPrompt(target) {
+  return [
+    "Perform an automated automotive electrical & ECU web search prioritizing OEM-verified technical websites, factory service manuals, and official service bulletins.",
+    `Target Vehicle: ${target.make} ${target.model} (${target.year}) \u2014 Engine: ${target.engine_code}`,
+    `Search Query: ${target.query}`,
+    `Technical Focus: ${target.focus_hint}`,
+    "Gather authoritative engineering values across any applicable categories (vehicle_identification, ecu_pinout, sensor_specification, oscilloscope_waveform, component_specification, dtc_record, diagnostic_procedure).",
+    "Clearly note whether each finding comes from an OEM source, an Aftermarket reference source (e.g., Bosch, Denso, PicoAuto, Mitchell/AllData), or an Unverified community/general web source.",
+    "Do NOT fabricate placeholder values (no TBD, N/A, Unknown, or P0000). Cite the exact source domain/URL for every specification."
+  ].join("\n");
+}
+function slugFilePart(text2) {
+  return text2.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 32);
+}
+async function runOneClickFreeTierAutoScraper(options) {
+  const initialState = getRotationState();
+  const targetIdx = initialState.curated_target_index % CURATED_OEM_SCRAPE_TARGETS.length;
+  const baseTarget = CURATED_OEM_SCRAPE_TARGETS[targetIdx];
+  const overrideQ = typeof options?.overrideQuery === "string" ? options.overrideQuery.trim() : "";
+  const ov = options?.overrideVehicle;
+  const activeTarget = overrideQ ? {
+    ...baseTarget,
+    target_id: `custom-${slugFilePart(overrideQ) || "target"}`,
+    label: overrideQ.slice(0, 90),
+    query: overrideQ,
+    make: ov?.make?.trim() || baseTarget.make,
+    model: ov?.model?.trim() || baseTarget.model,
+    year: typeof ov?.year === "number" && Number.isFinite(ov.year) ? ov.year : baseTarget.year,
+    engine_code: ov?.engine_code?.trim() || baseTarget.engine_code
+  } : baseTarget;
+  const orderedModels = buildOrderedFreeTierRotationOrder(initialState.ai_rotation_index);
+  const primaryCandidate = orderedModels[0];
+  const gatewayCheck = evaluateUnifiedGatewayExecution({
+    modelId: primaryCandidate.model,
+    prompt: activeTarget.query,
+    actor: "scraper:one-click"
+  });
+  if (!gatewayCheck.allowed) {
+    throw new Error(
+      gatewayCheck.error || "One-Button Auto-Scraper blocked by Gemini Free-Tier Gateway policy."
+    );
+  }
+  const stage1RoutePlan = selectFreeTierRoutes(
+    primaryCandidate.model,
+    orderedModels.slice(1).map((m) => m.model)
+  );
+  if (stage1RoutePlan.allInCooldown || stage1RoutePlan.candidates.length === 0) {
+    throw new Error(
+      `Free-tier Gemini AI rotation pool is cooling down (retry in ~${stage1RoutePlan.earliestRetryAfterSec || 30}s).`
+    );
+  }
+  const maxSources = Math.max(2, Math.min(10, Number(options?.maxSources) || 6));
+  const autoQueueOemUrls = options?.autoQueueOemUrls !== false;
+  const runId = `auto1c-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+  const archiveId = `json_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+  const startedAtIso = (/* @__PURE__ */ new Date()).toISOString();
+  const searchPrompt = buildOneClickSearchPrompt(activeTarget);
+  const tokenStages = [];
+  const modelsTried = [];
+  advanceRotationState({
+    advanceModel: true,
+    advanceTarget: !overrideQ
+  });
+  const firstRoute = stage1RoutePlan.candidates[0];
+  const preStart = Date.now();
+  let preflightTokens = estimateTokensDeterministic(searchPrompt);
+  let preflightSource = "deterministic_bpe_estimate";
+  try {
+    const countAi = getGeminiClientForApiKey(firstRoute.apiKey);
+    const countRes = await countAi.models.countTokens({
+      model: firstRoute.model,
+      contents: searchPrompt
+    });
+    if (typeof countRes.totalTokens === "number" && countRes.totalTokens > 0) {
+      preflightTokens = Math.trunc(countRes.totalTokens);
+      preflightSource = "gemini_count_tokens_api";
+    }
+  } catch {
+  }
+  tokenStages.push(
+    buildPreflightTokenCount({
+      totalTokens: preflightTokens,
+      model: firstRoute.model,
+      accountingSource: preflightSource,
+      latencyMs: Date.now() - preStart
+    })
+  );
+  let stage1ModelUsed = firstRoute.model;
+  let stage1Text = "";
+  let searchQueriesExecuted = [activeTarget.query];
+  let discoveredSources = [];
+  let stage1Error = null;
+  const modelDefById = new Map(DESIGNATED_FREE_TIER_SCRAPER_MODELS.map((m) => [m.model, m]));
+  for (let i = 0; i < stage1RoutePlan.candidates.length; i++) {
+    const route = stage1RoutePlan.candidates[i];
+    if (isProhibitedPaidModel(route.model)) continue;
+    modelsTried.push(route.model);
+    const stage1Start = Date.now();
+    const controller = new AbortController();
+    const timeoutHandle = setTimeout(() => controller.abort(), 25e3);
+    recordRouteAttemptStart(route);
+    try {
+      const routeAi = getGeminiClientForApiKey(route.apiKey);
+      const modelDef = modelDefById.get(route.model);
+      const config2 = {
+        abortSignal: controller.signal,
+        tools: [{ googleSearch: {} }],
+        systemInstruction: "You are an automotive OEM technical research engine. Search authoritative OEM portals, service manuals, and technical databases for exact electrical specifications, ECU pinouts, sensor specs, oscilloscope waveforms, and OBD-II DTC procedures. Clearly note source authority (OEM vs Aftermarket vs Unverified). Never fabricate placeholder values."
+      };
+      if (modelDef?.supports_thinking_low) {
+        config2.thinkingConfig = { thinkingLevel: ThinkingLevel3.LOW };
+      }
+      const stage1Response = await Promise.race([
+        routeAi.models.generateContent({
+          model: route.model,
+          contents: searchPrompt,
+          config: config2
+        }),
+        new Promise((_resolve, reject) => {
+          controller.signal.addEventListener(
+            "abort",
+            () => reject(new Error(`One-button search timed out on ${route.model}`)),
+            { once: true }
+          );
+        })
+      ]);
+      const stage1Latency = Date.now() - stage1Start;
+      stage1Text = (stage1Response.text ?? "").trim();
+      stage1ModelUsed = route.model;
+      const stage1Usage = extractExactUsageFromGeminiResponse({
+        stage: "web_search_grounding",
+        model: route.model,
+        usageMetadata: stage1Response.usageMetadata,
+        fallbackInputText: searchPrompt,
+        fallbackOutputText: stage1Text,
+        latencyMs: stage1Latency
+      });
+      tokenStages.push(stage1Usage);
+      recordScraperTokenBreakdown({
+        runId,
+        query: activeTarget.query,
+        breakdown: stage1Usage,
+        incrementRunCount: true
+      });
+      recordRouteSuccess(route, stage1Usage.total_tokens);
+      recordUnifiedGatewayOutcome({
+        modelId: route.model,
+        actor: "scraper:one-click",
+        outcome: "ALLOWED",
+        detail: `One-button Stage 1 search succeeded (${route.keyId}).`
+      });
+      const candidateMeta = stage1Response.candidates?.[0]?.groundingMetadata;
+      if (Array.isArray(candidateMeta?.webSearchQueries) && candidateMeta.webSearchQueries.length > 0) {
+        searchQueriesExecuted = candidateMeta.webSearchQueries.filter(Boolean);
+      }
+      discoveredSources = await sanitizeDiscoveredGroundingUrls(
+        Array.isArray(candidateMeta?.groundingChunks) ? candidateMeta.groundingChunks : [],
+        maxSources
+      );
+      stage1Error = null;
+      break;
+    } catch (err) {
+      const classified = classifyGeminiError(err, controller.signal.aborted);
+      const failure = recordRouteFailure(
+        route,
+        classified,
+        Date.now(),
+        stage1RoutePlan.candidates.length - 1 - i
+      );
+      stage1Error = err instanceof Error ? err : new Error(classified.userMessage);
+      if (!failure.shouldTryNextRoute) {
+        break;
+      }
+    } finally {
+      clearTimeout(timeoutHandle);
+    }
+  }
+  if (stage1Error) {
+    throw new Error(
+      `All designated free-tier AI models in rotation failed during automated web search (${modelsTried.join(" -> ")}): ${stage1Error.message}`
+    );
+  }
+  const queuedJobIds = [];
+  if (autoQueueOemUrls) {
+    for (const src of discoveredSources) {
+      if (src.oem_authorized) {
+        const job = enqueueScrapeJob({
+          url: src.url,
+          extractMode: "all_categories",
+          sourceTier: src.source_tier
+        });
+        src.queued_job_id = job.job_id;
+        queuedJobIds.push(job.job_id);
+      }
+    }
+  }
+  const sourceCatalogText = discoveredSources.map(
+    (s, i) => `[${i + 1}] ${s.title} | ${s.url} | domain=${s.domain} | oem_allowlisted=${s.oem_authorized ? "YES" : "NO"}`
+  ).join("\n");
+  const stage2Prompt = [
+    "Convert the grounded automotive technical findings below into strictly structured JSON records.",
+    `Target Vehicle: ${activeTarget.make} ${activeTarget.model} (${activeTarget.year}) \u2014 Engine: ${activeTarget.engine_code}`,
+    `Original Query: ${activeTarget.query}`,
+    `Mandatory Note to preserve context: ${INFORMATION_DUPLICATION_NOTE}`,
+    sourceCatalogText ? `Discovered Web Sources:
+${sourceCatalogText}` : null,
+    "Grounded Research Findings:",
+    stage1Text.slice(0, 12e3),
+    "Classification rules:",
+    '- Set "information_category" to "OEM" for official OEM portals, factory repair manuals, or allowlisted OEM domains.',
+    '- Set "information_category" to "Aftermarket information" for Tier-1 aftermarket technical references (Bosch, Denso, PicoAuto, Mitchell, AllData, NGK, etc.).',
+    '- Set "information_category" to "Unverified" for forum, blog, or unconfirmed general web references.',
+    "Omit placeholder values (no TBD, N/A, Unknown, or P0000). Extract 2 to 6 rich technical records."
+  ].filter(Boolean).join("\n\n");
+  const stage2FallbackModelIds = orderedModels.map((m) => m.model).filter((id) => id !== stage1ModelUsed);
+  const stage2RoutePlan = selectFreeTierRoutes(stage1ModelUsed, stage2FallbackModelIds);
+  let summary = stage1Text.slice(0, 420) || `Completed automated scrape for ${activeTarget.label}.`;
+  let savedRecords = [];
+  let quarantinedItems = [];
+  let duplicateCount = 0;
+  let stage2ErrorMsg = null;
+  let stage2ModelUsed = stage1ModelUsed;
+  for (let i = 0; i < stage2RoutePlan.candidates.length; i++) {
+    const route = stage2RoutePlan.candidates[i];
+    if (isProhibitedPaidModel(route.model)) continue;
+    const stage2Start = Date.now();
+    const controller = new AbortController();
+    const timeoutHandle = setTimeout(() => controller.abort(), 25e3);
+    recordRouteAttemptStart(route);
+    try {
+      const routeAi = getGeminiClientForApiKey(route.apiKey);
+      const modelDef = modelDefById.get(route.model);
+      const config2 = {
+        abortSignal: controller.signal,
+        responseMimeType: "application/json",
+        responseSchema: ONE_CLICK_EXTRACTION_SCHEMA,
+        systemInstruction: 'You convert grounded automotive electrical specifications into strict JSON records across 7 technical categories and classify every item as "OEM", "Aftermarket information", or "Unverified". Never invent placeholder values.'
+      };
+      if (modelDef?.supports_thinking_low) {
+        config2.thinkingConfig = { thinkingLevel: ThinkingLevel3.LOW };
+      }
+      const stage2Response = await Promise.race([
+        routeAi.models.generateContent({
+          model: route.model,
+          contents: stage2Prompt,
+          config: config2
+        }),
+        new Promise((_resolve, reject) => {
+          controller.signal.addEventListener(
+            "abort",
+            () => reject(new Error(`One-button Stage 2 extraction timed out on ${route.model}`)),
+            { once: true }
+          );
+        })
+      ]);
+      const stage2Latency = Date.now() - stage2Start;
+      const stage2RawJson = (stage2Response.text ?? "{}").trim();
+      stage2ModelUsed = route.model;
+      const stage2Usage = extractExactUsageFromGeminiResponse({
+        stage: "structured_extraction",
+        model: route.model,
+        usageMetadata: stage2Response.usageMetadata,
+        fallbackInputText: stage2Prompt,
+        fallbackOutputText: stage2RawJson,
+        latencyMs: stage2Latency
+      });
+      tokenStages.push(stage2Usage);
+      recordScraperTokenBreakdown({
+        runId,
+        query: activeTarget.query,
+        breakdown: stage2Usage,
+        incrementRunCount: false
+      });
+      const parsedJson = JSON.parse(stage2RawJson);
+      if (typeof parsedJson.executive_summary === "string" && parsedJson.executive_summary.trim()) {
+        summary = parsedJson.executive_summary.trim().slice(0, 600);
+      }
+      const rawRecords = Array.isArray(parsedJson.records) ? parsedJson.records : [];
+      const canonicalRecords = mapAiExtractedRecordsToCanonical(
+        rawRecords,
+        {
+          query: activeTarget.query,
+          vehicleMake: activeTarget.make,
+          vehicleModel: activeTarget.model,
+          vehicleYear: activeTarget.year,
+          engineCode: activeTarget.engine_code,
+          discoveredSources
+        }
+      );
+      const categoryHintsByRecordId = /* @__PURE__ */ new Map();
+      canonicalRecords.forEach((rec, idx) => {
+        const rawHint = rawRecords[idx]?.information_category;
+        if (typeof rawHint === "string" && rawHint.trim()) {
+          categoryHintsByRecordId.set(rec.record_id, rawHint.trim());
+        }
+      });
+      const authorizedUrls = new Set(
+        discoveredSources.filter((s) => s.oem_authorized).map((s) => s.url.toLowerCase())
+      );
+      const existingBeforeIngest = listScraperRecords();
+      const annotation = annotateRecordsWithCategoryAndDuplication(
+        canonicalRecords,
+        existingBeforeIngest,
+        {
+          authorizedUrls,
+          categoryHintsByRecordId
+        }
+      );
+      duplicateCount = annotation.duplicateCount;
+      const ingested = ingestExtractedCandidates(
+        annotation.annotatedRecords,
+        discoveredSources[0]?.url ?? `https://search.local/one-click/${runId}`,
+        { sourceRunId: runId, skipBackgroundDuplicateCheck: true }
+      );
+      savedRecords = ingested.savedRecords;
+      quarantinedItems = ingested.quarantinedItems;
+      if (savedRecords.length > 0) {
+        const bgFlags = await scheduleBackgroundDuplicateCheck(savedRecords, {
+          sourceRunId: runId,
+          existingBaseline: existingBeforeIngest
+        });
+        duplicateCount = Math.max(duplicateCount, bgFlags.length);
+      }
+      recordRouteSuccess(route, stage2Usage.total_tokens);
+      recordUnifiedGatewayOutcome({
+        modelId: route.model,
+        actor: "scraper:one-click",
+        outcome: "ALLOWED",
+        detail: `One-button Stage 2 extraction succeeded (${route.keyId}).`
+      });
+      stage2ErrorMsg = null;
+      break;
+    } catch (err) {
+      const classified = classifyGeminiError(err, controller.signal.aborted);
+      const failure = recordRouteFailure(
+        route,
+        classified,
+        Date.now(),
+        stage2RoutePlan.candidates.length - 1 - i
+      );
+      stage2ErrorMsg = err instanceof Error ? err.message : classified.userMessage;
+      if (!failure.shouldTryNextRoute) {
+        break;
+      }
+    } finally {
+      clearTimeout(timeoutHandle);
+    }
+  }
+  const completedAtIso = (/* @__PURE__ */ new Date()).toISOString();
+  const tokenTotals = sumBilledTokenBreakdowns(tokenStages);
+  const archiveDocument = buildJsonArchiveDocument({
+    archiveId,
+    runId,
+    generatedAt: completedAtIso,
+    automationMode: "one_button_free_tier_rotation",
+    rotatedFreeTierAi: stage2ModelUsed,
+    fallbackModelsTried: Array.from(new Set(modelsTried)),
+    target: {
+      target_id: activeTarget.target_id,
+      label: activeTarget.label,
+      query: activeTarget.query,
+      make: activeTarget.make,
+      model: activeTarget.model,
+      year: activeTarget.year,
+      engine_code: activeTarget.engine_code
+    },
+    summary,
+    records: savedRecords,
+    discoveredSources,
+    tokenTotals,
+    tokenStages
+  });
+  const dateSlug = completedAtIso.slice(0, 10);
+  const vehicleSlug = slugFilePart(`${activeTarget.make}_${activeTarget.model}_${activeTarget.engine_code}`);
+  const filename = `autoelectric_${vehicleSlug || "oem"}_${dateSlug}_${archiveId}.json`;
+  const storedArchive = saveJsonArchive(
+    {
+      archive_id: archiveId,
+      run_id: runId,
+      filename,
+      created_at: completedAtIso,
+      target_id: activeTarget.target_id,
+      target_label: activeTarget.label,
+      query: activeTarget.query,
+      rotated_model: stage2ModelUsed,
+      fallback_models_tried: Array.from(new Set(modelsTried)),
+      note: INFORMATION_DUPLICATION_NOTE,
+      category_counts: archiveDocument.category_counts,
+      duplicate_count: duplicateCount,
+      saved_record_ids: savedRecords.map((r) => r.record_id),
+      quarantined_count: quarantinedItems.length,
+      token_totals: tokenTotals
+    },
+    archiveDocument
+  );
+  advanceRotationState({
+    incrementRuns: true,
+    runTimestamp: completedAtIso
+  });
+  const finalRun = {
+    run_id: runId,
+    query: activeTarget.query,
+    vehicle_context: {
+      make: activeTarget.make,
+      model: activeTarget.model,
+      year: activeTarget.year,
+      engine_code: activeTarget.engine_code
+    },
+    extract_mode: "all_categories",
+    target_record_type: "all_categories",
+    status: stage2ErrorMsg ? "partial" : "completed",
+    summary,
+    search_queries_executed: searchQueriesExecuted,
+    discovered_sources: discoveredSources,
+    saved_record_ids: savedRecords.map((r) => r.record_id),
+    quarantined_count: quarantinedItems.length,
+    queued_job_ids: queuedJobIds,
+    token_stages: tokenStages,
+    token_totals: tokenTotals,
+    token_budget: null,
+    error_message: stage2ErrorMsg,
+    started_at: startedAtIso,
+    completed_at: completedAtIso,
+    automation_mode: "one_button_free_tier_rotation",
+    rotated_model: stage2ModelUsed,
+    fallback_models_tried: Array.from(new Set(modelsTried)),
+    duplication_note: INFORMATION_DUPLICATION_NOTE,
+    category_counts: archiveDocument.category_counts,
+    duplicate_count: duplicateCount,
+    json_archive_id: storedArchive.archive_id,
+    json_archive_filename: storedArchive.filename
+  };
+  saveAutoSearchRun(finalRun);
+  return {
+    run: finalRun,
+    archive: storedArchive,
+    document: archiveDocument,
+    savedRecords,
+    quarantinedItems,
+    rotationStatus: getAutoScraperRotationStatus(),
+    tokenLedger: getTokenLedger(),
+    overview: getScraperOverviewStats()
+  };
+}
+
 // src/server/scraperPlugin/scraperPluginRouter.ts
+var SAFE_ID_REGEX = /^[a-zA-Z0-9_-]{3,96}$/;
 var VALID_TIERS = [
   "oem_verified",
   "aftermarket_reference",
@@ -23405,13 +27384,13 @@ function createScraperPluginRouter() {
   const router = express.Router();
   const standardJson = express.json({ limit: "512kb" });
   const bulkJson = express.json({ limit: "2mb" });
-  router.get("/overview", (_req, res) => {
+  router.get("/overview", requireAuthOrTrialSession, (_req, res) => {
     res.json({
       status: "SUCCESS",
       overview: getScraperOverviewStats()
     });
   });
-  router.get("/records", (req, res) => {
+  router.get("/records", requireAuthOrTrialSession, (req, res) => {
     const typeFilter = typeof req.query.type === "string" ? req.query.type.trim() : "";
     const search = typeof req.query.q === "string" ? req.query.q.trim().toLowerCase() : "";
     let records = listScraperRecords();
@@ -23423,7 +27402,7 @@ function createScraperPluginRouter() {
     }
     res.json({ status: "SUCCESS", records });
   });
-  router.post("/records/extract-text", requireAuthOrTrialSession, bulkJson, (req, res) => {
+  router.post("/records/extract-text", requireAuthOrTrialSession, bulkJson, async (req, res) => {
     const rawContent = typeof req.body?.rawContent === "string" ? req.body.rawContent.trim() : "";
     if (rawContent.length < 12) {
       return res.status(400).json({
@@ -23446,11 +27425,39 @@ function createScraperPluginRouter() {
       req.body?.targetRecordType
     ) ? req.body.targetRecordType : void 0;
     const sourceTier = VALID_TIERS.includes(req.body?.sourceTier) ? req.body.sourceTier : "aftermarket_reference";
+    const useAiExtraction = Boolean(req.body?.useAiExtraction);
+    const documentTitle = typeof req.body?.documentTitle === "string" ? req.body.documentTitle.trim().slice(0, 140) : null;
+    const sourceName = typeof req.body?.sourceName === "string" ? req.body.sourceName.trim().slice(0, 120) : null;
+    if (useAiExtraction) {
+      try {
+        const { candidates: candidates2, tokenUsage } = await extractManualContentWithAiMetered({
+          rawContent: rawContent.slice(0, 2e5),
+          sourceUrl,
+          documentTitle,
+          sourceName,
+          extractMode,
+          targetRecordType
+        });
+        const { savedRecords: savedRecords2, quarantinedItems: quarantinedItems2 } = ingestExtractedCandidates(candidates2, sourceUrl);
+        return res.status(201).json({
+          status: "SUCCESS",
+          savedRecords: savedRecords2,
+          quarantinedItems: quarantinedItems2,
+          tokenUsage,
+          tokenLedger: getTokenLedger(),
+          overview: getScraperOverviewStats()
+        });
+      } catch (err) {
+        return res.status(502).json({
+          error: err instanceof Error ? err.message : "AI-assisted manual extraction failed."
+        });
+      }
+    }
     const candidates = extractTechnicalRecordsFromContent({
       rawContent: rawContent.slice(0, 2e5),
       sourceUrl,
-      documentTitle: typeof req.body?.documentTitle === "string" ? req.body.documentTitle.trim().slice(0, 140) : null,
-      sourceName: typeof req.body?.sourceName === "string" ? req.body.sourceName.trim().slice(0, 120) : null,
+      documentTitle,
+      sourceName,
       sourceTier,
       extractMode,
       targetRecordType
@@ -23460,10 +27467,11 @@ function createScraperPluginRouter() {
       status: "SUCCESS",
       savedRecords,
       quarantinedItems,
+      tokenUsage: null,
       overview: getScraperOverviewStats()
     });
   });
-  router.get("/jobs", (_req, res) => {
+  router.get("/jobs", requireAuthOrTrialSession, (_req, res) => {
     res.json({ status: "SUCCESS", jobs: listScrapeJobs(), offlineMode: getOfflineMode() });
   });
   router.post("/offline-mode", requireAuthOrTrialSession, standardJson, (req, res) => {
@@ -23546,6 +27554,28 @@ function createScraperPluginRouter() {
       overview: getScraperOverviewStats()
     });
   });
+  router.post("/jobs/run-queued", requireAuthOrTrialSession, async (_req, res) => {
+    if (getOfflineMode()) {
+      return res.status(409).json({
+        error: "Offline Queue Mode is active. Turn off Offline Queue Mode to run queued URLs."
+      });
+    }
+    const queued = listScrapeJobs().filter((j) => j.status === "queued" || j.status === "deferred_offline").slice(0, 10);
+    const executed = [];
+    for (const job of queued) {
+      try {
+        const updated = await executeScrapeJob(job.job_id);
+        executed.push(updated);
+      } catch {
+      }
+    }
+    return res.json({
+      status: "SUCCESS",
+      processedCount: executed.length,
+      jobs: executed,
+      overview: getScraperOverviewStats()
+    });
+  });
   router.post("/jobs/:jobId/run", requireAuthOrTrialSession, async (req, res) => {
     try {
       const job = await executeScrapeJob(String(req.params.jobId));
@@ -23567,10 +27597,328 @@ function createScraperPluginRouter() {
     }
     return res.json({ status: "SUCCESS", deleted: true, overview: getScraperOverviewStats() });
   });
-  router.get("/oem-registry", (_req, res) => {
+  router.post("/auto-search/estimate-tokens", requireAuthOrTrialSession, standardJson, async (req, res) => {
+    const query = typeof req.body?.query === "string" ? req.body.query.trim() : "";
+    if (query.length < 3) {
+      return res.status(400).json({ error: "Enter at least 3 characters to estimate search tokens." });
+    }
+    const vehicleYearRaw = Number(req.body?.vehicleYear);
+    const vehicleYear = Number.isFinite(vehicleYearRaw) && vehicleYearRaw >= 1980 && vehicleYearRaw <= 2030 ? Math.trunc(vehicleYearRaw) : null;
+    const extractMode = req.body?.extractMode === "single_category" ? "single_category" : "all_categories";
+    const targetRecordType = SCRAPER_RECORD_TYPES.includes(
+      req.body?.targetRecordType
+    ) ? req.body.targetRecordType : void 0;
+    try {
+      const estimate = await estimateAutoSearchTokens({
+        query: query.slice(0, 400),
+        vehicleMake: typeof req.body?.vehicleMake === "string" ? req.body.vehicleMake.trim().slice(0, 60) : null,
+        vehicleModel: typeof req.body?.vehicleModel === "string" ? req.body.vehicleModel.trim().slice(0, 60) : null,
+        vehicleYear,
+        engineCode: typeof req.body?.engineCode === "string" ? req.body.engineCode.trim().slice(0, 40) : null,
+        extractMode,
+        targetRecordType
+      });
+      return res.json({ status: "SUCCESS", estimate });
+    } catch (err) {
+      return res.status(500).json({
+        error: err instanceof Error ? err.message : "Unable to estimate prompt tokens."
+      });
+    }
+  });
+  router.post("/auto-search", requireAuthOrTrialSession, standardJson, async (req, res) => {
+    const query = typeof req.body?.query === "string" ? req.body.query.trim() : "";
+    if (query.length < 3) {
+      return res.status(400).json({ error: "Enter at least 3 characters for automated web search." });
+    }
+    if (getOfflineMode()) {
+      return res.status(409).json({
+        error: "Offline Queue Mode is enabled. Disable Offline Queue Mode to run live Automated AI Web Search."
+      });
+    }
+    const vehicleYearRaw = Number(req.body?.vehicleYear);
+    const vehicleYear = Number.isFinite(vehicleYearRaw) && vehicleYearRaw >= 1980 && vehicleYearRaw <= 2030 ? Math.trunc(vehicleYearRaw) : null;
+    const extractMode = req.body?.extractMode === "single_category" ? "single_category" : "all_categories";
+    const targetRecordType = SCRAPER_RECORD_TYPES.includes(
+      req.body?.targetRecordType
+    ) ? req.body.targetRecordType : void 0;
+    const maxSourcesRaw = Number(req.body?.maxSources);
+    const maxSources = Number.isFinite(maxSourcesRaw) ? Math.max(1, Math.min(10, Math.trunc(maxSourcesRaw))) : 6;
+    const maxTokenBudgetRaw = Number(req.body?.maxTokenBudget);
+    const maxTokenBudget = Number.isFinite(maxTokenBudgetRaw) && maxTokenBudgetRaw > 0 ? Math.max(500, Math.min(2e5, Math.trunc(maxTokenBudgetRaw))) : null;
+    try {
+      const result = await runAutomatedAiWebSearch({
+        query: query.slice(0, 400),
+        vehicleMake: typeof req.body?.vehicleMake === "string" ? req.body.vehicleMake.trim().slice(0, 60) : null,
+        vehicleModel: typeof req.body?.vehicleModel === "string" ? req.body.vehicleModel.trim().slice(0, 60) : null,
+        vehicleYear,
+        engineCode: typeof req.body?.engineCode === "string" ? req.body.engineCode.trim().slice(0, 40) : null,
+        extractMode,
+        targetRecordType,
+        maxSources,
+        autoIngest: req.body?.autoIngest !== false,
+        autoQueueDiscoveredUrls: Boolean(req.body?.autoQueueDiscoveredUrls),
+        maxTokenBudget
+      });
+      return res.status(201).json({
+        status: "SUCCESS",
+        run: result.run,
+        savedRecords: result.savedRecords,
+        quarantinedItems: result.quarantinedItems,
+        tokenLedger: getTokenLedger(),
+        overview: getScraperOverviewStats()
+      });
+    } catch (err) {
+      return res.status(502).json({
+        error: err instanceof Error ? err.message : "Automated AI web search failed.",
+        tokenLedger: getTokenLedger(),
+        overview: getScraperOverviewStats()
+      });
+    }
+  });
+  router.get("/auto-search/history", requireAuthOrTrialSession, (_req, res) => {
+    res.json({
+      status: "SUCCESS",
+      runs: listAutoSearchRuns(),
+      tokenLedger: getTokenLedger()
+    });
+  });
+  router.get("/token-ledger", requireAuthOrTrialSession, (_req, res) => {
+    res.json({
+      status: "SUCCESS",
+      tokenLedger: getTokenLedger()
+    });
+  });
+  router.get("/token-ledger/export.csv", requireAuthOrTrialSession, (_req, res) => {
+    const csv = exportTokenLedgerToCsv(getTokenLedger());
+    const dateSlug = (/* @__PURE__ */ new Date()).toISOString().slice(0, 10);
+    res.setHeader("Content-Type", "text/csv; charset=utf-8");
+    res.setHeader(
+      "Content-Disposition",
+      `attachment; filename="autoelectric_ai_scraper_tokens_${dateSlug}.csv"`
+    );
+    return res.send(csv);
+  });
+  router.post("/token-ledger/reset", requirePinOrFirebaseAdmin, (_req, res) => {
+    const tokenLedger = resetTokenLedger();
+    return res.json({
+      status: "SUCCESS",
+      tokenLedger,
+      overview: getScraperOverviewStats()
+    });
+  });
+  router.get("/rotation-status", requireAuthOrTrialSession, (_req, res) => {
+    return res.json({
+      status: "SUCCESS",
+      rotationStatus: getAutoScraperRotationStatus(),
+      jsonArchives: listJsonArchives()
+    });
+  });
+  router.post("/rotation/skip-target", requirePinOrFirebaseAdmin, (_req, res) => {
+    const rotationStatus = skipToNextCuratedTarget();
+    return res.json({
+      status: "SUCCESS",
+      rotationStatus
+    });
+  });
+  router.post("/one-click-scrape", requireAuthOrTrialSession, standardJson, async (req, res) => {
+    if (getOfflineMode()) {
+      return res.status(409).json({
+        error: "Offline Queue Mode is enabled. Disable Offline Queue Mode to run the One-Button Free-Tier AI Auto-Scraper."
+      });
+    }
+    const overrideQuery = typeof req.body?.overrideQuery === "string" ? req.body.overrideQuery.trim().slice(0, 400) : null;
+    const maxSourcesRaw = Number(req.body?.maxSources);
+    const maxSources = Number.isFinite(maxSourcesRaw) ? Math.max(2, Math.min(10, Math.trunc(maxSourcesRaw))) : 6;
+    try {
+      const result = await runOneClickFreeTierAutoScraper({
+        overrideQuery: overrideQuery || null,
+        maxSources,
+        autoQueueOemUrls: req.body?.autoQueueOemUrls !== false
+      });
+      return res.status(201).json({
+        status: "SUCCESS",
+        run: result.run,
+        archive: result.archive,
+        document: result.document,
+        savedRecords: result.savedRecords,
+        quarantinedItems: result.quarantinedItems,
+        rotationStatus: result.rotationStatus,
+        tokenLedger: result.tokenLedger,
+        overview: result.overview
+      });
+    } catch (err) {
+      return res.status(502).json({
+        error: err instanceof Error ? err.message : "One-button automated scraping failed.",
+        rotationStatus: getAutoScraperRotationStatus(),
+        tokenLedger: getTokenLedger(),
+        overview: getScraperOverviewStats()
+      });
+    }
+  });
+  router.get("/json-archives", requireAuthOrTrialSession, (_req, res) => {
+    return res.json({
+      status: "SUCCESS",
+      archives: listJsonArchives()
+    });
+  });
+  router.get("/json-archives/:archiveId", requireAuthOrTrialSession, (req, res) => {
+    const archiveId = String(req.params.archiveId || "").trim();
+    if (!isValidArchiveId(archiveId)) {
+      return res.status(400).json({ error: "Invalid JSON archive identifier." });
+    }
+    const found = getJsonArchiveById(archiveId);
+    if (!found || !found.document) {
+      return res.status(404).json({ error: "JSON archive not found." });
+    }
+    return res.json({
+      status: "SUCCESS",
+      entry: found.entry,
+      document: found.document
+    });
+  });
+  router.get("/json-archives/:archiveId/download", requireAuthOrTrialSession, (req, res) => {
+    const archiveId = String(req.params.archiveId || "").trim();
+    if (!isValidArchiveId(archiveId)) {
+      return res.status(400).json({ error: "Invalid JSON archive identifier." });
+    }
+    const found = getJsonArchiveById(archiveId);
+    if (!found || !found.document) {
+      return res.status(404).json({ error: "JSON archive file not found." });
+    }
+    const safeFilename = found.entry.filename.replace(/[^a-zA-Z0-9_.-]/g, "_");
+    res.setHeader("Content-Type", "application/json; charset=utf-8");
+    res.setHeader("Content-Disposition", `attachment; filename="${safeFilename}"`);
+    return res.send(JSON.stringify(found.document, null, 2));
+  });
+  router.get("/history", requireAuthOrTrialSession, (req, res) => {
+    const pageRaw = Number(req.query.page);
+    const pageSizeRaw = Number(req.query.pageSize);
+    const q = typeof req.query.q === "string" ? req.query.q.trim().slice(0, 140) : "";
+    const paginated = listPaginatedAutoSearchRuns({
+      page: Number.isFinite(pageRaw) ? pageRaw : 1,
+      pageSize: Number.isFinite(pageSizeRaw) ? pageSizeRaw : 6,
+      q
+    });
+    return res.json({
+      status: "SUCCESS",
+      ...paginated
+    });
+  });
+  router.delete("/history/:runId", requirePinOrFirebaseAdmin, (req, res) => {
+    const runId = String(req.params.runId || "").trim();
+    if (!SAFE_ID_REGEX.test(runId)) {
+      return res.status(400).json({ error: "Invalid history run identifier." });
+    }
+    const deleted = deleteAutoSearchRunById(runId);
+    if (!deleted) {
+      return res.status(404).json({ error: "Scraper history entry not found." });
+    }
+    return res.json({
+      status: "SUCCESS",
+      deleted: true,
+      preservedRecords: true,
+      overview: getScraperOverviewStats()
+    });
+  });
+  router.post("/history/:runId/rescrape", requireAuthOrTrialSession, async (req, res) => {
+    const runId = String(req.params.runId || "").trim();
+    if (!SAFE_ID_REGEX.test(runId)) {
+      return res.status(400).json({ error: "Invalid history run identifier." });
+    }
+    if (getOfflineMode()) {
+      return res.status(409).json({
+        error: "Offline Queue Mode is enabled. Disable Offline Queue Mode to re-scrape this entry."
+      });
+    }
+    const original = getAutoSearchRunById(runId);
+    if (!original) {
+      return res.status(404).json({ error: "Scraper history entry not found." });
+    }
+    try {
+      const result = await runOneClickFreeTierAutoScraper({
+        overrideQuery: original.query,
+        overrideVehicle: original.vehicle_context,
+        maxSources: 6,
+        autoQueueOemUrls: true
+      });
+      return res.status(201).json({
+        status: "SUCCESS",
+        originalRunId: runId,
+        run: result.run,
+        archive: result.archive,
+        savedRecords: result.savedRecords,
+        quarantinedItems: result.quarantinedItems,
+        duplicates: listHydratedDuplicateFlags("open"),
+        rotationStatus: result.rotationStatus,
+        tokenLedger: result.tokenLedger,
+        overview: result.overview
+      });
+    } catch (err) {
+      return res.status(502).json({
+        error: err instanceof Error ? err.message : "Re-scrape failed.",
+        overview: getScraperOverviewStats()
+      });
+    }
+  });
+  router.get("/analytics", requireAuthOrTrialSession, (_req, res) => {
+    const analytics = computeScraperAnalytics({
+      records: listScraperRecords(),
+      quarantine: listQuarantineItems("all"),
+      duplicateFlags: listDuplicateSimilarityFlags("all"),
+      savedHistoryRuns: listAutoSearchRuns().length
+    });
+    return res.json({
+      status: "SUCCESS",
+      analytics
+    });
+  });
+  router.get("/duplicates", requireAuthOrTrialSession, (req, res) => {
+    const statusParam = req.query.status === "all" ? "all" : "open";
+    const payload = listHydratedDuplicateFlags(statusParam);
+    return res.json({
+      status: "SUCCESS",
+      ...payload
+    });
+  });
+  router.post("/duplicates/scan", requireAuthOrTrialSession, standardJson, (req, res) => {
+    const thresholdRaw = Number(req.body?.threshold);
+    const threshold = Number.isFinite(thresholdRaw) && thresholdRaw >= 0.5 && thresholdRaw <= 0.99 ? thresholdRaw : DEFAULT_SIMILARITY_THRESHOLD;
+    const newlyFlagged = rescanDatabaseForDuplicates(threshold);
+    const payload = listHydratedDuplicateFlags("open");
+    return res.json({
+      status: "SUCCESS",
+      newlyFlaggedCount: newlyFlagged.length,
+      ...payload,
+      overview: getScraperOverviewStats()
+    });
+  });
+  router.post("/duplicates/:flagId/resolve", requirePinOrFirebaseAdmin, standardJson, (req, res) => {
+    const flagId = String(req.params.flagId || "").trim();
+    if (!SAFE_ID_REGEX.test(flagId)) {
+      return res.status(400).json({ error: "Invalid duplicate flag identifier." });
+    }
+    const action = req.body?.action;
+    if (action !== "kept_both" && action !== "dismissed" && action !== "duplicate_deleted") {
+      return res.status(400).json({
+        error: 'action must be "kept_both", "dismissed", or "duplicate_deleted".'
+      });
+    }
+    const result = resolveDuplicateSimilarityFlag(flagId, action);
+    if (!result) {
+      return res.status(404).json({ error: "Duplicate similarity flag not found." });
+    }
+    return res.json({
+      status: "SUCCESS",
+      flag: result.flag,
+      deletedRecordId: result.deletedRecordId,
+      duplicates: listHydratedDuplicateFlags("open"),
+      overview: getScraperOverviewStats()
+    });
+  });
+  router.get("/oem-registry", requireAuthOrTrialSession, (_req, res) => {
     res.json({ status: "SUCCESS", entries: listOemRegistryEntries() });
   });
-  router.post("/oem-registry/check", standardJson, (req, res) => {
+  router.post("/oem-registry/check", requireAuthOrTrialSession, standardJson, (req, res) => {
     const rawUrl = typeof req.body?.url === "string" ? req.body.url.trim() : "";
     if (!rawUrl) {
       return res.status(400).json({ error: "Enter a URL to test against the OEM Domain Registry." });
@@ -23578,8 +27926,9 @@ function createScraperPluginRouter() {
     const result = matchOemRegistryForUrl(rawUrl);
     return res.json({ status: "SUCCESS", ...result });
   });
-  router.post("/oem-registry", requireAuthOrTrialSession, standardJson, (req, res) => {
+  router.post("/oem-registry", requirePinOrFirebaseAdmin, standardJson, (req, res) => {
     try {
+      const actor = resolveAdminActor(req);
       const entry = upsertOemRegistryEntry(
         {
           domain: typeof req.body?.domain === "string" ? req.body.domain : "",
@@ -23592,7 +27941,7 @@ function createScraperPluginRouter() {
           enabled: req.body?.enabled,
           notes: typeof req.body?.notes === "string" ? req.body.notes : ""
         },
-        "workbench-operator"
+        actor
       );
       return res.status(201).json({
         status: "SUCCESS",
@@ -23606,7 +27955,7 @@ function createScraperPluginRouter() {
       });
     }
   });
-  router.delete("/oem-registry/:domain", requireAuthOrTrialSession, (req, res) => {
+  router.delete("/oem-registry/:domain", requirePinOrFirebaseAdmin, (req, res) => {
     const deleted = deleteOemRegistryEntry(String(req.params.domain));
     if (!deleted) {
       return res.status(404).json({ error: "OEM Registry domain not found." });
@@ -23617,12 +27966,12 @@ function createScraperPluginRouter() {
       overview: getScraperOverviewStats()
     });
   });
-  router.get("/quarantine", (req, res) => {
+  router.get("/quarantine", requireAuthOrTrialSession, (req, res) => {
     const status = typeof req.query.status === "string" ? req.query.status : "all";
     const validStatus = status === "pending" || status === "promoted" || status === "purged" || status === "all" ? status : "all";
     res.json({ status: "SUCCESS", items: listQuarantineItems(validStatus) });
   });
-  router.post("/quarantine/:id/promote", requireAuthOrTrialSession, standardJson, (req, res) => {
+  router.post("/quarantine/:id/promote", requirePinOrFirebaseAdmin, standardJson, (req, res) => {
     const item = getQuarantineItemById(String(req.params.id));
     if (!item) {
       return res.status(404).json({ error: "Quarantine item not found." });
@@ -23636,6 +27985,7 @@ function createScraperPluginRouter() {
         placeholderViolations: validation.placeholderViolations
       });
     }
+    const actor = resolveAdminActor(req);
     const typedRecord = candidate;
     typedRecord.data_quality = {
       ...typedRecord.data_quality,
@@ -23647,7 +27997,7 @@ function createScraperPluginRouter() {
     item.violations = [];
     item.schema_errors = [];
     item.resolved_at = (/* @__PURE__ */ new Date()).toISOString();
-    item.resolved_by = "workbench-operator";
+    item.resolved_by = actor;
     item.promoted_record_id = record.record_id;
     updateQuarantineItem(item);
     return res.json({
@@ -23657,21 +28007,21 @@ function createScraperPluginRouter() {
       overview: getScraperOverviewStats()
     });
   });
-  router.post("/quarantine/:id/purge", requireAuthOrTrialSession, (req, res) => {
+  router.post("/quarantine/:id/purge", requirePinOrFirebaseAdmin, (req, res) => {
     const item = getQuarantineItemById(String(req.params.id));
     if (!item) {
       return res.status(404).json({ error: "Quarantine item not found." });
     }
     item.status = "purged";
     item.resolved_at = (/* @__PURE__ */ new Date()).toISOString();
-    item.resolved_by = "workbench-operator";
+    item.resolved_by = resolveAdminActor(req);
     updateQuarantineItem(item);
     return res.json({ status: "SUCCESS", item, overview: getScraperOverviewStats() });
   });
-  router.get("/conflicts", (_req, res) => {
+  router.get("/conflicts", requireAuthOrTrialSession, (_req, res) => {
     res.json({ status: "SUCCESS", conflicts: listSpecConflicts() });
   });
-  router.post("/conflicts/:id/resolve", requireAuthOrTrialSession, standardJson, (req, res) => {
+  router.post("/conflicts/:id/resolve", requirePinOrFirebaseAdmin, standardJson, (req, res) => {
     const resolution = req.body?.resolution;
     if (resolution !== "resolved_keep_existing" && resolution !== "resolved_use_incoming") {
       return res.status(400).json({
@@ -23688,11 +28038,11 @@ function createScraperPluginRouter() {
       overview: getScraperOverviewStats()
     });
   });
-  router.get("/csv/tree", (_req, res) => {
+  router.get("/csv/tree", requireAuthOrTrialSession, (_req, res) => {
     const compiled = compileCsvDatabaseInMemory(listScraperRecords());
     res.json({ status: "SUCCESS", tree: compiled.tree });
   });
-  router.get("/csv/preview", (req, res) => {
+  router.get("/csv/preview", requireAuthOrTrialSession, (req, res) => {
     const relPath = typeof req.query.path === "string" ? req.query.path.trim() : "";
     const preview = previewCompiledCsvFile(listScraperRecords(), relPath, 50);
     if (!preview) {
@@ -23700,7 +28050,7 @@ function createScraperPluginRouter() {
     }
     return res.json({ status: "SUCCESS", preview });
   });
-  router.get("/csv/download-zip", async (_req, res) => {
+  router.get("/csv/download-zip", requireAuthOrTrialSession, async (_req, res) => {
     try {
       const zipBuffer = await buildCompiledCsvZipBuffer(listScraperRecords());
       const dateSlug = (/* @__PURE__ */ new Date()).toISOString().slice(0, 10);
@@ -24516,9 +28866,9 @@ async function fetchVehicleMakesAndWmiViaNhtsa(params) {
 
 // src/server/services/licenseService.ts
 import crypto4 from "node:crypto";
-import fs4 from "node:fs";
+import fs5 from "node:fs";
 import os2 from "node:os";
-import path5 from "node:path";
+import path6 from "node:path";
 
 // src/server/services/adminMasterPinService.ts
 import crypto3 from "node:crypto";
@@ -24976,25 +29326,25 @@ var isStoreLoaded = false;
 function resolveDurableDataDir2() {
   const envDir = (process.env.VECL_DATA_DIR || "").trim();
   if (envDir) {
-    return path5.resolve(envDir);
+    return path6.resolve(envDir);
   }
   if (process.env.VERCEL === "1") {
-    return path5.join(os2.tmpdir(), "autoelectric-lab-pro-data");
+    return path6.join(os2.tmpdir(), "autoelectric-lab-pro-data");
   }
-  return path5.resolve(process.cwd(), ".data");
+  return path6.resolve(process.cwd(), ".data");
 }
 function resolveLicenseStoreFilePath() {
   if (customStoreFilePath) {
     return customStoreFilePath;
   }
   if (process.env.VECL_LICENSE_STORE_PATH && process.env.VECL_LICENSE_STORE_PATH.trim()) {
-    return path5.resolve(process.env.VECL_LICENSE_STORE_PATH.trim());
+    return path6.resolve(process.env.VECL_LICENSE_STORE_PATH.trim());
   }
-  return path5.join(resolveDurableDataDir2(), "vecl-licenses.store.json");
+  return path6.join(resolveDurableDataDir2(), "vecl-licenses.store.json");
 }
 function resolveHmacKeyFilePath2() {
-  const storeDir = path5.dirname(resolveLicenseStoreFilePath());
-  return path5.join(storeDir, "vecl-license-hmac.key");
+  const storeDir = path6.dirname(resolveLicenseStoreFilePath());
+  return path6.join(storeDir, "vecl-license-hmac.key");
 }
 function getHmacSecret2() {
   const envSecret = (process.env.VECL_LICENSE_HMAC_SECRET || "").trim();
@@ -25014,18 +29364,18 @@ function getHmacSecret2() {
   }
   try {
     const keyPath = resolveHmacKeyFilePath2();
-    if (fs4.existsSync(keyPath)) {
-      const existing = fs4.readFileSync(keyPath, "utf8").trim();
+    if (fs5.existsSync(keyPath)) {
+      const existing = fs5.readFileSync(keyPath, "utf8").trim();
       if (existing.length >= 64) {
         cachedGeneratedHmacSecret = existing;
         return existing;
       }
     }
-    fs4.mkdirSync(path5.dirname(keyPath), { recursive: true });
+    fs5.mkdirSync(path6.dirname(keyPath), { recursive: true });
     const generated = crypto4.randomBytes(32).toString("hex");
     const tmpKeyPath = `${keyPath}.${process.pid}.tmp`;
-    fs4.writeFileSync(tmpKeyPath, generated, { encoding: "utf8", mode: 384 });
-    fs4.renameSync(tmpKeyPath, keyPath);
+    fs5.writeFileSync(tmpKeyPath, generated, { encoding: "utf8", mode: 384 });
+    fs5.renameSync(tmpKeyPath, keyPath);
     cachedGeneratedHmacSecret = generated;
     return generated;
   } catch {
@@ -25038,7 +29388,7 @@ function getHmacSecret2() {
 function persistLicenseStoreToDisk() {
   try {
     const filePath = resolveLicenseStoreFilePath();
-    fs4.mkdirSync(path5.dirname(filePath), { recursive: true });
+    fs5.mkdirSync(path6.dirname(filePath), { recursive: true });
     const payload = {
       schemaVersion: 1,
       updatedAtMs: Date.now(),
@@ -25047,11 +29397,11 @@ function persistLicenseStoreToDisk() {
       verifiedAdminUids: Array.from(verifiedAdminUids.values())
     };
     const tmpPath = `${filePath}.${process.pid}.${Date.now()}.tmp`;
-    fs4.writeFileSync(tmpPath, JSON.stringify(payload, null, 2), {
+    fs5.writeFileSync(tmpPath, JSON.stringify(payload, null, 2), {
       encoding: "utf8",
       mode: 384
     });
-    fs4.renameSync(tmpPath, filePath);
+    fs5.renameSync(tmpPath, filePath);
   } catch (err) {
     console.warn("[LicenseService] Durable store write warning:", err);
   }
@@ -25062,11 +29412,11 @@ function reloadLicenseStoreFromDisk() {
   licenseIdByCodeHash.clear();
   activeLicenseIdByUid.clear();
   isStoreLoaded = true;
-  if (!fs4.existsSync(filePath)) {
+  if (!fs5.existsSync(filePath)) {
     return { loadedLicenses: 0, storeFilePath: filePath };
   }
   try {
-    const raw = fs4.readFileSync(filePath, "utf8");
+    const raw = fs5.readFileSync(filePath, "utf8");
     const parsed = JSON.parse(raw);
     if (Array.isArray(parsed.licenses)) {
       for (const rec of parsed.licenses) {
@@ -25507,9 +29857,9 @@ function requireActiveLicense(req, res, next) {
 
 // src/server/services/offlineLicenseCrypto.ts
 import crypto5 from "node:crypto";
-import fs5 from "node:fs";
+import fs6 from "node:fs";
 import os3 from "node:os";
-import path6 from "node:path";
+import path7 from "node:path";
 var cachedServerKeys = null;
 var issuedLedger = [];
 var customOfflineDataDir = null;
@@ -25520,27 +29870,27 @@ function resolveOfflineDataDir() {
   }
   const envDir = (process.env.VECL_DATA_DIR || "").trim();
   if (envDir) {
-    return path6.resolve(envDir);
+    return path7.resolve(envDir);
   }
   if (process.env.VERCEL === "1") {
-    return path6.join(os3.tmpdir(), "autoelectric-lab-pro-data");
+    return path7.join(os3.tmpdir(), "autoelectric-lab-pro-data");
   }
-  return path6.resolve(process.cwd(), ".data");
+  return path7.resolve(process.cwd(), ".data");
 }
 function resolveSigningKeyFilePath() {
-  return path6.join(resolveOfflineDataDir(), "aelp-offline-signing-key.jwk");
+  return path7.join(resolveOfflineDataDir(), "aelp-offline-signing-key.jwk");
 }
 function resolveOfflineLedgerFilePath() {
-  return path6.join(resolveOfflineDataDir(), "aelp-offline-licenses.store.json");
+  return path7.join(resolveOfflineDataDir(), "aelp-offline-licenses.store.json");
 }
 function ensureLedgerLoaded() {
   if (isLedgerLoaded) return;
   isLedgerLoaded = true;
   issuedLedger.length = 0;
   const ledgerPath = resolveOfflineLedgerFilePath();
-  if (!fs5.existsSync(ledgerPath)) return;
+  if (!fs6.existsSync(ledgerPath)) return;
   try {
-    const raw = fs5.readFileSync(ledgerPath, "utf8");
+    const raw = fs6.readFileSync(ledgerPath, "utf8");
     const parsed = JSON.parse(raw);
     if (Array.isArray(parsed.issuedLedger)) {
       for (const item of parsed.issuedLedger.slice(0, 200)) {
@@ -25556,18 +29906,18 @@ function ensureLedgerLoaded() {
 function persistLedgerToDisk() {
   try {
     const ledgerPath = resolveOfflineLedgerFilePath();
-    fs5.mkdirSync(path6.dirname(ledgerPath), { recursive: true });
+    fs6.mkdirSync(path7.dirname(ledgerPath), { recursive: true });
     const payload = {
       schemaVersion: 1,
       updatedAtMs: Date.now(),
       issuedLedger: issuedLedger.slice(0, 200)
     };
     const tmpPath = `${ledgerPath}.${process.pid}.${Date.now()}.tmp`;
-    fs5.writeFileSync(tmpPath, JSON.stringify(payload, null, 2), {
+    fs6.writeFileSync(tmpPath, JSON.stringify(payload, null, 2), {
       encoding: "utf8",
       mode: 384
     });
-    fs5.renameSync(tmpPath, ledgerPath);
+    fs6.renameSync(tmpPath, ledgerPath);
   } catch (err) {
     console.warn("[OfflineLicenseCrypto] Durable ledger write warning:", err);
   }
@@ -25609,8 +29959,8 @@ function getOrInitializeServerSigningKeys() {
   }
   const keyFilePath = resolveSigningKeyFilePath();
   try {
-    if (fs5.existsSync(keyFilePath)) {
-      const storedJwk = JSON.parse(fs5.readFileSync(keyFilePath, "utf8"));
+    if (fs6.existsSync(keyFilePath)) {
+      const storedJwk = JSON.parse(fs6.readFileSync(keyFilePath, "utf8"));
       const privateKey2 = crypto5.createPrivateKey({ key: storedJwk, format: "jwk" });
       const publicKey2 = crypto5.createPublicKey(privateKey2);
       const publicKeyJwk2 = publicKey2.export({ format: "jwk" });
@@ -25625,13 +29975,13 @@ function getOrInitializeServerSigningKeys() {
   const publicKeyJwk = publicKey.export({ format: "jwk" });
   try {
     const privateKeyJwk = privateKey.export({ format: "jwk" });
-    fs5.mkdirSync(path6.dirname(keyFilePath), { recursive: true });
+    fs6.mkdirSync(path7.dirname(keyFilePath), { recursive: true });
     const tmpKeyPath = `${keyFilePath}.${process.pid}.tmp`;
-    fs5.writeFileSync(tmpKeyPath, JSON.stringify(privateKeyJwk), {
+    fs6.writeFileSync(tmpKeyPath, JSON.stringify(privateKeyJwk), {
       encoding: "utf8",
       mode: 384
     });
-    fs5.renameSync(tmpKeyPath, keyFilePath);
+    fs6.renameSync(tmpKeyPath, keyFilePath);
   } catch {
   }
   cachedServerKeys = { privateKey, publicKeyJwk };
@@ -26868,6 +31218,7 @@ function buildStepTutorialSubtitles(spec, narrationStyle, durationSec = 6) {
 
 // src/server/createApiApp.ts
 function createAutoelectricApiApp() {
+  registerVerifiedAdminUidChecker(isVerifiedAdminUser);
   const app2 = express2();
   app2.disable("x-powered-by");
   app2.set("trust proxy", 1);
@@ -27260,40 +31611,6 @@ function createAutoelectricApiApp() {
       }
     }
   );
-  const requirePinOrFirebaseAdmin = async (req, res, next) => {
-    const authHeader = req.headers.authorization;
-    if (!authHeader || typeof authHeader !== "string" || !authHeader.startsWith("Bearer ")) {
-      return res.status(401).json({
-        error: "Administrator authentication required. Unlock with the Master Admin PIN.",
-        code: "AUTH_REQUIRED"
-      });
-    }
-    const token = authHeader.slice("Bearer ".length).trim();
-    if (!token) {
-      return res.status(401).json({
-        error: "Administrator authentication required. Unlock with the Master Admin PIN.",
-        code: "AUTH_REQUIRED"
-      });
-    }
-    if (token.startsWith("vecl_admin_v1.")) {
-      const check = verifyAdminSessionToken(token);
-      if (!check.valid) {
-        const status = check.code === "LICENSE_HMAC_SECRET_MISSING_OR_WEAK" ? 503 : 401;
-        return res.status(status).json({
-          error: check.error || "Admin session token invalid or expired.",
-          code: check.code || "INVALID_TOKEN"
-        });
-      }
-      req.isPinAdmin = true;
-      req.authUser = { uid: "pin-admin:master", email: null, emailVerified: true };
-      next();
-      return;
-    }
-    return res.status(401).json({
-      error: "Master Admin PIN authentication is required for administrator endpoints.",
-      code: "INVALID_TOKEN"
-    });
-  };
   const TRIAL_SESSION_COOKIE_NAME = "vecl_trial_session";
   const readCookieValue = (req, name) => {
     const rawCookie = req.headers.cookie;
@@ -27658,10 +31975,6 @@ function createAutoelectricApiApp() {
       });
     }
   );
-  const resolveAdminActor = (req) => {
-    if (req.isPinAdmin) return "Master Admin";
-    return "Admin";
-  };
   app2.get("/api/autoelectric/trial/admin/list", requirePinOrFirebaseAdmin, (_req, res) => {
     const snapshot = getAdminTrialAuditSnapshot();
     return res.json({
@@ -27887,6 +32200,18 @@ Execute Google Search Grounding to retrieve ${isFuseRelayContext ? "StartMyCar f
           process.env.GEMINI_SEARCH_MODEL,
           "gemini-4-hydrogen"
         );
+        const searchGatewayCheck = evaluateUnifiedGatewayExecution({
+          modelId: preferredSearchModel,
+          prompt: `${query.trim()} ${cleanNotes}`,
+          actor: req.authUser?.uid || "technician"
+        });
+        if (!searchGatewayCheck.allowed) {
+          return res.status(searchGatewayCheck.statusCode).json({
+            error: searchGatewayCheck.error,
+            code: searchGatewayCheck.code,
+            fallbackToLocalAi: searchGatewayCheck.fallbackToLocalAi
+          });
+        }
         const plan = selectFreeTierRoutes(preferredSearchModel, ["gemini-3.1-flash-lite"]);
         if (plan.allInCooldown || plan.candidates.length === 0) {
           res.setHeader("Retry-After", String(plan.earliestRetryAfterSec || 30));
@@ -28001,6 +32326,12 @@ Execute Google Search Grounding to retrieve ${isFuseRelayContext ? "StartMyCar f
           return null;
         }).filter((s) => s !== null);
         const reroutedFrom = plan.switchedFromEndpointId || (attemptedModels.length > 1 ? attemptedModels[0] : void 0);
+        recordUnifiedGatewayOutcome({
+          modelId: usedRoute.model,
+          actor: req.authUser?.uid || "technician",
+          outcome: "ALLOWED",
+          detail: `Grounded search succeeded (${usedRoute.keyId}).`
+        });
         res.json({
           status: "SUCCESS",
           answer: response.text || "No diagnostic response generated.",
@@ -28091,18 +32422,18 @@ Execute Google Search Grounding to retrieve ${isFuseRelayContext ? "StartMyCar f
           ].filter(Boolean).join("\n");
         } else if (role === "DEEP_REASONING") {
           targetModel = "gemini-4-hydrogen";
-          thinkingLevel = ThinkingLevel2.HIGH;
+          thinkingLevel = ThinkingLevel4.HIGH;
           roleInstruction = "You are a Senior Automotive Electronics Research Scientist and Deep Root-Cause Diagnostic Specialist. Analyze electrical schematics, semiconductor failures, inductive transient spikes, ground loops, and CAN bus bus-off errors with deep mathematical and physical rigor. Explain physical mechanisms and exact failure modes. Never invent OEM pinouts or wire colors.";
         } else if (role === "COMPLEX_INTERACTIVE") {
           targetModel = "gemini-4-hydrogen";
-          thinkingLevel = ThinkingLevel2.MEDIUM;
+          thinkingLevel = ThinkingLevel4.MEDIUM;
           roleInstruction = "You are an Interactive ECU Bench Testing Specialist. Guide the technician step-by-step through interactive multimeter measurements, oscilloscope probing, pin voltage checks, and safe isolation testing on automotive ECUs. Never invent OEM pinouts or wire colors.";
         } else if (role === "FAST") {
           targetModel = "gemini-3.1-flash-lite";
           roleInstruction = "You are a High-Speed Automotive Bench Assistant. Give concise, direct, rapid diagnostic checks, general sensor test methods, and safety precautions with zero fluff. Never invent OEM pin numbers.";
         } else {
           targetModel = "gemini-4-hydrogen";
-          thinkingLevel = ThinkingLevel2.LOW;
+          thinkingLevel = ThinkingLevel4.LOW;
           roleInstruction = "You are a Master Automotive Electronics Engineer and ECU Bench Testing Instructor. Provide professional, physically accurate automotive diagnostics. Specify DC volts, Ohms, and waveform signatures. Never invent fake pin numbers.";
         }
         const rawBenchContext = typeof benchContext === "string" ? benchContext.trim().slice(0, 4e3) : "";
@@ -28122,6 +32453,18 @@ ${scrubbedKnowledge.sanitizedText}`
           );
         }
         const systemText = systemParts.join("\n\n");
+        const chatGatewayCheck = evaluateUnifiedGatewayExecution({
+          modelId: targetModel,
+          prompt: formattedContents.map((c) => c.parts[0]?.text || "").join("\n"),
+          actor: req.authUser?.uid || "technician"
+        });
+        if (!chatGatewayCheck.allowed) {
+          return res.status(chatGatewayCheck.statusCode).json({
+            error: chatGatewayCheck.error,
+            code: chatGatewayCheck.code,
+            fallbackToLocalAi: chatGatewayCheck.fallbackToLocalAi
+          });
+        }
         const plan = isVoiceInteractive ? selectVoiceSdkPriorityRoutes() : selectFreeTierRoutes(targetModel, [
           "gemini-4-hydrogen",
           "gemini-3.1-flash-lite"
@@ -28282,6 +32625,12 @@ ${scrubbedKnowledge.sanitizedText}`
         }
         const reroutedFrom = plan.switchedFromEndpointId || (attemptedModels.length > 1 ? attemptedModels[0] : void 0);
         const switchedKeyFrom = plan.switchedFromKeyId || (attemptedKeyIds.length > 1 ? attemptedKeyIds[0] : void 0);
+        recordUnifiedGatewayOutcome({
+          modelId: usedRoute.model,
+          actor: req.authUser?.uid || "technician",
+          outcome: "ALLOWED",
+          detail: `Gemini chat succeeded (${usedRoute.keyId}).`
+        });
         return res.json({
           status: "SUCCESS",
           reply: response.text,
@@ -28362,6 +32711,18 @@ ${scrubbedKnowledge.sanitizedText}`
             code: "MISSING_API_KEY"
           });
         }
+        const audioGatewayCheck = evaluateUnifiedGatewayExecution({
+          modelId: "gemini-3.5-transcribe",
+          prompt: "audio-transcription",
+          actor: req.authUser?.uid || "technician"
+        });
+        if (!audioGatewayCheck.allowed) {
+          return res.status(audioGatewayCheck.statusCode).json({
+            error: audioGatewayCheck.error,
+            code: audioGatewayCheck.code,
+            fallbackToLocalAi: audioGatewayCheck.fallbackToLocalAi
+          });
+        }
         const plan = selectFreeTierRoutes("gemini-3.5-transcribe", []);
         const selectedRoute = plan.selected;
         if (plan.allInCooldown || !selectedRoute || !selectedRoute.apiKey) {
@@ -28406,6 +32767,12 @@ ${scrubbedKnowledge.sanitizedText}`
             })
           ]);
           recordRouteSuccess(selectedRoute, response.usageMetadata?.totalTokenCount);
+          recordUnifiedGatewayOutcome({
+            modelId: "gemini-3.5-transcribe",
+            actor: req.authUser?.uid || "technician",
+            outcome: "ALLOWED",
+            detail: `Audio transcription succeeded (${selectedRoute.keyId}).`
+          });
           const transcription = response.text || "";
           return res.json({
             status: "SUCCESS",
@@ -28458,6 +32825,19 @@ ${scrubbedKnowledge.sanitizedText}`
             code: "MISSING_API_KEY"
           });
         }
+        const rawMapsPrompt = cleanLocation ? `${cleanQuery} in or near ${cleanLocation}` : cleanQuery;
+        const mapsGatewayCheck = evaluateUnifiedGatewayExecution({
+          modelId: "gemini-4-hydrogen",
+          prompt: rawMapsPrompt,
+          actor: req.authUser?.uid || "technician"
+        });
+        if (!mapsGatewayCheck.allowed) {
+          return res.status(mapsGatewayCheck.statusCode).json({
+            error: mapsGatewayCheck.error,
+            code: mapsGatewayCheck.code,
+            fallbackToLocalAi: mapsGatewayCheck.fallbackToLocalAi
+          });
+        }
         const plan = selectFreeTierRoutes("gemini-4-hydrogen", []);
         const selectedRoute = plan.selected;
         if (plan.allInCooldown || !selectedRoute || !selectedRoute.apiKey) {
@@ -28470,7 +32850,7 @@ ${scrubbedKnowledge.sanitizedText}`
         }
         recordRouteAttemptStart(selectedRoute);
         const ai = getGeminiClientForApiKey(selectedRoute.apiKey);
-        const prompt = cleanLocation ? `${cleanQuery} in or near ${cleanLocation}` : cleanQuery;
+        const prompt = mapsGatewayCheck.sanitizedPrompt || rawMapsPrompt;
         try {
           const interaction = await ai.interactions.create(
             {
@@ -28481,6 +32861,12 @@ ${scrubbedKnowledge.sanitizedText}`
             { timeout: 45e3 }
           );
           recordRouteSuccess(selectedRoute);
+          recordUnifiedGatewayOutcome({
+            modelId: "gemini-4-hydrogen",
+            actor: req.authUser?.uid || "technician",
+            outcome: "ALLOWED",
+            detail: `Maps grounding succeeded (${selectedRoute.keyId}).`
+          });
           const answer = interaction.output_text || "No location results found.";
           return res.json({
             status: "SUCCESS",
@@ -28667,10 +33053,33 @@ ${scrubbedKnowledge.sanitizedText}`
         const grounded = buildGroundedStepSpec(labModule, labStep, cleanPins);
         const subtitles = buildStepTutorialSubtitles(grounded, narrationStyle, durationSec);
         const prompt = buildStepTutorialPrompt(grounded, narrationStyle, durationSec);
+        if (isCloudShutoffActive()) {
+          return res.status(503).json({
+            error: "Cloud AI shutoff is active. Using interactive animated schematic fallback.",
+            code: "CLOUD_SHUTOFF_ACTIVE",
+            fallbackToLocalAi: true,
+            grounded,
+            subtitles
+          });
+        }
         if (!hasConfiguredGeminiKeys()) {
           return res.status(503).json({
             error: "Gemini API Key is not configured. Using interactive animated schematic fallback.",
             code: "MISSING_API_KEY",
+            grounded,
+            subtitles
+          });
+        }
+        const videoGatewayCheck = evaluateUnifiedGatewayExecution({
+          modelId: "gemini-omni-1.2-flash",
+          prompt,
+          actor: req.authUser?.uid || "technician"
+        });
+        if (!videoGatewayCheck.allowed) {
+          return res.status(videoGatewayCheck.statusCode).json({
+            error: videoGatewayCheck.error,
+            code: videoGatewayCheck.code,
+            fallbackToLocalAi: true,
             grounded,
             subtitles
           });
@@ -28856,6 +33265,18 @@ ${scrubbedBench.sanitizedText}` : "",
 ${scrubbedKnowledge.sanitizedText}` : ""
         ].filter(Boolean).join("\n\n");
         const voiceCascade = resolveVoicePriorityModelCascade();
+        const voiceGatewayCheck = evaluateUnifiedGatewayExecution({
+          modelId: voiceCascade[0] || "gemini-2.5-flash",
+          prompt: cleanSpeech,
+          actor: req.authUser?.uid || "technician"
+        });
+        if (!voiceGatewayCheck.allowed) {
+          return res.status(voiceGatewayCheck.statusCode).json({
+            error: voiceGatewayCheck.error,
+            code: voiceGatewayCheck.code,
+            fallbackToLocalAi: voiceGatewayCheck.fallbackToLocalAi
+          });
+        }
         const plan = selectVoiceSdkPriorityRoutes();
         if (plan.allInCooldown || plan.candidates.length === 0) {
           res.setHeader("Retry-After", String(plan.earliestRetryAfterSec || 30));
@@ -28958,6 +33379,12 @@ ${scrubbedKnowledge.sanitizedText}` : ""
             allFreeTiersExhausted: lastClassified.statusCode === 429
           });
         }
+        recordUnifiedGatewayOutcome({
+          modelId: usedRoute.model,
+          actor: req.authUser?.uid || "technician",
+          outcome: "ALLOWED",
+          detail: `Live voice readout succeeded (${usedRoute.keyId}).`
+        });
         return res.json({
           status: "SUCCESS",
           reply: voiceReply.trim(),

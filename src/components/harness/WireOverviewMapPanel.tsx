@@ -43,9 +43,9 @@ export interface WireOverviewMapPanelProps {
 }
 
 const GROUP_BADGE: Record<WireOverviewEntry['sourceGroup'], { text: string; cls: string }> = {
-  ECU: { text: 'ECU', cls: 'border-amber-700/70 bg-amber-950/50 text-amber-300' },
-  COMPONENT: { text: 'CMP', cls: 'border-cyan-700/70 bg-cyan-950/50 text-cyan-300' },
-  RAIL: { text: 'RAIL', cls: 'border-slate-600/80 bg-slate-900/70 text-slate-300' },
+  ECU: { text: 'ECU', cls: 'border-[#B58A58]/70 bg-[#B58A58]/15 text-[#E8C587]' },
+  COMPONENT: { text: 'CMP', cls: 'border-[#6D9FC4]/70 bg-[#6D9FC4]/15 text-[#6D9FC4]' },
+  RAIL: { text: 'RAIL', cls: 'border-[#384550] bg-[#18222C] text-[#AEB9C4]' },
 };
 
 export const WireOverviewMapPanel: React.FC<WireOverviewMapPanelProps> = ({

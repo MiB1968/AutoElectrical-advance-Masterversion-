@@ -133,16 +133,16 @@ export const InstructorVerifierView: React.FC<InstructorVerifierViewProps> = ({
   return (
     <div
       data-testid="instructor-verifier-view"
-      className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-3"
+      className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3"
       role="dialog"
       aria-modal="true"
       aria-label="Instructor QR & SHA-256 Verification Console"
     >
-      <div className="w-full max-w-xl rounded-xl border border-amber-500/50 bg-[#070E1B] shadow-2xl overflow-hidden text-slate-100">
-        <div className="flex items-center justify-between px-4 py-3 border-b border-slate-800 bg-[#0B1528]">
+      <div className="w-full max-w-xl rounded-xl border border-[#384550] bg-[#111820] shadow-2xl overflow-hidden text-[#F0F0ED]">
+        <div className="flex items-center justify-between px-4 py-3 border-b border-[#384550] bg-[#18222C]">
           <div className="flex items-center gap-2">
-            <ShieldCheck className="w-4 h-4 text-amber-400" />
-            <h2 className="font-hud text-sm font-bold">
+            <ShieldCheck className="w-4 h-4 text-[#B58A58]" />
+            <h2 className="font-hud text-sm font-bold text-[#F0F0ED]">
               Instructor QR &amp; SHA-256 PDF Verifier
             </h2>
           </div>
@@ -152,7 +152,7 @@ export const InstructorVerifierView: React.FC<InstructorVerifierViewProps> = ({
               stopCamera();
               onClose();
             }}
-            className="p-1 rounded border border-slate-700 bg-slate-900 hover:bg-slate-800 text-slate-300 cursor-pointer"
+            className="p-1 rounded border border-[#384550] bg-[#202B35] hover:bg-[#303D48] text-[#AEB9C4] hover:text-[#F0F0ED] cursor-pointer"
             aria-label="Close Instructor Verifier"
           >
             <X className="w-4 h-4" />
@@ -161,13 +161,13 @@ export const InstructorVerifierView: React.FC<InstructorVerifierViewProps> = ({
 
         {!isAdminUnlocked ? (
           <div className="p-6 text-center space-y-3">
-            <div className="mx-auto w-11 h-11 rounded-full border border-amber-500/60 bg-amber-950/50 flex items-center justify-center">
-              <Lock className="w-5 h-5 text-amber-300" />
+            <div className="mx-auto w-11 h-11 rounded-full border border-[#D2A052]/55 bg-[#D2A052]/12 flex items-center justify-center">
+              <Lock className="w-5 h-5 text-[#D2A052]" />
             </div>
-            <h3 className="font-hud text-sm font-bold text-amber-200">
+            <h3 className="font-hud text-sm font-bold text-[#E4BA75]">
               Master Admin PIN Required
             </h3>
-            <p className="text-xs text-slate-400 max-w-md mx-auto">
+            <p className="text-xs text-[#AEB9C4] max-w-md mx-auto">
               Instructor cryptographic verification is locked behind the Master Admin PIN to preserve institutional integrity.
             </p>
             <button
@@ -186,11 +186,11 @@ export const InstructorVerifierView: React.FC<InstructorVerifierViewProps> = ({
                 onClick={() => setActiveTab('PASTE')}
                 className={`flex-1 py-1.5 rounded-md border font-mono text-[11px] font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer ${
                   activeTab === 'PASTE'
-                    ? 'border-cyan-400 bg-cyan-500/20 text-cyan-100'
-                    : 'border-slate-700 bg-slate-900 text-slate-400'
+                    ? 'border-[#B58A58] bg-[#263440] text-[#F0F0ED]'
+                    : 'border-[#384550] bg-[#202B35] text-[#8795A2] hover:text-[#F0F0ED]'
                 }`}
               >
-                <ClipboardCheck className="w-3.5 h-3.5" />
+                <ClipboardCheck className="w-3.5 h-3.5 text-[#B58A58]" />
                 <span>Paste Hash / QR Payload</span>
               </button>
               <button
@@ -198,22 +198,22 @@ export const InstructorVerifierView: React.FC<InstructorVerifierViewProps> = ({
                 onClick={() => setActiveTab('CAMERA')}
                 className={`flex-1 py-1.5 rounded-md border font-mono text-[11px] font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer ${
                   activeTab === 'CAMERA'
-                    ? 'border-cyan-400 bg-cyan-500/20 text-cyan-100'
-                    : 'border-slate-700 bg-slate-900 text-slate-400'
+                    ? 'border-[#B58A58] bg-[#263440] text-[#F0F0ED]'
+                    : 'border-[#384550] bg-[#202B35] text-[#8795A2] hover:text-[#F0F0ED]'
                 }`}
               >
-                <Camera className="w-3.5 h-3.5" />
+                <Camera className="w-3.5 h-3.5 text-[#B8C1CA]" />
                 <span>Live Camera QR Scanner</span>
               </button>
             </div>
 
             {activeTab === 'CAMERA' ? (
               <div className="space-y-2">
-                <div className="rounded-lg overflow-hidden border border-slate-700 bg-black aspect-video flex items-center justify-center">
+                <div className="rounded-lg overflow-hidden border border-[#384550] bg-black aspect-video flex items-center justify-center">
                   <video ref={videoRef} className="w-full h-full object-cover" muted playsInline />
                 </div>
                 {cameraNotice && (
-                  <p className="text-[11px] font-mono text-amber-300">{cameraNotice}</p>
+                  <p className="text-[11px] font-mono text-[#E4BA75]">{cameraNotice}</p>
                 )}
               </div>
             ) : (
@@ -223,12 +223,12 @@ export const InstructorVerifierView: React.FC<InstructorVerifierViewProps> = ({
                   value={rawInput}
                   onChange={(e) => setRawInput(e.target.value)}
                   placeholder="Paste AELP1|... QR token or 64-character SHA-256 hex digest from student exam PDF"
-                  className="w-full rounded-md border border-slate-700 bg-slate-950 p-2.5 font-mono text-[11px] text-slate-100 placeholder-slate-500 focus:border-cyan-400 focus:outline-none"
+                  className="w-full rounded-md border border-[#384550] bg-[#18222C] p-2.5 font-mono text-[11px] text-[#F0F0ED] placeholder-[#8795A2] focus:border-[#B58A58] focus:outline-none"
                 />
                 <button
                   type="submit"
                   disabled={isVerifying || !rawInput.trim()}
-                  className="w-full py-2 rounded-md border border-cyan-500/70 bg-cyan-600/30 hover:bg-cyan-500/40 disabled:opacity-50 font-mono text-xs font-semibold text-cyan-100 cursor-pointer"
+                  className="w-full py-2 rounded-md border border-[#B58A58] bg-[#B58A58] hover:bg-[#C39866] disabled:opacity-50 font-mono text-xs font-bold text-[#111820] cursor-pointer"
                 >
                   {isVerifying ? 'Recomputing SHA-256 Digest...' : 'Verify Session Authenticity'}
                 </button>
@@ -241,40 +241,40 @@ export const InstructorVerifierView: React.FC<InstructorVerifierViewProps> = ({
                 data-verification-badge={outcome.badge}
                 className={`rounded-lg border p-3.5 space-y-2 ${
                   outcome.valid
-                    ? 'border-emerald-500/70 bg-emerald-950/40'
-                    : 'border-rose-500/75 bg-rose-950/45'
+                    ? 'border-[#4D9A78]/65 bg-[#4D9A78]/12'
+                    : 'border-[#CF6464]/65 bg-[#CF6464]/12'
                 }`}
               >
                 <div className="flex items-center gap-2 font-hud text-xs font-bold">
                   {outcome.valid ? (
                     <>
-                      <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-                      <span className="text-emerald-200">VERIFIED GENUINE SESSION</span>
+                      <CheckCircle2 className="w-4 h-4 text-[#4D9A78] shrink-0" />
+                      <span className="text-[#7BC4A3]">VERIFIED GENUINE SESSION</span>
                     </>
                   ) : (
                     <>
-                      <ShieldAlert className="w-4 h-4 text-rose-400 shrink-0" />
-                      <span className="text-rose-200">TAMPERED / INVALID SIGNATURE</span>
+                      <ShieldAlert className="w-4 h-4 text-[#CF6464] shrink-0" />
+                      <span className="text-[#E59292]">TAMPERED / INVALID SIGNATURE</span>
                     </>
                   )}
                 </div>
 
-                <p className="text-[11px] text-slate-200">
+                <p className="text-[11px] text-[#F0F0ED]">
                   {lang === 'TL' ? outcome.messageTaglish : outcome.messageEnglish}
                 </p>
 
                 {outcome.payload && (
-                  <div className="rounded border border-slate-800 bg-slate-950/80 p-2.5 font-mono text-[10.5px] space-y-1 text-slate-300">
+                  <div className="rounded border border-[#384550] bg-[#18222C] p-2.5 font-mono text-[10.5px] space-y-1 text-[#AEB9C4]">
                     <div>
                       Student:{' '}
-                      <strong className="text-slate-100">
+                      <strong className="text-[#F0F0ED]">
                         {outcome.payload.student.firstName} {outcome.payload.student.lastName} (
                         {outcome.payload.student.studentAccountCode})
                       </strong>
                     </div>
                     <div>
                       Module:{' '}
-                      <strong className="text-cyan-200">
+                      <strong className="text-[#96BEDD]">
                         {outcome.payload.module.exerciseCode} — {outcome.payload.module.titleTaglish}
                       </strong>
                     </div>

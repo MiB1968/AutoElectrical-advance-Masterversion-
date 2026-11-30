@@ -13,6 +13,7 @@ import {
   solveCircuit,
 } from '../../utils/circuitSolver';
 import {
+  approveKnowledgeEntry,
   clearVerifiedKnowledgeStoreForTests,
   getAllVerifiedKnowledgeEntries,
   saveVerifiedKnowledgeEntry,
@@ -435,6 +436,7 @@ async function main() {
     const cachedRows = await getAllVerifiedKnowledgeEntries();
     assert.equal(cachedRows.length, 1);
     assert.equal(cachedRows[0].sourceTier, 'HYDROGEN');
+    assert.equal(cachedRows[0].reviewStatus, 'AWAITING_REVIEW');
 
     // Verify low-confidence online answers are NOT cached
     const rejectedLowConf = await saveVerifiedKnowledgeEntry({
@@ -449,6 +451,13 @@ async function main() {
       rawAnswer: 'raw',
     });
     assert.equal(rejectedLowConf.saved, false);
+
+    // Promote staged record via verified Admin with evidence note before offline replay
+    await approveKnowledgeEntry(
+      cachedRows[0].id,
+      'Verified 1KD-FTV SCV coil resistance reference on workshop manual',
+      { actorId: 'Master Admin', role: 'PIN_ADMIN', isAdminVerified: true }
+    );
 
     // Now simulate completely offline workshop -> verify local verified cache hits cleanly
     setAiRouterOnlineTransportForTests(null, false);

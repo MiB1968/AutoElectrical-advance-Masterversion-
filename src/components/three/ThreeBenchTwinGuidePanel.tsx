@@ -420,15 +420,15 @@ export const ThreeBenchTwinGuidePanel: React.FC<ThreeBenchTwinGuidePanelProps> =
     <aside
       data-testid="three-bench-twin-guide-panel"
       aria-label="Interactive 3D Bench Twin Component Guide"
-      className="pointer-events-auto absolute top-2 sm:top-3 right-2 sm:right-3 z-10 w-[calc(100vw-1rem)] sm:w-[360px] lg:w-[385px] max-h-[calc(100%-5.5rem)] flex flex-col rounded-xl aelp-instrument-panel overflow-hidden text-[#EAF3FF]"
+      className="pointer-events-auto absolute top-2 sm:top-3 right-2 sm:right-3 z-10 w-[calc(100vw-1rem)] sm:w-[360px] lg:w-[385px] max-h-[calc(100%-5.5rem)] flex flex-col rounded-xl aelp-instrument-panel overflow-hidden text-[#F0F0ED]"
     >
       {/* Top Header + Zoom / Inspection Controls */}
-      <div className="flex items-center justify-between gap-1.5 border-b border-[#203653]/85 px-3 py-2 bg-[#080F1C]/95 shrink-0">
+      <div className="flex items-center justify-between gap-1.5 border-b border-[#384550] px-3 py-2 bg-[#18222C] shrink-0">
         <div className="min-w-0">
-          <div className="font-hud text-[11px] font-bold uppercase tracking-wider text-[#19C8F5] truncate">
+          <div className="font-hud text-[11px] font-bold uppercase tracking-wider text-[#B58A58] truncate">
             3D Bench Twin Guide
           </div>
-          <div className="font-mono text-[9px] text-[#91A4BD] truncate">
+          <div className="font-mono text-[9px] text-[#AEB9C4] truncate">
             {powerSupply.isOutputEnabled ? 'SIMULATED LIVE TELEMETRY' : 'IDLE · BENCH DE-ENERGIZED'}
           </div>
         </div>
@@ -439,7 +439,7 @@ export const ThreeBenchTwinGuidePanel: React.FC<ThreeBenchTwinGuidePanelProps> =
             onClick={() => onZoomStep(0.8)}
             title="Zoom In 3D Camera"
             aria-label="Zoom In 3D Camera"
-            className="hw-btn p-1 rounded text-[#EAF3FF] hover:text-[#19C8F5] cursor-pointer"
+            className="hw-btn p-1 rounded text-[#F0F0ED] hover:text-[#B58A58] cursor-pointer"
           >
             <ZoomIn className="h-3.5 w-3.5" />
           </button>
@@ -448,7 +448,7 @@ export const ThreeBenchTwinGuidePanel: React.FC<ThreeBenchTwinGuidePanelProps> =
             onClick={() => onZoomStep(1.25)}
             title="Zoom Out 3D Camera"
             aria-label="Zoom Out 3D Camera"
-            className="hw-btn p-1 rounded text-[#EAF3FF] hover:text-[#19C8F5] cursor-pointer"
+            className="hw-btn p-1 rounded text-[#F0F0ED] hover:text-[#B58A58] cursor-pointer"
           >
             <ZoomOut className="h-3.5 w-3.5" />
           </button>
@@ -457,7 +457,7 @@ export const ThreeBenchTwinGuidePanel: React.FC<ThreeBenchTwinGuidePanelProps> =
             onClick={() => onFocusPin3D(resolvedPinId)}
             title="Focus 3D Camera on Selected Component"
             aria-label="Focus Selected Component"
-            className="hw-btn p-1 rounded text-[#FFB020] hover:text-white cursor-pointer"
+            className="hw-btn p-1 rounded text-[#B58A58] hover:text-[#F0F0ED] cursor-pointer"
           >
             <Crosshair className="h-3.5 w-3.5" />
           </button>
@@ -466,7 +466,7 @@ export const ThreeBenchTwinGuidePanel: React.FC<ThreeBenchTwinGuidePanelProps> =
             onClick={onResetOrbit}
             title="Reset 3D Camera Orbit"
             aria-label="Reset 3D Camera Orbit"
-            className="hw-btn p-1 rounded text-[#91A4BD] hover:text-white cursor-pointer"
+            className="hw-btn p-1 rounded text-[#AEB9C4] hover:text-[#F0F0ED] cursor-pointer"
           >
             <RotateCcw className="h-3.5 w-3.5" />
           </button>
@@ -475,7 +475,7 @@ export const ThreeBenchTwinGuidePanel: React.FC<ThreeBenchTwinGuidePanelProps> =
             onClick={() => setIsOpen((v) => !v)}
             title={isOpen ? 'Collapse 3D Guide Panel' : 'Expand 3D Guide Panel'}
             aria-label={isOpen ? 'Collapse 3D Guide Panel' : 'Expand 3D Guide Panel'}
-            className="hw-btn p-1 rounded text-[#EAF3FF] cursor-pointer"
+            className="hw-btn p-1 rounded text-[#F0F0ED] cursor-pointer"
           >
             {isOpen ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
           </button>
@@ -487,15 +487,15 @@ export const ThreeBenchTwinGuidePanel: React.FC<ThreeBenchTwinGuidePanelProps> =
           {/* Explicit 3-Way Data Source Transparency Legend (Simulated vs Reference vs Hardware) */}
           <div
             data-testid="twin-simulation-transparency-strip"
-            className="grid grid-cols-3 gap-1 rounded-lg border border-[#1E314C] bg-[#060B15] p-1.5 font-mono text-[8.5px] text-center"
+            className="grid grid-cols-3 gap-1 rounded-lg border border-[#384550] bg-[#111820] p-1.5 font-mono text-[8.5px] text-center"
           >
-            <div className="rounded bg-[#0A1F18] border border-[#20D889]/35 px-1 py-0.5 text-[#86EFAC] font-bold">
+            <div className="rounded bg-[#4D9A78]/15 border border-[#4D9A78]/50 px-1 py-0.5 text-[#7BC4A3] font-bold">
               1. SIMULATED MNA
             </div>
-            <div className="rounded bg-[#0A1A2F] border border-[#19C8F5]/35 px-1 py-0.5 text-[#7EE2FF] font-bold">
+            <div className="rounded bg-[#6D9FC4]/15 border border-[#6D9FC4]/50 px-1 py-0.5 text-[#96BEDD] font-bold">
               2. VERIFIED SPEC
             </div>
-            <div className="rounded bg-[#181C26] border border-slate-600/50 px-1 py-0.5 text-slate-300 font-bold" title="No physical OBD/USB hardware attached">
+            <div className="rounded bg-[#202B35] border border-[#384550] px-1 py-0.5 text-[#AEB9C4] font-bold" title="No physical OBD/USB hardware attached">
               3. HW: VIRTUAL ONLY
             </div>
           </div>
@@ -506,7 +506,7 @@ export const ThreeBenchTwinGuidePanel: React.FC<ThreeBenchTwinGuidePanelProps> =
               type="button"
               onClick={() => handleSelectGuideByIndex(currentIdx - 1)}
               aria-label="Previous 3D Component"
-              className="hw-btn p-1.5 rounded text-[#EAF3FF] cursor-pointer shrink-0"
+              className="hw-btn p-1.5 rounded text-[#F0F0ED] cursor-pointer shrink-0"
             >
               <ChevronLeft className="h-3.5 w-3.5" />
             </button>
@@ -517,7 +517,7 @@ export const ThreeBenchTwinGuidePanel: React.FC<ThreeBenchTwinGuidePanelProps> =
                 const idx = VERIFIED_3D_BENCH_GUIDE_CATALOG.findIndex((g) => g.id === e.target.value);
                 if (idx >= 0) handleSelectGuideByIndex(idx);
               }}
-              className="min-w-0 flex-1 rounded border border-[#203653] bg-[#060B14] px-2 py-1 font-mono text-[10.5px] font-semibold text-[#EAF3FF] focus:border-[#19C8F5] focus:outline-none cursor-pointer"
+              className="min-w-0 flex-1 rounded border border-[#384550] bg-[#111820] px-2 py-1 font-mono text-[10.5px] font-semibold text-[#F0F0ED] focus:border-[#B58A58] focus:outline-none cursor-pointer"
             >
               {VERIFIED_3D_BENCH_GUIDE_CATALOG.map((item, i) => (
                 <option key={item.id} value={item.id}>
@@ -529,7 +529,7 @@ export const ThreeBenchTwinGuidePanel: React.FC<ThreeBenchTwinGuidePanelProps> =
               type="button"
               onClick={() => handleSelectGuideByIndex(currentIdx + 1)}
               aria-label="Next 3D Component"
-              className="hw-btn p-1.5 rounded text-[#EAF3FF] cursor-pointer shrink-0"
+              className="hw-btn p-1.5 rounded text-[#F0F0ED] cursor-pointer shrink-0"
             >
               <ChevronRight className="h-3.5 w-3.5" />
             </button>
@@ -538,40 +538,40 @@ export const ThreeBenchTwinGuidePanel: React.FC<ThreeBenchTwinGuidePanelProps> =
           {/* 1. Component Name & 2. System Function */}
           <div className="aelp-alloy-subpanel rounded-lg p-2.5 space-y-1">
             <div className="flex items-start justify-between gap-2">
-              <div className="font-hud text-xs font-bold text-[#F4F8FF] leading-snug">
+              <div className="font-hud text-xs font-bold text-[#F0F0ED] leading-snug">
                 {activeGuide.name}
               </div>
-              <span className="shrink-0 rounded border border-[#19C8F5]/40 bg-[#0A1E33] px-1.5 py-0.5 font-mono text-[8.5px] font-bold uppercase text-[#19C8F5]">
+              <span className="shrink-0 rounded border border-[#B58A58]/50 bg-[#202B35] px-1.5 py-0.5 font-mono text-[8.5px] font-bold uppercase text-[#B58A58]">
                 {activeGuide.category}
               </span>
             </div>
-            <p className="text-[10.5px] text-[#B8CAE2] leading-relaxed">
-              <strong className="text-[#EAF3FF]">Function:</strong> {activeGuide.functionSummary}
+            <p className="text-[10.5px] text-[#AEB9C4] leading-relaxed">
+              <strong className="text-[#F0F0ED]">Function:</strong> {activeGuide.functionSummary}
             </p>
           </div>
 
           {/* 3. Available Technical Information & Live Simulated State */}
           <div className="aelp-alloy-subpanel rounded-lg p-2.5 space-y-1.5">
             <div className="flex items-center justify-between gap-2 font-mono text-[9.5px]">
-              <span className="uppercase font-bold text-[#91A4BD]">3. Technical &amp; Live State</span>
-              <span className="font-bold tabular-nums text-[#20D889]">
+              <span className="uppercase font-bold text-[#AEB9C4]">3. Technical &amp; Live State</span>
+              <span className="font-bold tabular-nums text-[#7BC4A3]">
                 {powerSupply.isOutputEnabled && liveNodeVoltage !== null
                   ? `${liveNodeVoltage.toFixed(2)} V (SIMULATED)`
                   : '0.00 V (IDLE)'}
               </span>
             </div>
-            <p className="text-[10.5px] text-[#C5D4E8] leading-snug">{activeGuide.technicalInfo}</p>
+            <p className="text-[10.5px] text-[#AEB9C4] leading-snug">{activeGuide.technicalInfo}</p>
             <div className="grid grid-cols-2 gap-1.5 pt-0.5 font-mono text-[9.5px]">
-              <div className="rounded border border-white/10 bg-[#050911] px-2 py-1">
-                <span className="text-[#7D90AA]">Main / FP Relay:</span>{' '}
-                <strong className="text-[#EAF3FF]">
+              <div className="rounded border border-[#384550] bg-[#111820] px-2 py-1">
+                <span className="text-[#8795A2]">Main / FP Relay:</span>{' '}
+                <strong className="text-[#F0F0ED]">
                   {emsState.mainRelay.isLatched ? 'ON' : 'OFF'} /{' '}
                   {emsState.fuelPumpRelay.isLatched ? 'ON' : 'OFF'}
                 </strong>
               </div>
-              <div className="rounded border border-white/10 bg-[#050911] px-2 py-1">
-                <span className="text-[#7D90AA]">VREF / Rail:</span>{' '}
-                <strong className="text-[#EAF3FF]">
+              <div className="rounded border border-[#384550] bg-[#111820] px-2 py-1">
+                <span className="text-[#8795A2]">VREF / Rail:</span>{' '}
+                <strong className="text-[#F0F0ED]">
                   {emsState.vrefVoltageV.toFixed(2)}V / {emsState.fuelSystem.railPressureBar} bar
                 </strong>
               </div>
@@ -580,18 +580,18 @@ export const ThreeBenchTwinGuidePanel: React.FC<ThreeBenchTwinGuidePanelProps> =
 
           {/* 4. Associated Connections & 5. Verified Pinout Information */}
           <div className="aelp-alloy-subpanel rounded-lg p-2.5 space-y-1.5 font-mono text-[10px]">
-            <div className="text-[9.5px] font-bold uppercase text-[#91A4BD]">
+            <div className="text-[9.5px] font-bold uppercase text-[#AEB9C4]">
               4–5. Verified Pinout &amp; Harness Connections
             </div>
             {verifiedEcuPin && (
-              <div className="rounded border border-[#1E3350] bg-[#060C16] px-2 py-1.5">
-                <div className="font-bold text-[#19C8F5]">
+              <div className="rounded border border-[#384550] bg-[#111820] px-2 py-1.5">
+                <div className="font-bold text-[#B8C1CA]">
                   Bench Terminal #{verifiedEcuPin.pinNumber}: {verifiedEcuPin.label} ({verifiedEcuPin.category} · nom {verifiedEcuPin.nominalVoltage.toFixed(1)}V)
                 </div>
-                <div className="text-[9.5px] text-[#B8CAE2] font-sans mt-0.5">
+                <div className="text-[9.5px] text-[#AEB9C4] font-sans mt-0.5">
                   {verifiedEcuPin.description}
                 </div>
-                <div className="mt-1 text-[9px] text-[#FFB020]">
+                <div className="mt-1 text-[9px] text-[#B58A58]">
                   {selectedEcuProfileId && oemCavityInfo
                     ? `Verified OEM Cavity (${emsProfile.modelCode}): ${oemCavityInfo}`
                     : `Profile: Universal 16-Pin Bench Standard (select OEM ECU profile for vehicle-specific cavity IDs)`}
@@ -606,16 +606,16 @@ export const ThreeBenchTwinGuidePanel: React.FC<ThreeBenchTwinGuidePanelProps> =
                   return (
                     <div
                       key={w.id}
-                      className="flex items-center justify-between gap-2 rounded border border-white/10 bg-[#050911] px-2 py-1 text-[9.5px]"
+                      className="flex items-center justify-between gap-2 rounded border border-[#384550] bg-[#111820] px-2 py-1 text-[9.5px]"
                     >
                       <div className="flex items-center gap-1.5 min-w-0">
                         <span
                           className="h-2.5 w-2.5 rounded-full shrink-0 border border-white/30"
                           style={{ backgroundColor: w.color }}
                         />
-                        <span className="truncate text-[#EAF3FF]">{w.label}</span>
+                        <span className="truncate text-[#F0F0ED]">{w.label}</span>
                       </div>
-                      <span className={w.isCut ? 'text-[#F05252] font-bold' : 'text-[#91A4BD] shrink-0'}>
+                      <span className={w.isCut ? 'text-[#E59292] font-bold' : 'text-[#AEB9C4] shrink-0'}>
                         {w.isCut ? 'OPEN/CUT' : `${iMa.toFixed(0)} mA`}
                       </span>
                     </div>
@@ -623,7 +623,7 @@ export const ThreeBenchTwinGuidePanel: React.FC<ThreeBenchTwinGuidePanelProps> =
                 })}
               </div>
             ) : (
-              <div className="text-[9.5px] text-[#8899B0]">
+              <div className="text-[9.5px] text-[#8795A2]">
                 Internal 3D EMS sub-bus node — click Probe Red (+) below to measure directly.
               </div>
             )}
@@ -631,18 +631,18 @@ export const ThreeBenchTwinGuidePanel: React.FC<ThreeBenchTwinGuidePanelProps> =
 
           {/* 6. Guided Test Procedures & 7. Expected Measurement Reference */}
           <div className="aelp-alloy-subpanel rounded-lg p-2.5 space-y-1.5">
-            <div className="flex items-center gap-1.5 font-mono text-[9.5px] font-bold uppercase text-[#20D889]">
+            <div className="flex items-center gap-1.5 font-mono text-[9.5px] font-bold uppercase text-[#7BC4A3]">
               <Wrench className="h-3 w-3 shrink-0" />
               <span>6–7. Guided Test &amp; Expected Reference</span>
             </div>
-            <ol className="list-decimal pl-4 space-y-1 text-[10.5px] text-[#D4E1F4]">
+            <ol className="list-decimal pl-4 space-y-1 text-[10.5px] text-[#AEB9C4]">
               {activeGuide.testProcedures.map((step, i) => (
                 <li key={i} className="leading-snug">
                   {step}
                 </li>
               ))}
             </ol>
-            <div className="rounded border border-[#20D889]/35 bg-[#071D15] px-2 py-1.5 font-mono text-[9.5px] text-[#9BF3CB]">
+            <div className="rounded border border-[#4D9A78]/50 bg-[#4D9A78]/12 px-2 py-1.5 font-mono text-[9.5px] text-[#7BC4A3]">
               <strong>Expected Spec:</strong> {activeGuide.expectedReference}
             </div>
 
@@ -651,14 +651,14 @@ export const ThreeBenchTwinGuidePanel: React.FC<ThreeBenchTwinGuidePanelProps> =
               <button
                 type="button"
                 onClick={() => onAttachProbe('red', resolvedPinId, activeGuide.name)}
-                className="hw-btn rounded border-rose-500/60 bg-rose-950/50 py-1 font-bold text-rose-200 hover:bg-rose-900/60 cursor-pointer"
+                className="hw-btn rounded border-[#CF6464]/65 bg-[#CF6464]/15 py-1 font-bold text-[#E59292] hover:bg-[#CF6464]/25 cursor-pointer"
               >
                 Snap Red (+) Probe
               </button>
               <button
                 type="button"
                 onClick={() => onAttachProbe('black', 'ecu-pin-1', 'ECU Pin 1 GND')}
-                className="hw-btn rounded py-1 font-bold text-slate-200 hover:text-white cursor-pointer"
+                className="hw-btn rounded py-1 font-bold text-[#F0F0ED] hover:text-white cursor-pointer"
               >
                 Snap Black (-) GND
               </button>
@@ -666,13 +666,13 @@ export const ThreeBenchTwinGuidePanel: React.FC<ThreeBenchTwinGuidePanelProps> =
           </div>
 
           {/* 8. Diagnostic Troubleshooting Guidance & AI Integration */}
-          <div className="rounded-lg border border-[#F59E0B]/40 bg-[#1B1307]/90 p-2.5 space-y-1.5">
-            <div className="flex items-center gap-1.5 font-mono text-[9.5px] font-bold uppercase text-[#FCD34D]">
+          <div className="rounded-lg border border-[#D2A052]/55 bg-[#D2A052]/10 p-2.5 space-y-1.5">
+            <div className="flex items-center gap-1.5 font-mono text-[9.5px] font-bold uppercase text-[#E4BA75]">
               <AlertTriangle className="h-3 w-3 shrink-0" />
               <span>8. Troubleshooting Guidance</span>
             </div>
             {activePinFault && (
-              <div className="rounded border border-[#F05252]/60 bg-[#2A0D14] px-2 py-1 font-mono text-[9.5px] font-bold text-[#FFA8B2]">
+              <div className="rounded border border-[#CF6464]/65 bg-[#CF6464]/18 px-2 py-1 font-mono text-[9.5px] font-bold text-[#E59292]">
                 ACTIVE INJECTED FAULT: {activePinFault.faultType.replace(/_/g, ' ')}
               </div>
             )}
@@ -681,14 +681,14 @@ export const ThreeBenchTwinGuidePanel: React.FC<ThreeBenchTwinGuidePanelProps> =
                 {relatedDtcs.map((d) => (
                   <span
                     key={d.code}
-                    className="rounded border border-[#F05252]/50 bg-[#2A0D14] px-1.5 py-0.5 font-mono text-[9px] font-bold text-[#FFA8B2]"
+                    className="rounded border border-[#CF6464]/60 bg-[#CF6464]/18 px-1.5 py-0.5 font-mono text-[9px] font-bold text-[#E59292]"
                   >
                     {d.code}: {d.description}
                   </span>
                 ))}
               </div>
             )}
-            <p className="text-[10.5px] text-[#F3E3C3] leading-snug">
+            <p className="text-[10.5px] text-[#F0F0ED]/90 leading-snug">
               {activeGuide.troubleshootingGuidance}
             </p>
 
@@ -701,9 +701,9 @@ export const ThreeBenchTwinGuidePanel: React.FC<ThreeBenchTwinGuidePanelProps> =
                       `Guide me step-by-step on bench testing ${activeGuide.name} (${emsProfile.modelCode}). Expected spec: ${activeGuide.expectedReference}`
                     )
                   }
-                  className="inline-flex flex-1 items-center justify-center gap-1 rounded border border-[#19C8F5]/55 bg-[#0C2138] px-2 py-1 font-bold text-[#EAF3FF] hover:border-[#19C8F5] cursor-pointer"
+                  className="inline-flex flex-1 items-center justify-center gap-1 rounded border border-[#B58A58]/65 bg-[#202B35] px-2 py-1 font-bold text-[#F0F0ED] hover:border-[#B58A58] hover:bg-[#263440] cursor-pointer"
                 >
-                  <Bot className="h-3 w-3 text-[#19C8F5]" />
+                  <Bot className="h-3 w-3 text-[#B58A58]" />
                   <span>Ask Unified AI</span>
                 </button>
               )}
@@ -716,9 +716,9 @@ export const ThreeBenchTwinGuidePanel: React.FC<ThreeBenchTwinGuidePanelProps> =
                       relatedDtcs[0]?.code
                     )
                   }
-                  className="inline-flex items-center justify-center gap-1 rounded border border-[#203653] bg-[#08101C] px-2 py-1 font-bold text-[#CFE0F5] hover:text-white cursor-pointer"
+                  className="inline-flex items-center justify-center gap-1 rounded border border-[#384550] bg-[#18222C] px-2 py-1 font-bold text-[#AEB9C4] hover:text-[#F0F0ED] hover:border-[#4A5A67] cursor-pointer"
                 >
-                  <Globe className="h-3 w-3 text-[#20D889]" />
+                  <Globe className="h-3 w-3 text-[#4D9A78]" />
                   <span>OEM TSBs</span>
                 </button>
               )}

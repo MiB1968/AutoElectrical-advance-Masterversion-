@@ -520,3 +520,137 @@ export async function requireAuthOrTrialSession(
   }
   next();
 }
+
+const DEFAULT_PRIMARY_OWNER_ADMIN_EMAIL = 'rubenllego12@gmail.com';
+let verifiedAdminUidChecker: ((user: VerifiedFirebaseUser) => boolean) | null = null;
+
+export function registerVerifiedAdminUidChecker(
+  checker: ((user: VerifiedFirebaseUser) => boolean) | null
+): void {
+  verifiedAdminUidChecker = checker;
+}
+
+function parseCsvEnvSet(raw: string | undefined): Set<string> {
+  if (!raw || typeof raw !== 'string') return new Set();
+  return new Set(
+    raw
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean)
+  );
+}
+
+export function isVerifiedFirebaseAdminUser(user: VerifiedFirebaseUser | undefined | null): boolean {
+  if (!user || !user.emailVerified) return false;
+  const adminUids = parseCsvEnvSet(process.env.VECL_ADMIN_UIDS);
+  if (adminUids.has(user.uid)) {
+    return true;
+  }
+  const emailLower = (user.email || '').trim().toLowerCase();
+  if (emailLower) {
+    if (emailLower === DEFAULT_PRIMARY_OWNER_ADMIN_EMAIL) {
+      return true;
+    }
+    const adminEmails = parseCsvEnvSet(process.env.VECL_ADMIN_EMAILS);
+    for (const allowed of adminEmails) {
+      if (allowed.toLowerCase() === emailLower) {
+        return true;
+      }
+    }
+  }
+  if (verifiedAdminUidChecker) {
+    try {
+      return Boolean(verifiedAdminUidChecker(user));
+    } catch {
+      return false;
+    }
+  }
+  return false;
+}
+
+export function resolveAdminActor(req: AuthenticatedRequest): string {
+  if (req.isPinAdmin) return 'Master Admin';
+  if (req.authUser?.email) return `Admin (${req.authUser.email})`;
+  if (req.authUser?.uid) return `Admin (${req.authUser.uid})`;
+  return 'Admin';
+}
+
+export async function requirePinOrFirebaseAdmin(
+  req: AuthenticatedRequest,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  const authHeader = req.headers.authorization;
+  if (!authHeader || typeof authHeader !== 'string' || !authHeader.startsWith('Bearer ')) {
+    res.status(401).json({
+      error: 'Administrator authentication required. Unlock with the Master Admin PIN or Verified Admin Google account.',
+      code: 'AUTH_REQUIRED',
+    });
+    return;
+  }
+
+  const token = authHeader.slice('Bearer '.length).trim();
+  if (!token) {
+    res.status(401).json({
+      error: 'Administrator authentication required. Unlock with the Master Admin PIN or Verified Admin Google account.',
+      code: 'AUTH_REQUIRED',
+    });
+    return;
+  }
+
+  if (token.startsWith('vecl_trial_v1.')) {
+    res.status(403).json({
+      error: 'Trial PIN credentials are not authorized for Administrator governance endpoints.',
+      code: 'FORBIDDEN_ADMIN_ONLY',
+    });
+    return;
+  }
+
+  if (token.startsWith('vecl_admin_v1.')) {
+    const check = verifyAdminSessionToken(token);
+    if (!check.valid) {
+      const status = check.code === 'LICENSE_HMAC_SECRET_MISSING_OR_WEAK' ? 503 : 401;
+      res.status(status).json({
+        error: check.error || 'Admin session token invalid or expired.',
+        code: check.code || 'INVALID_TOKEN',
+      });
+      return;
+    }
+    req.isPinAdmin = true;
+    req.authUser = { uid: 'pin-admin:master', email: null, emailVerified: true };
+    next();
+    return;
+  }
+
+  try {
+    const user = await verifyFirebaseIdToken(token);
+    if (!user.emailVerified) {
+      res.status(403).json({
+        error: 'Verified Google email required to access administrator endpoints.',
+        code: 'EMAIL_NOT_VERIFIED',
+      });
+      return;
+    }
+    if (!isVerifiedFirebaseAdminUser(user)) {
+      res.status(403).json({
+        error: 'Administrator privileges required. Your account is not authorized for governance actions.',
+        code: 'FORBIDDEN_ADMIN_ONLY',
+      });
+      return;
+    }
+    req.authUser = user;
+    next();
+  } catch (err) {
+    if (err instanceof FirebaseTokenVerificationError) {
+      res.status(err.statusCode).json({
+        error: err.message,
+        code: err.code,
+      });
+      return;
+    }
+    res.status(401).json({
+      error: 'Master Admin PIN or Verified Admin Google session is required for administrator endpoints.',
+      code: 'INVALID_TOKEN',
+    });
+  }
+}
