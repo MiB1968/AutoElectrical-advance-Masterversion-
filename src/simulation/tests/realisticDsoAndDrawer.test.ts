@@ -9,6 +9,13 @@ import path from 'node:path';
 import { getAllOscilloscopeWaveforms } from '../../services/oscilloscopeWaveformKnowledgeService';
 import { synthesizeOemWaveform } from '../signals/OemWaveformSynthesizer';
 import { parseScopeAndDrawerVoiceCommand } from '../../services/ai/oscilloscopeVoiceControlService';
+import {
+  findEdgeTriggerTimeSec,
+  computeDualCursorMetrics,
+  computeFftMagnitudeSpectrum,
+  computeCycleMetrics,
+} from '../signals/oscilloscopeDspEngine';
+import { TransientCircuitSolver } from '../electrical/TransientCircuitSolver';
 
 console.log('=== Realistic DSO-4000, OEM Reference Drawer & Sliding AI Voice Control Tests ===');
 
@@ -159,4 +166,117 @@ assert.ok(
 assert.ok(cssSrc.includes('.dso-alloy-top-rail') && cssSrc.includes('.dso-alloy-frame') && cssSrc.includes('.dso-led-green') && cssSrc.includes('.dso-led-red'), 'index.css must define flat alloy frame and instrument LED classes');
 
 console.log('PASS: Hardware authenticity, fine-beam rendering, flat alloy framing, and sliding AI drawer guards verified');
+
+// 4. Phase 2 PicoScope DSP Engine Tests (Trigger, Dual Cursors, FFT, True-RMS Cycle Metrics)
+const trigFreqHz = 200; // Period = 5 ms
+const risingTrig = findEdgeTriggerTimeSec({
+  sampleAtSec: (t) => 6 + 6 * Math.sin(2 * Math.PI * trigFreqHz * t),
+  searchStartSec: 0,
+  searchSpanSec: 0.01,
+  triggerLevelV: 6.0,
+  slope: 'RISING',
+  steps: 240,
+});
+assert.ok(risingTrig.locked, 'Expected RISING trigger to lock onto 200 Hz sine wave');
+assert.ok(
+  Math.abs(risingTrig.crossingValueV - 6.0) < 0.25,
+  `Expected crossing near 6.0V, got ${risingTrig.crossingValueV}`
+);
+
+const fallingTrig = findEdgeTriggerTimeSec({
+  sampleAtSec: (t) => 6 + 6 * Math.sin(2 * Math.PI * trigFreqHz * t),
+  searchStartSec: 0.001,
+  searchSpanSec: 0.01,
+  triggerLevelV: 6.0,
+  slope: 'FALLING',
+  steps: 240,
+});
+assert.ok(fallingTrig.locked, 'Expected FALLING trigger to lock onto 200 Hz sine wave');
+assert.ok(
+  Math.abs(fallingTrig.triggerTimeSec - 0.0025) < 0.00025,
+  `Expected falling zero-crossing near 2.5 ms, got ${(fallingTrig.triggerTimeSec * 1000).toFixed(3)} ms`
+);
+
+// Dual cursors + Radix-2 FFT on 250 Hz sine wave (128 samples @ 4 kHz)
+const N_FFT = 128;
+const fsHz = 4000;
+const fftSamples: number[] = [];
+for (let i = 0; i < N_FFT; i++) {
+  const tSec = i / fsHz;
+  fftSamples.push(4.0 * Math.sin(2 * Math.PI * 250 * tSec));
+}
+const fftResult = computeFftMagnitudeSpectrum(fftSamples, fsHz);
+assert.ok(
+  Math.abs(fftResult.fundamentalFreqHz - 250) <= 35,
+  `Expected FFT fundamental peak near 250 Hz, got ${fftResult.fundamentalFreqHz} Hz`
+);
+assert.ok(fftResult.fundamentalMagV > 1.5, `Expected strong fundamental magnitude, got ${fftResult.fundamentalMagV}`);
+
+const cursorMetrics = computeDualCursorMetrics({
+  samples: fftSamples,
+  windowStartMs: 0,
+  windowSpanMs: (N_FFT / fsHz) * 1000,
+  cursor1Ratio: 0.25,
+  cursor2Ratio: 0.5,
+  probeScaleFactor: 10,
+});
+assert.ok(Math.abs(cursorMetrics.deltaMs - 8.0) < 0.05, `Expected 8.0 ms cursor delta, got ${cursorMetrics.deltaMs}`);
+assert.ok(Math.abs(cursorMetrics.freqHz - 125) < 1.5, `Expected 125 Hz reciprocal cursor freq, got ${cursorMetrics.freqHz}`);
+
+const sqSamples: number[] = [];
+for (let i = 0; i < 100; i++) {
+  sqSamples.push(i < 40 ? 12 : 0);
+}
+const cycleMetrics = computeCycleMetrics(sqSamples, 0.1);
+assert.ok(Math.abs((cycleMetrics.positiveDutyPct ?? 0) - 40) <= 2, `Expected ~40% duty, got ${cycleMetrics.positiveDutyPct}`);
+assert.ok(Math.abs(cycleMetrics.dcMeanV - 4.8) < 0.2, `Expected ~4.8V DC mean, got ${cycleMetrics.dcMeanV}`);
+
+console.log('PASS: PicoScope DSP engine (rising/falling edge trigger, C1/C2 cursors, Radix-2 FFT, True-RMS duty) verified');
+
+// 5. Phase 2 Backward-Euler Transient MNA Physics Benchmarks
+// 5a. Analytical RC Step Response: Vc(t) = 12 * (1 - exp(-t / (R*C))), R = 100 Ohm, C = 10 uF => tau = 1 ms
+const rcFrames = TransientCircuitSolver.simulate({
+  dtSec: 20e-6,
+  totalTimeSec: 0.002,
+  voltageSources: [{ id: 'Vbat', nodePos: 'vin', nodeNeg: 'gnd', voltageAtTime: () => 12.0, seriesResistanceOhms: 0.01 }],
+  resistors: [{ id: 'R1', nodeA: 'vin', nodeB: 'vcap', resistanceOhms: 100 }],
+  capacitors: [{ id: 'C1', nodeA: 'vcap', nodeB: 'gnd', capacitanceFarads: 10e-6, initialVoltageV: 0 }],
+});
+const rcAtTau = rcFrames.find((f) => Math.abs(f.timeSec - 0.001) < 25e-6);
+assert.ok(rcAtTau, 'Expected transient frame at 1 tau (1 ms)');
+const analyticalVcAtTau = 12 * (1 - Math.exp(-1));
+const simVcAtTau = rcAtTau!.capacitorVoltages['C1'];
+const rcRelErr = Math.abs(simVcAtTau - analyticalVcAtTau) / analyticalVcAtTau;
+assert.ok(
+  rcRelErr < 0.015,
+  `Expected RC Backward-Euler charge within 1.5% of ${analyticalVcAtTau.toFixed(3)}V at 1ms, got ${simVcAtTau.toFixed(3)}V`
+);
+
+// 5b. Saturated Injector RL Flyback + 65V MOSFET Avalanche Clamp Transient
+const injFrames = TransientCircuitSolver.simulate({
+  dtSec: 20e-6,
+  totalTimeSec: 0.005,
+  voltageSources: [{ id: 'Vbat', nodePos: 'bplus', nodeNeg: 'gnd', voltageAtTime: () => 13.8, seriesResistanceOhms: 0.05 }],
+  resistors: [{ id: 'Rcoil', nodeA: 'bplus', nodeB: 'coil_mid', resistanceOhms: 12 }],
+  inductors: [{ id: 'L_inj', nodeA: 'coil_mid', nodeB: 'inj_drv', inductanceHenries: 0.008, windingResistanceOhms: 0.2 }],
+  switches: [
+    {
+      id: 'Q_inj',
+      drainNode: 'inj_drv',
+      sourceNode: 'gnd',
+      isOnAtTime: (t) => t >= 0.0005 && t < 0.003,
+      rOnOhms: 0.08,
+      rOffOhms: 1e6,
+      avalancheClampVolts: 65,
+      clampDynamicOhms: 2.0,
+    },
+  ],
+});
+const peakFlybackV = Math.max(...injFrames.map((f) => f.nodeVoltages['inj_drv'] ?? 0));
+assert.ok(
+  peakFlybackV >= 55 && peakFlybackV <= 75,
+  `Expected inductive flyback spike clamped near 65V (55-75V), got ${peakFlybackV.toFixed(2)}V`
+);
+
+console.log(`PASS: Backward-Euler Transient MNA verified (RC err=${(rcRelErr * 100).toFixed(2)}%, injector clamp peak=${peakFlybackV.toFixed(1)}V)`);
 console.log('=== ALL REALISTIC DSO & OEM DRAWER TESTS PASSED ===');

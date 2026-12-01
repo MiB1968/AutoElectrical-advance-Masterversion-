@@ -7,6 +7,15 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Activity, ArrowLeftRight, ArrowUpDown, GitCompare, Layers, Pause, Play, Zap } from 'lucide-react';
 import { EcuPin, InjectedFault } from '../types/ecu';
 import { SignalGenerator } from '../simulation/signals/SignalGenerator';
+import {
+  computeDualCursorMetrics,
+  computeFftMagnitudeSpectrum,
+  findEdgeTriggerTimeSec,
+  resolveProbeScaleFactor,
+  resolveProbeUnitLabel,
+  type ScopeProbeScale,
+  type TriggerSlope,
+} from '../simulation/signals/oscilloscopeDspEngine';
 import { RackCornerScrews, RotaryEncoderDial } from './HardwareControls';
 import { OscilloscopeZoomControls } from './OscilloscopeZoomControls';
 import { OemOscilloscopeReferenceDrawer } from './OemOscilloscopeReferenceDrawer';
@@ -98,7 +107,14 @@ export const Oscilloscope: React.FC<OscilloscopeProps> = ({
   const [isAutoScale, setIsAutoScale] = useState(false);
   const [triggerSource, setTriggerSource] = useState<'CH1' | 'CH2'>('CH1');
   const [triggerMode, setTriggerMode] = useState<'Auto' | 'Normal' | 'Single'>('Auto');
+  const [triggerSlope, setTriggerSlope] = useState<TriggerSlope>('RISING');
   const [triggerLevelV, setTriggerLevelV] = useState<number>(2.5);
+  const [triggerLocked, setTriggerLocked] = useState<boolean>(true);
+  const [probeScale, setProbeScale] = useState<ScopeProbeScale>('1x');
+  const [showCursors, setShowCursors] = useState<boolean>(false);
+  const [cursor1Ratio, setCursor1Ratio] = useState<number>(0.22);
+  const [cursor2Ratio, setCursor2Ratio] = useState<number>(0.68);
+  const [showFft, setShowFft] = useState<boolean>(false);
   const [zoomViewport, setZoomViewport] = useState<ScopeZoomViewport>(DEFAULT_SCOPE_ZOOM);
   const [interactionMode, setInteractionMode] = useState<ScopeDragInteractionMode>('ZOOM_BOX');
   const [dragSelection, setDragSelection] = useState<{ startRatio: number; currentRatio: number } | null>(null);
@@ -437,6 +453,14 @@ export const Oscilloscope: React.FC<OscilloscopeProps> = ({
     isAutoScale,
     triggerLevelV,
     phosphorEnabled,
+    triggerSource,
+    triggerMode,
+    triggerSlope,
+    probeScale,
+    showCursors,
+    cursor1Ratio,
+    cursor2Ratio,
+    showFft,
   });
 
   drawParamsRef.current = {
@@ -474,9 +498,23 @@ export const Oscilloscope: React.FC<OscilloscopeProps> = ({
     isAutoScale,
     triggerLevelV,
     phosphorEnabled,
+    triggerSource,
+    triggerMode,
+    triggerSlope,
+    probeScale,
+    showCursors,
+    cursor1Ratio,
+    cursor2Ratio,
+    showFft,
   };
 
   const drawFrameRef = useRef<(() => void) | null>(null);
+  const lastTriggeredTimeRef = useRef<number | null>(null);
+  const lastTriggerLockStateRef = useRef<boolean>(false);
+  const setTriggerLockedRef = useRef(setTriggerLocked);
+  setTriggerLockedRef.current = setTriggerLocked;
+  const setIsRunningRef = useRef(setIsRunning);
+  setIsRunningRef.current = setIsRunning;
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -583,10 +621,89 @@ export const Oscilloscope: React.FC<OscilloscopeProps> = ({
       if (p.isRunning) {
         simTimeRef.current = (simTimeRef.current + 0.0004 * p.timeDiv * p.simulationSpeed) % 60;
       }
-      const simTime = simTimeRef.current;
+      const probeMult = resolveProbeScaleFactor(p.probeScale);
+      const effectiveTriggerV = p.triggerLevelV / probeMult;
+      const sampleTrigPoint = (tSec: number): number => {
+        if (p.activeSignal === 'CRANK_CKP') {
+          return p.triggerSource === 'CH2'
+            ? SignalGenerator.getCamshaftHallSignal(tSec, p.activeRpm, p.camPhaseOffsetDeg)
+            : SignalGenerator.getCrankshaftVrSignal(tSec, p.activeRpm, p.ckpSignalLost);
+        }
+        if (p.activeSignal === 'INJECTOR_PWM') {
+          const injFaulted =
+            !p.isEcuAwake ||
+            p.ckpSignalLost ||
+            p.hasInjectorFault ||
+            p.injPinFault !== 'NONE';
+          return p.isInjectorFiring && !injFaulted
+            ? SignalGenerator.getInjectorWaveform(tSec, false, p.injMnaV, p.activeRpm)
+            : p.injMnaV;
+        }
+        if (p.activeSignal === 'CAN_BUS') {
+          const sig = SignalGenerator.getCanBusSignals(tSec, !p.isCanBusHealthy);
+          return p.triggerSource === 'CH2' ? sig.canLow : sig.canHigh;
+        }
+        if (p.activeSignal === 'GPT_BENCH') {
+          const gSig = SignalGenerator.getGptBenchSignals(tSec);
+          return p.triggerSource === 'CH2' ? gSig.gpt2V : gSig.gpt1V;
+        }
+        if (p.activeSignal === 'O2_LAMBDA') {
+          return SignalGenerator.samplePinWaveformSeries({
+            pinId: 'ecu-pin-15',
+            pinLabel: 'O2_SIG',
+            mnaNodeVoltage: p.o2MnaV,
+            faultType: p.o2PinFault,
+            isPowerOn: p.isPowerOn,
+            isEcuAwake: p.isEcuAwake,
+            ckpSignalLost: p.ckpSignalLost,
+            hasCanFault: p.hasCanFault,
+            hasInjectorFault: p.hasInjectorFault,
+            isInjectorFiring: p.isInjectorFiring,
+            rpm: p.activeRpm,
+            tStartSec: tSec,
+            windowMs: 1,
+            sampleCount: 2,
+          }).samples[0]?.voltage ?? p.o2MnaV;
+        }
+        return p.tpsMnaV;
+      };
+
+      let simTime = simTimeRef.current;
+      if (p.isPowerOn && p.isRunning && !isScopeZoomed(p.zoomViewport) && p.activeSignal !== 'TPS_DC' && p.activeSignal !== 'DUAL_PIN') {
+        const searchWindowSec = Math.max(0.004, Math.min(0.18, (p.baseWindowMs / 1000) * 1.5));
+        const trigResult = findEdgeTriggerTimeSec({
+          sampleAtSec: sampleTrigPoint,
+          searchStartSec: simTime,
+          searchSpanSec: searchWindowSec,
+          triggerLevelV: effectiveTriggerV,
+          slope: p.triggerSlope,
+          steps: 96,
+        });
+        if (trigResult.locked) {
+          simTime = Math.max(0, trigResult.triggerTimeSec - (p.baseWindowMs / 1000) * 0.15);
+          lastTriggeredTimeRef.current = simTime;
+          if (!lastTriggerLockStateRef.current) {
+            lastTriggerLockStateRef.current = true;
+            setTriggerLockedRef.current(true);
+          }
+          if (p.triggerMode === 'Single') {
+            setIsRunningRef.current(false);
+          }
+        } else {
+          if (lastTriggerLockStateRef.current) {
+            lastTriggerLockStateRef.current = false;
+            setTriggerLockedRef.current(false);
+          }
+          if (p.triggerMode === 'Normal' && lastTriggeredTimeRef.current !== null) {
+            simTime = lastTriggeredTimeRef.current;
+          }
+        }
+      }
+
       const zWindow = getVisibleTimeWindowMs(p.baseWindowMs, p.zoomViewport, 10);
       const tVisibleStartSec = simTime + zWindow.startMs / 1000;
       const tVisibleSpanSec = zWindow.spanMs / 1000;
+      const fftSampleBuf: number[] = [];
       const zoomY = p.zoomViewport.zoomY;
       const panYPx = p.zoomViewport.panY * height * zoomY;
       const projectY = (rawY: number) =>
@@ -945,6 +1062,67 @@ export const Oscilloscope: React.FC<OscilloscopeProps> = ({
         ctx.textAlign = 'left';
         ctx.fillText(formatScopeTimeAxisTick(tMs, zWindow.spanMs), tx, height - 5);
       }
+
+      // Live Dual Cursors C1 / C2 overlay
+      if (p.showCursors) {
+        const c1X = p.cursor1Ratio * width;
+        const c2X = p.cursor2Ratio * width;
+        ctx.setLineDash([4, 3]);
+        ctx.lineWidth = 1.2;
+        ctx.strokeStyle = '#38bdf8';
+        ctx.beginPath();
+        ctx.moveTo(c1X, 0);
+        ctx.lineTo(c1X, height);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#f59e0b';
+        ctx.beginPath();
+        ctx.moveTo(c2X, 0);
+        ctx.lineTo(c2X, height);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillText('C1', Math.min(width - 18, c1X + 3), 24);
+        ctx.fillStyle = '#f59e0b';
+        ctx.fillText('C2', Math.min(width - 18, c2X + 3), 24);
+      }
+
+      // Live Radix-2 FFT Spectrum Analyzer Inset Overlay
+      if (p.showFft) {
+        for (let fi = 0; fi < 128; fi++) {
+          const ftSec = tVisibleStartSec + (fi / 127) * tVisibleSpanSec;
+          fftSampleBuf.push(sampleTrigPoint(ftSec) * probeMult);
+        }
+        const fsHz = 127 / Math.max(1e-6, tVisibleSpanSec);
+        const fft = computeFftMagnitudeSpectrum(fftSampleBuf, fsHz);
+        if (fft.bins.length > 0) {
+          const boxW = Math.min(200, Math.max(130, width * 0.34));
+          const boxH = 68;
+          const bx = width - boxW - 10;
+          const by = 28;
+          ctx.fillStyle = 'rgba(5, 10, 18, 0.86)';
+          ctx.fillRect(bx, by, boxW, boxH);
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+          ctx.strokeRect(bx, by, boxW, boxH);
+          const maxMag = Math.max(0.1, ...fft.bins.map((b) => b.magnitudeV));
+          const maxBins = Math.min(48, fft.bins.length);
+          const barW = (boxW - 12) / maxBins;
+          ctx.fillStyle = '#38bdf8';
+          for (let bi = 0; bi < maxBins; bi++) {
+            const hNorm = Math.min(1, fft.bins[bi].magnitudeV / maxMag);
+            const bh = hNorm * (boxH - 22);
+            ctx.fillRect(bx + 6 + bi * barW, by + boxH - 6 - bh, Math.max(1, barW - 0.8), bh);
+          }
+          ctx.fillStyle = '#bae6fd';
+          ctx.font = 'bold 8.5px "IBM Plex Mono", monospace';
+          ctx.textAlign = 'left';
+          ctx.fillText(
+            `FFT f0:${fft.fundamentalFreqHz >= 1000 ? `${(fft.fundamentalFreqHz / 1000).toFixed(1)}kHz` : `${fft.fundamentalFreqHz.toFixed(0)}Hz`} THD:${fft.thdEstimatePct}%`,
+            bx + 5,
+            by + 11
+          );
+        }
+      }
       ctx.restore();
 
       ctx.restore();
@@ -956,7 +1134,7 @@ export const Oscilloscope: React.FC<OscilloscopeProps> = ({
       const p = drawParamsRef.current;
       drawFrame();
       if (
-        p.activeSignal === 'DUAL_PIN' &&
+        (p.activeSignal === 'DUAL_PIN' || p.showCursors) &&
         p.isPowerOn &&
         p.isRunning &&
         !document.hidden &&
@@ -1046,6 +1224,14 @@ export const Oscilloscope: React.FC<OscilloscopeProps> = ({
     isAutoScale,
     triggerLevelV,
     phosphorEnabled,
+    triggerSource,
+    triggerMode,
+    triggerSlope,
+    probeScale,
+    showCursors,
+    cursor1Ratio,
+    cursor2Ratio,
+    showFft,
   ]);
 
   // Cursor-anchored wheel zoom on the CRT screen (non-passive so wheel does not scroll page while zooming)
@@ -1524,15 +1710,62 @@ export const Oscilloscope: React.FC<OscilloscopeProps> = ({
           />
         </div>
 
-        {/* Trigger Controls Box */}
+        {/* Trigger Controls Box + Slope / Probe Scale / Cursors / FFT */}
         <div className="md:col-span-6 hud-subwell p-2.5 flex flex-wrap sm:flex-nowrap items-center justify-between gap-3">
           <div className="flex flex-col gap-2 min-w-0 flex-1">
-            <div className="flex items-center gap-1.5 text-[10px] font-mono font-bold uppercase tracking-wider text-[#F0F0ED]">
-              <Zap className="w-3.5 h-3.5 text-[#B58A58] shrink-0" aria-hidden="true" />
-              <span>TRIGGER</span>
+            <div className="flex flex-wrap items-center justify-between gap-1.5 text-[10px] font-mono font-bold uppercase tracking-wider text-[#F0F0ED]">
+              <span className="inline-flex items-center gap-1.5">
+                <Zap className="w-3.5 h-3.5 text-[#B58A58] shrink-0" aria-hidden="true" />
+                <span>TRIGGER</span>
+                <span
+                  className={`px-1 py-0.5 rounded text-[8.5px] border ${
+                    !isPowerOn
+                      ? 'border-slate-600 text-slate-400'
+                      : triggerLocked
+                        ? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-300'
+                        : 'border-amber-500/50 bg-amber-500/15 text-amber-300'
+                  }`}
+                >
+                  {!isPowerOn ? 'OFF' : triggerLocked ? 'LOCKED' : 'WAIT'}
+                </span>
+              </span>
+              <div className="inline-flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => setTriggerSlope((s) => (s === 'RISING' ? 'FALLING' : 'RISING'))}
+                  className="px-1.5 py-0.5 rounded border border-[#384550] bg-[#111820] text-[#E4BA75] text-[9px] cursor-pointer"
+                  title="Toggle Rising / Falling Edge Slope"
+                >
+                  {triggerSlope === 'RISING' ? '↗ RISE' : '↘ FALL'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowCursors((c) => !c)}
+                  aria-pressed={showCursors}
+                  className={`px-1.5 py-0.5 rounded border text-[9px] cursor-pointer ${
+                    showCursors
+                      ? 'border-sky-500/60 bg-sky-500/20 text-sky-200'
+                      : 'border-[#384550] bg-[#111820] text-[#AEB9C4]'
+                  }`}
+                >
+                  Cursors
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowFft((f) => !f)}
+                  aria-pressed={showFft}
+                  className={`px-1.5 py-0.5 rounded border text-[9px] cursor-pointer ${
+                    showFft
+                      ? 'border-sky-500/60 bg-sky-500/20 text-sky-200'
+                      : 'border-[#384550] bg-[#111820] text-[#AEB9C4]'
+                  }`}
+                >
+                  FFT
+                </button>
+              </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="flex flex-wrap items-center gap-2.5">
               <div>
                 <div className="text-[9px] font-mono uppercase text-[#AEB9C4] mb-1">SOURCE</div>
                 <div className="inline-flex rounded-lg border border-[#384550] overflow-hidden">
@@ -1541,7 +1774,7 @@ export const Oscilloscope: React.FC<OscilloscopeProps> = ({
                       key={src}
                       type="button"
                       onClick={() => setTriggerSource(src)}
-                      className={`px-2.5 py-1 text-[10px] font-mono font-semibold cursor-pointer ${
+                      className={`px-2 py-1 text-[10px] font-mono font-semibold cursor-pointer ${
                         triggerSource === src
                           ? 'bg-[#263440] text-[#B58A58] border-r border-[#B58A58]/50'
                           : 'bg-[#111820] text-[#AEB9C4] hover:text-[#F0F0ED] border-r border-[#384550] last:border-r-0'
@@ -1560,7 +1793,10 @@ export const Oscilloscope: React.FC<OscilloscopeProps> = ({
                     <button
                       key={m}
                       type="button"
-                      onClick={() => setTriggerMode(m)}
+                      onClick={() => {
+                        setTriggerMode(m);
+                        if (m === 'Single') setIsRunning(true);
+                      }}
                       className={`px-2 py-1 text-[10px] font-mono font-semibold cursor-pointer border-r border-[#384550] last:border-r-0 ${
                         triggerMode === m
                           ? 'bg-[#263440] text-[#B58A58]'
@@ -1572,7 +1808,78 @@ export const Oscilloscope: React.FC<OscilloscopeProps> = ({
                   ))}
                 </div>
               </div>
+
+              <div>
+                <div className="text-[9px] font-mono uppercase text-[#AEB9C4] mb-1">PROBE</div>
+                <select
+                  aria-label="Oscilloscope probe attenuation"
+                  value={probeScale}
+                  onChange={(e) => setProbeScale(e.target.value as ScopeProbeScale)}
+                  className="bg-[#111820] border border-[#384550] rounded-lg px-1.5 py-1 text-[10px] font-mono text-[#7BC4A3] cursor-pointer"
+                >
+                  <option value="1x">1x Direct</option>
+                  <option value="10x">10x HV</option>
+                  <option value="CLAMP_100MV_A">Clamp 100mV/A</option>
+                </select>
+              </div>
             </div>
+
+            {showCursors && (() => {
+              const tStartSec = hudSimTimeSec + visibleTimeWindow.startMs / 1000;
+              const tSpanSec = visibleTimeWindow.spanMs / 1000;
+              const cSamples: number[] = [];
+              for (let i = 0; i < 64; i++) {
+                const tS = tStartSec + (i / 63) * tSpanSec;
+                cSamples.push(
+                  activeSignal === 'CRANK_CKP'
+                    ? SignalGenerator.getCrankshaftVrSignal(tS, activeRpm, ckpSignalLost)
+                    : activeSignal === 'INJECTOR_PWM' && isInjectorFiring && isEcuAwake && !ckpSignalLost
+                      ? SignalGenerator.getInjectorWaveform(tS, hasInjectorFault, injMnaV, activeRpm)
+                      : activeSignal === 'CAN_BUS'
+                        ? SignalGenerator.getCanBusSignals(tS, !isCanBusHealthy).canHigh
+                        : tpsMnaV
+                );
+              }
+              const cursorStats = computeDualCursorMetrics({
+                samples: cSamples,
+                windowStartMs: visibleTimeWindow.startMs,
+                windowSpanMs: visibleTimeWindow.spanMs,
+                cursor1Ratio,
+                cursor2Ratio,
+                probeScaleFactor: resolveProbeScaleFactor(probeScale),
+              });
+              const unit = resolveProbeUnitLabel(probeScale);
+              return (
+                <div className="rounded border border-sky-500/35 bg-[#09121e] px-2 py-1.5 space-y-1 text-[9.5px] font-mono">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-sky-200 tabular-nums">
+                    <span>C1:{cursorStats.v1.toFixed(2)}{unit}</span>
+                    <span>C2:{cursorStats.v2.toFixed(2)}{unit}</span>
+                    <span>ΔV:{cursorStats.deltaV >= 0 ? '+' : ''}{cursorStats.deltaV.toFixed(2)}{unit}</span>
+                    <span>Δt:{Math.abs(cursorStats.deltaMs).toFixed(2)}ms ({cursorStats.freqHz >= 1000 ? `${(cursorStats.freqHz / 1000).toFixed(2)}kHz` : `${cursorStats.freqHz.toFixed(1)}Hz`})</span>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <input
+                      type="range"
+                      aria-label="Cursor C1 position"
+                      min={0}
+                      max={100}
+                      value={Math.round(cursor1Ratio * 100)}
+                      onChange={(e) => setCursor1Ratio(Number(e.target.value) / 100)}
+                      className="w-full accent-sky-400 cursor-pointer"
+                    />
+                    <input
+                      type="range"
+                      aria-label="Cursor C2 position"
+                      min={0}
+                      max={100}
+                      value={Math.round(cursor2Ratio * 100)}
+                      onChange={(e) => setCursor2Ratio(Number(e.target.value) / 100)}
+                      className="w-full accent-amber-400 cursor-pointer"
+                    />
+                  </div>
+                </div>
+              );
+            })()}
           </div>
 
           <div className="shrink-0">
@@ -1580,12 +1887,12 @@ export const Oscilloscope: React.FC<OscilloscopeProps> = ({
               label="LEVEL"
               value={triggerLevelV}
               min={0}
-              max={15}
-              step={0.5}
-              unit="V"
+              max={probeScale === '1x' ? 15 : 150}
+              step={probeScale === '1x' ? 0.5 : 5}
+              unit={resolveProbeUnitLabel(probeScale)}
               accent="green"
               size="sm"
-              formatValue={(v) => `${v.toFixed(1)}V`}
+              formatValue={(v) => `${v.toFixed(1)}${resolveProbeUnitLabel(probeScale)}`}
               onChange={setTriggerLevelV}
             />
           </div>
