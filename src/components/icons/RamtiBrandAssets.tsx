@@ -905,46 +905,46 @@ export const RamtiStudioVisualCard: React.FC<RamtiStudioVisualCardProps> = React
         data-testid={`ramti-studio-card-${studio}`}
         className={`group relative w-full overflow-hidden rounded-xl border text-left transition-all cursor-pointer ${
           isActive
-            ? 'border-[#B58A58] bg-[#263440]/95 shadow-[0_10px_24px_rgba(17,24,32,0.7)]'
-            : 'border-[#384550] bg-[#202B35]/95 hover:border-[#B58A58]/70 hover:bg-[#263440]'
+            ? 'border-[#155EEF] bg-[#102B68]/65 shadow-[0_10px_24px_rgba(2,4,10,0.75)]'
+            : 'border-[#1C2E54] bg-[#0D162B]/95 hover:border-[#155EEF]/80 hover:bg-[#12203E]'
         } ${compact ? 'p-2.5' : 'p-3.5'}`}
       >
-        {/* Subtle Reference Asset Backdrop */}
+        {/* Subtle Non-Glowing Reference Asset Backdrop */}
         <img
           src={bgSrc}
           alt=""
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-12 mix-blend-screen transition-opacity group-hover:opacity-20"
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-10 transition-opacity group-hover:opacity-15"
         />
 
         <div className="relative z-10 flex flex-col gap-2">
           {/* Top RAMTi Brand Strip */}
-          <div className="flex items-center justify-between gap-2 border-b border-[#384550]/85 pb-1.5">
+          <div className="flex items-center justify-between gap-2 border-b border-[#1C2E54]/85 pb-1.5">
             <div className="flex items-center gap-1.5 min-w-0">
               <RamtiVectorEmblem size={18} variant="flat-white" />
-              <span className="font-hud text-[11px] font-extrabold tracking-[0.18em] text-[#F0F0ED]">
+              <span className="font-hud text-[11px] font-extrabold tracking-[0.18em] text-[#F1F5FB]">
                 RAMTi
               </span>
-              <span className="hidden sm:inline truncate font-body text-[9px] text-[#AEB9C4]">
+              <span className="hidden sm:inline truncate font-body text-[9px] text-[#9EB0C9]">
                 Ruben AutoMotive · Modern Technology · Innovation
               </span>
             </div>
-            <span className="shrink-0 rounded border border-[#B58A58]/45 bg-[#111820]/90 px-1.5 py-0.5 font-mono text-[9.5px] font-bold text-[#B58A58]">
+            <span className="shrink-0 rounded border border-[#155EEF]/55 bg-[#05070D]/90 px-1.5 py-0.5 font-mono text-[9.5px] font-bold text-[#7CB3FF]">
               {metaBadge || info.badge}
             </span>
           </div>
 
           {/* Schematic Vector Artwork Viewport */}
-          <div className="relative flex items-center justify-between gap-3 rounded-lg border border-[#384550]/80 bg-[#18222C]/90 px-3 py-2">
+          <div className="relative flex items-center justify-between gap-3 rounded-lg border border-[#1C2E54]/80 bg-[#080F20]/92 px-3 py-2">
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#384550] bg-[#111820] text-[#F0F0ED] group-hover:border-[#B58A58]/70">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#1C2E54] bg-[#05070D] text-[#F1F5FB] group-hover:border-[#155EEF]/80">
                 <RamtiModuleIcon name={studio} size={22} active={isActive} />
               </div>
               <div className="min-w-0">
-                <div className="truncate font-hud text-[14px] font-bold text-[#F0F0ED] group-hover:text-white">
+                <div className="truncate font-hud text-[14px] font-bold text-[#F1F5FB] group-hover:text-white">
                   {info.title}
                 </div>
-                <div className="truncate font-mono text-[10px] uppercase tracking-wider text-[#B8C1CA]">
+                <div className="truncate font-mono text-[10px] uppercase tracking-wider text-[#C5D0E0]">
                   {info.subtitle}
                 </div>
               </div>

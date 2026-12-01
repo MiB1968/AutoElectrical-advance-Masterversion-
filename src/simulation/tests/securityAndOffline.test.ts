@@ -1686,7 +1686,7 @@ async function main() {
 
     const indexHtml = fs.readFileSync(path.resolve('index.html'), 'utf8');
     assert.equal(indexHtml.includes('rel="manifest" href="/manifest.webmanifest"'), true);
-    assert.equal(indexHtml.includes('name="theme-color" content="#071426"'), true);
+    assert.equal(indexHtml.includes('name="theme-color" content="#05070D"'), true);
     assert.equal(indexHtml.includes('rel="apple-touch-icon"'), true);
   });
 

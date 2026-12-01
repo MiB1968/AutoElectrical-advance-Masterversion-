@@ -1721,21 +1721,11 @@ function AuthorizedBenchLabWorkspace({
 
   return (
     <div className="relative isolate flex flex-col h-[100dvh] hud-shell text-slate-100 font-body select-none overflow-hidden">
-      {/* Official AutoElectric Lab Pro Cover Image Blended Atmospheric Backdrop */}
+      {/* Solid Non-Glowing Obsidian & Midnight Navy Textured Engineering Surface */}
       <div
         aria-hidden="true"
         className="pointer-events-none fixed inset-0 -z-10 overflow-hidden select-none"
       >
-        {!isCoverBgFailed && (
-          <img
-            src={APP_LOGO_SRC}
-            alt=""
-            aria-hidden="true"
-            referrerPolicy="no-referrer"
-            onError={() => setIsCoverBgFailed(true)}
-            className="hud-cover-backdrop-img"
-          />
-        )}
         <div aria-hidden="true" className="hud-cover-backdrop-scrim" />
       </div>
 

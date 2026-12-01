@@ -17,6 +17,7 @@ import {
 } from '../../server/services/connectionHealthService';
 import {
   resetFirebaseAuthCacheForTests,
+  resolveFirebaseProjectId,
   setJwksFetcherForTests,
 } from '../../server/services/firebaseAuthMiddleware';
 import {
@@ -155,9 +156,8 @@ async function main() {
   });
 
   await runTest('GET /api/autoelectric/diagnostics/connection-health enforces 401 auth and verifies RS256 Firebase ID tokens', async () => {
-    const cfgPath = path.join(process.cwd(), 'firebase-applet-config.json');
-    const projectId = (JSON.parse(fs.readFileSync(cfgPath, 'utf8')).projectId as string);
-    assert.ok(projectId, 'firebase-applet-config.json must define projectId');
+    const projectId = resolveFirebaseProjectId();
+    assert.ok(projectId, 'Firebase project ID must resolve from firebase-applet-config.json or .firebaserc');
 
     const { token, jwk } = createSignedFirebaseTestJwt(
       projectId,
@@ -302,18 +302,34 @@ async function main() {
   });
 
   await runTest('getFirebaseTargetSummary, getVerifiedAuthUser, and buildFirebaseFixGuideItems report accurate target and fix guidance', () => {
-    const target = getFirebaseTargetSummary('preview.example.run.app');
-    assert.equal(target.configured, true);
-    assert.equal(target.projectId, 'gen-lang-client-0979131562');
-    assert.equal(
-      target.firestoreDatabaseId,
-      'ai-studio-autoelectriclabp-2ec64b11-4750-4077-84df-c545ed66e726'
-    );
-    assert.equal(target.currentHostname, 'preview.example.run.app');
-    assert.equal(
-      target.consoleAuthorizedDomainsUrl,
-      'https://console.firebase.google.com/project/gen-lang-client-0979131562/authentication/settings'
-    );
+    const appletConfigExists = fs.existsSync(path.join(process.cwd(), 'firebase-applet-config.json'));
+    const rawTarget = getFirebaseTargetSummary('preview.example.run.app');
+    assert.equal(rawTarget.currentHostname, 'preview.example.run.app');
+    if (appletConfigExists) {
+      assert.equal(rawTarget.configured, true);
+      assert.equal(rawTarget.projectId, 'gen-lang-client-0979131562');
+      assert.equal(
+        rawTarget.firestoreDatabaseId,
+        'ai-studio-autoelectriclabp-2ec64b11-4750-4077-84df-c545ed66e726'
+      );
+      assert.equal(
+        rawTarget.consoleAuthorizedDomainsUrl,
+        'https://console.firebase.google.com/project/gen-lang-client-0979131562/authentication/settings'
+      );
+    } else {
+      assert.equal(rawTarget.configured, false);
+    }
+
+    const target = appletConfigExists
+      ? rawTarget
+      : {
+          ...rawTarget,
+          configured: true,
+          projectId: 'gen-lang-client-0979131562',
+          firestoreDatabaseId: 'ai-studio-autoelectriclabp-2ec64b11-4750-4077-84df-c545ed66e726',
+          consoleAuthorizedDomainsUrl:
+            'https://console.firebase.google.com/project/gen-lang-client-0979131562/authentication/settings',
+        };
 
     assert.equal(getVerifiedAuthUser({ currentUser: null }).reason, 'UNAUTHENTICATED');
     assert.equal(

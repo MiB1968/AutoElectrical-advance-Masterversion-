@@ -86,14 +86,8 @@ export const WelcomeBenchOverlay: React.FC<WelcomeBenchOverlayProps> = ({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={shouldReduceMotion ? { duration: 0.01 } : { duration: 0.28 }}
-          className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-[#111820]/90 backdrop-blur-[30px]"
+          className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-[#05070D]/92 backdrop-blur-[28px]"
         >
-          {/* Subtle atmospheric radial sheen */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_62%_48%_at_50%_45%,rgba(181,138,88,0.10),transparent_70%)]"
-          />
-
           <motion.div
             initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, scale: 0.96, y: 12 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -103,36 +97,36 @@ export const WelcomeBenchOverlay: React.FC<WelcomeBenchOverlayProps> = ({
                 ? { duration: 0.01 }
                 : { duration: 0.35, ease: [0.16, 1, 0.3, 1] }
             }
-            className="relative w-full max-w-2xl overflow-hidden rounded-2xl border border-[#384550] bg-[#18222C]/94 p-6 sm:p-8 text-[#F0F0ED] shadow-[0_28px_90px_rgba(10,14,19,0.9)] backdrop-blur-[30px]"
+            className="relative w-full max-w-2xl overflow-hidden rounded-2xl border border-[#1C2E54] bg-[#080F20]/96 p-6 sm:p-8 text-[#F1F5FB] shadow-[0_28px_90px_rgba(2,4,10,0.92)] backdrop-blur-[28px]"
           >
-            {/* Top accent hairline */}
+            {/* Top electric blue accent hairline */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 top-0 h-[1.5px] bg-gradient-to-r from-transparent via-[#B58A58] to-transparent"
+              className="pointer-events-none absolute inset-x-0 top-0 h-[1.5px] bg-gradient-to-r from-transparent via-[#155EEF] to-transparent"
             />
 
             {/* Header Status Strip */}
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#384550] pb-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#1C2E54] pb-4">
               <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-xl border border-[#384550] bg-[#111820]">
+                <div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-xl border border-[#1C2E54] bg-[#05070D]">
                   {!iconFailed ? (
                     <img
                       src={APP_ICON_SRC}
-                      alt="AutoElectric Lab PRO emblem"
+                      alt="RAMTi Electrical Lab Pro emblem"
                       referrerPolicy="no-referrer"
                       onError={() => setIconFailed(true)}
                       className="h-full w-full object-cover"
                     />
                   ) : (
-                    <Cpu className="h-5 w-5 text-[#B58A58]" aria-hidden="true" />
+                    <Cpu className="h-5 w-5 text-[#155EEF]" aria-hidden="true" />
                   )}
                 </div>
                 <div>
-                  <div className="flex items-center gap-2 font-mono text-[11px] font-semibold text-[#4D9A78]">
+                  <div className="flex items-center gap-2 font-mono text-[11px] font-semibold text-[#20D997]">
                     <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                     <span>Verification Accepted · {accessLabel}</span>
                   </div>
-                  <div className="font-mono text-[11px] text-[#AEB9C4] tabular-nums">
+                  <div className="font-mono text-[11px] text-[#9EB0C9] tabular-nums">
                     {userEmail ? `${userEmail}` : workstationId ? `Workstation ${workstationId.slice(0, 14)}` : 'Authorized Session'}
                   </div>
                 </div>
@@ -142,10 +136,10 @@ export const WelcomeBenchOverlay: React.FC<WelcomeBenchOverlayProps> = ({
                 type="button"
                 onClick={onDismiss}
                 data-testid="welcome-overlay-enter-btn"
-                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-[#B58A58]/60 bg-[#263440] px-3.5 py-1.5 font-mono text-xs font-semibold text-[#F0F0ED] hover:bg-[#2F3F4E] cursor-pointer whitespace-nowrap"
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-[#155EEF] bg-[#155EEF] px-3.5 py-1.5 font-mono text-xs font-semibold text-white hover:bg-[#256FF5] cursor-pointer whitespace-nowrap"
               >
                 <span>Enter Bench Lab</span>
-                <ArrowRight className="h-3.5 w-3.5 text-[#B58A58]" aria-hidden="true" />
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
             </div>
 

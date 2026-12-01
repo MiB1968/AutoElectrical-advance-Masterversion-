@@ -5,6 +5,21 @@
 
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { createAutoelectricApiApp } from './createApiApp';
+import { isSqlConfigured } from '../db/index';
+import {
+  loadGatewaySnapshotFromSql,
+  loadScraperSnapshotFromSql,
+  syncGatewaySnapshotToSql,
+  syncScraperSnapshotToSql,
+} from '../db/scraperAndGatewayRepo';
+import {
+  hydrateScraperStoreSnapshot,
+  registerScraperSqlSyncHook,
+} from './scraperPlugin/scraperStore';
+import {
+  hydrateGatewayStateFromSnapshot,
+  registerGatewaySqlSyncHook,
+} from './services/geminiFreeTierGateway';
 
 /**
  * Disable Vercel's default bodyParser so Express's route-scoped JSON parsers
@@ -18,6 +33,31 @@ export const config = {
 };
 
 const app = createAutoelectricApiApp();
+
+let sqlHydrationPromise: Promise<void> | null = null;
+
+function ensureServerlessSqlHydrated(): Promise<void> {
+  if (!isSqlConfigured()) return Promise.resolve();
+  if (!sqlHydrationPromise) {
+    registerScraperSqlSyncHook(syncScraperSnapshotToSql);
+    registerGatewaySqlSyncHook(syncGatewaySnapshotToSql);
+    sqlHydrationPromise = Promise.all([
+      loadScraperSnapshotFromSql(),
+      loadGatewaySnapshotFromSql(),
+    ])
+      .then(([scraperSnap, gatewaySnap]) => {
+        if (scraperSnap) hydrateScraperStoreSnapshot(scraperSnap);
+        if (gatewaySnap) hydrateGatewayStateFromSnapshot(gatewaySnap);
+      })
+      .catch((err) => {
+        console.warn(
+          '[Serverless Persistence] PostgreSQL hydration skipped:',
+          err instanceof Error ? err.message : err
+        );
+      });
+  }
+  return sqlHydrationPromise;
+}
 
 /**
  * Restores the original `/api/...` pathname when Vercel rewrites `/api/(.*)`
@@ -39,8 +79,9 @@ function restoreRewrittenApiUrl(req: IncomingMessage): void {
   }
 }
 
-export default function handler(req: IncomingMessage, res: ServerResponse): Promise<void> {
+export default async function handler(req: IncomingMessage, res: ServerResponse): Promise<void> {
   restoreRewrittenApiUrl(req);
+  await ensureServerlessSqlHydrated();
   return new Promise<void>((resolve, reject) => {
     const onDone = () => {
       res.off('finish', onDone);

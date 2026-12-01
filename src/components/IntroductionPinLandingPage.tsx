@@ -154,12 +154,31 @@ export const IntroductionPinLandingPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<LandingGateTab>('PIN_ENTRY');
   const [logoFailed, setLogoFailed] = useState(false);
   const [crestFailed, setCrestFailed] = useState(false);
-  const [bgFailed, setBgFailed] = useState(false);
   const [bannerFailed, setBannerFailed] = useState(false);
+  const [clockTick, setClockTick] = useState<number>(() => Date.now());
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [copiedDomain, setCopiedDomain] = useState(false);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setClockTick(Date.now());
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const liveClockLabel = new Date(clockTick).toLocaleTimeString([], {
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: false,
+  });
+  const liveDateLabel = new Date(clockTick).toLocaleDateString([], {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  });
 
   const handleCopyUnauthorizedDomain = useCallback(async (hostname: string) => {
     try {
@@ -621,31 +640,22 @@ export const IntroductionPinLandingPage: React.FC = () => {
   const isExpiredOrRevoked = accessMode === 'TRIAL_EXPIRED' || accessMode === 'TRIAL_REVOKED';
 
   return (
-    <div className="relative isolate min-h-[100dvh] w-full overflow-x-hidden aelp-luxury-shell text-[#F0F0ED] font-body flex flex-col">
-      {/* Background cover blend with dark industrial graphite RAMTi canvas */}
+    <div className="relative isolate min-h-[100dvh] w-full overflow-x-hidden aelp-luxury-shell text-[#F1F5FB] font-body flex flex-col">
+      {/* Solid Non-Glowing Obsidian & Midnight Navy Textured Engineering Backdrop */}
       <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
-        {!bgFailed && (
-          <img
-            src={APP_RAMTI_CREST_SRC}
-            alt=""
-            referrerPolicy="no-referrer"
-            onError={() => setBgFailed(true)}
-            className="hud-cover-backdrop-img opacity-18"
-          />
-        )}
         <div className="hud-cover-backdrop-scrim" />
       </div>
 
-      {/* Strict 3-Zone Top Bar — Responsive Mobile, Tablet & Desktop Alignment */}
-      <header className="sticky top-0 z-30 w-full border-b border-[#384550]/85 bg-[#111820]/94 backdrop-blur-[20px]">
+      {/* Strict 3-Zone Top Bar — RAMTi Remastered Executive Edition Header */}
+      <header className="sticky top-0 z-30 w-full border-b border-[#1C2E54] bg-[#05070D]/95 backdrop-blur-[20px]">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-0 top-0 h-[1.5px] overflow-hidden"
         >
-          <div className="h-full w-1/2 bg-gradient-to-r from-transparent via-[#B58A58]/80 to-transparent animate-hud-laser-sweep" />
+          <div className="h-full w-1/2 bg-gradient-to-r from-transparent via-[#155EEF]/85 to-transparent animate-hud-laser-sweep" />
         </div>
-        <div className="mx-auto flex max-w-[1220px] min-w-0 items-center justify-between gap-2 sm:gap-4 lg:gap-8 px-3 sm:px-6 py-2.5 sm:py-3.5">
-          {/* Zone 1: Clean single-line RAMTi brand wordmark */}
+        <div className="mx-auto flex max-w-[1340px] min-w-0 items-center justify-between gap-2 sm:gap-4 px-3 sm:px-6 py-2.5 sm:py-3">
+          {/* Zone 1: Clean single-line RAMTi Remastered Executive wordmark */}
           <button
             type="button"
             onClick={() => {
@@ -655,9 +665,9 @@ export const IntroductionPinLandingPage: React.FC = () => {
                 window.scrollTo({ top: 0, behavior: shouldReduceMotion ? 'auto' : 'smooth' });
               }
             }}
-            className="flex min-w-0 items-center gap-2 sm:gap-3 text-left text-[#F0F0ED] focus-visible:outline-2 focus-visible:outline-[#B58A58] cursor-pointer"
+            className="flex shrink-0 items-center gap-2 sm:gap-3 text-left text-[#F1F5FB] focus-visible:outline-2 focus-visible:outline-[#155EEF] cursor-pointer"
           >
-            <div className="relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-[#B58A58]/55 bg-[#18222C] shadow-[0_4px_12px_rgba(17,24,32,0.55)]">
+            <div className="relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-[#155EEF]/55 bg-[#080F20] shadow-[0_4px_12px_rgba(5,7,13,0.75)]">
               {!logoFailed ? (
                 <img
                   src={APP_RAMTI_CREST_SRC}
@@ -671,19 +681,23 @@ export const IntroductionPinLandingPage: React.FC = () => {
                 <RamtiVectorEmblem size={26} variant="flat-white" className="relative z-10" />
               )}
             </div>
-            <div className="min-w-0 leading-none">
-              <div className="flex min-w-0 items-baseline gap-1 sm:gap-1.5">
-                <span className="font-hud text-xs sm:text-sm font-extrabold tracking-[0.18em] text-[#B58A58] shrink-0">
+            <div className="leading-none">
+              <div className="flex items-center gap-1.5 whitespace-nowrap">
+                <span className="font-hud text-xs sm:text-sm font-extrabold tracking-[0.2em] text-[#C5D0E0]">
                   RAMTi
                 </span>
-                <span className="sm:hidden font-hud text-[14px] font-bold tracking-wide text-[#F0F0ED] truncate">
-                  AutoElec PRO
+                <span className="text-[#1C2E54] hidden sm:inline">|</span>
+                <span className="sm:hidden font-hud text-[13.5px] font-bold tracking-wide text-[#F1F5FB]">
+                  Electrical Lab
                 </span>
-                <span className="hidden sm:inline font-hud text-lg font-bold tracking-wide text-[#F0F0ED] truncate">
-                  AutoElectric Lab PRO
+                <span className="hidden sm:inline font-hud text-[15px] lg:text-base font-bold tracking-wide text-[#F1F5FB]">
+                  Electrical Lab Pro
+                </span>
+                <span className="hidden md:inline rounded border border-[#155EEF]/60 bg-[#102B68]/65 px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-[0.12em] text-[#DCE8FF]">
+                  REMASTERED
                 </span>
               </div>
-              <span className="hidden md:block mt-0.5 font-body text-[10px] tracking-[0.12em] text-[#AEB9C4] truncate">
+              <span className="hidden 2xl:block mt-0.5 font-body text-[10px] tracking-[0.12em] text-[#9EB0C9]">
                 {RAMTI_SUBTITLE_INLINE}
               </span>
             </div>
@@ -692,7 +706,7 @@ export const IntroductionPinLandingPage: React.FC = () => {
           {/* Zone 2: Concise single-line navigation links (Desktop lg+) */}
           <nav
             aria-label="Landing sections"
-            className="hidden lg:flex items-center gap-6 text-sm font-medium text-[#8795A2]"
+            className="hidden lg:flex items-center gap-4 xl:gap-5 text-[13px] font-medium text-[#9EB0C9]"
           >
             <button
               type="button"
@@ -700,8 +714,8 @@ export const IntroductionPinLandingPage: React.FC = () => {
                 playCockpitTabDetent();
                 setLandingStage('WELCOME_INTRO');
               }}
-              className={`whitespace-nowrap shrink-0 transition-colors hover:text-[#F0F0ED] hover:underline underline-offset-4 cursor-pointer ${
-                landingStage === 'WELCOME_INTRO' ? 'text-[#F0F0ED] underline' : ''
+              className={`whitespace-nowrap shrink-0 transition-colors hover:text-white hover:underline underline-offset-4 cursor-pointer ${
+                landingStage === 'WELCOME_INTRO' ? 'text-white underline decoration-[#155EEF] decoration-2' : ''
               }`}
             >
               Introduction
@@ -709,8 +723,8 @@ export const IntroductionPinLandingPage: React.FC = () => {
             <button
               type="button"
               onClick={() => handleEnterLaboratoryToPinGate('PIN_ENTRY')}
-              className={`whitespace-nowrap shrink-0 transition-colors hover:text-[#F0F0ED] hover:underline underline-offset-4 cursor-pointer ${
-                landingStage === 'PIN_GATE' && activeTab === 'PIN_ENTRY' ? 'text-[#F0F0ED] underline' : ''
+              className={`whitespace-nowrap shrink-0 transition-colors hover:text-white hover:underline underline-offset-4 cursor-pointer ${
+                landingStage === 'PIN_GATE' && activeTab === 'PIN_ENTRY' ? 'text-white underline decoration-[#155EEF] decoration-2' : ''
               }`}
             >
               PIN Entry
@@ -718,23 +732,31 @@ export const IntroductionPinLandingPage: React.FC = () => {
             <a
               href="#bench-modules"
               onClick={() => playCockpitTabDetent()}
-              className="whitespace-nowrap shrink-0 transition-colors hover:text-[#F0F0ED] hover:underline underline-offset-4"
+              className="whitespace-nowrap shrink-0 transition-colors hover:text-white hover:underline underline-offset-4"
             >
               Studios &amp; Modules
             </a>
             <button
               type="button"
               onClick={() => handleEnterLaboratoryToPinGate('ADMIN_MASTER')}
-              className={`whitespace-nowrap shrink-0 transition-colors hover:text-[#F0F0ED] hover:underline underline-offset-4 cursor-pointer ${
-                landingStage === 'PIN_GATE' && activeTab === 'ADMIN_MASTER' ? 'text-[#B58A58] underline' : ''
+              className={`whitespace-nowrap shrink-0 transition-colors hover:text-white hover:underline underline-offset-4 cursor-pointer ${
+                landingStage === 'PIN_GATE' && activeTab === 'ADMIN_MASTER' ? 'text-[#7CB3FF] underline decoration-[#155EEF] decoration-2' : ''
               }`}
             >
               Admin Master
             </button>
           </nav>
 
-          {/* Zone 3: Tactile Cockpit SFX Switch + Primary Action */}
+          {/* Zone 3: Live System Status Telemetry + Audio Switch + Primary Action */}
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <div className="hidden xl:flex items-center divide-x divide-[#1C2E54] rounded-lg border border-[#1C2E54] bg-[#080F20] px-2 py-1.5 font-mono text-[10.5px] text-[#C5D0E0] tabular-nums">
+              <span className="flex items-center gap-1.5 pr-2.5 text-[#20D997] font-semibold">
+                <span className="h-2 w-2 rounded-full bg-[#20D997]" aria-hidden="true" />
+                System Online
+              </span>
+              <span className="px-2.5">{liveClockLabel}</span>
+              <span className="pl-2.5 text-[#9EB0C9]">{liveDateLabel}</span>
+            </div>
             <button
               type="button"
               onClick={() => toggleUiSoundEnabled()}
@@ -743,8 +765,8 @@ export const IntroductionPinLandingPage: React.FC = () => {
               title={uiSfxEnabled ? 'Cockpit Tactile Audio: ON (Click to mute)' : 'Cockpit Tactile Audio: MUTED (Click to enable)'}
               className={`inline-flex h-10 w-10 items-center justify-center rounded-md border transition-colors cursor-pointer ${
                 uiSfxEnabled
-                  ? 'border-[#B58A58]/55 bg-[#202B35] text-[#B58A58] hover:border-[#B58A58]'
-                  : 'border-[#384550] bg-[#18222C] text-[#8795A2] hover:text-[#F0F0ED]'
+                  ? 'border-[#155EEF]/60 bg-[#0D162B] text-[#7CB3FF] hover:border-[#155EEF]'
+                  : 'border-[#1C2E54] bg-[#080F20] text-[#6C809E] hover:text-[#F1F5FB]'
               }`}
             >
               {uiSfxEnabled ? <Volume2 className="h-4 w-4" aria-hidden="true" /> : <VolumeX className="h-4 w-4" aria-hidden="true" />}
@@ -765,7 +787,7 @@ export const IntroductionPinLandingPage: React.FC = () => {
                   playCockpitTabDetent();
                   setActiveTab((prev) => (prev === 'ADMIN_MASTER' ? 'PIN_ENTRY' : 'ADMIN_MASTER'));
                 }}
-                className="whitespace-nowrap shrink-0 rounded-md border border-[#384550] bg-[#202B35] px-2.5 sm:px-4 py-2 text-xs font-semibold text-[#F0F0ED] transition-colors hover:border-[#B58A58]/75 hover:bg-[#263440] cursor-pointer min-h-[40px]"
+                className="whitespace-nowrap shrink-0 rounded-md border border-[#1C2E54] bg-[#0D162B] px-2.5 sm:px-4 py-2 text-xs font-semibold text-[#F1F5FB] transition-colors hover:border-[#155EEF] hover:bg-[#12203E] cursor-pointer min-h-[40px]"
               >
                 {activeTab === 'ADMIN_MASTER' ? 'Technician PIN' : 'Admin Master'}
               </button>
@@ -794,23 +816,23 @@ export const IntroductionPinLandingPage: React.FC = () => {
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
               {/* Left 7 Cols: Executive Automotive Laboratory Identity & Enter Action */}
               <div className="lg:col-span-7 space-y-5">
-                <div className="inline-flex flex-wrap items-center gap-2 rounded-md border border-[#384550] bg-[#18222C]/95 px-3 py-1 font-mono text-[10.5px] font-semibold uppercase tracking-[0.14em] text-[#B8C1CA]">
-                  <Cpu className="h-3.5 w-3.5 shrink-0 text-[#B58A58]" aria-hidden="true" />
-                  <span>RAMTi Automotive Electronics Engineering Laboratory</span>
+                <div className="inline-flex flex-wrap items-center gap-2 rounded-md border border-[#1C2E54] bg-[#080F20]/95 px-3 py-1 font-mono text-[10.5px] font-semibold uppercase tracking-[0.14em] text-[#C5D0E0]">
+                  <Cpu className="h-3.5 w-3.5 shrink-0 text-[#155EEF]" aria-hidden="true" />
+                  <span>RAMTi Electrical Lab Pro · Remastered Executive Edition</span>
                 </div>
 
                 <h2
-                  className="font-hud font-bold tracking-tight text-[#F0F0ED] leading-[1.06]"
+                  className="font-hud font-bold tracking-tight text-[#F1F5FB] leading-[1.06]"
                   style={{
                     fontSize: 'clamp(2.1rem, 3.9vw, 3.45rem)',
                     textWrap: 'balance',
                   }}
                 >
-                  Precision ECU Bench Simulation &amp; Diagnostic Instrumentation
+                  Advanced Automotive Electrical Diagnostic Workstation
                 </h2>
 
-                <p className="max-w-[60ch] text-sm sm:text-base text-[#AEB9C4] leading-relaxed">
-                  AutoElectric Lab PRO unifies real-time Modified Nodal Analysis (MNA) circuit physics,
+                <p className="max-w-[60ch] text-sm sm:text-base text-[#9EB0C9] leading-relaxed">
+                  Diagnose · Analyze · Simulate · Repair. Unifying real-time Modified Nodal Analysis (MNA) circuit physics,
                   dual-channel digital storage oscilloscopes with 118 OEM reference waveforms, a closed-loop
                   3D Engine Management System digital twin, and optical PCB component diagnostics inside a
                   PIN-authenticated virtual laboratory workstation.
@@ -839,9 +861,9 @@ export const IntroductionPinLandingPage: React.FC = () => {
                         'Welcome to AutoElectric Lab Pro. Your intelligent automotive electronics bench laboratory is ready.'
                       );
                     }}
-                    className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-lg border border-[#384550] bg-[#202B35]/95 px-4 py-3 text-xs font-semibold text-[#F0F0ED] hover:border-[#B58A58] hover:bg-[#263440] transition-colors cursor-pointer"
+                    className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-lg border border-[#1C2E54] bg-[#0D162B]/95 px-4 py-3 text-xs font-semibold text-[#F1F5FB] hover:border-[#155EEF] hover:bg-[#12203E] transition-colors cursor-pointer"
                   >
-                    <Volume2 className="h-4 w-4 text-[#B58A58]" aria-hidden="true" />
+                    <Volume2 className="h-4 w-4 text-[#155EEF]" aria-hidden="true" />
                     <span>Welcome Audio</span>
                   </button>
 
@@ -849,7 +871,7 @@ export const IntroductionPinLandingPage: React.FC = () => {
                     type="button"
                     data-testid="skip-introduction-btn"
                     onClick={() => handleEnterLaboratoryToPinGate('PIN_ENTRY')}
-                    className="inline-flex min-h-[48px] items-center justify-center gap-1.5 rounded-lg border border-[#384550] bg-[#18222C]/95 px-4 py-3 text-xs font-semibold uppercase tracking-wider text-[#AEB9C4] hover:border-[#B8C1CA]/70 hover:text-[#F0F0ED] transition-colors cursor-pointer"
+                    className="inline-flex min-h-[48px] items-center justify-center gap-1.5 rounded-lg border border-[#1C2E54] bg-[#080F20]/95 px-4 py-3 text-xs font-semibold uppercase tracking-wider text-[#9EB0C9] hover:border-[#C5D0E0]/60 hover:text-white transition-colors cursor-pointer"
                   >
                     <span>Skip Introduction</span>
                     <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -858,22 +880,22 @@ export const IntroductionPinLandingPage: React.FC = () => {
 
                 {/* Subtle Oscilloscope Signal & PCB Trace Strip */}
                 <div className="aelp-alloy-subpanel rounded-xl p-2.5">
-                  <div className="flex items-center justify-between gap-2 font-mono text-[9.5px] text-[#8795A2] mb-1">
+                  <div className="flex items-center justify-between gap-2 font-mono text-[9.5px] text-[#6C809E] mb-1">
                     <span>LIVE SPLASH SIGNAL PREVIEW · CKP 60-2 &amp; INJECTOR FLYBACK</span>
-                    <span className="text-[#4D9A78] font-semibold">SIMULATED WAVEFORM</span>
+                    <span className="text-[#20D997] font-semibold">SIMULATED WAVEFORM</span>
                   </div>
                   <svg
                     viewBox="0 0 520 44"
                     preserveAspectRatio="none"
-                    className="h-10 w-full rounded bg-[#111820] border border-[#384550]"
+                    className="h-10 w-full rounded bg-[#05070D] border border-[#1C2E54]"
                     aria-hidden="true"
                   >
-                    <line x1="0" y1="22" x2="520" y2="22" stroke="#263440" strokeWidth="1" strokeDasharray="3 3" />
+                    <line x1="0" y1="22" x2="520" y2="22" stroke="#12203E" strokeWidth="1" strokeDasharray="3 3" />
                     <path
                       d="M0 24 L28 24 L34 10 L40 34 L46 24 L82 24 L88 8 L94 36 L100 24 L145 24 L150 4 L156 32 L164 20 L185 24 L235 24 L242 10 L248 34 L254 24 L308 24 L314 5 L320 33 L328 21 L365 24 L415 24 L422 9 L428 35 L434 24 L480 24 L486 6 L492 32 L520 24"
                       fill="none"
-                      stroke="#6D9FC4"
-                      strokeWidth="1.4"
+                      stroke="#155EEF"
+                      strokeWidth="1.5"
                       strokeLinecap="round"
                       strokeLinejoin="round"
                     />
@@ -883,31 +905,31 @@ export const IntroductionPinLandingPage: React.FC = () => {
                 {/* Laboratory Scope & Integrity Strip */}
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-2 font-mono text-[10.5px]">
                   <div className="aelp-alloy-subpanel rounded-lg px-3 py-2">
-                    <div className="text-[#8795A2] uppercase text-[9px]">Physics Solver</div>
-                    <div className="text-[#F0F0ED] font-bold mt-0.5">MNA 0–30V / OCP</div>
+                    <div className="text-[#6C809E] uppercase text-[9px]">Physics Solver</div>
+                    <div className="text-[#F1F5FB] font-bold mt-0.5">MNA 0–30V / OCP</div>
                   </div>
                   <div className="aelp-alloy-subpanel rounded-lg px-3 py-2">
-                    <div className="text-[#8795A2] uppercase text-[9px]">OEM Reference</div>
-                    <div className="text-[#4D9A78] font-bold mt-0.5">118 Scope Guides</div>
+                    <div className="text-[#6C809E] uppercase text-[9px]">OEM Reference</div>
+                    <div className="text-[#20D997] font-bold mt-0.5">118 Scope Guides</div>
                   </div>
                   <div className="aelp-alloy-subpanel rounded-lg px-3 py-2">
-                    <div className="text-[#8795A2] uppercase text-[9px]">Digital Twin</div>
-                    <div className="text-[#B8C1CA] font-bold mt-0.5">3D EFI / 4-Cyl Rig</div>
+                    <div className="text-[#6C809E] uppercase text-[9px]">Digital Twin</div>
+                    <div className="text-[#C5D0E0] font-bold mt-0.5">3D EFI / 4-Cyl Rig</div>
                   </div>
                   <div className="aelp-alloy-subpanel rounded-lg px-3 py-2">
-                    <div className="text-[#8795A2] uppercase text-[9px]">Environment</div>
-                    <div className="text-[#B58A58] font-bold mt-0.5">Virtual Simulation</div>
+                    <div className="text-[#6C809E] uppercase text-[9px]">Environment</div>
+                    <div className="text-[#7CB3FF] font-bold mt-0.5">Virtual Simulation</div>
                   </div>
                 </div>
               </div>
 
-              {/* Right 5 Cols: Official Brushed-Metallic Graphite RAMTi Emblem Pedestal */}
+              {/* Right 5 Cols: Official RAMTi Remastered Executive Emblem Pedestal */}
               <div className="lg:col-span-5 flex flex-col items-center justify-center">
                 <div className="aelp-alloy-subpanel relative w-full max-w-[390px] overflow-hidden rounded-2xl p-4 sm:p-5 shadow-2xl">
                   {!crestFailed ? (
                     <img
                       src={APP_RAMTI_CREST_SRC}
-                      alt="RAMTi — Ruben AutoMotive Modern Technology Innovation"
+                      alt="RAMTi Electrical Lab Pro — Remastered Executive Edition"
                       onError={() => setCrestFailed(true)}
                       className="w-full max-h-[300px] object-contain mx-auto rounded-xl"
                     />
@@ -916,9 +938,9 @@ export const IntroductionPinLandingPage: React.FC = () => {
                       <RamtiVectorEmblem size={110} variant="flat-white" showWordmark showSubtitle />
                     </div>
                   )}
-                  <div className="mt-3 flex items-center justify-between border-t border-[#384550] pt-2.5 font-mono text-[10px] text-[#AEB9C4]">
-                    <span>RAMTi VERIFIED WORKSTATION</span>
-                    <span className="text-[#B58A58] font-semibold">PIN AUTH REQUIRED</span>
+                  <div className="mt-3 flex items-center justify-between border-t border-[#1C2E54] pt-2.5 font-mono text-[10px] text-[#9EB0C9]">
+                    <span>RAMTi REMASTERED EXECUTIVE</span>
+                    <span className="text-[#7CB3FF] font-semibold">PIN AUTH REQUIRED</span>
                   </div>
                 </div>
               </div>
@@ -933,13 +955,13 @@ export const IntroductionPinLandingPage: React.FC = () => {
             initial={shouldReduceMotion ? false : { opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: shouldReduceMotion ? 0 : 0.2, ease: 'easeOut' }}
-            className="overflow-hidden rounded-xl border border-[#384550] bg-[#18222C]/95 p-2 sm:p-3 shadow-2xl"
+            className="overflow-hidden rounded-xl border border-[#1C2E54] bg-[#05070D] shadow-2xl"
           >
             <img
               src={APP_HERO_BANNER_SRC}
-              alt="Auto-Electronics Repair — Expert Diagnostics & Wiring, Module & Computer Repair"
+              alt="RAMTi Electrical Lab Pro — Remastered Executive Edition: Diagnose, Analyze, Simulate, Repair"
               onError={() => setBannerFailed(true)}
-              className="w-full max-h-[260px] object-contain object-center block mx-auto"
+              className="w-full max-h-[420px] object-contain object-center block mx-auto"
             />
           </motion.div>
         )}
@@ -960,41 +982,41 @@ export const IntroductionPinLandingPage: React.FC = () => {
             transition={{ duration: shouldReduceMotion ? 0 : 0.18, ease: 'easeOut' }}
             className="lg:col-span-6 space-y-6 pt-1"
           >
-            <p className="text-xs font-medium text-[#AEB9C4] tracking-wide">
-              RAMTi · AutoElectric Lab Pro · Automotive Bench Simulation · PIN-Gated Workstation
+            <p className="text-xs font-medium text-[#9EB0C9] tracking-wide">
+              RAMTi · Electrical Lab Pro · Remastered Executive Edition · PIN-Gated Workstation
             </p>
 
             <h1
-              className="font-hud font-bold tracking-tight text-[#F0F0ED] leading-[1.08]"
+              className="font-hud font-bold tracking-tight text-[#F1F5FB] leading-[1.08]"
               style={{
                 fontSize: 'clamp(2.25rem, 3.8vw, 3.35rem)',
                 textWrap: 'balance',
               }}
             >
-              Verify Your Admin PIN to Enter the Bench Lab
+              Verify Your Access PIN to Enter the Bench Lab
             </h1>
 
-            <p className="max-w-[58ch] text-base text-[#AEB9C4] leading-relaxed">
-              Entry into AutoElectric Lab PRO is restricted. Technicians require an 8-digit verification PIN issued by the Admin Master before accessing the programmable ECU power supply, Modified Nodal Analysis circuit solver, oscilloscope, 3D harness twin, PCB optical scanner, and diagnostic reports.
+            <p className="max-w-[58ch] text-base text-[#9EB0C9] leading-relaxed">
+              Entry into RAMTi Electrical Lab Pro Remastered Executive Edition is restricted. Technicians require an 8-digit verification PIN issued by the Admin Master (or verified Google Sign-In) before accessing the programmable ECU power supply, Modified Nodal Analysis circuit solver, oscilloscope, 3D harness twin, PCB optical scanner, and diagnostic reports.
             </p>
 
             {/* Hairline Key-Value Policy Table (Zero Cards-Within-Cards) */}
-            <div className="border-t border-[#384550] pt-5 space-y-3.5 text-sm">
-              <div className="flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-1 border-b border-[#384550]/70 pb-3">
-                <span className="font-medium text-[#AEB9C4]">Access Rule</span>
-                <span className="font-mono text-xs sm:text-sm text-[#F0F0ED]">
+            <div className="border-t border-[#1C2E54] pt-5 space-y-3.5 text-sm">
+              <div className="flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-1 border-b border-[#1C2E54]/70 pb-3">
+                <span className="font-medium text-[#9EB0C9]">Access Rule</span>
+                <span className="font-mono text-xs sm:text-sm text-[#F1F5FB]">
                   Verified 8-digit Admin PIN required prior to entry
                 </span>
               </div>
-              <div className="flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-1 border-b border-[#384550]/70 pb-3">
-                <span className="font-medium text-[#AEB9C4]">Trial Window</span>
-                <span className="font-mono text-xs sm:text-sm text-[#F0F0ED] tabular-nums">
+              <div className="flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-1 border-b border-[#1C2E54]/70 pb-3">
+                <span className="font-medium text-[#9EB0C9]">Trial Window</span>
+                <span className="font-mono text-xs sm:text-sm text-[#F1F5FB] tabular-nums">
                   3h–6h or 30d / 3m / 6m / 1y from first login
                 </span>
               </div>
-              <div className="flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-1 border-b border-[#384550]/70 pb-3">
-                <span className="font-medium text-[#AEB9C4]">Workstation Lock</span>
-                <span className="font-mono text-xs sm:text-sm text-[#F0F0ED] tabular-nums">
+              <div className="flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-1 border-b border-[#1C2E54]/70 pb-3">
+                <span className="font-medium text-[#9EB0C9]">Workstation Lock</span>
+                <span className="font-mono text-xs sm:text-sm text-[#F1F5FB] tabular-nums">
                   Single device limit ({workstationId.slice(0, 14)}...)
                 </span>
               </div>
@@ -1012,15 +1034,15 @@ export const IntroductionPinLandingPage: React.FC = () => {
                   onClick={() => {
                     void generateSystemBlueprintPdf();
                   }}
-                  className="inline-flex min-h-[42px] items-center gap-2 rounded-lg border border-[#B58A58]/60 bg-[#202B35] px-4 py-2 text-xs font-semibold text-[#F0F0ED] hover:border-[#B58A58] hover:bg-[#263440] transition-colors cursor-pointer whitespace-nowrap"
+                  className="inline-flex min-h-[42px] items-center gap-2 rounded-lg border border-[#155EEF]/70 bg-[#0D162B] px-4 py-2 text-xs font-semibold text-[#F1F5FB] hover:border-[#155EEF] hover:bg-[#12203E] transition-colors cursor-pointer whitespace-nowrap"
                 >
-                  <FileDown className="h-4 w-4 text-[#B58A58]" aria-hidden="true" />
+                  <FileDown className="h-4 w-4 text-[#155EEF]" aria-hidden="true" />
                   <span>Download System Blueprint (PDF)</span>
                 </button>
                 <a
                   href="/AutoElectric_Lab_PRO_System_Blueprint.pdf"
                   download="AutoElectric_Lab_PRO_System_Blueprint.pdf"
-                  className="font-mono text-xs text-[#AEB9C4] hover:text-[#B58A58] underline underline-offset-4 whitespace-nowrap"
+                  className="font-mono text-xs text-[#9EB0C9] hover:text-[#7CB3FF] underline underline-offset-4 whitespace-nowrap"
                 >
                   Direct A4 PDF File
                 </a>
@@ -1038,24 +1060,24 @@ export const IntroductionPinLandingPage: React.FC = () => {
               delay: 0.06,
               ease: [0.16, 1, 0.3, 1],
             }}
-            className="relative overflow-hidden lg:col-span-6 rounded-2xl border border-[#384550] bg-[#18222C]/88 p-5 sm:p-6 space-y-5 backdrop-blur-[30px] shadow-[0_24px_72px_rgba(10,14,19,0.88)]"
+            className="relative overflow-hidden lg:col-span-6 rounded-2xl border border-[#1C2E54] bg-[#080F20]/90 p-5 sm:p-6 space-y-5 backdrop-blur-[30px] shadow-[0_24px_72px_rgba(2,4,10,0.92)]"
           >
-            {/* Top champagne laser hairline accent */}
+            {/* Top electric blue laser hairline accent */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 top-0 h-[1.5px] bg-gradient-to-r from-transparent via-[#B58A58]/85 to-transparent"
+              className="pointer-events-none absolute inset-x-0 top-0 h-[1.5px] bg-gradient-to-r from-transparent via-[#155EEF] to-transparent"
             />
 
             {/* Centered Primary RAMTi Trademark Emblem Flanked by Symmetrical Circuit Trace Wings & Telemetry Readouts */}
-            <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto_1fr] items-center gap-3 border-b border-[#384550]/80 pt-1 pb-2">
+            <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto_1fr] items-center gap-3 border-b border-[#1C2E54]/80 pt-1 pb-2">
               {/* Left Decorative Circuit Trace Wing */}
               <div
                 data-testid="ramti-emblem-left-wing"
                 aria-hidden="true"
                 className="hidden sm:flex flex-col items-end justify-center gap-1.5 pr-1 select-none"
               >
-                <div className="flex items-center gap-1.5 font-mono text-[9.5px] uppercase tracking-[0.14em] text-[#B58A58] tabular-nums">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#B58A58]" />
+                <div className="flex items-center gap-1.5 font-mono text-[9.5px] uppercase tracking-[0.14em] text-[#7CB3FF] tabular-nums">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#155EEF]" />
                   <span>MNA · 16-BIT DSP</span>
                 </div>
                 <svg
@@ -1065,29 +1087,29 @@ export const IntroductionPinLandingPage: React.FC = () => {
                 >
                   <path
                     d="M4 10 H66 L84 22 H136"
-                    stroke="#B58A58"
+                    stroke="#155EEF"
                     strokeWidth="1.4"
-                    strokeOpacity="0.8"
+                    strokeOpacity="0.85"
                   />
                   <path
                     d="M16 24 H54 L68 34 H126"
-                    stroke="#B8C1CA"
+                    stroke="#C5D0E0"
                     strokeWidth="1.1"
                     strokeOpacity="0.45"
                   />
                   <path
                     d="M32 38 H92 L104 28 H136"
-                    stroke="#B58A58"
+                    stroke="#155EEF"
                     strokeWidth="1.1"
                     strokeDasharray="3 3"
                     strokeOpacity="0.55"
                   />
-                  <circle cx="4" cy="10" r="2.6" fill="#B58A58" />
-                  <circle cx="16" cy="24" r="2.2" fill="#B8C1CA" />
-                  <circle cx="32" cy="38" r="2.2" fill="#B58A58" />
-                  <circle cx="136" cy="22" r="2.8" fill="#F0F0ED" />
+                  <circle cx="4" cy="10" r="2.6" fill="#155EEF" />
+                  <circle cx="16" cy="24" r="2.2" fill="#C5D0E0" />
+                  <circle cx="32" cy="38" r="2.2" fill="#155EEF" />
+                  <circle cx="136" cy="22" r="2.8" fill="#F1F5FB" />
                 </svg>
-                <div className="font-mono text-[9px] tracking-[0.12em] text-[#8795A2] tabular-nums">
+                <div className="font-mono text-[9px] tracking-[0.12em] text-[#6C809E] tabular-nums">
                   VREF: 5.00V · LOCK
                 </div>
               </div>
@@ -1108,9 +1130,9 @@ export const IntroductionPinLandingPage: React.FC = () => {
                 aria-hidden="true"
                 className="hidden sm:flex flex-col items-start justify-center gap-1.5 pl-1 select-none"
               >
-                <div className="flex items-center gap-1.5 font-mono text-[9.5px] uppercase tracking-[0.14em] text-[#B58A58] tabular-nums">
+                <div className="flex items-center gap-1.5 font-mono text-[9.5px] uppercase tracking-[0.14em] text-[#7CB3FF] tabular-nums">
                   <span>ISO 11898 · CAN-FD</span>
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#B58A58]" />
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#155EEF]" />
                 </div>
                 <svg
                   viewBox="0 0 140 44"
@@ -1119,29 +1141,29 @@ export const IntroductionPinLandingPage: React.FC = () => {
                 >
                   <path
                     d="M136 10 H74 L56 22 H4"
-                    stroke="#B58A58"
+                    stroke="#155EEF"
                     strokeWidth="1.4"
-                    strokeOpacity="0.8"
+                    strokeOpacity="0.85"
                   />
                   <path
                     d="M124 24 H86 L72 34 H14"
-                    stroke="#B8C1CA"
+                    stroke="#C5D0E0"
                     strokeWidth="1.1"
                     strokeOpacity="0.45"
                   />
                   <path
                     d="M108 38 H48 L36 28 H4"
-                    stroke="#B58A58"
+                    stroke="#155EEF"
                     strokeWidth="1.1"
                     strokeDasharray="3 3"
                     strokeOpacity="0.55"
                   />
-                  <circle cx="136" cy="10" r="2.6" fill="#B58A58" />
-                  <circle cx="124" cy="24" r="2.2" fill="#B8C1CA" />
-                  <circle cx="108" cy="38" r="2.2" fill="#B58A58" />
-                  <circle cx="4" cy="22" r="2.8" fill="#F0F0ED" />
+                  <circle cx="136" cy="10" r="2.6" fill="#155EEF" />
+                  <circle cx="124" cy="24" r="2.2" fill="#C5D0E0" />
+                  <circle cx="108" cy="38" r="2.2" fill="#155EEF" />
+                  <circle cx="4" cy="22" r="2.8" fill="#F1F5FB" />
                 </svg>
-                <div className="font-mono text-[9px] tracking-[0.12em] text-[#8795A2] tabular-nums">
+                <div className="font-mono text-[9px] tracking-[0.12em] text-[#6C809E] tabular-nums">
                   SYNC: 500kbps · OK
                 </div>
               </div>
@@ -1152,19 +1174,19 @@ export const IntroductionPinLandingPage: React.FC = () => {
               data-testid="landing-status-badge"
               className={`flex items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-xs backdrop-blur-md transition-colors ${
                 isExpiredOrRevoked
-                  ? 'border-[#CF6464]/60 bg-[#2C181A]/90 text-[#F2D5D5]'
+                  ? 'border-[#FF4D62]/60 bg-[#2C1219]/90 text-[#FFD5DC]'
                   : isAdminUnlocked
-                    ? 'border-[#4D9A78]/60 bg-[#152822]/90 text-[#CBE8DA]'
-                    : 'border-[#384550] bg-[#202B35]/90 text-[#F0F0ED]'
+                    ? 'border-[#20D997]/60 bg-[#0A2620]/90 text-[#B8F5DF]'
+                    : 'border-[#1C2E54] bg-[#0D162B]/90 text-[#F1F5FB]'
               }`}
             >
               <span className="flex items-center gap-2 font-medium">
                 {isExpiredOrRevoked ? (
-                  <AlertTriangle className="h-4 w-4 text-[#CF6464] shrink-0" aria-hidden="true" />
+                  <AlertTriangle className="h-4 w-4 text-[#FF4D62] shrink-0" aria-hidden="true" />
                 ) : isAdminUnlocked ? (
-                  <Unlock className="h-4 w-4 text-[#4D9A78] shrink-0" aria-hidden="true" />
+                  <Unlock className="h-4 w-4 text-[#20D997] shrink-0" aria-hidden="true" />
                 ) : (
-                  <Lock className="h-4 w-4 text-[#D2A052] shrink-0" aria-hidden="true" />
+                  <Lock className="h-4 w-4 text-[#FFB547] shrink-0" aria-hidden="true" />
                 )}
                 <span>
                   {accessMode === 'TRIAL_REVOKED'
@@ -1176,7 +1198,7 @@ export const IntroductionPinLandingPage: React.FC = () => {
                         : 'Bench Lab Locked · Verification Required'}
                 </span>
               </span>
-              <span className="font-mono text-[10.5px] uppercase tracking-wider text-[#B8C1CA] tabular-nums">
+              <span className="font-mono text-[10.5px] uppercase tracking-wider text-[#C5D0E0] tabular-nums">
                 {trialRecord?.maskedPin ? trialRecord.maskedPin : 'AES/SHA-256'}
               </span>
             </div>
@@ -1190,19 +1212,19 @@ export const IntroductionPinLandingPage: React.FC = () => {
                   setErrorMsg(null);
                   void signInWithGoogle();
                 }}
-                className="flex w-full min-h-[44px] items-center justify-center gap-2 rounded-lg border border-[#384550] bg-[#202B35] px-4 py-2.5 text-sm font-semibold text-[#F0F0ED] hover:bg-[#263440] hover:border-[#B58A58] disabled:opacity-60 transition cursor-pointer"
+                className="flex w-full min-h-[44px] items-center justify-center gap-2 rounded-lg border border-[#1C2E54] bg-[#0D162B] px-4 py-2.5 text-sm font-semibold text-[#F1F5FB] hover:bg-[#12203E] hover:border-[#155EEF] disabled:opacity-60 transition cursor-pointer"
               >
-                <LogIn className="h-4 w-4 text-[#B58A58]" aria-hidden="true" />
+                <LogIn className="h-4 w-4 text-[#155EEF]" aria-hidden="true" />
                 <span>
                   {isSigningIn
                     ? 'Signing in with Google...'
                     : 'Sign in with Google · Enter Bench Lab & Cloud Sync'}
                 </span>
               </button>
-              <div className="flex items-center gap-2 text-[11px] font-mono text-[#8795A2]">
-                <span className="h-px flex-1 bg-[#384550]" />
+              <div className="flex items-center gap-2 text-[11px] font-mono text-[#6C809E]">
+                <span className="h-px flex-1 bg-[#1C2E54]" />
                 <span>OR USE 8-DIGIT PIN / ADMIN MASTER</span>
-                <span className="h-px flex-1 bg-[#384550]" />
+                <span className="h-px flex-1 bg-[#1C2E54]" />
               </div>
             </div>
 
@@ -1210,7 +1232,7 @@ export const IntroductionPinLandingPage: React.FC = () => {
             <div
               role="tablist"
               aria-label="Verification method"
-              className="grid grid-cols-2 gap-1.5 rounded-lg border border-[#384550] bg-[#111820] p-1"
+              className="grid grid-cols-2 gap-1.5 rounded-lg border border-[#1C2E54] bg-[#05070D] p-1"
             >
               <button
                 type="button"
@@ -1222,11 +1244,11 @@ export const IntroductionPinLandingPage: React.FC = () => {
                 }}
                 className={`min-h-[40px] rounded-md px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer flex items-center justify-center gap-1.5 ${
                   activeTab === 'PIN_ENTRY'
-                    ? 'bg-[#263440] text-[#F0F0ED] border border-[#B8C1CA]/55'
-                    : 'text-[#8795A2] hover:text-[#F0F0ED]'
+                    ? 'bg-[#102B68] text-white border border-[#155EEF]'
+                    : 'text-[#6C809E] hover:text-[#F1F5FB]'
                 }`}
               >
-                <KeyRound className="h-3.5 w-3.5 text-[#B58A58]" aria-hidden="true" />
+                <KeyRound className="h-3.5 w-3.5 text-[#7CB3FF]" aria-hidden="true" />
                 <span>Technician PIN</span>
               </button>
 
@@ -1241,8 +1263,8 @@ export const IntroductionPinLandingPage: React.FC = () => {
                 }}
                 className={`min-h-[40px] rounded-md px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer flex items-center justify-center gap-1.5 ${
                   activeTab === 'ADMIN_MASTER'
-                    ? 'bg-[#263440] text-[#B58A58] border border-[#B58A58]/60'
-                    : 'text-[#8795A2] hover:text-[#F0F0ED]'
+                    ? 'bg-[#102B68] text-[#7CB3FF] border border-[#155EEF]'
+                    : 'text-[#6C809E] hover:text-[#F1F5FB]'
                 }`}
               >
                 {isAdminUnlocked ? (
@@ -1348,12 +1370,12 @@ export const IntroductionPinLandingPage: React.FC = () => {
                       data-testid="toggle-show-technician-pin-btn"
                       onClick={() => setShowTechnicianPin((v) => !v)}
                       aria-pressed={showTechnicianPin}
-                      className="inline-flex items-center gap-1 rounded-md border border-[#384550] bg-[#111820] px-2 py-1 font-mono text-[10.5px] font-semibold text-[#F0F0ED] hover:border-[#B58A58]/70 cursor-pointer"
+                      className="inline-flex items-center gap-1 rounded-md border border-[#1C2E54] bg-[#05070D] px-2 py-1 font-mono text-[10.5px] font-semibold text-[#F1F5FB] hover:border-[#155EEF] cursor-pointer"
                     >
                       {showTechnicianPin ? (
-                        <EyeOff className="h-3.5 w-3.5 text-[#B58A58]" />
+                        <EyeOff className="h-3.5 w-3.5 text-[#7CB3FF]" />
                       ) : (
-                        <Eye className="h-3.5 w-3.5 text-[#B58A58]" />
+                        <Eye className="h-3.5 w-3.5 text-[#7CB3FF]" />
                       )}
                       <span>{showTechnicianPin ? 'Hide PIN' : 'Show PIN'}</span>
                     </button>
@@ -1364,8 +1386,8 @@ export const IntroductionPinLandingPage: React.FC = () => {
                       title={voicePromptsEnabled ? 'Mute PIN voice guidance' : 'Enable PIN voice guidance'}
                       className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 font-mono text-[10.5px] font-semibold cursor-pointer ${
                         voicePromptsEnabled
-                          ? 'border-[#B58A58]/55 bg-[#202B35] text-[#B58A58]'
-                          : 'border-[#384550] bg-[#111820] text-[#8795A2]'
+                          ? 'border-[#155EEF]/70 bg-[#102B68]/70 text-[#7CB3FF]'
+                          : 'border-[#1C2E54] bg-[#05070D] text-[#6C809E]'
                       }`}
                     >
                       {voicePromptsEnabled ? (
@@ -1382,11 +1404,11 @@ export const IntroductionPinLandingPage: React.FC = () => {
                 <div
                   role="status"
                   aria-live="polite"
-                  className="flex items-center justify-between gap-2 rounded-md border border-[#384550] bg-[#111820]/95 px-3 py-1.5 font-mono text-[10.5px] text-[#AEB9C4]"
+                  className="flex items-center justify-between gap-2 rounded-md border border-[#1C2E54] bg-[#05070D]/95 px-3 py-1.5 font-mono text-[10.5px] text-[#9EB0C9]"
                 >
                   <span className="truncate">{voiceStatusCaption}</span>
                   {failedPinAttempts > 0 && (
-                    <span className="shrink-0 text-[#D2A052] font-bold tabular-nums">
+                    <span className="shrink-0 text-[#FFB547] font-bold tabular-nums">
                       {pinCooldownRemainingSec > 0
                         ? `LOCK ${pinCooldownRemainingSec}s`
                         : `Attempts: ${failedPinAttempts}/5`}
@@ -1412,14 +1434,14 @@ export const IntroductionPinLandingPage: React.FC = () => {
                       transition={{ duration: 0.14 }}
                       className={`flex h-12 items-center justify-center rounded-lg border font-mono text-xl font-bold tabular-nums transition-all backdrop-blur-sm ${
                         digit
-                          ? 'border-[#B58A58] bg-[#263440] text-[#F0F0ED] shadow-[0_0_12px_rgba(181,138,88,0.2)]'
-                          : 'border-[#384550] bg-[#111820]/90 text-[#8795A2]'
+                          ? 'border-[#155EEF] bg-[#102B68] text-white shadow-[0_0_12px_rgba(21,94,239,0.28)]'
+                          : 'border-[#1C2E54] bg-[#05070D]/90 text-[#6C809E]'
                       }`}
                     >
                       {digit ? (showTechnicianPin ? digit : '●') : '•'}
                     </motion.div>
                   ))}
-                  <div className="flex items-center justify-center font-mono text-lg text-[#8795A2]">
+                  <div className="flex items-center justify-center font-mono text-lg text-[#6C809E]">
                     —
                   </div>
                   {pinSlots.slice(4, 8).map((digit, i) => (
@@ -1435,8 +1457,8 @@ export const IntroductionPinLandingPage: React.FC = () => {
                       transition={{ duration: 0.14 }}
                       className={`flex h-12 items-center justify-center rounded-lg border font-mono text-xl font-bold tabular-nums transition-all backdrop-blur-sm ${
                         digit
-                          ? 'border-[#B58A58] bg-[#263440] text-[#F0F0ED] shadow-[0_0_12px_rgba(181,138,88,0.2)]'
-                          : 'border-[#384550] bg-[#111820]/90 text-[#8795A2]'
+                          ? 'border-[#155EEF] bg-[#102B68] text-white shadow-[0_0_12px_rgba(21,94,239,0.28)]'
+                          : 'border-[#1C2E54] bg-[#05070D]/90 text-[#6C809E]'
                       }`}
                     >
                       {digit ? (showTechnicianPin ? digit : '●') : '•'}
@@ -1464,7 +1486,7 @@ export const IntroductionPinLandingPage: React.FC = () => {
                     setErrorMsg(null);
                   }}
                   placeholder="Enter or paste 8-digit PIN (e.g. 48291736)"
-                  className="w-full rounded-lg border border-[#384550] bg-[#111820]/95 px-3.5 py-2.5 font-mono text-sm tabular-nums text-[#F0F0ED] placeholder:text-[#8795A2] focus:border-[#B58A58] focus:outline-none backdrop-blur-sm"
+                  className="w-full rounded-lg border border-[#1C2E54] bg-[#05070D]/95 px-3.5 py-2.5 font-mono text-sm tabular-nums text-[#F1F5FB] placeholder:text-[#6C809E] focus:border-[#155EEF] focus:outline-none backdrop-blur-sm"
                 />
 
                 {/* Tactile 3x4 Glass Keypad */}
@@ -1479,8 +1501,8 @@ export const IntroductionPinLandingPage: React.FC = () => {
                       onClick={() => handleKeypadPress(key.value)}
                       className={`min-h-[46px] rounded-lg border font-mono text-sm font-semibold transition-all cursor-pointer flex items-center justify-center backdrop-blur-sm ${
                         key.value === 'CLEAR' || key.value === 'BACKSPACE'
-                          ? 'border-[#384550] bg-[#18222C] text-[#AEB9C4] hover:border-[#D2A052]/70 hover:text-[#D2A052]'
-                          : 'border-[#384550] bg-[#202B35] text-[#F0F0ED] hover:border-[#B58A58]/75 hover:bg-[#263440]'
+                          ? 'border-[#1C2E54] bg-[#080F20] text-[#9EB0C9] hover:border-[#FFB547]/70 hover:text-[#FFB547]'
+                          : 'border-[#1C2E54] bg-[#0D162B] text-[#F1F5FB] hover:border-[#155EEF] hover:bg-[#12203E]'
                       }`}
                     >
                       {key.value === 'BACKSPACE' ? (
@@ -1495,7 +1517,7 @@ export const IntroductionPinLandingPage: React.FC = () => {
                 {/* Workstation Label + Submit */}
                 <div className="space-y-3 pt-1">
                   <label className="block">
-                    <span className="mb-1 flex items-center gap-1.5 text-xs font-medium text-[#AEB9C4]">
+                    <span className="mb-1 flex items-center gap-1.5 text-xs font-medium text-[#9EB0C9]">
                       <Laptop className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>Workstation Name (Single-Device Binding)</span>
                     </span>
@@ -1504,14 +1526,14 @@ export const IntroductionPinLandingPage: React.FC = () => {
                       value={deviceLabel}
                       onChange={(e) => setDeviceLabel(e.target.value)}
                       maxLength={80}
-                      className="w-full rounded-md border border-[#384550] bg-[#111820] px-3 py-2 text-xs text-[#F0F0ED] focus:border-[#B58A58] focus:outline-none"
+                      className="w-full rounded-md border border-[#1C2E54] bg-[#05070D] px-3 py-2 text-xs text-[#F1F5FB] focus:border-[#155EEF] focus:outline-none"
                     />
                   </label>
 
                   <button
                     type="submit"
                     disabled={loading || pinDigits.length !== 8}
-                    className="w-full min-h-[48px] rounded-md bg-[#B58A58] px-5 py-3 text-sm font-bold text-[#111820] transition-colors hover:bg-[#C69B69] disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer flex items-center justify-center gap-2"
+                    className="w-full min-h-[48px] rounded-md bg-[#155EEF] px-5 py-3 text-sm font-bold text-white transition-colors hover:bg-[#256FF5] disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer flex items-center justify-center gap-2 shadow-[0_6px_18px_rgba(21,94,239,0.28)]"
                   >
                     <span>
                       {loading ? 'Verifying PIN...' : 'Verify PIN & Enter Bench Lab'}
@@ -1527,10 +1549,10 @@ export const IntroductionPinLandingPage: React.FC = () => {
                         setSuccessMsg(null);
                         setActiveTab('ADMIN_MASTER');
                       }}
-                      className="text-xs text-[#AEB9C4] hover:text-[#B58A58] transition-colors cursor-pointer"
+                      className="text-xs text-[#9EB0C9] hover:text-[#7CB3FF] transition-colors cursor-pointer"
                     >
                       Have a Master Admin PIN?{' '}
-                      <span className="underline text-[#B58A58] font-medium">
+                      <span className="underline text-[#7CB3FF] font-medium">
                         Switch to Admin Master Login
                       </span>
                     </button>
@@ -1648,13 +1670,13 @@ export const IntroductionPinLandingPage: React.FC = () => {
                           value={masterPinInput}
                           onChange={(e) => setMasterPinInput(e.target.value)}
                           placeholder="Enter Master Admin PIN"
-                          className="w-full rounded-md border border-[#384550] bg-[#111820] pl-3.5 pr-10 py-2.5 font-mono text-sm text-[#F0F0ED] placeholder:text-[#8795A2] focus:border-[#B58A58] focus:outline-none"
+                          className="w-full rounded-md border border-[#1C2E54] bg-[#05070D] pl-3.5 pr-10 py-2.5 font-mono text-sm text-[#F1F5FB] placeholder:text-[#6C809E] focus:border-[#155EEF] focus:outline-none"
                         />
                         <button
                           type="button"
                           onClick={() => setShowMasterPin((v) => !v)}
                           aria-label={showMasterPin ? 'Hide Master PIN' : 'Show Master PIN'}
-                          className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-[#AEB9C4] hover:text-[#F0F0ED] cursor-pointer"
+                          className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-[#9EB0C9] hover:text-white cursor-pointer"
                         >
                           {showMasterPin ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                         </button>
@@ -1662,7 +1684,7 @@ export const IntroductionPinLandingPage: React.FC = () => {
                       <button
                         type="submit"
                         disabled={loading || !masterPinInput.trim()}
-                        className="w-full min-h-[46px] rounded-md bg-[#B58A58] px-4 py-2.5 text-sm font-bold text-[#111820] transition-colors hover:bg-[#C69B69] disabled:opacity-50 cursor-pointer"
+                        className="w-full min-h-[46px] rounded-md bg-[#155EEF] px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-[#256FF5] disabled:opacity-50 cursor-pointer"
                       >
                         {loading ? 'Verifying...' : 'Unlock Admin Generator'}
                       </button>
@@ -1671,8 +1693,8 @@ export const IntroductionPinLandingPage: React.FC = () => {
                 ) : (
                   <div className="space-y-4">
                     {/* Admin Quick Entry + Lock Row */}
-                    <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#384550]">
-                      <span className="flex items-center gap-1.5 text-xs font-semibold text-[#4D9A78]">
+                    <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#1C2E54]">
+                      <span className="flex items-center gap-1.5 text-xs font-semibold text-[#20D997]">
                         <Unlock className="h-4 w-4" aria-hidden="true" />
                         <span>Admin Master Verified</span>
                       </span>
@@ -1683,7 +1705,7 @@ export const IntroductionPinLandingPage: React.FC = () => {
                             playAccessGrantedChime();
                             enterBenchAsAdmin();
                           }}
-                          className="min-h-[38px] rounded-md bg-[#B58A58] px-3.5 py-1.5 text-xs font-bold text-[#111820] hover:bg-[#C69B69] cursor-pointer flex items-center gap-1.5"
+                          className="min-h-[38px] rounded-md bg-[#155EEF] px-3.5 py-1.5 text-xs font-bold text-white hover:bg-[#256FF5] cursor-pointer flex items-center gap-1.5"
                         >
                           <span>Enter Bench Lab</span>
                           <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1695,7 +1717,7 @@ export const IntroductionPinLandingPage: React.FC = () => {
                               setShowChangePinForm((v) => !v);
                               setErrorMsg(null);
                             }}
-                            className="min-h-[38px] rounded-md border border-[#384550] bg-[#202B35] px-3 py-1.5 text-xs font-medium text-[#B58A58] hover:border-[#B58A58]/70 cursor-pointer"
+                            className="min-h-[38px] rounded-md border border-[#1C2E54] bg-[#0D162B] px-3 py-1.5 text-xs font-medium text-[#7CB3FF] hover:border-[#155EEF] cursor-pointer"
                           >
                             {showChangePinForm ? 'Cancel PIN Change' : 'Change PIN'}
                           </button>
@@ -1703,7 +1725,7 @@ export const IntroductionPinLandingPage: React.FC = () => {
                         <button
                           type="button"
                           onClick={handleLockAdmin}
-                          className="min-h-[38px] rounded-md border border-[#384550] bg-[#202B35] px-3 py-1.5 text-xs font-medium text-[#AEB9C4] hover:text-[#F0F0ED] cursor-pointer"
+                          className="min-h-[38px] rounded-md border border-[#1C2E54] bg-[#0D162B] px-3 py-1.5 text-xs font-medium text-[#9EB0C9] hover:text-white cursor-pointer"
                         >
                           Lock
                         </button>
@@ -1713,9 +1735,9 @@ export const IntroductionPinLandingPage: React.FC = () => {
                     {showChangePinForm && !adminConfig?.masterEnvConfigured && (
                       <form
                         onSubmit={handleChangeMasterPin}
-                        className="rounded-lg border border-[#B58A58]/45 bg-[#111820] p-3.5 space-y-2.5"
+                        className="rounded-lg border border-[#155EEF]/55 bg-[#05070D] p-3.5 space-y-2.5"
                       >
-                        <div className="text-xs font-semibold text-[#B58A58]">
+                        <div className="text-xs font-semibold text-[#7CB3FF]">
                           Update Claimed Master Admin PIN
                         </div>
                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -1724,7 +1746,7 @@ export const IntroductionPinLandingPage: React.FC = () => {
                             value={currentPinInput}
                             onChange={(e) => setCurrentPinInput(e.target.value)}
                             placeholder="Current PIN"
-                            className="rounded-md border border-[#384550] bg-[#18222C] px-3 py-2 font-mono text-xs text-[#F0F0ED] focus:border-[#B58A58] focus:outline-none"
+                            className="rounded-md border border-[#1C2E54] bg-[#080F20] px-3 py-2 font-mono text-xs text-[#F1F5FB] focus:border-[#155EEF] focus:outline-none"
                           />
                           <input
                             type="password"
@@ -1732,7 +1754,7 @@ export const IntroductionPinLandingPage: React.FC = () => {
                             value={newPinInput}
                             onChange={(e) => setNewPinInput(e.target.value.replace(/\D/g, '').slice(0, 12))}
                             placeholder="New PIN (6–12 digits)"
-                            className="rounded-md border border-[#384550] bg-[#18222C] px-3 py-2 font-mono text-xs text-[#F0F0ED] focus:border-[#B58A58] focus:outline-none"
+                            className="rounded-md border border-[#1C2E54] bg-[#080F20] px-3 py-2 font-mono text-xs text-[#F1F5FB] focus:border-[#155EEF] focus:outline-none"
                           />
                           <input
                             type="password"
@@ -1740,13 +1762,13 @@ export const IntroductionPinLandingPage: React.FC = () => {
                             value={newPinConfirm}
                             onChange={(e) => setNewPinConfirm(e.target.value.replace(/\D/g, '').slice(0, 12))}
                             placeholder="Confirm new PIN"
-                            className="rounded-md border border-[#384550] bg-[#18222C] px-3 py-2 font-mono text-xs text-[#F0F0ED] focus:border-[#B58A58] focus:outline-none"
+                            className="rounded-md border border-[#1C2E54] bg-[#080F20] px-3 py-2 font-mono text-xs text-[#F1F5FB] focus:border-[#155EEF] focus:outline-none"
                           />
                         </div>
                         <button
                           type="submit"
                           disabled={loading}
-                          className="min-h-[36px] rounded-md bg-[#B58A58] px-3.5 py-1.5 text-xs font-bold text-[#111820] hover:bg-[#C69B69] disabled:opacity-50 cursor-pointer"
+                          className="min-h-[36px] rounded-md bg-[#155EEF] px-3.5 py-1.5 text-xs font-bold text-white hover:bg-[#256FF5] disabled:opacity-50 cursor-pointer"
                         >
                           {loading ? 'Updating PIN...' : 'Save New Master PIN'}
                         </button>
@@ -1756,10 +1778,10 @@ export const IntroductionPinLandingPage: React.FC = () => {
                     {/* Issue New 8-Digit Trial PIN */}
                     <form onSubmit={handleGeneratePin} className="space-y-3">
                       <div className="flex items-center justify-between">
-                        <span className="text-xs font-semibold text-[#F0F0ED]">
+                        <span className="text-xs font-semibold text-[#F1F5FB]">
                           Generate 8-Digit Technician PIN
                         </span>
-                        <span className="text-[11px] font-mono text-[#AEB9C4]">
+                        <span className="text-[11px] font-mono text-[#9EB0C9]">
                           Single device · Starts on login
                         </span>
                       </div>
@@ -1773,8 +1795,8 @@ export const IntroductionPinLandingPage: React.FC = () => {
                             title={preset.fullLabel}
                             className={`min-h-[38px] rounded-md border px-2 font-mono text-xs font-bold tabular-nums transition-colors cursor-pointer whitespace-nowrap ${
                               trialDurationHours === preset.hours
-                                ? 'border-[#B58A58] bg-[#262016] text-[#B58A58]'
-                                : 'border-[#384550] bg-[#111820] text-[#AEB9C4] hover:text-[#F0F0ED]'
+                                ? 'border-[#155EEF] bg-[#102B68] text-white'
+                                : 'border-[#1C2E54] bg-[#05070D] text-[#9EB0C9] hover:text-white'
                             }`}
                           >
                             {preset.fullLabel}
@@ -1789,12 +1811,12 @@ export const IntroductionPinLandingPage: React.FC = () => {
                           onChange={(e) => setTrialNotes(e.target.value)}
                           placeholder="Technician / Bay note (optional)"
                           maxLength={100}
-                          className="flex-1 rounded-md border border-[#384550] bg-[#111820] px-3 py-2 text-xs text-[#F0F0ED] placeholder:text-[#8795A2] focus:border-[#B58A58] focus:outline-none"
+                          className="flex-1 rounded-md border border-[#1C2E54] bg-[#05070D] px-3 py-2 text-xs text-[#F1F5FB] placeholder:text-[#6C809E] focus:border-[#155EEF] focus:outline-none"
                         />
                         <button
                           type="submit"
                           disabled={loading}
-                          className="min-h-[40px] rounded-md bg-[#B58A58] px-4 py-2 text-xs font-bold text-[#111820] hover:bg-[#C69B69] disabled:opacity-50 cursor-pointer flex items-center justify-center gap-1.5 whitespace-nowrap"
+                          className="min-h-[40px] rounded-md bg-[#155EEF] px-4 py-2 text-xs font-bold text-white hover:bg-[#256FF5] disabled:opacity-50 cursor-pointer flex items-center justify-center gap-1.5 whitespace-nowrap"
                         >
                           <PlusCircle className="h-3.5 w-3.5" aria-hidden="true" />
                           <span>Issue PIN</span>
@@ -1804,22 +1826,22 @@ export const IntroductionPinLandingPage: React.FC = () => {
 
                     {/* Newly Issued PIN Readout */}
                     {generatedPinBanner && (
-                      <div className="rounded-lg border border-[#B58A58]/60 bg-[#262016] p-3.5 space-y-2.5">
-                        <div className="flex items-center justify-between text-xs text-[#E5C9A3]">
+                      <div className="rounded-lg border border-[#155EEF]/70 bg-[#102B68]/55 p-3.5 space-y-2.5">
+                        <div className="flex items-center justify-between text-xs text-[#C5D0E0]">
                           <span>
                             Issued {formatTrialDurationLabel(generatedPinBanner.durationHours, 'full')} PIN
                           </span>
                           <span className="font-mono">Single Device Only</span>
                         </div>
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                          <span className="font-mono text-2xl font-bold tracking-wider text-[#F0F0ED] tabular-nums">
+                          <span className="font-mono text-2xl font-bold tracking-wider text-white tabular-nums">
                             {generatedPinBanner.formattedPin}
                           </span>
                           <div className="flex items-center gap-2">
                             <button
                               type="button"
                               onClick={() => void handleCopyPin(generatedPinBanner.formattedPin)}
-                              className="min-h-[36px] rounded-md border border-[#384550] bg-[#202B35] px-3 py-1.5 text-xs font-medium text-[#F0F0ED] hover:border-[#B58A58] cursor-pointer flex items-center gap-1.5"
+                              className="min-h-[36px] rounded-md border border-[#1C2E54] bg-[#0D162B] px-3 py-1.5 text-xs font-medium text-[#F1F5FB] hover:border-[#155EEF] cursor-pointer flex items-center gap-1.5"
                             >
                               <Copy className="h-3.5 w-3.5" aria-hidden="true" />
                               <span>Copy</span>
@@ -1829,7 +1851,7 @@ export const IntroductionPinLandingPage: React.FC = () => {
                               onClick={() =>
                                 handleUseGeneratedPinInEntry(generatedPinBanner.plainPin)
                               }
-                              className="min-h-[36px] rounded-md bg-[#B58A58] px-3 py-1.5 text-xs font-bold text-[#111820] hover:bg-[#C69B69] cursor-pointer"
+                              className="min-h-[36px] rounded-md bg-[#155EEF] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#256FF5] cursor-pointer"
                             >
                               Use PIN
                             </button>
@@ -1922,18 +1944,18 @@ export const IntroductionPinLandingPage: React.FC = () => {
         </section>
 
         {/* Equal 50/50 Side-by-Side Split: RAMTi Specialized Studios + Core Navigation & Hardware Instrument Iconography */}
-        <section id="bench-modules" className="border-t border-[#384550] pt-8 space-y-8">
+        <section id="bench-modules" className="border-t border-[#1C2E54] pt-8 space-y-8">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
             <div>
-              <h2 className="font-hud text-xl font-bold text-[#F0F0ED]">
+              <h2 className="font-hud text-xl font-bold text-[#F1F5FB]">
                 RAMTi Specialized Studios &amp; Hardware Instrument Suite
               </h2>
-              <p className="text-sm text-[#AEB9C4]">
+              <p className="text-sm text-[#9EB0C9]">
                 Side-by-side diagnostic studios and 15 flat-vector hardware modules unlocked upon Admin PIN verification.
               </p>
             </div>
-            <div className="flex items-center gap-2 text-xs font-mono text-[#AEB9C4]">
-              <Clock className="h-3.5 w-3.5 text-[#B58A58]" aria-hidden="true" />
+            <div className="flex items-center gap-2 text-xs font-mono text-[#9EB0C9]">
+              <Clock className="h-3.5 w-3.5 text-[#155EEF]" aria-hidden="true" />
               <span>Full Pro access active for assigned duration (3h–1y) once verified</span>
             </div>
           </div>
@@ -1941,12 +1963,12 @@ export const IntroductionPinLandingPage: React.FC = () => {
           {/* 50/50 Desktop Two-Column Split */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
             {/* Left 50%: RAMTi Specialized Studios & Bench Workstation (6 Branded Studio Visual Cards) */}
-            <div className="lg:col-span-6 flex flex-col rounded-xl border border-[#384550] bg-[#18222C]/92 p-4 backdrop-blur-md space-y-3.5">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#384550]/80 pb-2">
-                <span className="font-hud text-xs font-bold uppercase tracking-[0.16em] text-[#B58A58]">
+            <div className="lg:col-span-6 flex flex-col rounded-xl border border-[#1C2E54] bg-[#080F20]/94 p-4 backdrop-blur-md space-y-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#1C2E54]/80 pb-2">
+                <span className="font-hud text-xs font-bold uppercase tracking-[0.16em] text-[#7CB3FF]">
                   RAMTi Specialized Studios &amp; Bench Workstation
                 </span>
-                <span className="font-mono text-[11px] text-[#AEB9C4]">
+                <span className="font-mono text-[11px] text-[#9EB0C9]">
                   6 Specialized Studio Modules
                 </span>
               </div>
@@ -1985,13 +2007,13 @@ export const IntroductionPinLandingPage: React.FC = () => {
             {/* Right 50%: Core Navigation & Hardware Instrument Iconography (15 Flat-Vector Modules) */}
             <div
               data-testid="landing-ramti-module-icons-grid"
-              className="lg:col-span-6 flex flex-col rounded-xl border border-[#384550] bg-[#18222C]/92 p-4 backdrop-blur-md space-y-3.5"
+              className="lg:col-span-6 flex flex-col rounded-xl border border-[#1C2E54] bg-[#080F20]/94 p-4 backdrop-blur-md space-y-3.5"
             >
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#384550]/80 pb-2">
-                <span className="font-hud text-xs font-bold uppercase tracking-[0.16em] text-[#B8C1CA]">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#1C2E54]/80 pb-2">
+                <span className="font-hud text-xs font-bold uppercase tracking-[0.16em] text-[#C5D0E0]">
                   Core Navigation &amp; Hardware Instrument Iconography
                 </span>
-                <span className="font-mono text-[11px] text-[#AEB9C4]">
+                <span className="font-mono text-[11px] text-[#9EB0C9]">
                   15 Specialized Flat-Vector Modules
                 </span>
               </div>
@@ -1999,14 +2021,14 @@ export const IntroductionPinLandingPage: React.FC = () => {
                 {RAMTI_CORE_AND_HARDWARE_ICONS.slice(0, 15).map((mod) => (
                   <div
                     key={mod.id}
-                    className="flex items-center gap-2.5 rounded-lg border border-[#384550]/85 bg-[#202B35]/95 px-2.5 py-2.5"
+                    className="flex items-center gap-2.5 rounded-lg border border-[#1C2E54]/90 bg-[#0D162B]/95 px-2.5 py-2.5"
                   >
                     <RamtiModuleIcon name={mod.id} size={22} />
                     <div className="min-w-0">
-                      <div className="truncate font-hud text-xs font-bold text-[#F0F0ED]">
+                      <div className="truncate font-hud text-xs font-bold text-[#F1F5FB]">
                         {mod.label}
                       </div>
-                      <div className="truncate font-mono text-[9.5px] text-[#AEB9C4]">
+                      <div className="truncate font-mono text-[9.5px] text-[#9EB0C9]">
                         {mod.subtitle}
                       </div>
                     </div>
@@ -2020,15 +2042,15 @@ export const IntroductionPinLandingPage: React.FC = () => {
             {LAB_CAPABILITIES.map((item) => (
               <article
                 key={item.number}
-                className="rounded-lg border border-[#384550] bg-[#202B35]/95 p-4 space-y-2"
+                className="rounded-lg border border-[#1C2E54] bg-[#0D162B]/95 p-4 space-y-2"
               >
-                <div className="font-mono text-xs font-semibold text-[#B58A58] tabular-nums">
+                <div className="font-mono text-xs font-semibold text-[#155EEF] tabular-nums">
                   {item.number}.
                 </div>
-                <h3 className="font-hud text-base font-bold text-[#F0F0ED]">
+                <h3 className="font-hud text-base font-bold text-[#F1F5FB]">
                   {item.title}
                 </h3>
-                <p className="text-xs text-[#AEB9C4] leading-relaxed">
+                <p className="text-xs text-[#9EB0C9] leading-relaxed">
                   {item.detail}
                 </p>
               </article>
@@ -2038,10 +2060,10 @@ export const IntroductionPinLandingPage: React.FC = () => {
       </main>
 
       {/* Quiet Footer */}
-      <footer className="border-t border-[#384550] bg-[#18222C]/92 backdrop-blur-sm py-4 px-4 sm:px-6 text-xs text-[#AEB9C4]">
+      <footer className="border-t border-[#1C2E54] bg-[#080F20]/95 backdrop-blur-sm py-4 px-4 sm:px-6 text-xs text-[#9EB0C9]">
         <div className="mx-auto flex max-w-[1220px] flex-col sm:flex-row items-center justify-between gap-2">
           <span>
-            RAMTi · AutoElectric Lab PRO · {CREATOR_CREDENTIALS.shortOrg} · Lead Architect:{' '}
+            RAMTi · Electrical Lab Pro · Remastered Executive Edition · {CREATOR_CREDENTIALS.shortOrg} · Lead Architect:{' '}
             {CREATOR_CREDENTIALS.leaders[0]?.name}
           </span>
           <span className="font-mono text-[11px] tabular-nums">
@@ -2053,13 +2075,13 @@ export const IntroductionPinLandingPage: React.FC = () => {
       {/* Bottom Cover Banner #2 — Placed at Very Bottom Below Footer & Contained Without Cropping */}
       <div
         data-testid="landing-bottom-cover-banner"
-        className="w-full border-t border-[#384550]/85 bg-[#111820]/96 px-4 sm:px-6 py-5"
+        className="w-full border-t border-[#1C2E54]/85 bg-[#05070D] px-4 sm:px-6 py-5"
       >
-        <div className="mx-auto max-w-[1220px] overflow-hidden rounded-xl border border-[#384550] bg-[#18222C]/95 p-2 sm:p-3 shadow-2xl">
+        <div className="mx-auto max-w-[1220px] overflow-hidden rounded-xl border border-[#1C2E54] bg-[#05070D] shadow-2xl">
           <img
             src={APP_ACADEMY_BANNER_SRC}
-            alt="AUTOELECTRIC LAB PRO | Academy Lab — Explore Course Modules, Interactive Simulations, Diagnostic Training, Certification"
-            className="w-full max-h-[260px] object-contain object-center block mx-auto"
+            alt="RAMTi Electrical Lab Pro — Remastered Executive Workshop Environment"
+            className="w-full max-h-[420px] object-contain object-center block mx-auto"
           />
         </div>
       </div>

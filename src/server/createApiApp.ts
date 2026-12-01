@@ -1238,10 +1238,15 @@ export function createAutoelectricApiApp(): express.Express {
           });
         }
 
-        const cleanEcu = typeof ecuModel === 'string' ? ecuModel.slice(0, 160) : '';
+        const cleanEcu = scrubSensitiveDataForCloud(
+          typeof ecuModel === 'string' ? ecuModel.slice(0, 160) : ''
+        ).sanitizedText;
         const cleanDtc = typeof dtcCode === 'string' ? dtcCode.slice(0, 40) : '';
         const cleanContext = typeof contextType === 'string' ? contextType.slice(0, 80) : '';
-        const cleanNotes = typeof customPrompt === 'string' ? customPrompt.slice(0, 1000) : '';
+        const cleanNotes = scrubSensitiveDataForCloud(
+          typeof customPrompt === 'string' ? customPrompt.slice(0, 1000) : ''
+        ).sanitizedText;
+        const cleanQuery = scrubSensitiveDataForCloud(query.trim()).sanitizedText;
         const isFuseRelayContext = cleanContext === 'FUSE_RELAY_DIAGRAM';
 
         const systemInstruction = `You are a Master Automotive Electronics Engineer, ECU Bench Specialist, and Diagnostic Researcher.
@@ -1265,7 +1270,7 @@ ${
 }`;
 
         const prompt = `Vehicle / ECU Diagnostic Inquiry:
-Target Issue / Query: "${query.trim()}"
+Target Issue / Query: "${cleanQuery}"
 ${cleanEcu ? `Vehicle / ECU Hardware: ${cleanEcu}` : ''}
 ${cleanDtc ? `Diagnostic Trouble Code / Focus: ${cleanDtc}` : ''}
 ${cleanContext ? `Operational Context: ${cleanContext}` : ''}
@@ -1283,7 +1288,7 @@ Execute Google Search Grounding to retrieve ${
         );
         const searchGatewayCheck = evaluateUnifiedGatewayExecution({
           modelId: preferredSearchModel,
-          prompt: `${query.trim()} ${cleanNotes}`,
+          prompt: `${cleanQuery} ${cleanNotes}`,
           actor: req.authUser?.uid || 'technician',
         });
         if (!searchGatewayCheck.allowed) {
@@ -2188,7 +2193,7 @@ Execute Google Search Grounding to retrieve ${
     requireAuthOrTrialSession,
     (req: AuthenticatedRequest, res) => {
       const emailNorm = (req.authUser?.email || '').trim().toLowerCase();
-      const isOwnerEmail = emailNorm === 'rubenllego12@gmail.com';
+      const isOwnerEmail = Boolean(req.authUser?.emailVerified) && emailNorm === 'rubenllego12@gmail.com';
       const isAdmin = Boolean(req.isPinAdmin || req.masterAdminProof || isOwnerEmail);
 
       if (isAdmin) {

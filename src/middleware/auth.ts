@@ -31,12 +31,24 @@ export const requireAuth = async (
     try {
       const adminAuth = await getAdminAuth();
       const decodedToken = await adminAuth.verifyIdToken(token);
+      if (decodedToken.email_verified !== true) {
+        return res.status(403).json({
+          error: 'Forbidden: Verified Google email required.',
+          code: 'EMAIL_NOT_VERIFIED',
+        });
+      }
       req.user = decodedToken;
       return next();
     } catch (adminErr) {
       const code = adminErr && typeof adminErr === 'object' && 'code' in adminErr ? String(adminErr.code) : '';
       if (code === 'ERR_REQUIRE_ESM' || code === 'MODULE_NOT_FOUND' || code === 'ERR_MODULE_NOT_FOUND') {
         const verified = await verifyFirebaseIdToken(token);
+        if (!verified.emailVerified) {
+          return res.status(403).json({
+            error: 'Forbidden: Verified Google email required.',
+            code: 'EMAIL_NOT_VERIFIED',
+          });
+        }
         req.user = {
           uid: verified.uid,
           email: verified.email ?? undefined,

@@ -17,7 +17,42 @@ import {
   type Firestore,
 } from 'firebase/firestore';
 
-import firebaseAppletConfig from '../../firebase-applet-config.json';
+function loadFirebaseAppletConfig(): FirebaseAppletConfigShape {
+  const meta = import.meta as unknown as {
+    glob?: (
+      pattern: string,
+      opts: { eager: boolean }
+    ) => Record<string, { default?: FirebaseAppletConfigShape } | FirebaseAppletConfigShape>;
+  };
+  if (typeof meta.glob === 'function') {
+    const matched = meta.glob('../../firebase-applet-config.json', { eager: true });
+    const entry = Object.values(matched)[0];
+    if (entry && typeof entry === 'object') {
+      return ('default' in entry && entry.default
+        ? entry.default
+        : entry) as FirebaseAppletConfigShape;
+    }
+  }
+
+  if (typeof process !== 'undefined' && typeof process.getBuiltinModule === 'function') {
+    try {
+      const fs = process.getBuiltinModule('fs') as typeof import('node:fs') | undefined;
+      const path = process.getBuiltinModule('path') as typeof import('node:path') | undefined;
+      if (fs && path) {
+        const cfgPath = path.resolve(process.cwd(), 'firebase-applet-config.json');
+        if (fs.existsSync(cfgPath)) {
+          return JSON.parse(fs.readFileSync(cfgPath, 'utf8')) as FirebaseAppletConfigShape;
+        }
+      }
+    } catch {
+      // Fall back to empty unconfigured state when firebase-applet-config.json is absent
+    }
+  }
+
+  return {};
+}
+
+const firebaseAppletConfig: FirebaseAppletConfigShape = loadFirebaseAppletConfig();
 
 interface FirebaseAppletConfigShape {
   projectId?: string;

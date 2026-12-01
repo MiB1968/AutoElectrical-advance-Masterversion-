@@ -1034,6 +1034,9 @@ var GATEWAY_STATE_DIR = path.resolve(process.cwd(), "data");
 var GATEWAY_STATE_FILE = path.join(GATEWAY_STATE_DIR, "gemini_gateway_state.json");
 var gatewayPersistenceDisabled = false;
 var gatewaySqlSyncHook = null;
+function registerGatewaySqlSyncHook(hook) {
+  gatewaySqlSyncHook = hook;
+}
 function exportGatewayStateSnapshot() {
   return {
     cloudShutoffActive,
@@ -3783,9 +3786,19 @@ function parseJsonSegment(segment) {
 function readLocalFirebaseConfig() {
   try {
     const configPath = path3.resolve(process.cwd(), "firebase-applet-config.json");
-    if (!fs3.existsSync(configPath)) return null;
-    const raw = fs3.readFileSync(configPath, "utf8");
-    return JSON.parse(raw);
+    if (fs3.existsSync(configPath)) {
+      const raw = fs3.readFileSync(configPath, "utf8");
+      return JSON.parse(raw);
+    }
+    const firebasercPath = path3.resolve(process.cwd(), ".firebaserc");
+    if (fs3.existsSync(firebasercPath)) {
+      const rc = JSON.parse(fs3.readFileSync(firebasercPath, "utf8"));
+      const defaultProj = rc?.projects?.default?.trim();
+      if (defaultProj) {
+        return { projectId: defaultProj };
+      }
+    }
+    return null;
   } catch {
     return null;
   }
@@ -4302,12 +4315,24 @@ var requireAuth = async (req, res, next) => {
     try {
       const adminAuth = await getAdminAuth();
       const decodedToken = await adminAuth.verifyIdToken(token);
+      if (decodedToken.email_verified !== true) {
+        return res.status(403).json({
+          error: "Forbidden: Verified Google email required.",
+          code: "EMAIL_NOT_VERIFIED"
+        });
+      }
       req.user = decodedToken;
       return next();
     } catch (adminErr) {
       const code = adminErr && typeof adminErr === "object" && "code" in adminErr ? String(adminErr.code) : "";
       if (code === "ERR_REQUIRE_ESM" || code === "MODULE_NOT_FOUND" || code === "ERR_MODULE_NOT_FOUND") {
         const verified = await verifyFirebaseIdToken(token);
+        if (!verified.emailVerified) {
+          return res.status(403).json({
+            error: "Forbidden: Verified Google email required.",
+            code: "EMAIL_NOT_VERIFIED"
+          });
+        }
         req.user = {
           uid: verified.uid,
           email: verified.email ?? void 0,
@@ -4458,6 +4483,11 @@ var geminiGatewayAuditLogs = pgTable("gemini_gateway_audit_logs", {
 });
 
 // src/db/index.ts
+function isSqlConfigured(env = process.env) {
+  return Boolean(
+    env.SQL_HOST?.trim() && env.SQL_USER?.trim() && env.SQL_DB_NAME?.trim()
+  );
+}
 var createPool = () => {
   if (!global._postgresPool) {
     global._postgresPool = new Pool({
@@ -4475,6 +4505,13 @@ var createPool = () => {
   return global._postgresPool;
 };
 var cachedDb = null;
+function getSqlDb() {
+  if (!isSqlConfigured()) return null;
+  if (!cachedDb) {
+    cachedDb = drizzle(createPool(), { schema: schema_exports });
+  }
+  return cachedDb;
+}
 var db = new Proxy({}, {
   get(_target, prop, receiver) {
     const instance = cachedDb ?? drizzle(createPool(), { schema: schema_exports });
@@ -23617,6 +23654,9 @@ var jsonArchiveMemoryCache = /* @__PURE__ */ new Map();
 var storeState = null;
 var persistenceDisabled = false;
 var scraperSqlSyncHook = null;
+function registerScraperSqlSyncHook(hook) {
+  scraperSqlSyncHook = hook;
+}
 function buildSeedState() {
   const seededRecords = INITIAL_SCRAPER_RECORDS.map(
     (r) => normalizeRecordInPlace(JSON.parse(JSON.stringify(r)))
@@ -23736,6 +23776,26 @@ function getStore() {
   storeState = buildSeedState();
   persistStore(storeState);
   return storeState;
+}
+function hydrateScraperStoreSnapshot(snapshot) {
+  if (!snapshot) return;
+  const fallback = buildSeedState();
+  const records = Array.isArray(snapshot.records) && snapshot.records.length > 0 ? snapshot.records.map((r) => normalizeRecordInPlace(r)) : fallback.records;
+  const oemRegistry = Array.isArray(snapshot.oem_registry) && snapshot.oem_registry.length > 0 ? snapshot.oem_registry : fallback.oem_registry;
+  storeState = {
+    version: typeof snapshot.version === "number" ? snapshot.version : 2,
+    offline_mode: Boolean(snapshot.offline_mode),
+    records,
+    jobs: Array.isArray(snapshot.jobs) ? snapshot.jobs : fallback.jobs,
+    oem_registry: oemRegistry,
+    quarantine: Array.isArray(snapshot.quarantine) ? snapshot.quarantine : fallback.quarantine,
+    conflicts: Array.isArray(snapshot.conflicts) ? snapshot.conflicts : fallback.conflicts,
+    auto_search_runs: Array.isArray(snapshot.auto_search_runs) ? snapshot.auto_search_runs.slice(0, 50) : fallback.auto_search_runs,
+    token_ledger: snapshot.token_ledger && typeof snapshot.token_ledger.grand_total_tokens === "number" ? snapshot.token_ledger : fallback.token_ledger,
+    rotation_state: snapshot.rotation_state && typeof snapshot.rotation_state.ai_rotation_index === "number" && typeof snapshot.rotation_state.curated_target_index === "number" ? snapshot.rotation_state : fallback.rotation_state,
+    json_archives: Array.isArray(snapshot.json_archives) ? snapshot.json_archives.slice(0, 100) : fallback.json_archives,
+    duplicate_flags: Array.isArray(snapshot.duplicate_flags) ? snapshot.duplicate_flags.slice(0, 250) : fallback.duplicate_flags
+  };
 }
 function getOfflineMode() {
   return getStore().offline_mode;
@@ -32187,10 +32247,15 @@ function createAutoelectricApiApp() {
             code: "MISSING_API_KEY"
           });
         }
-        const cleanEcu = typeof ecuModel === "string" ? ecuModel.slice(0, 160) : "";
+        const cleanEcu = scrubSensitiveDataForCloud(
+          typeof ecuModel === "string" ? ecuModel.slice(0, 160) : ""
+        ).sanitizedText;
         const cleanDtc = typeof dtcCode === "string" ? dtcCode.slice(0, 40) : "";
         const cleanContext = typeof contextType === "string" ? contextType.slice(0, 80) : "";
-        const cleanNotes = typeof customPrompt === "string" ? customPrompt.slice(0, 1e3) : "";
+        const cleanNotes = scrubSensitiveDataForCloud(
+          typeof customPrompt === "string" ? customPrompt.slice(0, 1e3) : ""
+        ).sanitizedText;
+        const cleanQuery = scrubSensitiveDataForCloud(query.trim()).sanitizedText;
         const isFuseRelayContext = cleanContext === "FUSE_RELAY_DIAGRAM";
         const systemInstruction = `You are a Master Automotive Electronics Engineer, ECU Bench Specialist, and Diagnostic Researcher.
 Provide factory-grade diagnostic procedures and distinguish explicitly between OEM-verified documentation and general automotive architecture references. Never fabricate pin numbers, wire colors, fuse slot numbers, amperage ratings, resistance values, or part numbers \u2014 state "${isFuseRelayContext ? "VERIFY PHYSICAL FUSE COVER LEGEND & FACTORY WIRING DIAGRAM FOR EXACT VIN/MARKET TRIM" : "VERIFY AGAINST FACTORY SERVICE MANUAL FOR EXACT VIN/ECU PART NUMBER"}" when exact specifications are absent in retrieved search sources.
@@ -32204,7 +32269,7 @@ ${isFuseRelayContext ? `- Fuse Box Compartments Identified (distinguish Engine B
 - Step-by-Step Bench Testing & Voltage/Ohmic Specifications
 - Component-Level PCB Inspection Guidance (state verification requirements)`}`;
         const prompt = `Vehicle / ECU Diagnostic Inquiry:
-Target Issue / Query: "${query.trim()}"
+Target Issue / Query: "${cleanQuery}"
 ${cleanEcu ? `Vehicle / ECU Hardware: ${cleanEcu}` : ""}
 ${cleanDtc ? `Diagnostic Trouble Code / Focus: ${cleanDtc}` : ""}
 ${cleanContext ? `Operational Context: ${cleanContext}` : ""}
@@ -32217,7 +32282,7 @@ Execute Google Search Grounding to retrieve ${isFuseRelayContext ? "StartMyCar f
         );
         const searchGatewayCheck = evaluateUnifiedGatewayExecution({
           modelId: preferredSearchModel,
-          prompt: `${query.trim()} ${cleanNotes}`,
+          prompt: `${cleanQuery} ${cleanNotes}`,
           actor: req.authUser?.uid || "technician"
         });
         if (!searchGatewayCheck.allowed) {
@@ -32955,7 +33020,7 @@ ${scrubbedKnowledge.sanitizedText}`
     requireAuthOrTrialSession,
     (req, res) => {
       const emailNorm = (req.authUser?.email || "").trim().toLowerCase();
-      const isOwnerEmail = emailNorm === "rubenllego12@gmail.com";
+      const isOwnerEmail = Boolean(req.authUser?.emailVerified) && emailNorm === "rubenllego12@gmail.com";
       const isAdmin = Boolean(req.isPinAdmin || req.masterAdminProof || isOwnerEmail);
       if (isAdmin) {
         return res.status(200).json({
@@ -34203,6 +34268,224 @@ ${scrubbedKnowledge.sanitizedText}` : ""
   return app2;
 }
 
+// src/db/scraperAndGatewayRepo.ts
+var SCRAPER_RUNTIME_KEY = "singleton_v2";
+var GATEWAY_STATE_KEY = "singleton_v1";
+async function syncScraperSnapshotToSql(snapshot) {
+  if (!isSqlConfigured()) return;
+  const sqlDb = getSqlDb();
+  if (!sqlDb) return;
+  const now = /* @__PURE__ */ new Date();
+  await sqlDb.insert(scraperRuntimeState).values({
+    key: SCRAPER_RUNTIME_KEY,
+    stateJson: JSON.stringify({
+      version: snapshot.version,
+      offline_mode: snapshot.offline_mode,
+      jobs: snapshot.jobs,
+      token_ledger: snapshot.token_ledger,
+      rotation_state: snapshot.rotation_state
+    }),
+    updatedAt: now
+  }).onConflictDoUpdate({
+    target: scraperRuntimeState.key,
+    set: {
+      stateJson: JSON.stringify({
+        version: snapshot.version,
+        offline_mode: snapshot.offline_mode,
+        jobs: snapshot.jobs,
+        token_ledger: snapshot.token_ledger,
+        rotation_state: snapshot.rotation_state
+      }),
+      updatedAt: now
+    }
+  });
+  for (const r of snapshot.records) {
+    await sqlDb.insert(scraperRecords).values({
+      recordId: r.record_id,
+      recordType: r.record_type,
+      informationCategory: r.data_quality?.information_category ?? "Unverified",
+      verificationStatus: r.data_quality?.verification_status ?? "unverified",
+      sourceDomain: r.source?.source_name ?? null,
+      payloadJson: JSON.stringify(r),
+      updatedAt: now
+    }).onConflictDoUpdate({
+      target: scraperRecords.recordId,
+      set: {
+        recordType: r.record_type,
+        informationCategory: r.data_quality?.information_category ?? "Unverified",
+        verificationStatus: r.data_quality?.verification_status ?? "unverified",
+        sourceDomain: r.source?.source_name ?? null,
+        payloadJson: JSON.stringify(r),
+        updatedAt: now
+      }
+    });
+  }
+  for (const run of snapshot.auto_search_runs.slice(0, 50)) {
+    await sqlDb.insert(scraperHistoryRuns).values({
+      runId: run.run_id,
+      query: run.query,
+      status: run.status,
+      rotatedModel: run.rotated_model ?? null,
+      payloadJson: JSON.stringify(run),
+      startedAt: run.started_at ? new Date(run.started_at) : now
+    }).onConflictDoUpdate({
+      target: scraperHistoryRuns.runId,
+      set: {
+        status: run.status,
+        rotatedModel: run.rotated_model ?? null,
+        payloadJson: JSON.stringify(run)
+      }
+    });
+  }
+  for (const arch of snapshot.json_archives.slice(0, 100)) {
+    await sqlDb.insert(scraperJsonArchives).values({
+      archiveId: arch.archive_id,
+      runId: arch.run_id,
+      filename: arch.filename,
+      entryJson: JSON.stringify(arch),
+      documentJson: null,
+      createdAt: arch.created_at ? new Date(arch.created_at) : now
+    }).onConflictDoUpdate({
+      target: scraperJsonArchives.archiveId,
+      set: {
+        entryJson: JSON.stringify(arch)
+      }
+    });
+  }
+  for (const reg of snapshot.oem_registry) {
+    await sqlDb.insert(scraperOemRegistry).values({
+      domain: reg.domain,
+      sourceTier: reg.source_tier,
+      enabled: reg.enabled ? 1 : 0,
+      entryJson: JSON.stringify(reg),
+      updatedAt: now
+    }).onConflictDoUpdate({
+      target: scraperOemRegistry.domain,
+      set: {
+        sourceTier: reg.source_tier,
+        enabled: reg.enabled ? 1 : 0,
+        entryJson: JSON.stringify(reg),
+        updatedAt: now
+      }
+    });
+  }
+  for (const q of snapshot.quarantine) {
+    await sqlDb.insert(scraperQuarantine).values({
+      quarantineId: q.quarantine_id,
+      status: q.status,
+      payloadJson: JSON.stringify(q),
+      createdAt: q.created_at ? new Date(q.created_at) : now
+    }).onConflictDoUpdate({
+      target: scraperQuarantine.quarantineId,
+      set: {
+        status: q.status,
+        payloadJson: JSON.stringify(q)
+      }
+    });
+  }
+  for (const c of snapshot.conflicts) {
+    await sqlDb.insert(scraperConflicts).values({
+      conflictId: c.conflict_id,
+      status: c.status,
+      payloadJson: JSON.stringify(c),
+      createdAt: c.created_at ? new Date(c.created_at) : now
+    }).onConflictDoUpdate({
+      target: scraperConflicts.conflictId,
+      set: {
+        status: c.status,
+        payloadJson: JSON.stringify(c)
+      }
+    });
+  }
+  for (const flag of snapshot.duplicate_flags) {
+    await sqlDb.insert(scraperDuplicateFlags).values({
+      flagId: flag.flag_id,
+      status: flag.status,
+      similarityScore: String(flag.similarity_score),
+      payloadJson: JSON.stringify(flag),
+      createdAt: flag.detected_at ? new Date(flag.detected_at) : now
+    }).onConflictDoUpdate({
+      target: scraperDuplicateFlags.flagId,
+      set: {
+        status: flag.status,
+        similarityScore: String(flag.similarity_score),
+        payloadJson: JSON.stringify(flag)
+      }
+    });
+  }
+}
+async function loadScraperSnapshotFromSql() {
+  if (!isSqlConfigured()) return null;
+  const sqlDb = getSqlDb();
+  if (!sqlDb) return null;
+  const [runtimeRows, recRows, runRows, archRows, regRows, qRows, cRows, flagRows] = await Promise.all([
+    sqlDb.select().from(scraperRuntimeState),
+    sqlDb.select().from(scraperRecords),
+    sqlDb.select().from(scraperHistoryRuns),
+    sqlDb.select().from(scraperJsonArchives),
+    sqlDb.select().from(scraperOemRegistry),
+    sqlDb.select().from(scraperQuarantine),
+    sqlDb.select().from(scraperConflicts),
+    sqlDb.select().from(scraperDuplicateFlags)
+  ]);
+  if (recRows.length === 0 && runtimeRows.length === 0) {
+    return null;
+  }
+  const runtime = runtimeRows.find((r) => r.key === SCRAPER_RUNTIME_KEY);
+  const parsedRuntime = runtime ? JSON.parse(runtime.stateJson) : {};
+  return {
+    version: parsedRuntime.version ?? 2,
+    offline_mode: parsedRuntime.offline_mode ?? false,
+    jobs: parsedRuntime.jobs ?? [],
+    token_ledger: parsedRuntime.token_ledger,
+    rotation_state: parsedRuntime.rotation_state,
+    records: recRows.map((row) => JSON.parse(row.payloadJson)),
+    auto_search_runs: runRows.map((row) => JSON.parse(row.payloadJson)),
+    json_archives: archRows.map((row) => JSON.parse(row.entryJson)),
+    oem_registry: regRows.map((row) => JSON.parse(row.entryJson)),
+    quarantine: qRows.map((row) => JSON.parse(row.payloadJson)),
+    conflicts: cRows.map((row) => JSON.parse(row.payloadJson)),
+    duplicate_flags: flagRows.map((row) => JSON.parse(row.payloadJson))
+  };
+}
+async function syncGatewaySnapshotToSql(snapshot) {
+  if (!isSqlConfigured()) return;
+  const sqlDb = getSqlDb();
+  if (!sqlDb) return;
+  const now = /* @__PURE__ */ new Date();
+  await sqlDb.insert(geminiGatewayState).values({
+    key: GATEWAY_STATE_KEY,
+    stateJson: JSON.stringify(snapshot),
+    updatedAt: now
+  }).onConflictDoUpdate({
+    target: geminiGatewayState.key,
+    set: {
+      stateJson: JSON.stringify(snapshot),
+      updatedAt: now
+    }
+  });
+  for (const log of snapshot.auditLog.slice(0, 25)) {
+    await sqlDb.insert(geminiGatewayAuditLogs).values({
+      auditId: log.id,
+      actor: log.actor,
+      action: log.action,
+      target: log.target,
+      outcome: log.outcome,
+      detail: log.detail,
+      createdAt: log.timestamp ? new Date(log.timestamp) : now
+    }).onConflictDoNothing({ target: geminiGatewayAuditLogs.auditId });
+  }
+}
+async function loadGatewaySnapshotFromSql() {
+  if (!isSqlConfigured()) return null;
+  const sqlDb = getSqlDb();
+  if (!sqlDb) return null;
+  const rows = await sqlDb.select().from(geminiGatewayState);
+  const found = rows.find((r) => r.key === GATEWAY_STATE_KEY);
+  if (!found) return null;
+  return JSON.parse(found.stateJson);
+}
+
 // src/server/vercelHandler.ts
 var config = {
   api: {
@@ -34210,6 +34493,27 @@ var config = {
   }
 };
 var app = createAutoelectricApiApp();
+var sqlHydrationPromise = null;
+function ensureServerlessSqlHydrated() {
+  if (!isSqlConfigured()) return Promise.resolve();
+  if (!sqlHydrationPromise) {
+    registerScraperSqlSyncHook(syncScraperSnapshotToSql);
+    registerGatewaySqlSyncHook(syncGatewaySnapshotToSql);
+    sqlHydrationPromise = Promise.all([
+      loadScraperSnapshotFromSql(),
+      loadGatewaySnapshotFromSql()
+    ]).then(([scraperSnap, gatewaySnap]) => {
+      if (scraperSnap) hydrateScraperStoreSnapshot(scraperSnap);
+      if (gatewaySnap) hydrateGatewayStateFromSnapshot(gatewaySnap);
+    }).catch((err) => {
+      console.warn(
+        "[Serverless Persistence] PostgreSQL hydration skipped:",
+        err instanceof Error ? err.message : err
+      );
+    });
+  }
+  return sqlHydrationPromise;
+}
 function restoreRewrittenApiUrl(req) {
   const rawUrl = req.url || "/";
   try {
@@ -34224,8 +34528,9 @@ function restoreRewrittenApiUrl(req) {
   } catch {
   }
 }
-function handler(req, res) {
+async function handler(req, res) {
   restoreRewrittenApiUrl(req);
+  await ensureServerlessSqlHydrated();
   return new Promise((resolve, reject) => {
     const onDone = () => {
       res.off("finish", onDone);

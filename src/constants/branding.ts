@@ -13,27 +13,22 @@ export const RAMTI_SUBTITLE_LINES = [
 export const RAMTI_SUBTITLE_INLINE =
   'Ruben AutoMotive · Modern Technology · Innovation';
 
-// EC Bench Club Remastered Executive Edition Concept Assets
-export const APP_RAMTI_CREST_SRC = '/assets/aistudio/file_000000007cb482118a416bbadd35cbc8_79686813.png';
-export const APP_LOGO_SRC = '/assets/aistudio/file_000000007cb482118a416bbadd35cbc8_79686813.png';
-export const APP_ICON_SRC = '/assets/aistudio/file_000000007cb482118a416bbadd35cbc8_79686813.png';
+// EC Bench Club Remastered Executive Edition Official Visual Assets
+export const APP_RAMTI_CREST_SRC = '/assets/images/ramti_remastered_crest.webp';
+export const APP_LOGO_SRC = '/assets/images/ramti_remastered_crest.webp';
+export const APP_ICON_SRC = '/assets/images/ramti_remastered_crest.webp';
 export const APP_EXECUTIVE_ICON_SVG_SRC = '/app-icon-executive.svg';
-export const APP_OFFICIAL_EMBLEM_SRC = '/assets/aistudio/file_000000007cb482118a416bbadd35cbc8_79686813.png';
-export const APP_INDUSTRIAL_BACKDROP_SRC = '/assets/aistudio/file_000000009f588207b30e4f00b6d12f67_62eea323.png';
-export const APP_BRANDING_GUIDE_SRC = '/assets/aistudio/file_000000007cb482118a416bbadd35cbc8_79686813.png';
-export const APP_MODULE_ICONS_SHEET_SRC =
-  '/assets/aistudio/file_0000000008d482118c25259cadd4ae7b_381cd440.png';
-export const APP_ACADEMY_BANNER_SRC = '/assets/aistudio/file_0000000008d482118c25259cadd4ae7b_381cd440.png';
-export const APP_STUDIO_CARDS_SHEET_SRC =
-  '/assets/aistudio/file_0000000008d482118c25259cadd4ae7b_381cd440.png';
+export const APP_OFFICIAL_EMBLEM_SRC = '/assets/images/ramti_remastered_crest.webp';
+export const APP_INDUSTRIAL_BACKDROP_SRC = '/assets/images/ramti_remastered_workshop_banner.webp';
+export const APP_BRANDING_GUIDE_SRC = '/assets/images/ramti_remastered_crest.webp';
+export const APP_MODULE_ICONS_SHEET_SRC = '/assets/images/ramti_remastered_workshop_banner.webp';
+export const APP_ACADEMY_BANNER_SRC = '/assets/images/ramti_remastered_workshop_banner.webp';
+export const APP_STUDIO_CARDS_SHEET_SRC = '/assets/images/ramti_remastered_workshop_banner.webp';
 
 // Main Workshop & Cover Photo Assets
-export const APP_HERO_BANNER_SRC =
-  '/assets/aistudio/file_00000000cf6c8207a75ba36c0769d5cb_bb5b49f4.png';
-export const APP_LEGACY_LOGO_SRC =
-  '/assets/aistudio/file_000000007cb482118a416bbadd35cbc8_79686813.png';
-export const APP_LEGACY_ICON_SRC =
-  '/assets/aistudio/file_000000007cb482118a416bbadd35cbc8_79686813.png';
+export const APP_HERO_BANNER_SRC = '/assets/images/ramti_remastered_hero_banner.jpg';
+export const APP_LEGACY_LOGO_SRC = '/assets/images/ramti_remastered_crest.webp';
+export const APP_LEGACY_ICON_SRC = '/assets/images/ramti_remastered_crest.webp';
 
 export interface CreatorCredentialEntry {
   id: string;

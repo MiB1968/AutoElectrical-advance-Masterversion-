@@ -694,35 +694,37 @@ export class ObdDiagnosticController {
       throw new Error('Mode 04 execution blocked: pre-clear snapshot record missing.');
     }
 
-    // Dispatch authorized Mode 04 command through the serialized queue
-    const mode04Result = await this.commandQueue.enqueue('04', {
-      allowAuthorizedMode04: true,
-      timeoutMs: 6000,
-    });
+    try {
+      // Dispatch authorized Mode 04 command through the serialized queue
+      const mode04Result = await this.commandQueue.enqueue('04', {
+        allowAuthorizedMode04: true,
+        timeoutMs: 6000,
+      });
 
-    // Clear cached Mode 02 freeze-frames since Mode 04 erases freeze-frame memory
-    this.freezeFrames.clear();
+      // Clear cached Mode 02 freeze-frames since Mode 04 erases freeze-frame memory
+      this.freezeFrames.clear();
 
-    // Post-clear verification: immediately re-query Mode 03, Mode 07, and Mode 0A
-    const postDtcs = await this.refreshAllDtcs();
+      // Post-clear verification: immediately re-query Mode 03, Mode 07, and Mode 0A
+      const postDtcs = await this.refreshAllDtcs();
 
-    const auditRecord = this.safetyGate.recordAuditLog({
-      consumedToken,
-      preClearSnapshot,
-      postClearStoredDtcs: postDtcs.storedDtcs,
-      postClearPendingDtcs: postDtcs.pendingDtcs,
-      postClearPermanentDtcs: postDtcs.permanentDtcs,
-      mode04RawResponse: mode04Result.rawResponse.trim(),
-    });
+      const auditRecord = this.safetyGate.recordAuditLog({
+        consumedToken,
+        preClearSnapshot,
+        postClearStoredDtcs: postDtcs.storedDtcs,
+        postClearPendingDtcs: postDtcs.pendingDtcs,
+        postClearPermanentDtcs: postDtcs.permanentDtcs,
+        mode04RawResponse: mode04Result.rawResponse.trim(),
+      });
 
-    await saveMode04ClearAuditRecord(auditRecord);
-    this.notifyListeners();
+      await saveMode04ClearAuditRecord(auditRecord);
+      this.notifyListeners();
 
-    if (wasPolling) {
-      this.startLivePolling();
+      return auditRecord;
+    } finally {
+      if (wasPolling && this.activeTransport?.isConnected()) {
+        this.startLivePolling();
+      }
     }
-
-    return auditRecord;
   }
 
   /**

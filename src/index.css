@@ -5,37 +5,39 @@
 }
 
 :root {
-  /* AutoElectric Lab Pro — Executive Engineering Edition Tokens (Authoritative Palette) */
-  --exec-bg-primary: #111820;
-  --exec-bg-secondary: #18222C;
-  --exec-surface: #202B35;
-  --exec-surface-elevated: #263440;
-  --exec-text-primary: #F0F0ED;
-  --exec-text-secondary: #AEB9C4;
-  --exec-text-muted: #8795A2;
-  --exec-platinum: #B8C1CA;
-  --exec-champagne: #B58A58;
-  --exec-border: #384550;
-  --exec-divider: #303D48;
-  --exec-border-strong: #4A5A67;
-  --exec-success: #4D9A78;
-  --exec-warning: #D2A052;
-  --exec-error: #CF6464;
-  --exec-info: #6D9FC4;
+  /* RAMTi Electrical Lab Pro — Remastered Executive Edition Tokens */
+  --exec-bg-primary: #05070D;
+  --exec-bg-secondary: #080F20;
+  --exec-surface: #0D162B;
+  --exec-surface-elevated: #12203E;
+  --exec-text-primary: #F1F5FB;
+  --exec-text-secondary: #9EB0C9;
+  --exec-text-muted: #6C809E;
+  --exec-platinum: #C5D0E0;
+  --exec-champagne: #155EEF;
+  --exec-deep-blue: #102B68;
+  --exec-electric-blue: #155EEF;
+  --exec-border: #1C2E54;
+  --exec-divider: #152442;
+  --exec-border-strong: #274480;
+  --exec-success: #20D997;
+  --exec-warning: #FFB547;
+  --exec-error: #FF4D62;
+  --exec-info: #155EEF;
 
-  /* Unified Design Tokens derived from Executive Engineering Edition */
+  /* Unified Design Tokens derived from Remastered Executive Edition */
   --ael-bg: var(--exec-bg-primary);
   --ael-bg-soft: var(--exec-bg-secondary);
   --ael-panel: var(--exec-surface);
   --ael-panel-raised: var(--exec-surface-elevated);
-  --ael-well: #0E141B;
+  --ael-well: #04060B;
   --ael-border-hex: var(--exec-border);
-  --ael-border: rgba(184, 193, 202, 0.22);
-  --ael-border-strong: rgba(181, 138, 88, 0.56);
-  --ael-cyan-edge: rgba(184, 193, 202, 0.34);
-  --ael-blue: var(--exec-info);
+  --ael-border: rgba(197, 208, 224, 0.16);
+  --ael-border-strong: rgba(21, 94, 239, 0.56);
+  --ael-cyan-edge: rgba(197, 208, 224, 0.28);
+  --ael-blue: var(--exec-electric-blue);
   --ael-cyan: var(--exec-platinum);
-  --ael-amber: var(--exec-champagne);
+  --ael-amber: var(--exec-warning);
   --ael-green: var(--exec-success);
   --ael-danger: var(--exec-error);
   --ael-text: var(--exec-text-primary);
@@ -48,11 +50,11 @@
   --hw-panel-elevated: var(--ael-panel-raised);
   --hw-lcd: var(--ael-well);
   --hw-border: var(--ael-border-hex);
-  --hw-border-strong: #4A5A67;
-  --hw-border-amber: rgba(210, 160, 82, 0.48);
-  --hw-border-blue: rgba(109, 159, 196, 0.48);
+  --hw-border-strong: var(--exec-border-strong);
+  --hw-border-amber: rgba(255, 181, 71, 0.48);
+  --hw-border-blue: rgba(21, 94, 239, 0.55);
   --hw-blue: var(--ael-blue);
-  --hw-blue-bright: #8BB6D6;
+  --hw-blue-bright: #3B82F6;
   --hw-cyan: var(--ael-cyan);
   --hw-amber: var(--exec-warning);
   --hw-green: var(--ael-green);
@@ -133,28 +135,27 @@ body {
   font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
-/* Deep Graphite Automotive Engineering Workstation Surfaces */
+/* Solid Non-Glowing Obsidian & Midnight Navy Textured Engineering Surface */
 .hud-shell {
   color: var(--exec-text-primary);
   background-color: var(--exec-bg-primary);
   background-image:
-    radial-gradient(ellipse 80% 40% at 50% -18%, rgba(184, 193, 202, 0.08), transparent 56%),
-    radial-gradient(ellipse 46% 24% at 88% 0%, rgba(181, 138, 88, 0.06), transparent 50%),
-    linear-gradient(180deg, #141c25 0%, var(--exec-bg-primary) 72%);
+    linear-gradient(rgba(197, 208, 224, 0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(197, 208, 224, 0.025) 1px, transparent 1px),
+    linear-gradient(180deg, #080F20 0%, #05070D 100%);
+  background-size: 48px 48px, 48px 48px, 100% 100%;
 }
 
-/* Official Cover Image Atmospheric Backdrop (Blended cleanly into Graphite Shell) */
+/* Non-Glowing Solid Textured Engineering Backdrop (Matte Carbon & Precision Grid) */
 .hud-cover-backdrop-img {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center 46%;
-  transform: scale(1.03);
-  opacity: 0.14;
-  filter: grayscale(0.45) contrast(1.05) blur(0.6px);
-  mix-blend-mode: screen;
+  object-position: center center;
+  opacity: 0.08;
+  filter: saturate(0.45) contrast(1.04);
   pointer-events: none;
   user-select: none;
 }
@@ -164,59 +165,60 @@ body {
   inset: 0;
   pointer-events: none;
   background:
-    radial-gradient(ellipse 80% 38% at 50% 0%, rgba(184, 193, 202, 0.06) 0%, transparent 62%),
-    radial-gradient(ellipse 68% 58% at 50% 48%, rgba(17, 24, 32, 0.32) 0%, rgba(17, 24, 32, 0.7) 64%, rgba(17, 24, 32, 0.94) 100%),
-    linear-gradient(180deg, rgba(17, 24, 32, 0.6) 0%, rgba(17, 24, 32, 0.28) 48%, rgba(17, 24, 32, 0.78) 100%);
+    linear-gradient(rgba(197, 208, 224, 0.022) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(197, 208, 224, 0.022) 1px, transparent 1px),
+    linear-gradient(180deg, rgba(8, 15, 32, 0.92) 0%, rgba(5, 7, 13, 0.97) 100%);
+  background-size: 48px 48px, 48px 48px, 100% 100%;
 }
 
 .hud-header {
-  background: linear-gradient(180deg, rgba(32, 43, 53, 0.92) 0%, rgba(24, 34, 44, 0.96) 100%);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
+  background: linear-gradient(180deg, rgba(8, 15, 32, 0.96) 0%, rgba(5, 7, 13, 0.98) 100%);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
   border-bottom: 1px solid var(--exec-border);
   box-shadow:
-    inset 0 1px 0 rgba(184, 193, 202, 0.16),
-    0 8px 24px rgba(0, 0, 0, 0.34);
+    inset 0 1px 0 rgba(197, 208, 224, 0.1),
+    0 8px 24px rgba(0, 0, 0, 0.45);
 }
 
 .hud-panel {
-  background: linear-gradient(155deg, rgba(38, 52, 64, 0.88) 0%, rgba(32, 43, 53, 0.94) 100%);
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
+  background: linear-gradient(160deg, rgba(13, 22, 43, 0.94) 0%, rgba(8, 15, 32, 0.97) 100%);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
   border: 1px solid var(--exec-border);
   border-radius: 12px;
   box-shadow:
-    inset 0 1px 0 rgba(240, 240, 237, 0.05),
-    0 8px 24px rgba(6, 10, 14, 0.34);
+    inset 0 1px 0 rgba(197, 208, 224, 0.06),
+    0 10px 28px rgba(2, 4, 10, 0.5);
 }
 
 .hud-panel-amber {
-  background: linear-gradient(155deg, rgba(38, 52, 64, 0.9) 0%, rgba(24, 34, 44, 0.96) 100%);
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
-  border: 1px solid rgba(181, 138, 88, 0.55);
+  background: linear-gradient(160deg, rgba(16, 43, 104, 0.35) 0%, rgba(8, 15, 32, 0.97) 100%);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 181, 71, 0.5);
   border-radius: 12px;
   box-shadow:
-    inset 0 1px 0 rgba(181, 138, 88, 0.16),
-    0 8px 24px rgba(6, 10, 14, 0.34);
+    inset 0 1px 0 rgba(255, 181, 71, 0.14),
+    0 10px 28px rgba(2, 4, 10, 0.5);
 }
 
 .hud-panel-header {
-  border-bottom: 1px solid rgba(56, 69, 80, 0.9);
+  border-bottom: 1px solid rgba(28, 46, 84, 0.9);
 }
 
 .hud-drawer-surface {
-  background: linear-gradient(180deg, var(--exec-bg-secondary) 0%, var(--exec-bg-primary) 54%, var(--exec-bg-primary) 100%);
+  background: linear-gradient(180deg, #080F20 0%, #05070D 60%, #05070D 100%);
   border-right: 1px solid var(--exec-border);
-  box-shadow: 16px 0 40px rgba(6, 10, 14, 0.82);
+  box-shadow: 16px 0 40px rgba(2, 4, 10, 0.88);
 }
 
 .hud-drawer-section {
-  background: rgba(32, 43, 53, 0.92);
+  background: rgba(13, 22, 43, 0.94);
   border: 1px solid var(--exec-border);
   border-radius: 10px;
   padding: 0.625rem;
-  box-shadow: inset 0 1px 0 rgba(240, 240, 237, 0.04);
+  box-shadow: inset 0 1px 0 rgba(197, 208, 224, 0.04);
 }
 
 .hud-drawer-item {
@@ -232,41 +234,41 @@ body {
 
 .hud-drawer-item:hover {
   background: linear-gradient(180deg, var(--exec-surface-elevated) 0%, var(--exec-surface) 100%);
-  border-color: rgba(184, 193, 202, 0.45);
+  border-color: rgba(197, 208, 224, 0.36);
   color: #ffffff;
   box-shadow:
-    inset 0 1px 0 rgba(184, 193, 202, 0.14),
-    0 2px 8px rgba(6, 10, 14, 0.32);
+    inset 0 1px 0 rgba(197, 208, 224, 0.12),
+    0 2px 8px rgba(2, 4, 10, 0.4);
 }
 
 .hud-drawer-item-active {
-  background: linear-gradient(90deg, rgba(181, 138, 88, 0.18) 0%, var(--exec-surface-elevated) 65%, var(--exec-surface) 100%);
-  border: 1px solid rgba(181, 138, 88, 0.78);
+  background: linear-gradient(90deg, rgba(21, 94, 239, 0.24) 0%, var(--exec-surface-elevated) 65%, var(--exec-surface) 100%);
+  border: 1px solid rgba(21, 94, 239, 0.78);
   color: var(--exec-text-primary);
   box-shadow:
-    inset 0 1px 0 rgba(181, 138, 88, 0.28),
-    0 2px 10px rgba(6, 10, 14, 0.34);
+    inset 0 1px 0 rgba(197, 208, 224, 0.2),
+    0 2px 10px rgba(2, 4, 10, 0.42);
 }
 
 .hud-drawer-item-active:hover {
-  border-color: var(--exec-champagne);
+  border-color: var(--exec-electric-blue);
   box-shadow:
-    inset 0 1px 0 rgba(181, 138, 88, 0.38),
-    0 2px 14px rgba(6, 10, 14, 0.42);
+    inset 0 1px 0 rgba(197, 208, 224, 0.28),
+    0 2px 14px rgba(2, 4, 10, 0.5);
 }
 
 .hud-well,
 .hw-lcd-well {
-  background: linear-gradient(180deg, rgba(14, 20, 27, 0.96) 0%, rgba(17, 24, 32, 0.98) 100%);
+  background: linear-gradient(180deg, rgba(4, 6, 11, 0.96) 0%, rgba(8, 15, 32, 0.98) 100%);
   border: 1px solid var(--exec-border);
   border-radius: 8px;
   box-shadow:
-    inset 0 2px 10px rgba(0, 0, 0, 0.45),
-    inset 0 0 0 1px rgba(184, 193, 202, 0.04);
+    inset 0 2px 10px rgba(0, 0, 0, 0.55),
+    inset 0 0 0 1px rgba(197, 208, 224, 0.04);
 }
 
 .hud-subwell {
-  background: linear-gradient(180deg, rgba(24, 34, 44, 0.9) 0%, rgba(17, 24, 32, 0.94) 100%);
+  background: linear-gradient(180deg, rgba(8, 15, 32, 0.92) 0%, rgba(5, 7, 13, 0.96) 100%);
   border: 1px solid var(--exec-border);
   border-radius: 8px;
 }
@@ -278,14 +280,14 @@ body {
   }
 }
 
-/* Signature Executive Engineering Navigation & Action Surfaces */
+/* Signature Remastered Executive Navigation & Action Surfaces */
 .diag-tab-active {
-  background: linear-gradient(180deg, var(--exec-surface-elevated) 0%, var(--exec-surface) 75%, var(--exec-bg-secondary) 100%);
-  border-color: rgba(181, 138, 88, 0.82);
-  color: var(--exec-text-primary);
+  background: linear-gradient(180deg, #102B68 0%, #0D1B3E 100%);
+  border-color: #155EEF;
+  color: #FFFFFF;
   box-shadow:
-    inset 0 1px 0 rgba(184, 193, 202, 0.22),
-    0 2px 12px rgba(6, 10, 14, 0.35);
+    inset 0 1px 0 rgba(197, 208, 224, 0.22),
+    0 4px 12px rgba(5, 7, 13, 0.5);
 }
 
 .diag-tab-idle {
@@ -296,35 +298,35 @@ body {
 
 .diag-tab-idle:hover {
   background: linear-gradient(180deg, var(--exec-surface-elevated) 0%, var(--exec-surface) 100%);
-  border-color: rgba(184, 193, 202, 0.55);
+  border-color: rgba(21, 94, 239, 0.55);
   color: var(--exec-text-primary);
 }
 
 .diag-sidebar-active {
-  background: linear-gradient(90deg, rgba(181, 138, 88, 0.22) 0%, var(--exec-surface-elevated) 75%, var(--exec-surface) 100%);
-  border-color: rgba(181, 138, 88, 0.72);
+  background: linear-gradient(90deg, rgba(21, 94, 239, 0.24) 0%, var(--exec-surface-elevated) 75%, var(--exec-surface) 100%);
+  border-color: rgba(21, 94, 239, 0.78);
   color: var(--exec-text-primary);
   box-shadow:
-    inset 0 1px 0 rgba(184, 193, 202, 0.24),
-    0 2px 10px rgba(6, 10, 14, 0.32);
+    inset 0 1px 0 rgba(197, 208, 224, 0.2),
+    0 2px 10px rgba(2, 4, 10, 0.4);
 }
 
 .diag-cta-blue {
-  background: linear-gradient(180deg, #324454 0%, #202B35 100%);
-  border: 1px solid rgba(181, 138, 88, 0.8);
-  color: var(--exec-text-primary);
+  background: linear-gradient(180deg, #155EEF 0%, #102B68 100%);
+  border: 1px solid rgba(197, 208, 224, 0.35);
+  color: #FFFFFF;
   box-shadow:
-    inset 0 1px 0 rgba(240, 240, 237, 0.16),
-    0 4px 14px rgba(0, 0, 0, 0.38);
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    0 4px 14px rgba(5, 7, 13, 0.5);
   transition: filter 150ms ease, transform 100ms ease, border-color 150ms ease, box-shadow 150ms ease;
 }
 
 .diag-cta-blue:hover:not(:disabled) {
   border-color: var(--exec-platinum);
-  background: linear-gradient(180deg, #3A4E60 0%, #263440 100%);
+  background: linear-gradient(180deg, #256FF5 0%, #143682 100%);
   box-shadow:
-    inset 0 1px 0 rgba(240, 240, 237, 0.24),
-    0 6px 16px rgba(0, 0, 0, 0.46);
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 6px 16px rgba(5, 7, 13, 0.58);
 }
 
 .diag-cta-blue:active:not(:disabled) {
@@ -333,13 +335,12 @@ body {
 
 .diag-gauge-well {
   background:
-    radial-gradient(circle at 50% 42%, rgba(184, 193, 202, 0.08) 0%, rgba(109, 159, 196, 0.05) 38%, transparent 66%),
-    linear-gradient(180deg, var(--exec-surface) 0%, #0E141B 100%);
+    linear-gradient(180deg, var(--exec-surface) 0%, #05070D 100%);
   border: 1px solid var(--exec-border);
   border-radius: 12px;
   box-shadow:
-    inset 0 1px 0 rgba(240, 240, 237, 0.05),
-    0 8px 20px rgba(6, 10, 14, 0.34);
+    inset 0 1px 0 rgba(197, 208, 224, 0.06),
+    0 8px 20px rgba(2, 4, 10, 0.45);
 }
 
 /* Tactile Machined Hardware Push-Button */
@@ -348,8 +349,8 @@ body {
   border: 1px solid var(--exec-border);
   color: var(--exec-text-primary);
   box-shadow:
-    inset 0 1px 0 rgba(240, 240, 237, 0.07),
-    0 1px 3px rgba(0, 0, 0, 0.38);
+    inset 0 1px 0 rgba(197, 208, 224, 0.08),
+    0 1px 3px rgba(0, 0, 0, 0.45);
   transition:
     background-color 150ms ease,
     border-color 150ms ease,
@@ -359,74 +360,74 @@ body {
 }
 
 .hw-btn:hover:not(:disabled) {
-  background: linear-gradient(180deg, #2F404E 0%, var(--exec-surface-elevated) 100%);
-  border-color: var(--exec-platinum);
+  background: linear-gradient(180deg, #182C54 0%, var(--exec-surface-elevated) 100%);
+  border-color: #155EEF;
   color: #ffffff;
 }
 
 .hw-btn:active:not(:disabled) {
   transform: translateY(1px);
-  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.6);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.65);
 }
 
 .hw-btn-amber {
-  background: linear-gradient(180deg, rgba(210, 160, 82, 0.22) 0%, rgba(181, 138, 88, 0.16) 100%);
-  border: 1px solid rgba(210, 160, 82, 0.68);
-  color: #F2D7A4;
+  background: linear-gradient(180deg, rgba(255, 181, 71, 0.2) 0%, rgba(255, 181, 71, 0.1) 100%);
+  border: 1px solid rgba(255, 181, 71, 0.68);
+  color: #FFE0AA;
   box-shadow:
-    inset 0 1px 0 rgba(240, 240, 237, 0.14),
-    0 1px 3px rgba(0, 0, 0, 0.38);
-}
-
-.hw-btn-green {
-  background: linear-gradient(180deg, rgba(77, 154, 120, 0.24) 0%, rgba(45, 95, 73, 0.22) 100%);
-  border: 1px solid rgba(77, 154, 120, 0.72);
-  color: #B4E6CE;
-  box-shadow:
-    inset 0 1px 0 rgba(180, 230, 206, 0.16),
-    0 1px 3px rgba(0, 0, 0, 0.38);
-}
-
-.hw-btn-blue {
-  background: linear-gradient(180deg, rgba(109, 159, 196, 0.28) 0%, rgba(56, 86, 110, 0.36) 100%);
-  border: 1px solid rgba(109, 159, 196, 0.78);
-  color: var(--exec-text-primary);
-  box-shadow:
-    inset 0 1px 0 rgba(240, 240, 237, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
     0 1px 3px rgba(0, 0, 0, 0.42);
 }
 
+.hw-btn-green {
+  background: linear-gradient(180deg, rgba(32, 217, 151, 0.2) 0%, rgba(16, 120, 84, 0.2) 100%);
+  border: 1px solid rgba(32, 217, 151, 0.68);
+  color: #A6F4D8;
+  box-shadow:
+    inset 0 1px 0 rgba(32, 217, 151, 0.16),
+    0 1px 3px rgba(0, 0, 0, 0.42);
+}
+
+.hw-btn-blue {
+  background: linear-gradient(180deg, rgba(21, 94, 239, 0.35) 0%, rgba(16, 43, 104, 0.45) 100%);
+  border: 1px solid rgba(21, 94, 239, 0.8);
+  color: var(--exec-text-primary);
+  box-shadow:
+    inset 0 1px 0 rgba(197, 208, 224, 0.18),
+    0 1px 3px rgba(0, 0, 0, 0.45);
+}
+
 .hw-btn-blue:hover:not(:disabled) {
-  background: linear-gradient(180deg, rgba(109, 159, 196, 0.38) 0%, rgba(68, 102, 128, 0.44) 100%);
+  background: linear-gradient(180deg, rgba(21, 94, 239, 0.5) 0%, rgba(16, 43, 104, 0.58) 100%);
   border-color: var(--exec-platinum);
 }
 
-/* Accessible Platinum/Champagne Keyboard Focus Ring */
+/* Accessible Electric Blue Keyboard Focus Ring */
 :where(button, a, input, select, textarea):focus-visible {
-  outline: 2px solid var(--exec-champagne);
+  outline: 2px solid #155EEF;
   outline-offset: 2px;
 }
 
 /* Drafting Coordinate Grid for Harness Canvas */
 .hud-blueprint-grid {
-  background-color: rgba(17, 24, 32, 0.86);
+  background-color: rgba(5, 7, 13, 0.94);
   background-image:
-    linear-gradient(rgba(184, 193, 202, 0.06) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(184, 193, 202, 0.06) 1px, transparent 1px),
-    linear-gradient(rgba(135, 149, 162, 0.03) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(135, 149, 162, 0.03) 1px, transparent 1px);
+    linear-gradient(rgba(197, 208, 224, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(197, 208, 224, 0.05) 1px, transparent 1px),
+    linear-gradient(rgba(21, 94, 239, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(21, 94, 239, 0.04) 1px, transparent 1px);
   background-size: 96px 96px, 96px 96px, 24px 24px, 24px 24px;
 }
 
-/* Machined Metallic Platinum & Champagne Wordmark Accents */
+/* Machined Metallic Platinum & Electric Blue Wordmark Accents */
 .brand-wordmark-silver {
-  background: linear-gradient(180deg, #F0F0ED 0%, #D5DCE2 55%, #B8C1CA 100%);
+  background: linear-gradient(180deg, #FFFFFF 0%, #DCE4F0 55%, #C5D0E0 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
 
 .brand-wordmark-amber {
-  background: linear-gradient(180deg, #DFBE93 0%, #B58A58 60%, #946D40 100%);
+  background: linear-gradient(180deg, #7CB3FF 0%, #155EEF 60%, #102B68 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
@@ -833,56 +834,60 @@ body {
 }
 
 /* ============================================================================
-   EXPERIENCE D & EXECUTIVE ENGINEERING EDITION TOKENS & SURFACES
-   Restrained dark graphite chassis (#111820–#263440), Platinum (#B8C1CA),
-   Champagne (#B58A58), Structural Border (#384550), Semantic Accents.
+   EXPERIENCE D & REMASTERED EXECUTIVE EDITION TOKENS & SURFACES
+   Obsidian (#05070D), Midnight Navy (#080F20), Deep Blue (#102B68),
+   Electric Blue (#155EEF), Platinum (#C5D0E0), Success (#20D997),
+   Warning (#FFB547), Fault (#FF4D62) — Solid Non-Glowing Textured Backdrop.
    ============================================================================ */
 :root {
-  --aelp-bg-obsidian: #111820;
-  --aelp-bg-midnight: #18222C;
-  --aelp-surface-graphite: #202B35;
-  --aelp-surface-elevated: #263440;
-  --aelp-alloy-border: #384550;
-  --aelp-alloy-highlight: rgba(184, 193, 202, 0.36);
-  --aelp-accent-cyan: #B8C1CA;
-  --aelp-accent-blue: #6D9FC4;
-  --aelp-warn-amber: #D2A052;
-  --aelp-fault-red: #CF6464;
-  --aelp-ok-green: #4D9A78;
-  --aelp-champagne: #B58A58;
+  --aelp-bg-obsidian: #05070D;
+  --aelp-bg-midnight: #080F20;
+  --aelp-surface-graphite: #0D162B;
+  --aelp-surface-elevated: #12203E;
+  --aelp-alloy-border: #1C2E54;
+  --aelp-alloy-highlight: rgba(197, 208, 224, 0.28);
+  --aelp-accent-cyan: #C5D0E0;
+  --aelp-accent-blue: #155EEF;
+  --aelp-warn-amber: #FFB547;
+  --aelp-fault-red: #FF4D62;
+  --aelp-ok-green: #20D997;
+  --aelp-champagne: #155EEF;
   --aelp-ease-instrument: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .aelp-luxury-shell {
-  background:
-    radial-gradient(circle at 50% 0%, rgba(184, 193, 202, 0.06) 0%, transparent 58%),
-    linear-gradient(180deg, var(--exec-bg-primary) 0%, var(--exec-bg-secondary) 100%);
+  background-color: #05070D;
+  background-image:
+    linear-gradient(rgba(197, 208, 224, 0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(197, 208, 224, 0.025) 1px, transparent 1px),
+    linear-gradient(180deg, var(--aelp-bg-midnight) 0%, var(--aelp-bg-obsidian) 100%);
+  background-size: 48px 48px, 48px 48px, 100% 100%;
   color: var(--exec-text-primary);
 }
 
 .aelp-instrument-panel {
-  background: linear-gradient(180deg, rgba(38, 52, 64, 0.94) 0%, rgba(32, 43, 53, 0.97) 100%);
+  background: linear-gradient(180deg, rgba(13, 22, 43, 0.94) 0%, rgba(8, 15, 32, 0.98) 100%);
   border: 1px solid var(--exec-border);
   border-top-color: var(--aelp-alloy-highlight);
   box-shadow:
-    0 16px 42px rgba(6, 10, 14, 0.65),
-    inset 0 1px 0 rgba(240, 240, 237, 0.06);
+    0 18px 48px rgba(2, 4, 10, 0.72),
+    inset 0 1px 0 rgba(197, 208, 224, 0.06);
 }
 
 .aelp-alloy-subpanel {
-  background: linear-gradient(180deg, #18222C 0%, #111820 100%);
+  background: linear-gradient(180deg, #080F20 0%, #05070D 100%);
   border: 1px solid var(--exec-border);
-  border-top-color: rgba(184, 193, 202, 0.3);
-  box-shadow: inset 0 1px 0 rgba(240, 240, 237, 0.04);
+  border-top-color: rgba(197, 208, 224, 0.22);
+  box-shadow: inset 0 1px 0 rgba(197, 208, 224, 0.04);
 }
 
 .aelp-enter-cta {
-  background: linear-gradient(180deg, #2B3B48 0%, #202B35 100%);
-  border: 1px solid rgba(181, 138, 88, 0.85);
-  color: var(--exec-text-primary);
+  background: linear-gradient(180deg, #155EEF 0%, #102B68 100%);
+  border: 1px solid rgba(197, 208, 224, 0.36);
+  color: #FFFFFF;
   box-shadow:
-    0 8px 24px rgba(0, 0, 0, 0.34),
-    inset 0 1px 0 rgba(240, 240, 237, 0.16);
+    0 8px 24px rgba(5, 7, 13, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2);
   transition:
     transform 180ms var(--aelp-ease-instrument),
     box-shadow 180ms var(--aelp-ease-instrument),
@@ -892,10 +897,10 @@ body {
 
 .aelp-enter-cta:hover {
   border-color: var(--exec-platinum);
-  background: linear-gradient(180deg, #344757 0%, #263440 100%);
+  background: linear-gradient(180deg, #256FF5 0%, #143682 100%);
   box-shadow:
-    0 12px 28px rgba(0, 0, 0, 0.44),
-    inset 0 1px 0 rgba(240, 240, 237, 0.24);
+    0 12px 28px rgba(5, 7, 13, 0.65),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28);
   transform: translateY(-1px);
 }
 

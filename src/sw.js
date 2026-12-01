@@ -23,8 +23,12 @@ const ALLOWED_CACHES = new Set([
 
 const MAX_CACHEABLE_BYTES = 2.5 * 1024 * 1024; // 2.5 MB per static asset limit
 const OFFICIAL_EMBLEM_PATH =
-  '/assets/images/ramti_metallic_emblem.webp';
+  '/assets/images/ramti_remastered_crest.webp';
 const BRAND_ICON_PATH =
+  '/assets/images/ramti_metallic_emblem.webp';
+const HERO_BANNER_PATH =
+  '/assets/images/ramti_remastered_hero_banner.jpg';
+const LEGACY_BANNER_PATH =
   '/assets/images/file_0000000098d48211abb177ce752b7b0e_62980da7.png';
 
 // Optional Workbox manifest injection reference (populated if bundled with injectManifest)
@@ -47,6 +51,8 @@ const CORE_APP_SHELL_URLS = [
   '/pwa-maskable-512x512.png',
   OFFICIAL_EMBLEM_PATH,
   BRAND_ICON_PATH,
+  HERO_BANNER_PATH,
+  LEGACY_BANNER_PATH,
 ];
 
 /**

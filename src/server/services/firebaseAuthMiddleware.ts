@@ -177,9 +177,21 @@ export interface LocalFirebaseAppletConfig {
 function readLocalFirebaseConfig(): LocalFirebaseAppletConfig | null {
   try {
     const configPath = path.resolve(process.cwd(), 'firebase-applet-config.json');
-    if (!fs.existsSync(configPath)) return null;
-    const raw = fs.readFileSync(configPath, 'utf8');
-    return JSON.parse(raw) as LocalFirebaseAppletConfig;
+    if (fs.existsSync(configPath)) {
+      const raw = fs.readFileSync(configPath, 'utf8');
+      return JSON.parse(raw) as LocalFirebaseAppletConfig;
+    }
+    const firebasercPath = path.resolve(process.cwd(), '.firebaserc');
+    if (fs.existsSync(firebasercPath)) {
+      const rc = JSON.parse(fs.readFileSync(firebasercPath, 'utf8')) as {
+        projects?: { default?: string };
+      };
+      const defaultProj = rc?.projects?.default?.trim();
+      if (defaultProj) {
+        return { projectId: defaultProj };
+      }
+    }
+    return null;
   } catch {
     return null;
   }

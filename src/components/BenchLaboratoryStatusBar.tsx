@@ -131,12 +131,12 @@ export const BenchLaboratoryStatusBar: React.FC<BenchLaboratoryStatusBarProps> =
   );
 
   const aiEngineToneClass: Record<AiEngineStatusCode, string> = {
-    INITIALIZING: 'border-[#6D9FC4]/60 bg-[#1B2A38] text-[#B9D6EC] hover:border-[#6D9FC4]',
-    READY: 'border-[#4D9A78]/55 bg-[#192D26] text-[#9ED4BC] hover:border-[#4D9A78]',
-    STREAMING: 'border-[#6D9FC4]/75 bg-[#1D2D3D] text-[#D2E6F6] hover:border-[#6D9FC4]',
-    ERROR: 'border-[#CF6464]/65 bg-[#2D1A1E] text-[#F0CACA] hover:border-[#CF6464]',
-    OFFLINE_DB: 'border-[#D2A052]/55 bg-[#2A2318] text-[#E8C98C] hover:border-[#D2A052]',
-    STANDBY: 'border-[#384550] bg-[#18222C] text-[#AEB9C4] hover:border-[#B58A58]/60',
+    INITIALIZING: 'border-[#155EEF]/60 bg-[#102B68]/45 text-[#C5D0E0] hover:border-[#155EEF]',
+    READY: 'border-[#20D997]/55 bg-[#0A2620] text-[#9EF3D5] hover:border-[#20D997]',
+    STREAMING: 'border-[#155EEF]/80 bg-[#102B68]/70 text-white hover:border-[#155EEF]',
+    ERROR: 'border-[#FF4D62]/65 bg-[#2C1219] text-[#FFD5DC] hover:border-[#FF4D62]',
+    OFFLINE_DB: 'border-[#FFB547]/55 bg-[#281E0E] text-[#FFE0AA] hover:border-[#FFB547]',
+    STANDBY: 'border-[#1C2E54] bg-[#080F20] text-[#9EB0C9] hover:border-[#155EEF]/65',
   };
 
   const spec = useMemo(
@@ -181,21 +181,21 @@ export const BenchLaboratoryStatusBar: React.FC<BenchLaboratoryStatusBarProps> =
   };
 
   const readinessStatus = isCurrentTripped
-    ? { label: 'FAULT · OCP TRIP', cls: 'border-[#CF6464]/60 bg-[#2D1A1E] text-[#F0CACA]' }
+    ? { label: 'FAULT · OCP TRIP', cls: 'border-[#FF4D62]/60 bg-[#2C1219] text-[#FFD5DC]' }
     : isSafetyLocked
-    ? { label: 'SAFETY INTERLOCK', cls: 'border-[#D2A052]/60 bg-[#2A2318] text-[#E8C98C]' }
+    ? { label: 'SAFETY INTERLOCK', cls: 'border-[#FFB547]/60 bg-[#281E0E] text-[#FFE0AA]' }
     : isPowerOn
     ? {
         label: `SIMULATED · ${supplyVoltageV.toFixed(1)}V / ${supplyCurrentA.toFixed(2)}A`,
-        cls: 'border-[#4D9A78]/55 bg-[#192D26] text-[#9ED4BC]',
+        cls: 'border-[#20D997]/55 bg-[#0A2620] text-[#9EF3D5]',
       }
-    : { label: 'STANDBY · IDLE (0.0V)', cls: 'border-[#384550] bg-[#18222C] text-[#AEB9C4]' };
+    : { label: 'STANDBY · IDLE (0.0V)', cls: 'border-[#1C2E54] bg-[#080F20] text-[#9EB0C9]' };
 
   return (
     <section
       data-testid="bench-laboratory-status-bar"
       aria-label="Laboratory Status and Dynamic Vehicle Configuration"
-      className="shrink-0 border-b border-[#384550] bg-[#18222C]/96 px-2 sm:px-3 py-1.5 text-[#F0F0ED]"
+      className="shrink-0 border-b border-[#1C2E54] bg-[#080F20]/96 px-2 sm:px-3 py-1.5 text-[#F1F5FB]"
     >
       {/* Compact Top Workstation Status & Quick-Jump Row */}
       <div className="flex flex-wrap items-center justify-between gap-2">

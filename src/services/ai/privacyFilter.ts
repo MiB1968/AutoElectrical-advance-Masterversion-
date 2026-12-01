@@ -90,7 +90,11 @@ export function scrubSensitiveDataForCloud(input: string): PrivacyScrubResult {
  */
 export function maskVinForPersistence(rawVin: string | null | undefined): string {
   if (!rawVin) return 'UNAVAILABLE';
-  const clean = rawVin.replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+  const trimmed = rawVin.trim().toUpperCase();
+  if (!trimmed || trimmed === 'UNAVAILABLE') return 'UNAVAILABLE';
+  if (trimmed === '[REDACTED_VIN]') return '[REDACTED_VIN]';
+  if (/^[A-HJ-NPR-Z0-9]{11}\*{6}$/.test(trimmed)) return trimmed;
+  const clean = trimmed.replace(/[^A-Za-z0-9]/g, '');
   if (clean.length < 11) return '[REDACTED_VIN]';
   return `${clean.slice(0, 11)}******`;
 }

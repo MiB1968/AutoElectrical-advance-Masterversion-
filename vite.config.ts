@@ -20,6 +20,7 @@ export default defineConfig(({command}) => {
               injectRegister: null,
               injectManifest: {
                 injectionPoint: undefined,
+                rollupFormat: 'iife',
               },
               includeAssets: [
                 'favicon.ico',
@@ -30,20 +31,22 @@ export default defineConfig(({command}) => {
                 'pwa-maskable-192x192.png',
                 'pwa-maskable-512x512.png',
                 'offline.html',
-                'assets/aistudio/1795727293849_0b38d1ff.jpg',
+                'assets/images/ramti_remastered_crest.webp',
+                'assets/images/ramti_remastered_hero_banner.jpg',
+                'assets/images/ramti_remastered_workshop_banner.webp',
                 'assets/images/file_0000000098d48211abb177ce752b7b0e_62980da7.png',
               ],
               manifest: {
                 id: '/',
-                name: 'AutoElectric Lab Pro',
-                short_name: 'AutoElec Lab',
+                name: 'RAMTi Electrical Lab Pro — Remastered Executive Edition',
+                short_name: 'RAMTi Lab Pro',
                 description:
                   'Automotive Electronics Diagnostics, ECU Bench Testing and AI Repair Assistance.',
                 start_url: '/',
                 scope: '/',
                 display: 'standalone',
-                theme_color: '#071426',
-                background_color: '#071426',
+                theme_color: '#05070D',
+                background_color: '#05070D',
                 orientation: 'any',
                 icons: [
                   {
