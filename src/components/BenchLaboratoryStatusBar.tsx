@@ -16,6 +16,7 @@ import {
   FileText,
   GraduationCap,
   History,
+  Radio,
   RefreshCw,
   ShieldCheck,
   Sliders,
@@ -348,6 +349,20 @@ export const BenchLaboratoryStatusBar: React.FC<BenchLaboratoryStatusBarProps> =
           >
             <Cpu className="h-3 w-3 text-[#B8C1CA]" />
             <span>Pinouts ({spec.totalMappedPinouts})</span>
+          </button>
+
+          <button
+            type="button"
+            data-testid="status-bar-obd-diagnostics-btn"
+            onClick={() => onNavigateTab('OBD_DIAGNOSTICS')}
+            className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 font-semibold whitespace-nowrap cursor-pointer ${
+              activeTab === 'OBD_DIAGNOSTICS'
+                ? 'border-[#B58A58]/85 bg-[#263440] text-[#F0F0ED]'
+                : 'border-[#384550] bg-[#202B35] text-[#AEB9C4] hover:border-[#B58A58]/60 hover:text-[#F0F0ED]'
+            }`}
+          >
+            <Radio className="h-3 w-3 text-[#B58A58]" />
+            <span>OBD-II Live</span>
           </button>
 
           <button

@@ -1240,6 +1240,159 @@
         "createdAt",
         "updatedAt"
       ]
+    },
+    "ObdDiagnosticSession": {
+      "title": "ObdDiagnosticSession",
+      "description": "Saved OBD-II Bluetooth diagnostic session header with redacted VIN mask, negotiated SAE/ISO protocol, adapter metadata, and DTC counts; raw ELM327 frame traces live in bounded /frameChunks subcollection documents.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "adapterId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "adapterName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "transportType": {
+          "type": "string",
+          "enum": [
+            "WEB_BLUETOOTH_BLE",
+            "WEB_SERIAL_CLASSIC_SPP",
+            "NATIVE_CLASSIC_BRIDGE",
+            "DETERMINISTIC_SIMULATION_ADAPTER"
+          ]
+        },
+        "protocolCode": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "protocolName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "redactedVinMask": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "storedDtcCount": {
+          "type": "integer"
+        },
+        "pendingDtcCount": {
+          "type": "integer"
+        },
+        "permanentDtcCount": {
+          "type": "integer"
+        },
+        "frameChunkCount": {
+          "type": "integer"
+        },
+        "schemaVersion": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "title",
+        "adapterId",
+        "adapterName",
+        "transportType",
+        "protocolCode",
+        "protocolName",
+        "redactedVinMask",
+        "storedDtcCount",
+        "pendingDtcCount",
+        "permanentDtcCount",
+        "frameChunkCount",
+        "schemaVersion",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ObdFrameLogChunk": {
+      "title": "ObdFrameLogChunk",
+      "description": "Bounded (<48 KB) ELM327 TX/RX raw frame log chunk under an ObdDiagnosticSession.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "sessionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "chunkIndex": {
+          "type": "integer"
+        },
+        "entryCount": {
+          "type": "integer"
+        },
+        "serializedEntries": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "sessionId",
+        "chunkIndex",
+        "entryCount",
+        "serializedEntries",
+        "createdAt",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -1338,6 +1491,18 @@
         "$ref": "#/entities/FaultSequenceItem"
       },
       "description": "Individual fault items belonging to a stage in a saved Fault Builder sequence."
+    },
+    "/users/{userId}/obdDiagnosticSessions/{sessionId}": {
+      "schema": {
+        "$ref": "#/entities/ObdDiagnosticSession"
+      },
+      "description": "Saved OBD-II Bluetooth diagnostic session headers belonging to the authenticated user."
+    },
+    "/users/{userId}/obdDiagnosticSessions/{sessionId}/frameChunks/{chunkId}": {
+      "schema": {
+        "$ref": "#/entities/ObdFrameLogChunk"
+      },
+      "description": "Bounded (<48 KB) ELM327 TX/RX raw frame trace chunks under an OBD-II diagnostic session."
     }
   }
 }

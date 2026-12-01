@@ -1025,6 +1025,142 @@ service cloud.firestore {
             isVerified() && isOwner(userId) && ownsFaultSequenceExisting(userId, sequenceId);
         }
       }
+
+      // Saved OBD-II Bluetooth Diagnostic Sessions (Header + Bounded Frame Log Chunks Subcollection)
+      match /obdDiagnosticSessions/{sessionId} {
+        allow get: if isValidId(userId) && isValidId(sessionId) && isVerified() && isOwner(userId);
+        allow list: if isVerified() && isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(sessionId) &&
+          isVerified() &&
+          isOwner(userId) &&
+          incoming().keys().hasAll([
+            'id', 'ownerId', 'title', 'adapterId', 'adapterName', 'transportType',
+            'protocolCode', 'protocolName', 'redactedVinMask',
+            'storedDtcCount', 'pendingDtcCount', 'permanentDtcCount',
+            'frameChunkCount', 'schemaVersion', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'id', 'ownerId', 'title', 'adapterId', 'adapterName', 'transportType',
+            'protocolCode', 'protocolName', 'redactedVinMask',
+            'storedDtcCount', 'pendingDtcCount', 'permanentDtcCount',
+            'frameChunkCount', 'schemaVersion', 'createdAt', 'updatedAt'
+          ]) &&
+          isValidId(incoming().id) && incoming().id == sessionId &&
+          isValidId(incoming().ownerId) && incoming().ownerId == userId && incoming().ownerId == request.auth.uid &&
+          incoming().title is string && incoming().title.size() >= 1 && incoming().title.size() <= 160 &&
+          incoming().adapterId is string && incoming().adapterId.size() >= 1 && incoming().adapterId.size() <= 128 &&
+          incoming().adapterName is string && incoming().adapterName.size() >= 1 && incoming().adapterName.size() <= 120 &&
+          incoming().transportType in [
+            'WEB_BLUETOOTH_BLE', 'WEB_SERIAL_CLASSIC_SPP',
+            'NATIVE_CLASSIC_BRIDGE', 'DETERMINISTIC_SIMULATION_ADAPTER'
+          ] &&
+          incoming().protocolCode is string && incoming().protocolCode.size() >= 1 && incoming().protocolCode.size() <= 32 &&
+          incoming().protocolName is string && incoming().protocolName.size() >= 1 && incoming().protocolName.size() <= 120 &&
+          incoming().redactedVinMask is string && incoming().redactedVinMask.size() >= 1 && incoming().redactedVinMask.size() <= 32 &&
+          incoming().storedDtcCount is int && incoming().storedDtcCount >= 0 && incoming().storedDtcCount <= 100 &&
+          incoming().pendingDtcCount is int && incoming().pendingDtcCount >= 0 && incoming().pendingDtcCount <= 100 &&
+          incoming().permanentDtcCount is int && incoming().permanentDtcCount >= 0 && incoming().permanentDtcCount <= 100 &&
+          incoming().frameChunkCount is int && incoming().frameChunkCount >= 0 && incoming().frameChunkCount <= 50 &&
+          incoming().schemaVersion == 2 &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(sessionId) &&
+          isVerified() &&
+          isOwner(userId) &&
+          incoming().keys().hasAll([
+            'id', 'ownerId', 'title', 'adapterId', 'adapterName', 'transportType',
+            'protocolCode', 'protocolName', 'redactedVinMask',
+            'storedDtcCount', 'pendingDtcCount', 'permanentDtcCount',
+            'frameChunkCount', 'schemaVersion', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'id', 'ownerId', 'title', 'adapterId', 'adapterName', 'transportType',
+            'protocolCode', 'protocolName', 'redactedVinMask',
+            'storedDtcCount', 'pendingDtcCount', 'permanentDtcCount',
+            'frameChunkCount', 'schemaVersion', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().id == existing().id &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().title is string && incoming().title.size() >= 1 && incoming().title.size() <= 160 &&
+          incoming().adapterId is string && incoming().adapterId.size() >= 1 && incoming().adapterId.size() <= 128 &&
+          incoming().adapterName is string && incoming().adapterName.size() >= 1 && incoming().adapterName.size() <= 120 &&
+          incoming().transportType in [
+            'WEB_BLUETOOTH_BLE', 'WEB_SERIAL_CLASSIC_SPP',
+            'NATIVE_CLASSIC_BRIDGE', 'DETERMINISTIC_SIMULATION_ADAPTER'
+          ] &&
+          incoming().protocolCode is string && incoming().protocolCode.size() >= 1 && incoming().protocolCode.size() <= 32 &&
+          incoming().protocolName is string && incoming().protocolName.size() >= 1 && incoming().protocolName.size() <= 120 &&
+          incoming().redactedVinMask is string && incoming().redactedVinMask.size() >= 1 && incoming().redactedVinMask.size() <= 32 &&
+          incoming().storedDtcCount is int && incoming().storedDtcCount >= 0 && incoming().storedDtcCount <= 100 &&
+          incoming().pendingDtcCount is int && incoming().pendingDtcCount >= 0 && incoming().pendingDtcCount <= 100 &&
+          incoming().permanentDtcCount is int && incoming().permanentDtcCount >= 0 && incoming().permanentDtcCount <= 100 &&
+          incoming().frameChunkCount is int && incoming().frameChunkCount >= 0 && incoming().frameChunkCount <= 50 &&
+          incoming().schemaVersion == 2 &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'adapterId', 'adapterName', 'transportType',
+            'protocolCode', 'protocolName', 'redactedVinMask',
+            'storedDtcCount', 'pendingDtcCount', 'permanentDtcCount',
+            'frameChunkCount', 'schemaVersion', 'updatedAt'
+          ]);
+        allow delete: if isValidId(userId) && isValidId(sessionId) && isVerified() && isOwner(userId);
+
+        match /frameChunks/{chunkId} {
+          allow get: if isValidId(userId) && isValidId(sessionId) && isValidId(chunkId) &&
+            isVerified() && isOwner(userId) &&
+            exists(/databases/$(database)/documents/users/$(userId)/obdDiagnosticSessions/$(sessionId)) &&
+            get(/databases/$(database)/documents/users/$(userId)/obdDiagnosticSessions/$(sessionId)).data.ownerId == request.auth.uid;
+          allow list: if isVerified() && isOwner(userId) && resource.data.ownerId == request.auth.uid;
+          allow create: if isValidId(userId) && isValidId(sessionId) && isValidId(chunkId) &&
+            isVerified() && isOwner(userId) &&
+            incoming().keys().hasAll([
+              'id', 'ownerId', 'sessionId', 'chunkIndex',
+              'entryCount', 'serializedEntries', 'createdAt', 'updatedAt'
+            ]) &&
+            incoming().keys().hasOnly([
+              'id', 'ownerId', 'sessionId', 'chunkIndex',
+              'entryCount', 'serializedEntries', 'createdAt', 'updatedAt'
+            ]) &&
+            isValidId(incoming().id) && incoming().id == chunkId &&
+            isValidId(incoming().ownerId) && incoming().ownerId == userId && incoming().ownerId == request.auth.uid &&
+            isValidId(incoming().sessionId) && incoming().sessionId == sessionId &&
+            incoming().chunkIndex is int && incoming().chunkIndex >= 0 && incoming().chunkIndex <= 50 &&
+            incoming().entryCount is int && incoming().entryCount >= 1 && incoming().entryCount <= 120 &&
+            incoming().serializedEntries is string && incoming().serializedEntries.size() >= 2 && incoming().serializedEntries.size() <= 64000 &&
+            incoming().createdAt == request.time &&
+            incoming().updatedAt == request.time &&
+            existsAfter(/databases/$(database)/documents/users/$(userId)/obdDiagnosticSessions/$(sessionId)) &&
+            getAfter(/databases/$(database)/documents/users/$(userId)/obdDiagnosticSessions/$(sessionId)).data.ownerId == request.auth.uid;
+          allow update: if isValidId(userId) && isValidId(sessionId) && isValidId(chunkId) &&
+            isVerified() && isOwner(userId) &&
+            incoming().keys().hasAll([
+              'id', 'ownerId', 'sessionId', 'chunkIndex',
+              'entryCount', 'serializedEntries', 'createdAt', 'updatedAt'
+            ]) &&
+            incoming().keys().hasOnly([
+              'id', 'ownerId', 'sessionId', 'chunkIndex',
+              'entryCount', 'serializedEntries', 'createdAt', 'updatedAt'
+            ]) &&
+            incoming().id == existing().id &&
+            incoming().ownerId == existing().ownerId &&
+            incoming().sessionId == existing().sessionId &&
+            incoming().createdAt == existing().createdAt &&
+            incoming().updatedAt == request.time &&
+            incoming().chunkIndex is int && incoming().chunkIndex >= 0 && incoming().chunkIndex <= 50 &&
+            incoming().entryCount is int && incoming().entryCount >= 1 && incoming().entryCount <= 120 &&
+            incoming().serializedEntries is string && incoming().serializedEntries.size() >= 2 && incoming().serializedEntries.size() <= 64000 &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'chunkIndex', 'entryCount', 'serializedEntries', 'updatedAt'
+            ]) &&
+            existsAfter(/databases/$(database)/documents/users/$(userId)/obdDiagnosticSessions/$(sessionId)) &&
+            getAfter(/databases/$(database)/documents/users/$(userId)/obdDiagnosticSessions/$(sessionId)).data.ownerId == request.auth.uid;
+          allow delete: if isValidId(userId) && isValidId(sessionId) && isValidId(chunkId) &&
+            isVerified() && isOwner(userId) &&
+            exists(/databases/$(database)/documents/users/$(userId)/obdDiagnosticSessions/$(sessionId)) &&
+            get(/databases/$(database)/documents/users/$(userId)/obdDiagnosticSessions/$(sessionId)).data.ownerId == request.auth.uid;
+        }
+      }
     }
   }
 }

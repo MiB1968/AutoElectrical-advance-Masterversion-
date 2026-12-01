@@ -328,6 +328,21 @@ var PRIVACY_RULES = [
     replacement: "[REDACTED_VIN]"
   },
   {
+    category: "PARTIAL_VIN",
+    regex: /\b(?:vin|partial[\s_-]*vin|chassis[\s_-]*no)\s*[:=#]?\s*[A-HJ-NPR-Z0-9*_-]{6,17}\b/gi,
+    replacement: "[REDACTED_VIN]"
+  },
+  {
+    category: "MODE09_HEX_VIN",
+    regex: /\b(?:7E[8-9A-F]\s*10\s*14\s*49\s*02|49\s*02\s*01)(?:[\s0-9A-F:|r\n]{6,96})/gi,
+    replacement: "[REDACTED_MODE09_VIN_HEX]"
+  },
+  {
+    category: "LICENSE_PLATE",
+    regex: /\b(?:plate|license[\s_-]*plate|reg[\s_-]*no)\s*[:=#]\s*[A-Z0-9-\s]{3,12}\b/gi,
+    replacement: "[REDACTED_PLATE]"
+  },
+  {
     category: "PHONE",
     regex: /(?:\+?\d{1,3}[\s.-]?)?(?:\(?\d{3}\)?[\s.-]?)\d{3}[\s.-]?\d{4}\b/g,
     replacement: "[REDACTED_PHONE]"
@@ -31232,7 +31247,7 @@ function createAutoelectricApiApp() {
     res.setHeader("Cross-Origin-Opener-Policy", "same-origin-allow-popups");
     res.setHeader(
       "Permissions-Policy",
-      "camera=(self), microphone=(self), geolocation=(), usb=(), serial=(), payment=()"
+      "camera=(self), microphone=(self), geolocation=(), usb=(), serial=(self), bluetooth=(self), payment=()"
     );
     res.setHeader(
       "Content-Security-Policy",

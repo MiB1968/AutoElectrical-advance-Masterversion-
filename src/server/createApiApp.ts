@@ -153,7 +153,7 @@ export function createAutoelectricApiApp(): express.Express {
     res.setHeader('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
     res.setHeader(
       'Permissions-Policy',
-      'camera=(self), microphone=(self), geolocation=(), usb=(), serial=(), payment=()'
+      'camera=(self), microphone=(self), geolocation=(), usb=(), serial=(self), bluetooth=(self), payment=()'
     );
     res.setHeader(
       'Content-Security-Policy',

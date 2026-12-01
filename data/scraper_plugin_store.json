@@ -2499,8 +2499,8 @@
     "recent_events": []
   },
   "rotation_state": {
-    "ai_rotation_index": 0,
-    "curated_target_index": 0,
+    "ai_rotation_index": 1,
+    "curated_target_index": 1,
     "total_one_click_runs": 0,
     "last_run_at": null
   },

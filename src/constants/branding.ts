@@ -3,7 +3,7 @@
  * Copyright (c) 2026 RMATi- Ruben Modern Auto-motive-electrical Technology innovations
  */
 
-export const APP_BRAND_NAME = 'AutoElectric Lab PRO';
+export const APP_BRAND_NAME = 'EC BENCH CLUB REMASTERED EXECUTIVE EDITION';
 export const RAMTI_TRADEMARK_WORDMARK = 'RAMTi';
 export const RAMTI_SUBTITLE_LINES = [
   'Ruben AutoMotive',
@@ -13,27 +13,27 @@ export const RAMTI_SUBTITLE_LINES = [
 export const RAMTI_SUBTITLE_INLINE =
   'Ruben AutoMotive · Modern Technology · Innovation';
 
-// Primary Dark Industrial RAMTi Carbon/Metallic Crest & Official Emblem Assets
-export const APP_RAMTI_CREST_SRC = '/assets/images/ramti_metallic_emblem.webp';
-export const APP_LOGO_SRC = '/assets/images/file_0000000098d48211abb177ce752b7b0e_62980da7.png';
-export const APP_ICON_SRC = '/assets/images/ramti_metallic_emblem.webp';
+// EC Bench Club Remastered Executive Edition Concept Assets
+export const APP_RAMTI_CREST_SRC = '/assets/aistudio/file_000000007cb482118a416bbadd35cbc8_79686813.png';
+export const APP_LOGO_SRC = '/assets/aistudio/file_000000007cb482118a416bbadd35cbc8_79686813.png';
+export const APP_ICON_SRC = '/assets/aistudio/file_000000007cb482118a416bbadd35cbc8_79686813.png';
 export const APP_EXECUTIVE_ICON_SVG_SRC = '/app-icon-executive.svg';
-export const APP_OFFICIAL_EMBLEM_SRC = '/assets/images/ramti_metallic_emblem.webp';
-export const APP_INDUSTRIAL_BACKDROP_SRC = '/assets/images/1795389975182_9c2108ec.jpg';
-export const APP_BRANDING_GUIDE_SRC = '/assets/images/ramti_metallic_emblem.webp';
+export const APP_OFFICIAL_EMBLEM_SRC = '/assets/aistudio/file_000000007cb482118a416bbadd35cbc8_79686813.png';
+export const APP_INDUSTRIAL_BACKDROP_SRC = '/assets/aistudio/file_000000009f588207b30e4f00b6d12f67_62eea323.png';
+export const APP_BRANDING_GUIDE_SRC = '/assets/aistudio/file_000000007cb482118a416bbadd35cbc8_79686813.png';
 export const APP_MODULE_ICONS_SHEET_SRC =
-  '/assets/images/file_0000000098d48211abb177ce752b7b0e_62980da7.png';
-export const APP_ACADEMY_BANNER_SRC = '/assets/images/1795389975182_9c2108ec.jpg';
+  '/assets/aistudio/file_0000000008d482118c25259cadd4ae7b_381cd440.png';
+export const APP_ACADEMY_BANNER_SRC = '/assets/aistudio/file_0000000008d482118c25259cadd4ae7b_381cd440.png';
 export const APP_STUDIO_CARDS_SHEET_SRC =
-  '/assets/images/retouch_2026111706475552_2bbc9ff0.jpg';
+  '/assets/aistudio/file_0000000008d482118c25259cadd4ae7b_381cd440.png';
 
-// Preserved Workshop & Legacy Brand Assets
+// Main Workshop & Cover Photo Assets
 export const APP_HERO_BANNER_SRC =
-  '/assets/images/1795389975182_9c2108ec.jpg';
+  '/assets/aistudio/file_00000000cf6c8207a75ba36c0769d5cb_bb5b49f4.png';
 export const APP_LEGACY_LOGO_SRC =
-  '/assets/images/file_0000000098d48211abb177ce752b7b0e_62980da7.png';
+  '/assets/aistudio/file_000000007cb482118a416bbadd35cbc8_79686813.png';
 export const APP_LEGACY_ICON_SRC =
-  '/assets/images/retouch_2026111706475552_2bbc9ff0.jpg';
+  '/assets/aistudio/file_000000007cb482118a416bbadd35cbc8_79686813.png';
 
 export interface CreatorCredentialEntry {
   id: string;

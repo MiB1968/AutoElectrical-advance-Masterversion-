@@ -1,6 +1,6 @@
 {
-  "name": "Virtual ECU Lab OEM",
-  "description": "Automotive ECU bench testing, Modified Nodal Analysis (MNA) circuit simulation, part-number cross-referenced pinout library, and AI diagnostic workstation.",
+  "name": "EC BENCH CLUB REMASTERED EXECUTIVE EDITION",
+  "description": "EC BENCH CLUB REMASTERED EXECUTIVE EDITION: Automotive ECU bench testing, Modified Nodal Analysis (MNA) circuit simulation, part-number cross-referenced pinout library, Bluetooth OBD-II diagnostic center, and AI workstation.",
   "requestFramePermissions": [
     "microphone"
   ],

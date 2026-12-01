@@ -17,6 +17,7 @@ import { lazyWithRetry } from "../utils/lazyWithRetry";
 import {
   Activity,
   AlertTriangle,
+  Bluetooth,
   Box,
   Columns2,
   Layers,
@@ -94,6 +95,7 @@ import { splitDiagnosticSteps } from "../data/phTroubleScenarios520";
 import { evaluateScenarioVoiceCoach } from "../utils/troubleScenarioVoiceCoach";
 import { LabDrawerIcon } from "./icons/LabDrawerIcons";
 import { formatPinScopeSummary } from "../utils/benchStateReconciliation";
+import type { ObdBenchReplayPayload } from "../services/obd/ObdBenchReplayBridge";
 
 const Oscilloscope = lazyWithRetry(() =>
   import("./Oscilloscope").then((m) => ({ default: m.Oscilloscope })),
@@ -126,6 +128,11 @@ const EcuRepairKnowledgeBase = lazyWithRetry(() =>
 const KnowledgeCenterPanel = lazyWithRetry(() =>
   import("./KnowledgeCenterPanel").then((m) => ({
     default: m.KnowledgeCenterPanel,
+  })),
+);
+const ObdDiagnosticCenterView = lazyWithRetry(() =>
+  import("./obd/ObdDiagnosticCenterView").then((m) => ({
+    default: m.ObdDiagnosticCenterView,
   })),
 );
 const ThreeBenchTwin = lazyWithRetry(() =>
@@ -348,6 +355,7 @@ const VALID_LAB_TABS: readonly LabTab[] = [
   "PCB_SCANNER",
   "REPAIR_GUIDE",
   "KNOWLEDGE_CENTER",
+  "OBD_DIAGNOSTICS",
 ];
 const VALID_RACK_FILTERS: readonly RackFilter[] = [
   "ALL",
@@ -895,6 +903,8 @@ function WorkspaceContent(props: LabWorkspaceLayoutProps) {
   const [activeTroubleScenarioId, setActiveTroubleScenarioId] = useState<
     string | null
   >(null);
+  const [activeObdReplay, setActiveObdReplay] =
+    useState<ObdBenchReplayPayload | null>(null);
   const [activeUniversityModuleId, setActiveUniversityModuleId] = useState<
     string | null
   >(null);
@@ -1108,6 +1118,33 @@ function WorkspaceContent(props: LabWorkspaceLayoutProps) {
       onSelectPin,
       onAttachProbe,
     ],
+  );
+
+  const handleReplayObdOnBench = useCallback(
+    (payload: ObdBenchReplayPayload) => {
+      setActiveFaultSequence(null);
+      setIsSequencePlaying(false);
+      sequenceElapsedRef.current = 0;
+      wasPulseEngagedRef.current = false;
+      setSequenceElapsedMs(0);
+      setSequenceEdgeHits(0);
+      lastAppliedSequenceSigRef.current = "";
+
+      handleApplyTroubleScenario(payload.synthesizedScenario);
+      setActiveObdReplay(payload);
+      if (payload.targetDestination === "BENCH_LAB") {
+        setBenchViewportMode("SPLIT");
+      }
+      if (rpmEmulator?.soundEnabled !== false) {
+        try {
+          playModuleActivationSound(true, "sensor");
+        } catch {
+          // Audio context unavailable in headless test environments
+        }
+      }
+      onNavigateTab(payload.targetDestination);
+    },
+    [handleApplyTroubleScenario, onNavigateTab, rpmEmulator?.soundEnabled],
   );
 
   const handleStartUniversityModule = useCallback(
@@ -1441,6 +1478,7 @@ function WorkspaceContent(props: LabWorkspaceLayoutProps) {
     }
     setActiveTroubleScenarioId(null);
     setActiveUniversityModuleId(null);
+    setActiveObdReplay(null);
   }, [
     onClearAllFaults,
     wires,
@@ -2349,6 +2387,123 @@ function WorkspaceContent(props: LabWorkspaceLayoutProps) {
           </div>
         </section>
       )}
+      {(activeTab === "BENCH_LAB" || activeTab === "THREE_D_TWIN") && activeObdReplay && (
+        <section
+          data-testid="active-obd-replay-strip"
+          aria-label="Active OBD-II vehicle fault replay telemetry strip"
+          className="flex shrink-0 flex-wrap items-center justify-between gap-2 rounded-xl border border-[#6D9FC4]/55 bg-[#18222C] px-3 py-1.5 font-mono text-[11px] text-[#F0F0ED]"
+        >
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <Bluetooth className="h-3.5 w-3.5 text-[#6D9FC4] shrink-0" aria-hidden="true" />
+            <span className="font-bold text-[#B9D6EC] whitespace-nowrap">
+              {activeObdReplay.sourceType === "FREEZE_FRAME_REPLAY"
+                ? `Mode 02 Freeze-Frame #${String(activeObdReplay.freezeFrameNumber ?? 0).padStart(2, "0")}`
+                : activeObdReplay.sourceType === "LIVE_TELEMETRY_SYNC"
+                  ? "OBD-II Live Telemetry Sync"
+                  : "OBD-II Fault Replay"}
+            </span>
+            {activeObdReplay.triggerDtc && (
+              <>
+                <span aria-hidden="true" className="text-[#4A5A67]">·</span>
+                <span className="font-bold text-[#B58A58] whitespace-nowrap">
+                  {activeObdReplay.triggerDtc.code} ({activeObdReplay.triggerDtc.ecuHeader})
+                </span>
+              </>
+            )}
+            <span aria-hidden="true" className="text-[#4A5A67]">·</span>
+            <span className="tabular-nums text-[#F0F0ED] whitespace-nowrap">
+              Focus: {activeObdReplay.synthesizedScenario.focusPinLabel} (
+              {(
+                circuitSolution.nodeVoltages[
+                  activeObdReplay.synthesizedScenario.focusPinId
+                ] ?? 0
+              ).toFixed(2)}
+              V)
+            </span>
+            <span aria-hidden="true" className="hidden md:inline text-[#4A5A67]">·</span>
+            <span className="hidden md:inline tabular-nums text-[#AEB9C4] truncate">
+              {activeObdReplay.synthesizedScenario.rpmOverride.rpm} RPM
+              {activeObdReplay.capturedTelemetry.coolantTempC !== null
+                ? ` · ${activeObdReplay.capturedTelemetry.coolantTempC}°C ECT`
+                : ""}
+              {activeObdReplay.capturedTelemetry.mapKpa !== null
+                ? ` · ${activeObdReplay.capturedTelemetry.mapKpa} kPa`
+                : ""}
+              {activeObdReplay.capturedTelemetry.supplyVoltageV !== null
+                ? ` · ${activeObdReplay.capturedTelemetry.supplyVoltageV.toFixed(1)}V`
+                : ""}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-1.5 shrink-0">
+            {activeTab === "BENCH_LAB" && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => {
+                    playCockpitTabDetent();
+                    handleFocusProbePin(
+                      activeObdReplay.synthesizedScenario.focusPinId,
+                      activeObdReplay.synthesizedScenario.focusPinLabel,
+                      true,
+                    );
+                  }}
+                  className="hw-btn inline-flex min-h-[30px] items-center gap-1 rounded-md px-2 py-1 text-[10px] text-[#F0F0ED] hover:text-[#B58A58] whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <Activity className="h-3 w-3 text-[#B58A58]" aria-hidden="true" />
+                  <span>Pulse Scope</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    playCockpitTabDetent();
+                    onNavigateTab("THREE_D_TWIN");
+                  }}
+                  className="hw-btn hw-btn-blue inline-flex min-h-[30px] items-center gap-1 rounded-md px-2 py-1 text-[10px] whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <Box className="h-3 w-3 text-[#6D9FC4]" aria-hidden="true" />
+                  <span>3D Twin</span>
+                </button>
+              </>
+            )}
+            {activeTab === "THREE_D_TWIN" && (
+              <button
+                type="button"
+                onClick={() => {
+                  playCockpitTabDetent();
+                  setBenchViewportMode("SPLIT");
+                  onNavigateTab("BENCH_LAB");
+                }}
+                className="hw-btn hw-btn-blue inline-flex min-h-[30px] items-center gap-1 rounded-md px-2 py-1 text-[10px] whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <Columns2 className="h-3 w-3 text-[#6D9FC4]" aria-hidden="true" />
+                <span>2D+3D Bench</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                playCockpitTabDetent();
+                onNavigateTab("OBD_DIAGNOSTICS");
+              }}
+              className="hw-btn inline-flex min-h-[30px] items-center gap-1 rounded-md border-[#B58A58]/60 px-2 py-1 text-[10px] text-[#B58A58] hover:text-[#F0F0ED] whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <span>Return to OBD-II</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                playCockpitTabDetent();
+                handleClearTroubleScenarios();
+              }}
+              className="hw-btn inline-flex min-h-[30px] items-center gap-1 rounded-md border-[#4D9A78]/50 px-2 py-1 text-[10px] text-[#7BC4A3] hover:text-[#F0F0ED] whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <RotateCcw className="h-3 w-3" aria-hidden="true" />
+              <span>Restore Nominal</span>
+            </button>
+          </div>
+        </section>
+      )}
       {activeTab === "BENCH_LAB" && activeUniversityModule && (
         <Suspense fallback={null}>
           <UniversityLabGuidanceCard
@@ -2903,6 +3058,22 @@ function WorkspaceContent(props: LabWorkspaceLayoutProps) {
                   }
                   onNavigateTab("BENCH_LAB");
                 }}
+              />,
+            )}
+          </section>
+        )}
+        {activeTab === "OBD_DIAGNOSTICS" && (
+          <section
+            aria-label="OBD-II Bluetooth Diagnostic Center"
+            className={fullPaneClass}
+          >
+            {module(
+              "OBD-II Bluetooth Diagnostic Center",
+              <ObdDiagnosticCenterView
+                selectedVehicleLabel={`${vehicleContext.brandLabel} · ${vehicleContext.modelName}`}
+                onSendToAiCoach={(prompt) => onOpenOfflineBot(prompt)}
+                onSearchDtcInKnowledge={(code, desc) => onSearchDtc(code, desc)}
+                onReplayOnVirtualBench={handleReplayObdOnBench}
               />,
             )}
           </section>

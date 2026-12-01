@@ -14,6 +14,7 @@ import {
   Cpu,
   FileText,
   Menu,
+  Radio,
   RefreshCw,
   ScanLine,
   Volume2,
@@ -49,7 +50,8 @@ export type LabTab =
   | 'OSCILLOSCOPE'
   | 'PCB_SCANNER'
   | 'REPAIR_GUIDE'
-  | 'KNOWLEDGE_CENTER';
+  | 'KNOWLEDGE_CENTER'
+  | 'OBD_DIAGNOSTICS';
 
 export type RackFilter = 'ALL' | 'DMM_POWER' | 'FAULT_MATRIX';
 
@@ -106,6 +108,7 @@ const NAV_TABS: readonly NavigationItem[] = [
   { id: 'PCB_SCANNER', label: 'PCB Scanner', shortLabel: 'PCB', icon: ScanLine },
   { id: 'REPAIR_GUIDE', label: 'Repair Manuals', shortLabel: 'Manuals', icon: FileText },
   { id: 'KNOWLEDGE_CENTER', label: 'Knowledge Center', shortLabel: 'Knowledge', icon: BookOpen },
+  { id: 'OBD_DIAGNOSTICS', label: 'OBD-II Bluetooth', shortLabel: 'OBD-II', icon: Radio },
 ];
 
 const FOCUS_STYLES =
@@ -315,11 +318,11 @@ export const LabTopNav: React.FC<LabTopNavProps> = ({
                 <span className="hidden xs:inline sm:hidden font-body text-[13.5px] font-bold italic tracking-tight brand-wordmark-silver truncate">
                   AutoElec
                 </span>
-                <span className="hidden sm:inline font-body text-[17px] lg:text-[19px] font-bold italic tracking-tight brand-wordmark-silver truncate">
-                  AutoElectric Lab
+                <span className="hidden sm:inline font-body text-[15px] lg:text-[17px] font-bold italic tracking-tight brand-wordmark-silver truncate">
+                  LAB PRO MASTERED
                 </span>
-                <span className="font-body text-[13.5px] sm:text-[17px] lg:text-[19px] font-bold italic tracking-tight brand-wordmark-amber shrink-0">
-                  PRO
+                <span className="font-body text-[12px] sm:text-[15px] lg:text-[17px] font-bold italic tracking-tight brand-wordmark-amber shrink-0">
+                  EXECUTIVE EDITION
                 </span>
               </div>
               <p className="mt-0.5 hidden md:block font-body text-[9.5px] font-medium tracking-[0.1em] text-[#AEB9C4] truncate">
@@ -520,7 +523,7 @@ export const LabTopNav: React.FC<LabTopNavProps> = ({
         <nav
           ref={navigationRef}
           aria-label="AutoElectric Lab Pro sections"
-          className="flex min-w-0 flex-1 items-stretch gap-1.5 overflow-x-auto scrollbar-none overscroll-x-contain lg:grid lg:grid-cols-8 lg:overflow-visible"
+          className="flex min-w-0 flex-1 items-stretch gap-1.5 overflow-x-auto scrollbar-none overscroll-x-contain lg:grid lg:grid-cols-8 xl:grid-cols-9 lg:overflow-visible"
         >
           {NAV_TABS.map((tab) => {
             const isActive = activeTab === tab.id;

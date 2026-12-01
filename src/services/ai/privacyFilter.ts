@@ -33,6 +33,21 @@ const PRIVACY_RULES: ReadonlyArray<{ category: string; regex: RegExp; replacemen
     replacement: '[REDACTED_VIN]',
   },
   {
+    category: 'PARTIAL_VIN',
+    regex: /\b(?:vin|partial[\s_-]*vin|chassis[\s_-]*no)\s*[:=#]?\s*[A-HJ-NPR-Z0-9*_-]{6,17}\b/gi,
+    replacement: '[REDACTED_VIN]',
+  },
+  {
+    category: 'MODE09_HEX_VIN',
+    regex: /\b(?:7E[8-9A-F]\s*10\s*14\s*49\s*02|49\s*02\s*01)(?:[\s0-9A-F:|r\n]{6,96})/gi,
+    replacement: '[REDACTED_MODE09_VIN_HEX]',
+  },
+  {
+    category: 'LICENSE_PLATE',
+    regex: /\b(?:plate|license[\s_-]*plate|reg[\s_-]*no)\s*[:=#]\s*[A-Z0-9-\s]{3,12}\b/gi,
+    replacement: '[REDACTED_PLATE]',
+  },
+  {
     category: 'PHONE',
     regex: /(?:\+?\d{1,3}[\s.-]?)?(?:\(?\d{3}\)?[\s.-]?)\d{3}[\s.-]?\d{4}\b/g,
     replacement: '[REDACTED_PHONE]',
@@ -67,4 +82,15 @@ export function scrubSensitiveDataForCloud(input: string): PrivacyScrubResult {
     redactedCount,
     redactedCategories: Array.from(categories),
   };
+}
+
+/**
+ * Masks the unique 6-digit serial portion of a 17-character VIN for safe diagnostic display/persistence.
+ * Example: "1HGCM82633A004352" -> "1HGCM82633A******"
+ */
+export function maskVinForPersistence(rawVin: string | null | undefined): string {
+  if (!rawVin) return 'UNAVAILABLE';
+  const clean = rawVin.replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+  if (clean.length < 11) return '[REDACTED_VIN]';
+  return `${clean.slice(0, 11)}******`;
 }

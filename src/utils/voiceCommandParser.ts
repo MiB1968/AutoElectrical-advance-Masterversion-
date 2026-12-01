@@ -14,7 +14,7 @@ import {
 import { parseWorkflowStepTarget } from './diagnosticWorkflow';
 import type { ScenarioVoiceGuidanceKind } from './troubleScenarioVoiceCoach';
 
-export type LabTab = 'BENCH_LAB' | 'WIRING_DIAGRAM' | 'THREE_D_TWIN' | 'ECU_PINOUT' | 'OSCILLOSCOPE' | 'PCB_SCANNER' | 'REPAIR_GUIDE' | 'KNOWLEDGE_CENTER';
+export type LabTab = 'BENCH_LAB' | 'WIRING_DIAGRAM' | 'THREE_D_TWIN' | 'ECU_PINOUT' | 'OSCILLOSCOPE' | 'PCB_SCANNER' | 'REPAIR_GUIDE' | 'KNOWLEDGE_CENTER' | 'OBD_DIAGNOSTICS';
 
 export type VoiceCommandCategory =
   | 'WIRING'
@@ -1079,7 +1079,19 @@ function parseAndExecuteNormalizedCommand(
     };
   }
 
-  // 2b. Clear Faults e.g. "clear faults", "clear dtc", "remove faults"
+  // 2b-0. Explicit Safety Block: Voice commands must NEVER execute OBD-II Mode 04 clear codes
+  if (/(?:clear|erase|reset|wipe)\s+(?:the\s+)?(?:obd|obd[\s-]*2|obd[\s-]*ii|vehicle|mode\s*0?4)\s*(?:codes?|dtcs?|faults?|memory)?/i.test(text) ||
+      /\bmode\s*0?4\b/i.test(text)) {
+    return {
+      matched: true,
+      status: 'FAILED',
+      category: 'SYSTEM',
+      actionDescription: 'Blocked voice Mode 04 clear-code request (Safety Gate requires direct UI typed CLEAR confirmation)',
+      spokenReply: 'Voice execution of OBD Mode 04 clear codes is prohibited by the safety gate. Please use the manual Mode 04 confirmation dialog.',
+    };
+  }
+
+  // 2b. Clear Faults e.g. "clear faults", "clear dtc", "remove faults" (virtual bench fault matrix only)
   if (actions.clearFaults && /(?:clear|remove)\s+(?:all\s+)?(?:faults?|dtcs?|codes?)/i.test(text)) {
     actions.clearFaults();
     return {
@@ -1541,6 +1553,10 @@ function parseAndExecuteNormalizedCommand(
   if (/(?:open|show|switch\s+to)\s+(?:the\s+)?(?:3d\s+bench|3\s*d\s+bench|twin|hardware)/i.test(text)) {
     actions.switchTab('THREE_D_TWIN');
     return { matched: true, actionDescription: 'Opened 3D Bench Twin workspace', spokenReply: 'Switching to Three D bench hardware twin.' };
+  }
+  if (/(?:open|show|switch\s+to)\s+(?:the\s+)?(?:obd(?:\s*2|\s*ii)?|bluetooth\s+diagnostics?|obd\s+scanner|obd\s+diagnostics?)/i.test(text)) {
+    actions.switchTab('OBD_DIAGNOSTICS');
+    return { matched: true, actionDescription: 'Opened OBD-II Bluetooth Diagnostic Center', spokenReply: 'Opening O B D two Bluetooth diagnostic center.' };
   }
   if (/(?:open|show|switch\s+to)\s+(?:the\s+)?(?:bench|lab|simulator)/i.test(text)) {
     actions.switchTab('BENCH_LAB');

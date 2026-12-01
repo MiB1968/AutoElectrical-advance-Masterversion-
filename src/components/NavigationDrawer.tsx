@@ -155,6 +155,7 @@ const TAB_TO_RAMTI_ICON: Record<LabTab, RamtiModuleIconName> = {
   PCB_SCANNER: 'pcb_scanners',
   REPAIR_GUIDE: 'help_support',
   KNOWLEDGE_CENTER: 'help_support',
+  OBD_DIAGNOSTICS: 'diagnostics',
 };
 
 function DrawerActionButton({
