@@ -162,7 +162,7 @@ export const D3OscilloscopeView: React.FC<D3OscilloscopeViewProps> = ({
         const tMs = winStartMs + relMs;
         const tSec = simTimeSec + tMs / 1000;
         const ckpV = SignalGenerator.getCrankshaftVrSignal(tSec, rpm, ckpSignalLost);
-        const cmpV = SignalGenerator.getCamshaftHallSignal(tSec, rpm, camPhaseOffsetDeg) * 5.0;
+        const cmpV = SignalGenerator.getCamshaftHallSignal(tSec, rpm, camPhaseOffsetDeg);
         samples.push({ timeMs: tMs, ch1: ckpV, ch2: cmpV, diff: ckpV - cmpV });
       }
       return {
@@ -193,7 +193,7 @@ export const D3OscilloscopeView: React.FC<D3OscilloscopeViewProps> = ({
           vMin: canPulse ? 0 : Math.max(0, injV - 0.5),
           vMax: canPulse ? 65 : Math.max(5, injV + 1),
           vpp: canPulse ? 65 : 0,
-          freqHz: canPulse ? rpm / 120 : 0,
+          freqHz: canPulse ? Math.max(4, rpm / 60) : 0,
         },
       };
     }
@@ -487,41 +487,60 @@ export const D3OscilloscopeView: React.FC<D3OscilloscopeViewProps> = ({
     const innerH = Math.max(10, height - margin.top - margin.bottom);
 
     const svg = d3.select(svgRef.current);
-    svg.selectAll('*').remove();
+    svg.attr('width', width).attr('height', height);
 
-    // SVG Definitions (Gradient + Plot Area ClipPath so vertically zoomed curves stay crisp inside frame)
-    const defs = svg.append('defs');
-    const grad = defs
-      .append('linearGradient')
-      .attr('id', 'd3ScopeGradient')
-      .attr('x1', '0%')
-      .attr('y1', '0%')
-      .attr('x2', '0%')
-      .attr('y2', '100%');
-    grad.append('stop').attr('offset', '0%').attr('stop-color', '#4ade80').attr('stop-opacity', 0.28);
-    grad.append('stop').attr('offset', '100%').attr('stop-color', '#4ade80').attr('stop-opacity', 0.02);
+    // Lazily scaffold persistent SVG layers once instead of tearing down DOM nodes at 25fps
+    let defs = svg.select<SVGDefsElement>('defs.d3-scope-defs');
+    if (defs.empty()) {
+      defs = svg.append('defs').attr('class', 'd3-scope-defs');
+      const grad = defs
+        .append('linearGradient')
+        .attr('id', 'd3ScopeGradient')
+        .attr('x1', '0%')
+        .attr('y1', '0%')
+        .attr('x2', '0%')
+        .attr('y2', '100%');
+      grad.append('stop').attr('offset', '0%').attr('stop-color', '#4ade80').attr('stop-opacity', 0.28);
+      grad.append('stop').attr('offset', '100%').attr('stop-color', '#4ade80').attr('stop-opacity', 0.02);
+      defs.append('clipPath').attr('id', 'd3ScopePlotClip').append('rect').attr('x', 0).attr('y', 0);
+    }
+    defs.select('#d3ScopePlotClip rect').attr('width', innerW).attr('height', innerH);
 
-    defs
-      .append('clipPath')
-      .attr('id', 'd3ScopePlotClip')
-      .append('rect')
-      .attr('x', 0)
-      .attr('y', 0)
-      .attr('width', innerW)
-      .attr('height', innerH);
+    let g = svg.select<SVGGElement>('g.d3-scope-root');
+    if (g.empty()) {
+      g = svg.append('g').attr('class', 'd3-scope-root');
+      g.append('rect').attr('class', 'd3-scope-bg').attr('fill', '#040907').attr('rx', 2);
+      g.append('g').attr('class', 'd3-scope-grid');
+      g.append('line').attr('class', 'd3-zero-line').attr('stroke', '#143c34').attr('stroke-width', 1.5).attr('stroke-dasharray', '4,4');
+      g.append('g').attr('class', 'd3-axis-x').attr('color', '#475569').style('font-size', '9px').style('font-family', 'monospace');
+      g.append('g').attr('class', 'd3-axis-y').attr('color', '#475569').style('font-size', '9px').style('font-family', 'monospace');
+      const plotLayerInit = g.append('g').attr('class', 'd3-plot-layer').attr('clip-path', 'url(#d3ScopePlotClip)');
+      plotLayerInit.append('path').attr('class', 'd3-ch1-area').attr('fill', 'url(#d3ScopeGradient)');
+      plotLayerInit
+        .append('path')
+        .attr('class', 'd3-ch1-line')
+        .attr('fill', 'none')
+        .attr('stroke', '#4ade80')
+        .attr('stroke-width', 2.25)
+        .style('filter', 'drop-shadow(0 0 3px rgba(74, 222, 128, 0.5))');
+      plotLayerInit
+        .append('path')
+        .attr('class', 'd3-ch2-line')
+        .attr('fill', 'none')
+        .attr('stroke', '#f59e0b')
+        .attr('stroke-width', 2.0)
+        .style('filter', 'drop-shadow(0 0 3px rgba(245, 158, 11, 0.5))');
+      g.append('text')
+        .attr('class', 'd3-psu-off-label')
+        .attr('text-anchor', 'middle')
+        .attr('fill', '#34d399')
+        .style('font-size', '11px')
+        .style('font-family', 'monospace')
+        .text('[ POWER SUPPLY OFF - ZERO VOLTAGE ]');
+    }
 
-    const g = svg
-      .attr('width', width)
-      .attr('height', height)
-      .append('g')
-      .attr('transform', `translate(${margin.left},${margin.top})`);
-
-    // Phosphor CRT background & grid
-    g.append('rect')
-      .attr('width', innerW)
-      .attr('height', innerH)
-      .attr('fill', '#040907')
-      .attr('rx', 2);
+    g.attr('transform', `translate(${margin.left},${margin.top})`);
+    g.select('rect.d3-scope-bg').attr('width', innerW).attr('height', innerH);
 
     const xScale = d3
       .scaleLinear()
@@ -536,14 +555,13 @@ export const D3OscilloscopeView: React.FC<D3OscilloscopeViewProps> = ({
 
     const yScale = d3.scaleLinear().domain(zoomedYDomain).range([innerH, 0]);
 
-    // Reticle Grid Lines
-    const xTicks = xScale.ticks(8);
-    const yTicks = yScale.ticks(6);
-
-    g.selectAll('.grid-x')
-      .data(xTicks)
-      .enter()
-      .append('line')
+    // Reticle Grid Lines via D3 data join
+    const gridGroup = g.select<SVGGElement>('g.d3-scope-grid');
+    gridGroup
+      .selectAll<SVGLineElement, number>('line.grid-x')
+      .data(xScale.ticks(8))
+      .join('line')
+      .attr('class', 'grid-x')
       .attr('x1', (d) => xScale(d))
       .attr('x2', (d) => xScale(d))
       .attr('y1', 0)
@@ -551,10 +569,11 @@ export const D3OscilloscopeView: React.FC<D3OscilloscopeViewProps> = ({
       .attr('stroke', '#0a231f')
       .attr('stroke-width', 1);
 
-    g.selectAll('.grid-y')
-      .data(yTicks)
-      .enter()
-      .append('line')
+    gridGroup
+      .selectAll<SVGLineElement, number>('line.grid-y')
+      .data(yScale.ticks(6))
+      .join('line')
+      .attr('class', 'grid-y')
       .attr('x1', 0)
       .attr('x2', innerW)
       .attr('y1', (d) => yScale(d))
@@ -562,19 +581,14 @@ export const D3OscilloscopeView: React.FC<D3OscilloscopeViewProps> = ({
       .attr('stroke', '#0a231f')
       .attr('stroke-width', 1);
 
-    // Center zero axis (if within zoomed vertical domain)
-    if (zoomedYDomain[0] <= 0 && zoomedYDomain[1] >= 0) {
-      g.append('line')
-        .attr('x1', 0)
-        .attr('x2', innerW)
-        .attr('y1', yScale(0))
-        .attr('y2', yScale(0))
-        .attr('stroke', '#143c34')
-        .attr('stroke-width', 1.5)
-        .attr('stroke-dasharray', '4,4');
-    }
+    const showZero = zoomedYDomain[0] <= 0 && zoomedYDomain[1] >= 0;
+    g.select('line.d3-zero-line')
+      .attr('display', showZero ? null : 'none')
+      .attr('x1', 0)
+      .attr('x2', innerW)
+      .attr('y1', yScale(0))
+      .attr('y2', yScale(0));
 
-    // Axes with µs / ms precision calibration
     const xAxis = d3
       .axisBottom(xScale)
       .ticks(6)
@@ -585,37 +599,26 @@ export const D3OscilloscopeView: React.FC<D3OscilloscopeViewProps> = ({
       .ticks(5)
       .tickFormat((d) => `${Number(d).toFixed(ySpan < 3 ? 2 : 1)}V`);
 
-    g.append('g')
-      .attr('transform', `translate(0,${innerH})`)
-      .call(xAxis)
-      .attr('color', '#475569')
-      .style('font-size', '9px')
-      .style('font-family', 'monospace');
+    g.select<SVGGElement>('g.d3-axis-x').attr('transform', `translate(0,${innerH})`).call(xAxis);
+    g.select<SVGGElement>('g.d3-axis-y').call(yAxis);
 
-    g.append('g')
-      .call(yAxis)
-      .attr('color', '#475569')
-      .style('font-size', '9px')
-      .style('font-family', 'monospace');
+    const plotLayer = g.select<SVGGElement>('g.d3-plot-layer');
+    const offLabel = g.select<SVGTextElement>('text.d3-psu-off-label');
 
     if (!isPowerOn) {
-      g.append('text')
-        .attr('x', innerW / 2)
-        .attr('y', innerH / 2)
-        .attr('text-anchor', 'middle')
-        .attr('fill', '#34d399')
-        .style('font-size', '11px')
-        .style('font-family', 'monospace')
-        .text('[ POWER SUPPLY OFF - ZERO VOLTAGE ]');
+      plotLayer.attr('display', 'none');
+      offLabel.attr('display', null).attr('x', innerW / 2).attr('y', innerH / 2);
       return;
     }
 
+    offLabel.attr('display', 'none');
     const data = waveformData.samples;
-    if (data.length === 0) return;
+    if (data.length === 0) {
+      plotLayer.attr('display', 'none');
+      return;
+    }
+    plotLayer.attr('display', null);
 
-    const plotLayer = g.append('g').attr('clip-path', 'url(#d3ScopePlotClip)');
-
-    // Line and Area generators
     const lineCh1 = d3
       .line<(typeof data)[0]>()
       .x((d) => xScale(d.timeMs))
@@ -635,34 +638,15 @@ export const D3OscilloscopeView: React.FC<D3OscilloscopeViewProps> = ({
       .y1((d) => yScale(d.ch1))
       .curve(d3.curveMonotoneX);
 
-    // Render CH1 Area & Glow Line
-    plotLayer
-      .append('path')
-      .datum(data)
-      .attr('fill', 'url(#d3ScopeGradient)')
-      .attr('d', areaCh1);
+    plotLayer.select('path.d3-ch1-area').datum(data).attr('d', areaCh1);
+    plotLayer.select('path.d3-ch1-line').datum(data).attr('d', lineCh1);
 
-    // CH1 Trace (Phosphor Green)
+    const showCh2 = signalMode === 'DUAL' || signalMode === 'CKP_CMP' || signalMode === 'CAN_BUS';
     plotLayer
-      .append('path')
+      .select('path.d3-ch2-line')
+      .attr('display', showCh2 ? null : 'none')
       .datum(data)
-      .attr('fill', 'none')
-      .attr('stroke', '#4ade80')
-      .attr('stroke-width', 2.25)
-      .attr('d', lineCh1)
-      .style('filter', 'drop-shadow(0 0 3px rgba(74, 222, 128, 0.5))');
-
-    // CH2 Trace (Safety Amber) when dual or CKP/CMP / CAN
-    if (signalMode === 'DUAL' || signalMode === 'CKP_CMP' || signalMode === 'CAN_BUS') {
-      plotLayer
-        .append('path')
-        .datum(data)
-        .attr('fill', 'none')
-        .attr('stroke', '#f59e0b')
-        .attr('stroke-width', 2.0)
-        .attr('d', lineCh2)
-        .style('filter', 'drop-shadow(0 0 3px rgba(245, 158, 11, 0.5))');
-    }
+      .attr('d', showCh2 ? lineCh2 : '');
   }, [waveformData, visibleWindow, voltDiv, zoomViewport, isPowerOn, signalMode]);
 
   const formatFreq = (hz: number) => {

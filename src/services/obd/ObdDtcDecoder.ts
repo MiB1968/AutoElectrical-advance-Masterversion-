@@ -264,6 +264,23 @@ export function decodeTwoByteDtc(byteA: number, byteB: number): string | null {
   return `${prefix}${secondDigit}${thirdHex}${fourthHex}${fifthHex}`;
 }
 
+/**
+ * Encodes an SAE J2012 DTC string (e.g. `P0122`, `U0001`) back into a 2-byte ISO pair.
+ */
+export function encodeDtcCodeToHexPair(code: string): [number, number] | null {
+  const clean = code.trim().toUpperCase();
+  if (!/^[PCBU][0-3][0-9A-F]{3}$/.test(clean)) return null;
+  const prefixIdx = DTC_PREFIX_BY_BITS.indexOf(clean.charAt(0) as 'P' | 'C' | 'B' | 'U');
+  if (prefixIdx < 0) return null;
+  const second = Number.parseInt(clean.charAt(1), 10);
+  const third = Number.parseInt(clean.charAt(2), 16);
+  const fourth = Number.parseInt(clean.charAt(3), 16);
+  const fifth = Number.parseInt(clean.charAt(4), 16);
+  const byteA = (prefixIdx << 6) | (second << 4) | third;
+  const byteB = (fourth << 4) | fifth;
+  return [byteA, byteB];
+}
+
 function resolveDtcKnowledge(code: string): DtcKnowledgeEntry {
   const known = SAE_J2012_DTC_KNOWLEDGE_CATALOG[code.toUpperCase()];
   if (known) return known;
@@ -324,14 +341,19 @@ export function decodeDtcCommandResult(
     const bytes = frame.dataBytes;
     if (bytes.length === 0) continue;
 
-    // On CAN (ISO 15765-4), byte 0 after mode 0x43/0x47/0x4A is the DTC count when remaining bytes are even
-    // On non-CAN (ISO 9141 / KWP / J1850), bytes are 3 pairs of 2-byte DTCs (6 bytes total)
+    // On CAN (ISO 15765-4 7E8..7EF / 18DAF1xx), byte 0 after mode 0x43/0x47/0x4A is the explicit DTC count
+    // Even if trailing CAN padding bytes appear, honor declared count when length fits [count, pairs...]
+    const isCanHeader = /^7E[8-9A-F]$/.test(frame.ecuHeader) || frame.ecuHeader.startsWith('18DAF1');
     let startOffset = 0;
-    if (bytes.length % 2 === 1) {
+    let effectiveLength = bytes.length;
+    if (isCanHeader && bytes.length >= 1 + bytes[0] * 2 && bytes[0] <= 20) {
+      startOffset = 1;
+      effectiveLength = Math.min(bytes.length, 1 + bytes[0] * 2);
+    } else if (bytes.length % 2 === 1) {
       startOffset = 1;
     }
 
-    for (let i = startOffset; i + 1 < bytes.length; i += 2) {
+    for (let i = startOffset; i + 1 < effectiveLength; i += 2) {
       const byteA = bytes[i];
       const byteB = bytes[i + 1];
       const code = decodeTwoByteDtc(byteA, byteB);

@@ -26,6 +26,7 @@ import {
   probePostgresConnection,
 } from './services/connectionHealthService';
 import { requireAuth, type AuthRequest } from '../middleware/auth.ts';
+import { isSqlConfigured } from '../db/index.ts';
 import {
   getOrCreateUser,
   listDiagnosticSessionsByUid,
@@ -2211,8 +2212,17 @@ Execute Google Search Grounding to retrieve ${
         });
       }
 
+      const instructorAllowlist = new Set(
+        String(process.env.VECL_INSTRUCTOR_EMAILS || '')
+          .split(',')
+          .map((e) => e.trim().toLowerCase())
+          .filter(Boolean)
+      );
       const durationHours = req.trialAccess?.durationHours ?? 0;
-      if (req.authUser?.emailVerified || durationHours >= 720) {
+      const isInstructorApproved =
+        durationHours >= 720 ||
+        (Boolean(req.authUser?.emailVerified) && instructorAllowlist.has(emailNorm));
+      if (isInstructorApproved) {
         return res.status(200).json({
           status: 'SUCCESS',
           role: 'INSTRUCTOR',
@@ -2227,7 +2237,7 @@ Execute Google Search Grounding to retrieve ${
         });
       }
 
-      if (durationHours >= 5) {
+      if (req.authUser?.emailVerified || durationHours >= 5) {
         return res.status(200).json({
           status: 'SUCCESS',
           role: 'TECHNICIAN',
@@ -3415,7 +3425,16 @@ Execute Google Search Grounding to retrieve ${
     requireAuthOrTrialSession,
     nhtsaRateGuard,
     smallJsonParser,
-    (req, res) => {
+    (req: AuthenticatedRequest, res) => {
+      const isAdmin = Boolean(req.isPinAdmin || req.masterAdminProof);
+      const isVerifiedUser = Boolean(req.authUser?.emailVerified);
+      const trialHours = req.trialAccess?.durationHours ?? 0;
+      if (!isAdmin && !isVerifiedUser && trialHours < 5) {
+        return res.status(403).json({
+          error: 'Official lab certificate signing requires a verified technician or instructor account.',
+          code: 'ACADEMY_SIGNING_REQUIRES_VERIFIED_TECH',
+        });
+      }
       const sha256Hash = typeof req.body?.sha256Hash === 'string' ? req.body.sha256Hash.trim() : '';
       if (!/^[a-fA-F0-9]{64}$/.test(sha256Hash)) {
         return res.status(400).json({
@@ -3504,6 +3523,12 @@ Execute Google Search Grounding to retrieve ${
   });
 
   app.get('/api/sql/me', requireAuth, async (req: AuthRequest, res) => {
+    if (!isSqlConfigured()) {
+      return res.status(503).json({
+        error: 'Cloud SQL PostgreSQL is not configured in this environment.',
+        code: 'SQL_NOT_CONFIGURED',
+      });
+    }
     try {
       const uid = req.user?.uid;
       if (!uid) {
@@ -3524,6 +3549,12 @@ Execute Google Search Grounding to retrieve ${
   });
 
   app.get('/api/sql/diagnostic-sessions', requireAuth, async (req: AuthRequest, res) => {
+    if (!isSqlConfigured()) {
+      return res.status(503).json({
+        error: 'Cloud SQL PostgreSQL is not configured in this environment.',
+        code: 'SQL_NOT_CONFIGURED',
+      });
+    }
     try {
       const uid = req.user?.uid;
       if (!uid) {
@@ -3544,6 +3575,12 @@ Execute Google Search Grounding to retrieve ${
     requireAuth,
     smallJsonParser,
     async (req: AuthRequest, res) => {
+      if (!isSqlConfigured()) {
+        return res.status(503).json({
+          error: 'Cloud SQL PostgreSQL is not configured in this environment.',
+          code: 'SQL_NOT_CONFIGURED',
+        });
+      }
       try {
         const uid = req.user?.uid;
         if (!uid) {

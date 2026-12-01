@@ -690,6 +690,90 @@ async function main() {
     await controller.disconnect();
   });
 
+  await runTest('15. ISO-TP Negative Response (0x7F), Colon/CF Sequencing & Multi-Record Mode 06 UASID Scaling', () => {
+    // 15a. Negative Response Code (0x7F 22 31 Request Out of Range)
+    const nrcRes = parseElm327Response('22F190', '7E8 03 7F 22 31 >', 18);
+    assert.equal(nrcRes.ecuFrames.length, 1);
+    assert.equal(nrcRes.ecuFrames[0].modeHex, '7F');
+    assert.equal(nrcRes.ecuFrames[0].negativeResponse?.serviceIdHex, '22');
+    assert.equal(nrcRes.ecuFrames[0].negativeResponse?.nrcHex, '31');
+    assert.equal(nrcRes.negativeResponses?.[0]?.description, 'Request Out of Range');
+
+    // 15b. Colon-indexed multiframe lines arriving out of order must reassemble cleanly by seqIndex
+    const colonRes = parseElm327Response(
+      '0902',
+      '014\r\n2: 41 30 30 34 33 35 32\r\n0: 49 02 01 31 48 47\r\n1: 43 4D 38 32 36 33 33 >',
+      22
+    );
+    assert.equal(colonRes.ecuFrames[0]?.isMultiframe, true);
+    assert.ok(colonRes.ecuFrames[0]?.dataBytes.length >= 17);
+
+    // 15c. CAN DTC explicit count handles padded trailing bytes cleanly
+    const paddedDtcRes = parseElm327Response('03', '7E8 06 43 02 01 71 03 01 00 >', 15);
+    const paddedDtcs = decodeDtcCommandResult('03', paddedDtcRes);
+    assert.deepEqual(
+      paddedDtcs.map((d) => d.code),
+      ['P0171', 'P0301']
+    );
+
+    // 15d. Multi-record Mode 06 with UASID physical units
+    const multiM06 = parseElm327Response(
+      '0601',
+      '7E8 10 12 46 01 01 05 01 90\r\n7E8 21 00 64 03 E8 02 10 00\r\n7E8 22 1E 00 0A 00 32 00 00 >',
+      24
+    );
+    const parsedM06 = decodeMode06Results(multiM06);
+    assert.equal(parsedM06.length, 2, 'Both 8-byte Mode 06 monitor records must decode');
+    assert.equal(parsedM06[0].unit, 'mV');
+    assert.equal(parsedM06[0].measuredValue, 400);
+    assert.equal(parsedM06[1].unit, 'ms');
+    assert.equal(parsedM06[1].measuredValue, 30);
+  });
+
+  await runTest('16. Bi-directional Bench MNA -> Simulated OBD-II ECU loop updates live PIDs & clears repaired DTCs', async () => {
+    resetObdPersistenceForTests();
+    const controller = new ObdDiagnosticController();
+    await controller.connectAndInitialize('DETERMINISTIC_SIMULATION_ADAPTER', {
+      preferredProtocolCode: '0',
+    });
+
+    // Inject active bench fault P0122 & elevated RPM -> simulated OBD reflects fault immediately
+    const syncedFault = controller.syncBenchStateToSimulatedObd({
+      supplyVoltageV: 13.9,
+      rpm: 2450,
+      throttlePct: 48,
+      mapKpa: 64,
+      coolantTempC: 92,
+      activeDtcCodes: ['P0122'],
+    });
+    assert.equal(syncedFault, true);
+    await controller.refreshAllDtcs();
+    await controller.runAdaptivePollCycle();
+    const faultySnap = controller.getSnapshot();
+    assert.deepEqual(
+      faultySnap.storedDtcs.map((d) => d.code),
+      ['P0122']
+    );
+    assert.equal(faultySnap.liveMetrics['010C'].value, 2450);
+
+    // Repair bench -> clear active DTCs -> simulated ECU stored/pending DTCs resolve
+    controller.syncBenchStateToSimulatedObd({
+      supplyVoltageV: 14.1,
+      rpm: 850,
+      throttlePct: 20,
+      mapKpa: 42,
+      coolantTempC: 85,
+      activeDtcCodes: [],
+    });
+    await controller.refreshAllDtcs();
+    await controller.runAdaptivePollCycle();
+    const repairedSnap = controller.getSnapshot();
+    assert.equal(repairedSnap.storedDtcs.length, 0);
+    assert.equal(repairedSnap.liveMetrics['010C'].value, 850);
+
+    await controller.disconnect();
+  });
+
   console.log(`\nOBD-II Bluetooth Diagnostic Suite Summary: ${passed} passed, ${failed} failed\n`);
   if (failed > 0) {
     process.exit(1);

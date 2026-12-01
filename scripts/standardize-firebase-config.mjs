@@ -171,6 +171,7 @@ function ensureProjectLinks() {
 
 function main() {
   const checkOnly = hasFlag('--check');
+  const allowMissingAppletConfig = hasFlag('--allow-missing-applet-config');
   const standardized = resolveStandardizedConfig();
 
   const missingApiKey =
@@ -179,6 +180,13 @@ function main() {
     standardized.apiKey.trim().length < 10;
 
   if (missingApiKey) {
+    if (allowMissingAppletConfig && !checkOnly) {
+      console.warn(
+        'WARN: firebase-applet-config.json / FIREBASE_APPLET_CONFIG_JSON not present; continuing clean-checkout build using .firebaserc and firebase.json.'
+      );
+      ensureProjectLinks();
+      return;
+    }
     console.error(
       'ERROR: Missing valid Firebase Web API key in firebase-applet-config.json. Provide one of:\n' +
         '  1) Re-run with --from-cli (after "npx firebase-tools login")\n' +

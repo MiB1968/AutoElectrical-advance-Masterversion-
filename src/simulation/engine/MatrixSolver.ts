@@ -147,7 +147,7 @@ export class MatrixSolver {
 
       const rawPivotAbs = Math.abs(M[k][k]);
       if (rawPivotAbs < singularThreshold) {
-        unresolvedSet.add(rowPermutation[k]);
+        // Column/variable index k stays fixed under partial row pivoting
         unresolvedSet.add(k);
         warnings.push(
           `Singular or floating pivot detected at step ${k} (original equation ${rowPermutation[k]}, |pivot|=${rawPivotAbs.toExponential(2)}).`

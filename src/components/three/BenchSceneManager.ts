@@ -666,6 +666,7 @@ export class BenchSceneManager {
     const {
       nodeVoltages,
       faults,
+      wires,
       components,
       powerSupply,
       multimeter,
@@ -682,6 +683,14 @@ export class BenchSceneManager {
     for (const f of faults) {
       if (f.faultType !== 'NONE') {
         faultByPin.set(f.pinId, f);
+      }
+    }
+
+    const cutPinSet = new Set<string>();
+    for (const w of wires) {
+      if (w.isCut) {
+        cutPinSet.add(w.sourcePinId);
+        cutPinSet.add(w.targetPinId);
       }
     }
 
@@ -747,11 +756,12 @@ export class BenchSceneManager {
       }
     }
 
-    // 3. Update Dedicated EMS Harness Wires (Layer Filter + Wire Color / Voltage / Thermal)
+    // 3. Update Dedicated EMS Harness Wires (Layer Filter + Cut State + Wire Color / Voltage / Thermal)
     for (const ew of this.rig.emsHarnessWires) {
       const isLayerActive = layerFilter === 'ALL' || ew.layer === layerFilter;
-      ew.material.opacity = isLayerActive ? 1.0 : 0.14;
-      ew.material.depthWrite = isLayerActive;
+      const isCutPin = cutPinSet.has(ew.mappedPinId);
+      ew.material.opacity = isCutPin ? (isLayerActive ? 0.24 : 0.08) : isLayerActive ? 1.0 : 0.14;
+      ew.material.depthWrite = isLayerActive && !isCutPin;
 
       const fault = faultByPin.get(ew.mappedPinId);
       let branchV = nodeVoltages[ew.mappedPinId] ?? 0;
@@ -1202,7 +1212,7 @@ export class BenchSceneManager {
       for (let wIdx = 0; wIdx < this.rig.emsHarnessWires.length && pulseCursor < maxPulses; wIdx++) {
         const ew = this.rig.emsHarnessWires[wIdx];
         const isLayerActive = layerFilter === 'ALL' || ew.layer === layerFilter;
-        if (!isLayerActive) continue;
+        if (!isLayerActive || cutPinSet.has(ew.mappedPinId)) continue;
 
         const fault = faultByPin.get(ew.mappedPinId);
         let energized = false;

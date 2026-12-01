@@ -849,8 +849,13 @@ export function requireActiveLicense(
   const enforceHeader = req.headers['x-vecl-enforce-license'] === '1';
 
   const licenseId = activeLicenseIdByUid.get(user.uid);
+  const strictEnforce =
+    requireLicenseForAllUsers ||
+    enforceHeader ||
+    process.env.VECL_ENFORCE_LICENSES === 'true' ||
+    process.env.VECL_STRICT_PRODUCTION_SECRETS === 'true';
   if (!licenseId) {
-    if (requireLicenseForAllUsers || enforceHeader || process.env.VECL_ENFORCE_LICENSES === 'true') {
+    if (strictEnforce) {
       res.status(403).json({
         error: 'An active AutoElectric Lab Pro license code is required to access this protected endpoint.',
         code: 'LICENSE_REQUIRED',
@@ -863,7 +868,10 @@ export function requireActiveLicense(
 
   const record = licensesById.get(licenseId);
   if (!record) {
-    next();
+    res.status(403).json({
+      error: 'Associated AutoElectric Lab Pro license record is invalid or missing.',
+      code: 'LICENSE_REQUIRED',
+    });
     return;
   }
 

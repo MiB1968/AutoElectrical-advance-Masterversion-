@@ -964,23 +964,24 @@ export async function purgeLocalModelCache(
   const clearedProfileIds = targetProfiles.map((p) => p.profileId);
 
   try {
-    // 1. Use @mlc-ai/web-llm cache deletion helper when running in a browser context
-    if (typeof window !== 'undefined' && typeof caches !== 'undefined') {
+    // 1. Reclaim WebLLM / MLC IndexedDB stores directly on main thread without importing heavy @mlc-ai/web-llm
+    if (
+      !profileId &&
+      typeof indexedDB !== 'undefined' &&
+      typeof (indexedDB as unknown as { databases?: () => Promise<Array<{ name?: string }>> }).databases ===
+        'function'
+    ) {
       try {
-        const webllm = (await import('@mlc-ai/web-llm')) as unknown as {
-          deleteModelAllInfoInCache?: (modelId: string) => Promise<void>;
-        };
-        if (typeof webllm?.deleteModelAllInfoInCache === 'function') {
-          for (const profile of targetProfiles) {
-            try {
-              await webllm.deleteModelAllInfoInCache(profile.modelId);
-            } catch {
-              // Continue sweeping CacheStorage even if WebLLM helper reports missing index
-            }
+        const dbs = await (
+          indexedDB as unknown as { databases: () => Promise<Array<{ name?: string }>> }
+        ).databases();
+        for (const dbInfo of dbs) {
+          if (dbInfo.name && /webllm|mlc/i.test(dbInfo.name)) {
+            indexedDB.deleteDatabase(dbInfo.name);
           }
         }
       } catch {
-        // Ignore dynamic import issue in restricted environments
+        // Ignore browsers without indexedDB.databases() support
       }
     }
 

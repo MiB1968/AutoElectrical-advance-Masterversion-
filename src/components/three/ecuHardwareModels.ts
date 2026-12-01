@@ -208,7 +208,8 @@ function createToothedWheelShape(
   outerR: number,
   rootR: number,
   totalSlots = 36,
-  missingToothIndex = 0
+  missingToothIndex = 0,
+  missingToothCount = 1
 ): THREE.Shape {
   const shape = new THREE.Shape();
   const step = (Math.PI * 2) / totalSlots;
@@ -218,7 +219,7 @@ function createToothedWheelShape(
     const a1 = a0 + step * 0.2;
     const a2 = a0 + step * 0.52;
     const a3 = a0 + step * 0.72;
-    const isMissing = i === missingToothIndex;
+    const isMissing = i >= missingToothIndex && i < missingToothIndex + missingToothCount;
 
     const rPeak = isMissing ? rootR : outerR;
     const x0 = Math.cos(a0) * rootR;
@@ -1861,7 +1862,7 @@ export function buildEcuBenchRig(
   );
 
   // =========================================================================
-  // 11. STANDALONE CRANKSHAFT 36-1 VR TRIGGER WHEEL (Bench Assembly Mode)
+  // 11. STANDALONE CRANKSHAFT 60-2 VR TRIGGER WHEEL (Bench Assembly Mode)
   // =========================================================================
   const standaloneCrankBase = new THREE.Group();
   standaloneCrankBase.position.set(6.25, 0, 4.25);
@@ -1876,7 +1877,7 @@ export function buildEcuBenchRig(
 
   const crankWheelGroup = new THREE.Group();
   crankWheelGroup.position.set(0, 0.85, 0);
-  const wheelShape = createToothedWheelShape(0.66, 0.54, 36, 0);
+  const wheelShape = createToothedWheelShape(0.66, 0.54, 60, 0, 2);
   const wheelGeo = reg.trackGeo(
     new THREE.ExtrudeGeometry(wheelShape, {
       depth: 0.12,

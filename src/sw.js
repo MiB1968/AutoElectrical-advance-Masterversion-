@@ -22,6 +22,7 @@ const ALLOWED_CACHES = new Set([
 ]);
 
 const MAX_CACHEABLE_BYTES = 2.5 * 1024 * 1024; // 2.5 MB per static asset limit
+const MAX_WORKER_RUNTIME_CACHE_BYTES = 16 * 1024 * 1024; // Immutable WebGPU / WASM worker chunks
 const OFFICIAL_EMBLEM_PATH =
   '/assets/images/ramti_remastered_crest.webp';
 const BRAND_ICON_PATH =
@@ -150,7 +151,7 @@ function isSecuritySensitiveOrExcludedRequest(request, url) {
 /**
  * Validates whether an HTTP response is safe to store in Cache Storage.
  */
-function isResponseSafeToCache(response) {
+function isResponseSafeToCache(response, pathname = '') {
   if (!response || !response.ok) {
     return false;
   }
@@ -165,8 +166,15 @@ function isResponseSafeToCache(response) {
     return false;
   }
 
+  const isWebLlmWorkerRuntime =
+    /^\/assets\/.*(?:webLlmWorker|vendor-webllm|mlc).*\.(?:js|wasm)$/i.test(pathname) ||
+    /^\/assets\/.*\.wasm$/i.test(pathname);
+  const maxBytes = isWebLlmWorkerRuntime
+    ? MAX_WORKER_RUNTIME_CACHE_BYTES
+    : MAX_CACHEABLE_BYTES;
+
   const contentLength = Number(response.headers.get('content-length') || '0');
-  if (contentLength > MAX_CACHEABLE_BYTES) {
+  if (contentLength > maxBytes) {
     return false;
   }
 
@@ -344,7 +352,7 @@ self.addEventListener('fetch', (event) => {
 
           const fetchPromise = fetch(request)
             .then((networkResponse) => {
-              if (isResponseSafeToCache(networkResponse)) {
+              if (isResponseSafeToCache(networkResponse, url.pathname)) {
                 cache.put(request, networkResponse.clone());
               }
               return networkResponse;

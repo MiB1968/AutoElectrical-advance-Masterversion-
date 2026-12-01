@@ -65,7 +65,7 @@ export class SignalGenerator {
   public static getInjectorWaveform(t: number, isFaulted = false, vBat = 12.6, rpm = 1200): number {
     if (isFaulted) return 0.0;
 
-    // Firing interval: 1 cycle per 2 crank revolutions per cylinder scaled cleanly (20Hz at 1200 RPM)
+    // Firing interval: 1 cycle per revolution scaled cleanly (20Hz at 1200 RPM)
     const firingHz = Math.max(4, rpm / 60.0);
     const cyclePeriod = 1.0 / firingHz;
     const tCycle = t % cyclePeriod;
@@ -189,6 +189,16 @@ export class SignalGenerator {
       signalKind = 'IGNITION_TRIGGER';
       primaryLabel = 'IGN_1 Coil Trigger (V)';
       freqHz = isActuatorSpinning && !isHardPinFault ? Math.max(4, safeRpm / 60) : 0;
+    } else if (pinId === 'ecu-pin-ckp' || pinId === 'ckp-vr') {
+      signalKind = 'CKP_VR';
+      primaryLabel = 'CKP 60-2 VR (V)';
+      secondaryLabel = 'CMP Hall (V)';
+      freqHz = isActuatorSpinning ? (safeRpm / 60) * 58 : 0;
+    } else if (pinId === 'ecu-pin-cmp' || pinId === 'cmp-hall') {
+      signalKind = 'CMP_HALL';
+      primaryLabel = 'CMP Hall (V)';
+      secondaryLabel = 'CKP 60-2 VR (V)';
+      freqHz = isActuatorSpinning ? safeRpm / 120 : 0;
     } else if (pinId === 'ecu-pin-15') {
       signalKind = 'O2_LAMBDA';
       primaryLabel = 'O2 Nernst Cell (V)';
@@ -252,6 +262,12 @@ export class SignalGenerator {
           // 3.0ms 5V logic ignition dwell trigger per firing cycle
           voltage = phase < 0.003 ? 5.0 : Math.max(0, mnaNodeVoltage);
         }
+      } else if (signalKind === 'CKP_VR') {
+        voltage = SignalGenerator.getCrankshaftVrSignal(t, safeRpm, ckpSignalLost);
+        secondaryVoltage = SignalGenerator.getCamshaftHallSignal(t, safeRpm, 0);
+      } else if (signalKind === 'CMP_HALL') {
+        voltage = SignalGenerator.getCamshaftHallSignal(t, safeRpm, 0);
+        secondaryVoltage = SignalGenerator.getCrankshaftVrSignal(t, safeRpm, ckpSignalLost);
       } else if (signalKind === 'O2_LAMBDA') {
         // Rich/lean zirconia switching around MNA node baseline
         const swing = 0.35 * Math.sin(t * 2 * Math.PI * 1.25);

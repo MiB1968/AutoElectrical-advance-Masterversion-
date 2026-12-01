@@ -57,12 +57,12 @@ async function main() {
     assert.equal(events.length, 2, 'Unsubscribed listener must not receive further events');
   });
 
-  await runTest('2. LabTopNav aligns all 8 diagnostic tabs on a single horizontal grid on lg+ with Framer Motion laser indicator', () => {
+  await runTest('2. LabTopNav aligns all 9 diagnostic tabs on a single horizontal grid on lg+ with Framer Motion laser indicator', () => {
     const src = fs.readFileSync(
       path.join(process.cwd(), 'src/components/LabTopNav.tsx'),
       'utf8'
     );
-    assert.ok(src.includes('lg:grid-cols-8'), 'LabTopNav must use lg:grid-cols-8 for the 8 workspace tabs');
+    assert.ok(src.includes('lg:grid-cols-9'), 'LabTopNav must use lg:grid-cols-9 for the 9 workspace tabs');
     assert.equal(src.includes('lg:grid-cols-7'), false, 'Legacy 7-col orphan wrap must not remain');
     assert.ok(src.includes('layoutId="labTopNavActiveLaser"'), 'Sliding spring laser underline must be wired');
     assert.ok(src.includes('toggleUiSoundEnabled'), 'Top bar must expose global tactile SFX mute/enable control');

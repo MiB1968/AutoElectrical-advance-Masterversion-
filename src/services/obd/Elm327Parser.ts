@@ -166,8 +166,8 @@ function parseSingleResponseLine(
     // ISO-TP Single Frame (0x01..0x07)
     if (pciHighNibble === 0 && pciByte > 0 && rawBytes.length >= 2) {
       const dataLen = pciByte & 0x0f;
-      // Check if second byte is a valid positive OBD response mode (0x41..0x4A)
-      if (rawBytes[1] >= 0x41 && rawBytes[1] <= 0x4a) {
+      // Positive OBD response (0x41..0x4A), Negative Response (0x7F), or UDS positive SID (0x50..0x7E)
+      if ((rawBytes[1] >= 0x41 && rawBytes[1] <= 0x4a) || rawBytes[1] === 0x7f || (rawBytes[1] >= 0x50 && rawBytes[1] <= 0x7e)) {
         return {
           ecuHeader,
           hexBytes: rawBytes.slice(1, 1 + dataLen),
@@ -179,12 +179,28 @@ function parseSingleResponseLine(
 
     // ISO-TP First Frame (0x10..0x1F)
     if (pciHighNibble === 1 && rawBytes.length >= 3) {
-      const totalLen = ((pciByte & 0x0f) << 8) | rawBytes[1];
+      const shortLen = ((pciByte & 0x0f) << 8) | rawBytes[1];
+      // ISO 15765-2:2016 extended 32-bit First Frame length when 12-bit length == 0 and >= 7 bytes present
+      if (shortLen === 0 && rawBytes.length >= 7) {
+        const extLen =
+          ((rawBytes[2] << 24) >>> 0) |
+          (rawBytes[3] << 16) |
+          (rawBytes[4] << 8) |
+          rawBytes[5];
+        return {
+          ecuHeader,
+          hexBytes: rawBytes.slice(6),
+          pciType: 'FIRST',
+          expectedTotalBytes: extLen > 0 ? extLen : undefined,
+          seqIndex: 0,
+          rawLine: trimmed,
+        };
+      }
       return {
         ecuHeader,
         hexBytes: rawBytes.slice(2),
         pciType: 'FIRST',
-        expectedTotalBytes: totalLen,
+        expectedTotalBytes: shortLen > 0 ? shortLen : undefined,
         seqIndex: 0,
         rawLine: trimmed,
       };
@@ -236,12 +252,14 @@ export function parseElm327Response(
   const statusToken = classifyElm327StatusToken(cleanedLines);
   const ecuFrames: ObdEcuParsedFrame[] = [];
 
-  // Per-ECU multiframe assembly state
+  // Per-ECU multiframe assembly state with sequence tracking
   const multiframeBufferByEcu = new Map<
     string,
     {
       expectedTotalBytes?: number;
       bytes: number[];
+      colonChunks: Array<{ seqIndex: number; bytes: number[] }>;
+      lastCfSeq: number;
       rawLines: string[];
     }
   >();
@@ -276,22 +294,51 @@ export function parseElm327Response(
       multiframeBufferByEcu.set(fragment.ecuHeader, {
         expectedTotalBytes: fragment.expectedTotalBytes,
         bytes: [...fragment.hexBytes],
+        colonChunks: [],
+        lastCfSeq: 0,
         rawLines: [fragment.rawLine],
       });
       continue;
     }
 
-    if (fragment.pciType === 'CONSECUTIVE' || fragment.pciType === 'COLON_INDEXED') {
+    if (fragment.pciType === 'CONSECUTIVE') {
       const existing = multiframeBufferByEcu.get(fragment.ecuHeader);
+      const cfSeq = fragment.seqIndex ?? 1;
       if (existing) {
-        existing.bytes.push(...fragment.hexBytes);
-        existing.rawLines.push(fragment.rawLine);
+        // Validate ISO-TP consecutive frame sequence nibble (wraparound 1..15 -> 0 -> 1..)
+        const expectedNextSeq = (existing.lastCfSeq + 1) & 0x0f;
+        if (cfSeq === expectedNextSeq || existing.bytes.length === 0) {
+          existing.bytes.push(...fragment.hexBytes);
+          existing.lastCfSeq = cfSeq;
+          existing.rawLines.push(fragment.rawLine);
+        }
       } else {
         multiframeBufferByEcu.set(fragment.ecuHeader, {
           bytes: [...fragment.hexBytes],
+          colonChunks: [],
+          lastCfSeq: cfSeq,
           rawLines: [fragment.rawLine],
         });
       }
+      continue;
+    }
+
+    if (fragment.pciType === 'COLON_INDEXED') {
+      const seqIdx = fragment.seqIndex ?? 0;
+      let existing = multiframeBufferByEcu.get(fragment.ecuHeader);
+      if (!existing) {
+        existing = {
+          bytes: [],
+          colonChunks: [],
+          lastCfSeq: 0,
+          rawLines: [],
+        };
+        multiframeBufferByEcu.set(fragment.ecuHeader, existing);
+      }
+      if (!existing.colonChunks.some((c) => c.seqIndex === seqIdx)) {
+        existing.colonChunks.push({ seqIndex: seqIdx, bytes: [...fragment.hexBytes] });
+      }
+      existing.rawLines.push(fragment.rawLine);
       continue;
     }
 
@@ -310,10 +357,16 @@ export function parseElm327Response(
 
   // Finalize any reassembled multiframe payloads per ECU
   for (const [ecuHeader, buffer] of multiframeBufferByEcu.entries()) {
+    const assembledBytes =
+      buffer.colonChunks.length > 0
+        ? [...buffer.colonChunks]
+            .sort((a, b) => a.seqIndex - b.seqIndex)
+            .flatMap((c) => c.bytes)
+        : buffer.bytes;
     const trimmedBytes =
       buffer.expectedTotalBytes !== undefined
-        ? buffer.bytes.slice(0, buffer.expectedTotalBytes)
-        : buffer.bytes;
+        ? assembledBytes.slice(0, buffer.expectedTotalBytes)
+        : assembledBytes;
     const frame = buildParsedEcuFrame(
       ecuHeader,
       trimmedBytes,
@@ -326,16 +379,38 @@ export function parseElm327Response(
     }
   }
 
+  const negativeResponses = ecuFrames
+    .filter((f) => f.negativeResponse !== undefined)
+    .map((f) => ({ ecuHeader: f.ecuHeader, ...f.negativeResponse! }));
+
   return {
     command: normalizedCommand,
     rawResponse,
     cleanedLines,
     statusToken,
     ecuFrames,
+    negativeResponses,
     latencyMs,
     timestamp: now,
   };
 }
+
+const ISO_NRC_DESCRIPTIONS: Record<string, string> = {
+  '10': 'General Reject',
+  '11': 'Service Not Supported',
+  '12': 'Sub-Function Not Supported',
+  '13': 'Incorrect Message Length or Invalid Format',
+  '21': 'Busy — Repeat Request',
+  '22': 'Conditions Not Correct',
+  '24': 'Request Sequence Error',
+  '31': 'Request Out of Range',
+  '33': 'Security Access Denied',
+  '35': 'Invalid Key',
+  '36': 'Exceeded Number of Attempts',
+  '78': 'Request Correctly Received — Response Pending',
+  '7E': 'Sub-Function Not Supported in Active Session',
+  '7F': 'Service Not Supported in Active Session',
+};
 
 function buildParsedEcuFrame(
   ecuHeader: string,
@@ -347,8 +422,31 @@ function buildParsedEcuFrame(
   if (bytes.length === 0) return null;
   const responseModeByte = bytes[0];
 
-  // Positive OBD-II response modes are request mode + 0x40 (0x41..0x4A)
-  if (responseModeByte < 0x41 || responseModeByte > 0x4a) {
+  // ISO 14229 / SAE J1979 Negative Response Code (0x7F <SID> <NRC>)
+  if (responseModeByte === 0x7f && bytes.length >= 3) {
+    const serviceIdHex = bytes[1].toString(16).toUpperCase().padStart(2, '0');
+    const nrcHex = bytes[2].toString(16).toUpperCase().padStart(2, '0');
+    return {
+      ecuHeader,
+      ecuRoleLabel: resolveEcuRoleLabel(ecuHeader),
+      modeHex: '7F',
+      pidHex: serviceIdHex,
+      dataBytes: bytes.slice(1),
+      rawLine,
+      isMultiframe,
+      negativeResponse: {
+        serviceIdHex,
+        nrcHex,
+        description: ISO_NRC_DESCRIPTIONS[nrcHex] || `Negative Response Code 0x${nrcHex}`,
+      },
+      timestamp,
+    };
+  }
+
+  // Positive OBD-II response modes (0x41..0x4A) or positive UDS services (0x50..0x7E)
+  const isObdPositive = responseModeByte >= 0x41 && responseModeByte <= 0x4a;
+  const isUdsPositive = responseModeByte >= 0x50 && responseModeByte <= 0x7e;
+  if (!isObdPositive && !isUdsPositive) {
     return null;
   }
 

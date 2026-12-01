@@ -503,6 +503,15 @@ function matchCachedRecord(
 ): { record: VerifiedKnowledgeRecord; score: number } | null {
   let best: { record: VerifiedKnowledgeRecord; score: number } | null = null;
   for (const rec of records) {
+    // Anti-poisoning guard: only human-approved records with valid evidence enter verified cache replay
+    if (
+      rec.reviewStatus !== 'APPROVED' ||
+      rec.evidenceStatus !== 'VALID' ||
+      rec.classification === 'REJECTED_INFORMATION' ||
+      rec.classification === 'CONFLICTING_INFORMATION'
+    ) {
+      continue;
+    }
     const dtcCandidates = rec.tokens.filter((t) => /^[pcbu]\d{4}$/i.test(t));
     const score = scoreTokenOverlap(queryTokens, rec.tokens, dtcCandidates);
     if (!best || score > best.score) {

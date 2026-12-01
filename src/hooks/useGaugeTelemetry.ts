@@ -88,6 +88,8 @@ export function useGaugeTelemetry(args: UseGaugeTelemetryArgs): GaugeTelemetrySn
   const [sampledSnapshot, setSampledSnapshot] = useState<GaugeTelemetrySnapshot>(
     () => latestLiveCandidate
   );
+  const sampledSnapshotRef = useRef<GaugeTelemetrySnapshot>(sampledSnapshot);
+  sampledSnapshotRef.current = sampledSnapshot;
   const frozenPausedSnapshotRef = useRef<GaugeTelemetrySnapshot | null>(null);
 
   // Immediately reflect non-PAUSED structural transitions (PSU OFF, SAFETY LOCK, STOPPED, faults, etc.)
@@ -100,7 +102,7 @@ export function useGaugeTelemetry(args: UseGaugeTelemetryArgs): GaugeTelemetrySn
     ) {
       if (!frozenPausedSnapshotRef.current) {
         frozenPausedSnapshotRef.current = {
-          ...sampledSnapshot,
+          ...sampledSnapshotRef.current,
           statusCode: 'PAUSED',
           statusLabel: 'PAUSED',
           statusDetail: 'Live gauge sweep paused; holding snapshot.',

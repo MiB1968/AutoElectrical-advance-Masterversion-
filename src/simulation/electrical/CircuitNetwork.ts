@@ -177,6 +177,7 @@ export function inspectNodeMeasurement(
 export class CircuitNetwork {
   private nodeMap: Map<string, number> = new Map();
   private reverseNodeMap: Map<number, string> = new Map();
+  private nextNodeIndex: number = 1;
   private resistors: Map<string, ResistorBranch> = new Map();
   private voltageSources: Map<string, VoltageSourceBranch> = new Map();
   private currentSources: Map<string, CurrentSourceBranch> = new Map();
@@ -190,6 +191,7 @@ export class CircuitNetwork {
   public reset(): void {
     this.nodeMap.clear();
     this.reverseNodeMap.clear();
+    this.nextNodeIndex = 1;
     this.resistors.clear();
     this.voltageSources.clear();
     this.currentSources.clear();
@@ -210,7 +212,7 @@ export class CircuitNetwork {
     if (existing !== undefined) {
       return existing;
     }
-    const newIndex = this.nodeMap.size;
+    const newIndex = this.nextNodeIndex++;
     this.nodeMap.set(normalized, newIndex);
     this.reverseNodeMap.set(newIndex, String(name));
     return newIndex;
@@ -342,7 +344,7 @@ export class CircuitNetwork {
    */
   public solve(): CircuitSolutionResult {
     // Node 0 is ground, nodes 1..N are unknown node voltages
-    const nonGroundNodes = this.nodeMap.size - 1;
+    const nonGroundNodes = this.nextNodeIndex - 1;
     const numVSources = this.voltageSources.size;
     const totalUnknowns = nonGroundNodes + numVSources;
 
@@ -582,7 +584,7 @@ export class CircuitNetwork {
       return Infinity;
     }
 
-    const nonGroundNodes = this.nodeMap.size - 1;
+    const nonGroundNodes = this.nextNodeIndex - 1;
     if (nonGroundNodes <= 0) return 0.0;
 
     const GMat: number[][] = Array.from({ length: nonGroundNodes }, () =>

@@ -4,10 +4,17 @@
  */
 
 import { desc, eq } from 'drizzle-orm';
-import { db } from './index.ts';
+import { db, isSqlConfigured } from './index.ts';
 import { diagnosticSessions, users } from './schema.ts';
 
+function assertSqlConfigured(): void {
+  if (!isSqlConfigured()) {
+    throw new Error('Cloud SQL PostgreSQL is not configured in this environment.');
+  }
+}
+
 export async function getOrCreateUser(uid: string, email: string, displayName?: string | null) {
+  assertSqlConfigured();
   try {
     const cleanEmail = (email || '').trim();
     const cleanName = typeof displayName === 'string' && displayName.trim() ? displayName.trim() : null;
@@ -39,6 +46,7 @@ export async function getOrCreateUser(uid: string, email: string, displayName?: 
 }
 
 export async function listDiagnosticSessionsByUid(uid: string) {
+  assertSqlConfigured();
   try {
     const rows = await db
       .select({
@@ -81,6 +89,7 @@ export async function upsertDiagnosticSessionForUid(
   email: string,
   input: UpsertDiagnosticSessionInput
 ) {
+  assertSqlConfigured();
   const userRecord = await getOrCreateUser(uid, email);
   try {
     const now = new Date();

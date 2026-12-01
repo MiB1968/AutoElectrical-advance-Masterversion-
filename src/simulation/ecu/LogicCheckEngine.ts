@@ -329,6 +329,7 @@ export function evaluateLogicCheck(params: {
   rules: LogicCheckRule[];
   pins: EcuPin[];
   nodeVoltages: Record<string, number>;
+  validatedNodeVoltages?: Record<string, number | null>;
   powerSupply: PowerSupplyState;
   wires: WireConnection[];
   faults: InjectedFault[];
@@ -340,6 +341,7 @@ export function evaluateLogicCheck(params: {
     rules,
     pins,
     nodeVoltages,
+    validatedNodeVoltages,
     powerSupply,
     wires,
     faults,
@@ -364,10 +366,17 @@ export function evaluateLogicCheck(params: {
     const pin = pinById.get(rule.pinId);
     const pinLabel = pin?.label ?? rule.pinLabel;
     const pinNumber = pin?.pinNumber ?? rule.pinNumber;
-    const measuredVoltage = nodeVoltages[rule.pinId] ?? 0;
-    const observedLogicState = isPowered
-      ? classifyObservedLogicState(measuredVoltage, rule.expectedState)
-      : 'PSU OFF';
+    const hasValidatedEntry = validatedNodeVoltages !== undefined && rule.pinId in validatedNodeVoltages;
+    const isFloatingUnresolved = hasValidatedEntry && validatedNodeVoltages[rule.pinId] === null;
+    const measuredVoltage =
+      hasValidatedEntry && validatedNodeVoltages[rule.pinId] !== null
+        ? (validatedNodeVoltages[rule.pinId] as number)
+        : (nodeVoltages[rule.pinId] ?? 0);
+    const observedLogicState = !isPowered
+      ? 'PSU OFF'
+      : isFloatingUnresolved
+        ? 'OPEN / FLOAT'
+        : classifyObservedLogicState(measuredVoltage, rule.expectedState);
 
     if (!rule.enabled) {
       results.push({
@@ -419,13 +428,14 @@ export function evaluateLogicCheck(params: {
     const isShortToGnd =
       activeFault?.faultType === 'SHORT_TO_GND' ||
       (!allWiresCut &&
+        !isFloatingUnresolved &&
         rule.minVoltage >= 1.0 &&
         measuredVoltage <= 0.45 &&
         rule.expectedState !== 'LOW_GND');
 
-    // 3. Detect Open Circuit (cut harness wire or injected OPEN_CIRCUIT fault)
+    // 3. Detect Open Circuit (cut harness wire, injected OPEN_CIRCUIT fault, or floating/unresolved MNA node)
     const isOpenCircuit =
-      activeFault?.faultType === 'OPEN_CIRCUIT' || allWiresCut;
+      activeFault?.faultType === 'OPEN_CIRCUIT' || allWiresCut || isFloatingUnresolved;
 
     // 4. General Overvoltage / Undervoltage / Logic mismatch outside [minVoltage, maxVoltage]
     const outOfRangeHigh = measuredVoltage > rule.maxVoltage + 0.05;

@@ -4348,9 +4348,6 @@ var requireAuth = async (req, res, next) => {
   }
 };
 
-// src/db/users.ts
-import { desc, eq } from "drizzle-orm";
-
 // src/db/index.ts
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
@@ -4521,7 +4518,14 @@ var db = new Proxy({}, {
 });
 
 // src/db/users.ts
+import { desc, eq } from "drizzle-orm";
+function assertSqlConfigured() {
+  if (!isSqlConfigured()) {
+    throw new Error("Cloud SQL PostgreSQL is not configured in this environment.");
+  }
+}
 async function getOrCreateUser(uid, email, displayName) {
+  assertSqlConfigured();
   try {
     const cleanEmail = (email || "").trim();
     const cleanName = typeof displayName === "string" && displayName.trim() ? displayName.trim() : null;
@@ -4546,6 +4550,7 @@ async function getOrCreateUser(uid, email, displayName) {
   }
 }
 async function listDiagnosticSessionsByUid(uid) {
+  assertSqlConfigured();
   try {
     const rows = await db.select({
       id: diagnosticSessions.id,
@@ -4566,6 +4571,7 @@ async function listDiagnosticSessionsByUid(uid) {
   }
 }
 async function upsertDiagnosticSessionForUid(uid, email, input) {
+  assertSqlConfigured();
   const userRecord = await getOrCreateUser(uid, email);
   try {
     const now = /* @__PURE__ */ new Date();
@@ -27459,6 +27465,26 @@ function createScraperPluginRouter() {
   const router = express.Router();
   const standardJson = express.json({ limit: "512kb" });
   const bulkJson = express.json({ limit: "2mb" });
+  const scraperAiWindowMs = 6e4;
+  const scraperAiMaxPerWindow = 12;
+  const scraperAiHits = /* @__PURE__ */ new Map();
+  const scraperAiRateGuard = (req, res, next) => {
+    const actorKey = req.authUser?.uid || req.trialAccess?.trialId || req.ip || "anonymous";
+    const nowMs = Date.now();
+    const recent = (scraperAiHits.get(actorKey) || []).filter((ts) => nowMs - ts < scraperAiWindowMs);
+    if (recent.length >= scraperAiMaxPerWindow) {
+      scraperAiHits.set(actorKey, recent);
+      const retryAfterSec = Math.max(1, Math.ceil((scraperAiWindowMs - (nowMs - recent[0])) / 1e3));
+      res.setHeader("Retry-After", String(retryAfterSec));
+      return res.status(429).json({
+        error: `Scraper AI rate limit reached. Retry in ${retryAfterSec}s.`,
+        code: "SCRAPER_RATE_LIMITED"
+      });
+    }
+    recent.push(nowMs);
+    scraperAiHits.set(actorKey, recent);
+    return next();
+  };
   router.get("/overview", requireAuthOrTrialSession, (_req, res) => {
     res.json({
       status: "SUCCESS",
@@ -27504,6 +27530,11 @@ function createScraperPluginRouter() {
     const documentTitle = typeof req.body?.documentTitle === "string" ? req.body.documentTitle.trim().slice(0, 140) : null;
     const sourceName = typeof req.body?.sourceName === "string" ? req.body.sourceName.trim().slice(0, 120) : null;
     if (useAiExtraction) {
+      let allowed = true;
+      scraperAiRateGuard(req, res, () => {
+        allowed = true;
+      });
+      if (res.headersSent || !allowed) return;
       try {
         const { candidates: candidates2, tokenUsage } = await extractManualContentWithAiMetered({
           rawContent: rawContent.slice(0, 2e5),
@@ -27549,7 +27580,7 @@ function createScraperPluginRouter() {
   router.get("/jobs", requireAuthOrTrialSession, (_req, res) => {
     res.json({ status: "SUCCESS", jobs: listScrapeJobs(), offlineMode: getOfflineMode() });
   });
-  router.post("/offline-mode", requireAuthOrTrialSession, standardJson, (req, res) => {
+  router.post("/offline-mode", requirePinOrFirebaseAdmin, standardJson, (req, res) => {
     const enabled = Boolean(req.body?.enabled);
     const offlineMode = setOfflineMode(enabled);
     res.json({ status: "SUCCESS", offlineMode, overview: getScraperOverviewStats() });
@@ -27629,7 +27660,7 @@ function createScraperPluginRouter() {
       overview: getScraperOverviewStats()
     });
   });
-  router.post("/jobs/run-queued", requireAuthOrTrialSession, async (_req, res) => {
+  router.post("/jobs/run-queued", requireAuthOrTrialSession, scraperAiRateGuard, async (_req, res) => {
     if (getOfflineMode()) {
       return res.status(409).json({
         error: "Offline Queue Mode is active. Turn off Offline Queue Mode to run queued URLs."
@@ -27665,7 +27696,7 @@ function createScraperPluginRouter() {
       });
     }
   });
-  router.delete("/jobs/:jobId", requireAuthOrTrialSession, (req, res) => {
+  router.delete("/jobs/:jobId", requirePinOrFirebaseAdmin, (req, res) => {
     const deleted = deleteScrapeJobById(String(req.params.jobId));
     if (!deleted) {
       return res.status(404).json({ error: "Scrape job not found." });
@@ -27700,7 +27731,7 @@ function createScraperPluginRouter() {
       });
     }
   });
-  router.post("/auto-search", requireAuthOrTrialSession, standardJson, async (req, res) => {
+  router.post("/auto-search", requireAuthOrTrialSession, scraperAiRateGuard, standardJson, async (req, res) => {
     const query = typeof req.body?.query === "string" ? req.body.query.trim() : "";
     if (query.length < 3) {
       return res.status(400).json({ error: "Enter at least 3 characters for automated web search." });
@@ -27795,7 +27826,7 @@ function createScraperPluginRouter() {
       rotationStatus
     });
   });
-  router.post("/one-click-scrape", requireAuthOrTrialSession, standardJson, async (req, res) => {
+  router.post("/one-click-scrape", requireAuthOrTrialSession, scraperAiRateGuard, standardJson, async (req, res) => {
     if (getOfflineMode()) {
       return res.status(409).json({
         error: "Offline Queue Mode is enabled. Disable Offline Queue Mode to run the One-Button Free-Tier AI Auto-Scraper."
@@ -27895,7 +27926,7 @@ function createScraperPluginRouter() {
       overview: getScraperOverviewStats()
     });
   });
-  router.post("/history/:runId/rescrape", requireAuthOrTrialSession, async (req, res) => {
+  router.post("/history/:runId/rescrape", requirePinOrFirebaseAdmin, scraperAiRateGuard, async (req, res) => {
     const runId = String(req.params.runId || "").trim();
     if (!SAFE_ID_REGEX.test(runId)) {
       return res.status(400).json({ error: "Invalid history run identifier." });
@@ -29886,8 +29917,9 @@ function requireActiveLicense(req, res, next) {
   const deviceIdHeader = typeof req.headers["x-vecl-device-id"] === "string" ? req.headers["x-vecl-device-id"].trim() : "";
   const enforceHeader = req.headers["x-vecl-enforce-license"] === "1";
   const licenseId = activeLicenseIdByUid.get(user.uid);
+  const strictEnforce = requireLicenseForAllUsers || enforceHeader || process.env.VECL_ENFORCE_LICENSES === "true" || process.env.VECL_STRICT_PRODUCTION_SECRETS === "true";
   if (!licenseId) {
-    if (requireLicenseForAllUsers || enforceHeader || process.env.VECL_ENFORCE_LICENSES === "true") {
+    if (strictEnforce) {
       res.status(403).json({
         error: "An active AutoElectric Lab Pro license code is required to access this protected endpoint.",
         code: "LICENSE_REQUIRED"
@@ -29899,7 +29931,10 @@ function requireActiveLicense(req, res, next) {
   }
   const record = licensesById.get(licenseId);
   if (!record) {
-    next();
+    res.status(403).json({
+      error: "Associated AutoElectric Lab Pro license record is invalid or missing.",
+      code: "LICENSE_REQUIRED"
+    });
     return;
   }
   const status = computeEffectiveLicenseStatus(record, nowMs);
@@ -33036,8 +33071,12 @@ ${scrubbedKnowledge.sanitizedText}`
           canManageUsersAndPins: true
         });
       }
+      const instructorAllowlist = new Set(
+        String(process.env.VECL_INSTRUCTOR_EMAILS || "").split(",").map((e) => e.trim().toLowerCase()).filter(Boolean)
+      );
       const durationHours = req.trialAccess?.durationHours ?? 0;
-      if (req.authUser?.emailVerified || durationHours >= 720) {
+      const isInstructorApproved = durationHours >= 720 || Boolean(req.authUser?.emailVerified) && instructorAllowlist.has(emailNorm);
+      if (isInstructorApproved) {
         return res.status(200).json({
           status: "SUCCESS",
           role: "INSTRUCTOR",
@@ -33051,7 +33090,7 @@ ${scrubbedKnowledge.sanitizedText}`
           canManageUsersAndPins: false
         });
       }
-      if (durationHours >= 5) {
+      if (req.authUser?.emailVerified || durationHours >= 5) {
         return res.status(200).json({
           status: "SUCCESS",
           role: "TECHNICIAN",
@@ -34074,6 +34113,15 @@ ${scrubbedKnowledge.sanitizedText}` : ""
     nhtsaRateGuard,
     smallJsonParser,
     (req, res) => {
+      const isAdmin = Boolean(req.isPinAdmin || req.masterAdminProof);
+      const isVerifiedUser = Boolean(req.authUser?.emailVerified);
+      const trialHours = req.trialAccess?.durationHours ?? 0;
+      if (!isAdmin && !isVerifiedUser && trialHours < 5) {
+        return res.status(403).json({
+          error: "Official lab certificate signing requires a verified technician or instructor account.",
+          code: "ACADEMY_SIGNING_REQUIRES_VERIFIED_TECH"
+        });
+      }
       const sha256Hash = typeof req.body?.sha256Hash === "string" ? req.body.sha256Hash.trim() : "";
       if (!/^[a-fA-F0-9]{64}$/.test(sha256Hash)) {
         return res.status(400).json({
@@ -34154,6 +34202,12 @@ ${scrubbedKnowledge.sanitizedText}` : ""
     }
   });
   app2.get("/api/sql/me", requireAuth, async (req, res) => {
+    if (!isSqlConfigured()) {
+      return res.status(503).json({
+        error: "Cloud SQL PostgreSQL is not configured in this environment.",
+        code: "SQL_NOT_CONFIGURED"
+      });
+    }
     try {
       const uid = req.user?.uid;
       if (!uid) {
@@ -34173,6 +34227,12 @@ ${scrubbedKnowledge.sanitizedText}` : ""
     }
   });
   app2.get("/api/sql/diagnostic-sessions", requireAuth, async (req, res) => {
+    if (!isSqlConfigured()) {
+      return res.status(503).json({
+        error: "Cloud SQL PostgreSQL is not configured in this environment.",
+        code: "SQL_NOT_CONFIGURED"
+      });
+    }
     try {
       const uid = req.user?.uid;
       if (!uid) {
@@ -34192,6 +34252,12 @@ ${scrubbedKnowledge.sanitizedText}` : ""
     requireAuth,
     smallJsonParser,
     async (req, res) => {
+      if (!isSqlConfigured()) {
+        return res.status(503).json({
+          error: "Cloud SQL PostgreSQL is not configured in this environment.",
+          code: "SQL_NOT_CONFIGURED"
+        });
+      }
       try {
         const uid = req.user?.uid;
         if (!uid) {

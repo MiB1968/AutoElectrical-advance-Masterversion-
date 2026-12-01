@@ -95,6 +95,173 @@ process.env.VECL_DATA_DIR = dir;
   process.env.VECL_LICENSE_HMAC_SECRET = 'x'.repeat(48);
   assert.ok(trial.verifyMasterAdminPinAndIssueToken('correct-horse-9').adminToken);
   console.log('PASS weak env PIN rejected in production; strong PIN accepted');
+
+  // --- Remastered Phase 0-5 core physics, AI safety, PCB MNA & DB fast-fail checks
+  const { CircuitNetwork } = await import('../../simulation/electrical/CircuitNetwork');
+  const net = new CircuitNetwork();
+  net.addVoltageSource('vs', 'vbat', 'gnd', 12.6, 0.01);
+  net.addResistor('r1', 'vbat', 'load', 100);
+  net.addResistor('r2', 'load', 'chassis-gnd', 100);
+  const netSol = net.solve();
+  assert.equal(netSol.solverStatus, 'VALID');
+  assert.ok(Math.abs((netSol.nodeVoltages['load'] ?? 0) - 6.3) < 0.05);
+
+  const {
+    DEFAULT_BENCH_COMPONENTS,
+    DEFAULT_ECU_PINS,
+    DEFAULT_WIRES,
+    solveCircuit,
+  } = await import('../../simulation/ecu/BenchCircuitSolver');
+  const psuOn = { voltageSetting: 12.6, currentLimit: 5.0, isOutputEnabled: true, preset: '12V_BENCH' as const };
+  const dmmVdc = {
+    mode: 'V_DC' as const,
+    redProbe: { attachedToPinId: 'ecu-pin-12', attachedLabel: 'MRELAY' },
+    blackProbe: { attachedToPinId: 'chassis-gnd', attachedLabel: 'GND' },
+    isPowered: true,
+    rangeAuto: true,
+    holdValue: false,
+  };
+  const mrelayOpenSol = solveCircuit(
+    psuOn,
+    DEFAULT_ECU_PINS,
+    [{ pinId: 'ecu-pin-12', faultType: 'OPEN_CIRCUIT', description: 'MRELAY open', timestamp: 1 }],
+    DEFAULT_WIRES,
+    DEFAULT_BENCH_COMPONENTS,
+    dmmVdc
+  );
+  assert.ok((mrelayOpenSol.nodeVoltages['relay-87'] ?? 12) < 0.2, 'MRELAY OPEN must de-latch relay-87');
+
+  const o2ResSol = solveCircuit(
+    psuOn,
+    DEFAULT_ECU_PINS,
+    [{ pinId: 'ecu-pin-15', faultType: 'HIGH_RESISTANCE_1K', description: 'O2 high R', timestamp: 1 }],
+    DEFAULT_WIRES,
+    DEFAULT_BENCH_COMPONENTS,
+    dmmVdc
+  );
+  assert.ok(o2ResSol.activeDTCs.some((d) => d.code === 'P0171'), 'O2 high resistance must trigger P0171');
+
+  const revDtcSol = solveCircuit(
+    psuOn,
+    DEFAULT_ECU_PINS,
+    [
+      { pinId: 'ecu-pin-10', faultType: 'SHORT_TO_VBAT', description: 'INJ1 +12V short', timestamp: 1 },
+      { pinId: 'ecu-pin-11', faultType: 'SHORT_TO_GND', description: 'IGN1 GND short', timestamp: 1 },
+    ],
+    DEFAULT_WIRES,
+    DEFAULT_BENCH_COMPONENTS,
+    dmmVdc
+  );
+  assert.ok(revDtcSol.activeDTCs.some((d) => d.code === 'P0201'));
+  assert.ok(revDtcSol.activeDTCs.some((d) => d.code === 'P0351'));
+
+  const { evaluateLogicCheck, buildDefaultLogicCheckRules } = await import('../../simulation/ecu/LogicCheckEngine');
+  const floatLogic = evaluateLogicCheck({
+    rules: buildDefaultLogicCheckRules(DEFAULT_ECU_PINS),
+    pins: DEFAULT_ECU_PINS,
+    nodeVoltages: { ...mrelayOpenSol.nodeVoltages, 'ecu-pin-7': 0.0 },
+    validatedNodeVoltages: { ...mrelayOpenSol.validatedNodeVoltages, 'ecu-pin-7': null },
+    powerSupply: psuOn,
+    wires: DEFAULT_WIRES,
+    faults: [],
+    components: DEFAULT_BENCH_COMPONENTS,
+  });
+  const pin7Res = floatLogic.results.find((r) => r.rule.pinId === 'ecu-pin-7');
+  assert.equal(pin7Res?.faultClass, 'OPEN_CIRCUIT');
+
+  const { evaluateGaugeTelemetry } = await import('../../simulation/telemetry/gaugeTelemetryEngine');
+  const { DEFAULT_GAUGE_MONITOR_STATE } = await import('../../simulation/telemetry/telemetryTypes');
+  const cutWire1And4 = DEFAULT_WIRES.map((w) =>
+    w.id === 'wire-1' || w.id === 'wire-4' ? { ...w, isCut: true } : w
+  );
+  const wireCutSol = solveCircuit(psuOn, DEFAULT_ECU_PINS, [], cutWire1And4, DEFAULT_BENCH_COMPONENTS, dmmVdc);
+  const wireCutSnap = evaluateGaugeTelemetry({
+    powerSupply: psuOn,
+    circuitSolution: wireCutSol,
+    components: DEFAULT_BENCH_COMPONENTS,
+    faults: [],
+    wires: cutWire1And4,
+    rpmEmulator: { isActive: true, rpm: 850, soundEnabled: false, ckpSignalLost: false },
+    gaugeMonitor: { ...DEFAULT_GAUGE_MONITOR_STATE, transportMode: 'LIVE' },
+  });
+  assert.equal(wireCutSnap.supplyValidity, 'VALID', 'TPS wire-1 cut must not falsely mark KL30 invalid');
+  assert.equal(wireCutSnap.coolantValidity, 'VALID', 'MAP wire-4 cut must not falsely mark ECT invalid');
+
+  const { extractNormalizedNumericSet } = await import('../../services/ai/numericValidator');
+  const megaSet = extractNormalizedNumericSet('Isolation resistance measured 10MΩ across stator.');
+  assert.equal(megaSet.has('r:10000000'), true);
+  assert.equal(megaSet.has('r:10'), false);
+
+  const knowledgeDb = await import('../../services/ai/localKnowledgeDB');
+  await knowledgeDb.clearVerifiedKnowledgeStoreForTests();
+  await knowledgeDb.saveVerifiedKnowledgeEntry({
+    subject: 'Poisoned Unapproved Draft Check',
+    tokens: ['poisoncheck', 'u9999', 'test'],
+    lang: 'EN',
+    sourceTier: 'CARBON',
+    confidence: 0.99,
+    safetyWarning: 'Poison warning',
+    rootCauseSummary: 'Unverified poison draft should never hit offline verified cache.',
+    verificationStep: 'Verify manually.',
+    rawAnswer: 'Unverified poison draft.',
+  });
+  const { runOfflineDiagnosticEngine } = await import('../../services/ai/offlineEngine');
+  const blockedPoison = await runOfflineDiagnosticEngine({
+    query: 'poisoncheck u9999 test',
+    lang: 'EN',
+  });
+  assert.notEqual(blockedPoison.sourceProvenance, 'LOCAL_VERIFIED_CACHE');
+  await knowledgeDb.clearVerifiedKnowledgeStoreForTests();
+
+  const { measureDualProbePcb } = await import('../../simulation/pcb/PcbDiagnosticEngine');
+  const pcbParallelRes = measureDualProbePcb({
+    probeA: { label: 'R1.1', netId: 'NET_NODE_A', nominalVoltage: 5, xNorm: 100, yNorm: 100 },
+    probeB: { label: 'R1.2', netId: 'NET_NODE_B', nominalVoltage: 0, xNorm: 200, yNorm: 100 },
+    components: [
+      {
+        refDes: 'R1',
+        category: 'RESISTOR',
+        marking: '100Ω',
+        decodedValue: '100 Ohm',
+        packageType: '0805',
+        bbox: { ymin: 0, xmin: 0, ymax: 10, xmax: 10 },
+        confidenceScore: 0.99,
+        verificationStatus: 'VERIFIED',
+        circuitFunction: 'Load 1',
+        terminalIds: ['R1-1', 'R1-2'],
+        pinSpecs: [
+          { pinNumber: 1, pinName: '1', category: 'signal_in', nominalVoltage: 5, connectedNetId: 'NET_NODE_A', notes: '' },
+          { pinNumber: 2, pinName: '2', category: 'signal_out', nominalVoltage: 0, connectedNetId: 'NET_NODE_B', notes: '' },
+        ],
+      },
+      {
+        refDes: 'R2',
+        category: 'RESISTOR',
+        marking: '100Ω',
+        decodedValue: '100 Ohm',
+        packageType: '0805',
+        bbox: { ymin: 0, xmin: 0, ymax: 10, xmax: 10 },
+        confidenceScore: 0.99,
+        verificationStatus: 'VERIFIED',
+        circuitFunction: 'Load 2',
+        terminalIds: ['R2-1', 'R2-2'],
+        pinSpecs: [
+          { pinNumber: 1, pinName: '1', category: 'signal_in', nominalVoltage: 5, connectedNetId: 'NET_NODE_A', notes: '' },
+          { pinNumber: 2, pinName: '2', category: 'signal_out', nominalVoltage: 0, connectedNetId: 'NET_NODE_B', notes: '' },
+        ],
+      },
+    ],
+    nets: [],
+  });
+  assert.equal(pcbParallelRes.continuityStatus, 'RESISTIVE');
+  assert.ok(Math.abs((pcbParallelRes.estimatedOhms ?? 0) - 50) < 0.2, 'Parallel 100||100 PCB nets must solve to 50Ω');
+
+  const { getOrCreateUser } = await import('../../db/users');
+  const sqlT0 = Date.now();
+  await assert.rejects(() => getOrCreateUser('u-test', 'test@example.com'), /not configured/i);
+  assert.ok(Date.now() - sqlT0 < 1000, 'Unconfigured SQL must fail fast instead of 15s TCP hang');
+
+  console.log('PASS Remastered Phase 0-5 physics, AI safety, PCB MNA & SQL fast-fail checks');
 })().catch((e) => {
   console.error('FAIL', e);
   process.exit(1);

@@ -454,13 +454,15 @@ function buildBenchNetwork(
 
   // Pin 13 & Pin 14: ECU High-Speed CAN Bus termination (120Ω between CAN-H and CAN-L)
   net.addResistor('ecu-can-termination', 'ecu-pin-13', 'ecu-pin-14', 120.0);
+  const canHSeriesFault = FaultManager.getSeriesFaultOhms(faults, 'ecu-pin-13');
+  const canLSeriesFault = FaultManager.getSeriesFaultOhms(faults, 'ecu-pin-14');
   // CAN Transceiver recessive biasing to 2.5V (collapses when ECU wake power KL30/KL15 is lost or brownout)
   if (isPowerOn && isEcuLogicAwake && effectiveSupplyVolts >= 4.0) {
-    net.addVoltageSource('can-h-bias', 'ecu-pin-13', 'chassis-gnd', 2.5, 60.0);
-    net.addVoltageSource('can-l-bias', 'ecu-pin-14', 'chassis-gnd', 2.5, 60.0);
+    net.addVoltageSource('can-h-bias', 'ecu-pin-13', 'chassis-gnd', 2.5, 60.0 + canHSeriesFault);
+    net.addVoltageSource('can-l-bias', 'ecu-pin-14', 'chassis-gnd', 2.5, 60.0 + canLSeriesFault);
   } else {
-    net.addResistor('can-h-off', 'ecu-pin-13', 'chassis-gnd', 10000);
-    net.addResistor('can-l-off', 'ecu-pin-14', 'chassis-gnd', 10000);
+    net.addResistor('can-h-off', 'ecu-pin-13', 'chassis-gnd', 10000 + canHSeriesFault);
+    net.addResistor('can-l-off', 'ecu-pin-14', 'chassis-gnd', 10000 + canLSeriesFault);
   }
 
   // 3. Stamp Components into Network
@@ -494,22 +496,31 @@ function buildBenchNetwork(
   // Pin 11: Ignition Coil 1 Trigger (5V logic output resting at 0.0V low state in DC quiescent mode)
   net.addResistor('ecu-ign1-pd', 'ecu-pin-11', 'ecu-pin-1', 100);
 
-  // Main System Relay & Pin 12 (dynamic coil resistance + latch state)
+  // Main System Relay & Pin 12 (dynamic coil resistance, driver path continuity, & latch state)
   const relayComp = components.find((c) => c.id === 'comp-relay');
   const relayCoilOhms = Math.max(10.0, Number(relayComp?.state?.coilResistanceOhms ?? 85.0));
   const relayLatched = Boolean(relayComp?.state?.isLatched ?? true);
+  const isMrelayDriverFault =
+    mrelayFaultR >= 250 ||
+    faults.some(
+      (f) =>
+        f.pinId === 'ecu-pin-12' &&
+        (f.faultType === 'OPEN_CIRCUIT' || f.faultType === 'SHORT_TO_VBAT')
+    );
+  const isRelayEffectivelyClosed = isPowerOn && isEcuLogicAwake && relayLatched && !isMrelayDriverFault;
   net.addResistor('relay-30-feed', 'bench-vbat', 'relay-30', 0.1);
   net.addResistor('relay-86-feed', 'bench-vbat', 'relay-86', 0.1);
   net.addResistor('relay-coil', 'relay-86', 'relay-85', relayCoilOhms);
-  net.addResistor('relay-contacts', 'relay-30', 'relay-87', isPowerOn && isEcuLogicAwake && relayLatched ? 0.05 : 1e9);
+  net.addResistor('relay-contacts', 'relay-30', 'relay-87', isRelayEffectivelyClosed ? 0.05 : 1e9);
   net.addResistor('relay-87-bleed', 'relay-87', 'chassis-gnd', 100000);
   net.addResistor('wire-mrelay', 'relay-85', 'ecu-pin-12', 0.05 + mrelayFaultR);
   net.addResistor('ecu-mrelay-off', 'ecu-pin-12', 'ecu-pin-2', 10000);
 
-  // Pin 15: Oxygen Sensor 1 Bank 1 (0.45V ECU stoichiometric bias reference)
+  // Pin 15: Oxygen Sensor 1 Bank 1 (0.45V loaded stoichiometric signal across 100kΩ ECU ADC input)
   const o2SeriesFault = FaultManager.getSeriesFaultOhms(faults, 'ecu-pin-15');
+  net.addResistor('ecu-o2-adc', 'ecu-pin-15', 'ecu-pin-6', 100000);
   if (isPowerOn && isEcuLogicAwake && effectiveSupplyVolts >= 4.0) {
-    net.addVoltageSource('ecu-o2-bias', 'ecu-pin-15', 'ecu-pin-6', 0.45, 10000 + o2SeriesFault);
+    net.addVoltageSource('ecu-o2-bias', 'ecu-pin-15', 'ecu-pin-6', 0.495, 10000 + o2SeriesFault);
   } else {
     net.addResistor('ecu-o2-off', 'ecu-pin-15', 'ecu-pin-6', 100000 + o2SeriesFault);
   }
@@ -1374,7 +1385,9 @@ export function solveCircuit(
   }
 
   const o2Voltage = nodeVoltages['ecu-pin-15'] ?? 0.45;
-  if (isPowerOn && o2Voltage < 0.05) {
+  const o2FaultObj = faults.find((f) => f.pinId === 'ecu-pin-15');
+  const o2SeriesOhmsDtc = FaultManager.getSeriesFaultOhms(faults, 'ecu-pin-15');
+  if (isPowerOn && (o2Voltage < 0.05 || o2FaultObj?.faultType === 'OPEN_CIRCUIT')) {
     dtcs.push({
       code: 'P0131',
       system: 'Oxygen Sensor Bank 1',
@@ -1392,15 +1405,33 @@ export function solveCircuit(
       status: 'ACTIVE',
       associatedPinIds: ['ecu-pin-15'],
     });
+  } else if (isPowerOn && o2SeriesOhmsDtc >= 250) {
+    dtcs.push({
+      code: 'P0171',
+      system: 'Fuel / O2 Trim Bank 1',
+      description: `System Too Lean / High-Resistance O2 Signal Attenuation (+${o2SeriesOhmsDtc}Ω)`,
+      severity: 'WARNING',
+      status: 'ACTIVE',
+      associatedPinIds: ['ecu-pin-15'],
+    });
   }
 
   const injVoltage = nodeVoltages['ecu-pin-10'] ?? 12.6;
   const injFaultObj = faults.find((f) => f.pinId === 'ecu-pin-10');
-  if (isPowerOn && (injVoltage < 1.0 || injFaultObj?.faultType === 'OPEN_CIRCUIT' || wire9?.isCut)) {
+  if (
+    isPowerOn &&
+    (injVoltage < 1.0 ||
+      injFaultObj?.faultType === 'OPEN_CIRCUIT' ||
+      injFaultObj?.faultType === 'SHORT_TO_VBAT' ||
+      wire9?.isCut)
+  ) {
     dtcs.push({
       code: 'P0201',
       system: 'Fuel Injection Driver',
-      description: 'Cylinder 1 Injector Circuit Open / Driver Fault (No Coil Pull-Up at Pin 10)',
+      description:
+        injFaultObj?.faultType === 'SHORT_TO_VBAT'
+          ? 'Cylinder 1 Injector Circuit Shorted to +VBAT (Driver Bypassed at Pin 10)'
+          : 'Cylinder 1 Injector Circuit Open / Driver Fault (No Coil Pull-Up at Pin 10)',
       severity: 'CRITICAL',
       status: 'ACTIVE',
       associatedPinIds: ['ecu-pin-10'],
@@ -1409,11 +1440,19 @@ export function solveCircuit(
 
   const ignVoltage = nodeVoltages['ecu-pin-11'] ?? 0.0;
   const ignFaultObj = faults.find((f) => f.pinId === 'ecu-pin-11');
-  if (isPowerOn && (ignVoltage > 5.5 || ignFaultObj?.faultType === 'OPEN_CIRCUIT')) {
+  if (
+    isPowerOn &&
+    (ignVoltage > 5.5 ||
+      ignFaultObj?.faultType === 'OPEN_CIRCUIT' ||
+      ignFaultObj?.faultType === 'SHORT_TO_GND')
+  ) {
     dtcs.push({
       code: 'P0351',
       system: 'Ignition Primary/Secondary',
-      description: 'Ignition Coil "A" Primary/Secondary Circuit Malfunction (Pin 11)',
+      description:
+        ignFaultObj?.faultType === 'SHORT_TO_GND'
+          ? 'Ignition Coil "A" Trigger Shorted to Chassis Ground (Pin 11)'
+          : 'Ignition Coil "A" Primary/Secondary Circuit Malfunction (Pin 11)',
       severity: 'CRITICAL',
       status: 'ACTIVE',
       associatedPinIds: ['ecu-pin-11'],

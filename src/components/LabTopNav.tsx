@@ -516,12 +516,12 @@ export const LabTopNav: React.FC<LabTopNavProps> = ({
         </div>
       </div>
 
-      {/* Row 2: High-Level Workspace Tab Navigation — Aligned 8-Column Single Ribbon on lg+ */}
+      {/* Row 2: High-Level Workspace Tab Navigation — Aligned 9-Column Single Ribbon on lg+ */}
       <div className="flex min-w-0 items-stretch border-t border-[#1C2E54] bg-[#080F20]/92 px-2 sm:px-3.5 lg:px-4 py-1.5 lg:py-1">
         <nav
           ref={navigationRef}
           aria-label="AutoElectric Lab Pro sections"
-          className="flex min-w-0 flex-1 items-stretch gap-1.5 overflow-x-auto scrollbar-none overscroll-x-contain lg:grid lg:grid-cols-8 xl:grid-cols-9 lg:overflow-visible"
+          className="flex min-w-0 flex-1 items-stretch gap-1.5 overflow-x-auto scrollbar-none overscroll-x-contain lg:grid lg:grid-cols-9 lg:overflow-visible"
         >
           {NAV_TABS.map((tab) => {
             const isActive = activeTab === tab.id;

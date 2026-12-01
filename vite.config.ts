@@ -104,6 +104,15 @@ export default defineConfig(({command}) => {
       rollupOptions: {
         output: {
           manualChunks(id) {
+            if (id.includes('node_modules/@mlc-ai/web-llm')) {
+              return 'vendor-webllm';
+            }
+            if (id.includes('node_modules/@google/genai')) {
+              return 'vendor-genai';
+            }
+            if (id.includes('node_modules/minisearch') || id.includes('node_modules/jszip')) {
+              return 'vendor-utils';
+            }
             if (id.includes('node_modules/three')) {
               return 'vendor-three';
             }
@@ -144,6 +153,15 @@ export default defineConfig(({command}) => {
               id.includes('unifiedOemCompiledKnowledge.json')
             ) {
               return 'data-oem-fusebox';
+            }
+            if (id.includes('oemOscilloscopeWaveformsCatalog')) {
+              return 'data-oem-oscilloscope';
+            }
+            if (id.includes('archiveOrgToyotaCatalog')) {
+              return 'data-oem-toyota';
+            }
+            if (id.includes('ecuPcbComponentsCatalog')) {
+              return 'data-oem-pcb';
             }
             return undefined;
           },

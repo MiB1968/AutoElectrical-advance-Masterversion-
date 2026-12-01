@@ -4,6 +4,7 @@
  */
 
 import { createAdapterProfile } from '../ObdCapabilityRegistry';
+import { encodeDtcCodeToHexPair } from '../ObdDtcDecoder';
 import type { ObdAdapterProfile, ObdTransportType } from '../ObdTypes';
 
 export interface ObdTransportAdapter {
@@ -172,6 +173,45 @@ export class DeterministicElm327SimulationTransport implements ObdTransportAdapt
 
   public getActiveProfile(): ObdAdapterProfile | null {
     return this.profile;
+  }
+
+  /**
+   * Closed-loop bi-directional synchronization from Virtual Bench MNA solver into the simulated ECU:
+   * updates live PID telemetry and stored/pending DTC tables so bench repairs reflect live on Mode 01/03/07 scans.
+   */
+  public syncFromBenchState(params: {
+    supplyVoltageV?: number;
+    rpm?: number;
+    coolantTempC?: number;
+    mapKpa?: number;
+    throttlePct?: number;
+    activeDtcCodes?: string[];
+  }): void {
+    if (typeof params.supplyVoltageV === 'number' && Number.isFinite(params.supplyVoltageV)) {
+      this.config.supplyVoltageV = Math.max(0, Math.min(24, params.supplyVoltageV));
+    }
+    if (typeof params.rpm === 'number' && Number.isFinite(params.rpm)) {
+      this.config.rpm = Math.max(0, Math.min(9000, params.rpm));
+    }
+    if (typeof params.coolantTempC === 'number' && Number.isFinite(params.coolantTempC)) {
+      this.config.coolantTempC = Math.max(-40, Math.min(160, params.coolantTempC));
+    }
+    if (typeof params.mapKpa === 'number' && Number.isFinite(params.mapKpa)) {
+      this.config.mapKpa = Math.max(10, Math.min(350, params.mapKpa));
+    }
+    if (typeof params.throttlePct === 'number' && Number.isFinite(params.throttlePct)) {
+      this.config.throttlePct = Math.max(0, Math.min(100, params.throttlePct));
+    }
+    if (Array.isArray(params.activeDtcCodes)) {
+      const encoded: Array<[number, number]> = [];
+      for (const code of params.activeDtcCodes) {
+        const pair = encodeDtcCodeToHexPair(code);
+        if (pair) encoded.push(pair);
+      }
+      this.config.storedDtcs = encoded;
+      this.config.pendingDtcs = encoded.slice(0, 2);
+      this.config.tcmStoredDtcs = [];
+    }
   }
 
   public onData(listener: (chunk: string) => void): () => void {

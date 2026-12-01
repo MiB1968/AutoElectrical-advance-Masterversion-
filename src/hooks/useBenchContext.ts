@@ -126,7 +126,8 @@ export function useBenchContext(input: UseBenchContextInput, lang: BilingualLang
     const nextTelemetry = buildBenchTelemetry(input);
 
     // Diagnostic debugging log: verify live data flow from circuitSolution into BenchTelemetry
-    if (typeof console !== 'undefined' && console.debug) {
+    const isDevMode = Boolean((import.meta as unknown as { env?: { DEV?: boolean } })?.env?.DEV);
+    if (isDevMode && typeof console !== 'undefined' && console.debug) {
       console.debug('[useBenchContext] Reconciled live circuitSolution into BenchTelemetry:', {
         solverStatus: nextTelemetry.solverStatus,
         psu: {

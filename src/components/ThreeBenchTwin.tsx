@@ -970,13 +970,13 @@ const ThreeBenchTwinComponent: React.FC<ThreeBenchTwinProps> = ({
                   >
                     <span className="text-[8.5px] uppercase text-slate-400">FIRING 1-3-4-2</span>
                     <div className="text-xs font-bold tabular-nums text-emerald-300">
-                      {emsState.cylinders[0]?.injectorDutyPercent ?? 0}% INJ
+                      {displayedEmsState.cylinders[0]?.injectorDutyPercent ?? 0}% INJ
                     </div>
                     <div className="text-[9.5px] tabular-nums text-amber-300 font-semibold">
-                      {emsState.vrefVoltageV.toFixed(2)}V VREF
+                      {displayedEmsState.vrefVoltageV.toFixed(2)}V VREF
                     </div>
                     <div className="text-[8.5px] tabular-nums text-slate-300">
-                      {emsState.ectTempC}°C ECT
+                      {displayedEmsState.ectTempC}°C ECT
                     </div>
                   </div>
                 )}

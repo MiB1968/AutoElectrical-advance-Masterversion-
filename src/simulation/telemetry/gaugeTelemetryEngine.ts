@@ -73,10 +73,16 @@ export function evaluateGaugeTelemetry(
   const sgndFault = faults.find((f) => f.pinId === 'ecu-pin-6');
   const kl30Fault = faults.find((f) => f.pinId === 'ecu-pin-3');
 
-  const mapWireCut = wires.some((w) => w.id === 'wire-6' && w.isCut);
-  const ectWireCut = wires.some((w) => w.id === 'wire-7' && w.isCut);
-  const vrefWireCut = wires.some((w) => w.id === 'wire-4' && w.isCut);
-  const kl30WireCut = wires.some((w) => w.id === 'wire-1' && w.isCut);
+  const mapWireCut = wires.some(
+    (w) => (w.id === 'wire-4' || w.id === 'wire-5' || w.id === 'wire-6') && w.isCut
+  );
+  const ectWireCut = wires.some(
+    (w) => (w.id === 'wire-7' || w.id === 'wire-8') && w.isCut
+  );
+  const vrefWireCut = false; // Sensor-specific 5V VREF branches (wire-1 TPS, wire-4 MAP) are checked per-sensor
+  const kl30WireCut = wires.some(
+    (w) => (w.sourcePinId === 'ecu-pin-3' || w.targetPinId === 'ecu-pin-3') && w.isCut
+  );
 
   let statusCode: InstrumentStatusCode;
   let statusLabel: string;

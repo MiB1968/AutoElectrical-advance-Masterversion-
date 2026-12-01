@@ -219,7 +219,7 @@ const VERIFIED_3D_BENCH_GUIDE_CATALOG: readonly TwinGuideComponentSpec[] = [
   },
   {
     id: 'guide-ckp',
-    pinId: 'ecu-pin-15',
+    pinId: 'ecu-pin-6',
     name: 'Crankshaft Position Sensor (CKP 60-2 VR / Hall)',
     category: 'SENSOR',
     functionSummary:

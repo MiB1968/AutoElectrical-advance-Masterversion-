@@ -94,6 +94,28 @@ export function createScraperPluginRouter(): express.Router {
   const standardJson = express.json({ limit: '512kb' });
   const bulkJson = express.json({ limit: '2mb' });
 
+  // Sliding-window rate limit (12 requests / 60s per actor) on scraper AI & outbound batch routes
+  const scraperAiWindowMs = 60_000;
+  const scraperAiMaxPerWindow = 12;
+  const scraperAiHits = new Map<string, number[]>();
+  const scraperAiRateGuard: express.RequestHandler = (req: AuthenticatedRequest, res, next) => {
+    const actorKey = req.authUser?.uid || req.trialAccess?.trialId || req.ip || 'anonymous';
+    const nowMs = Date.now();
+    const recent = (scraperAiHits.get(actorKey) || []).filter((ts) => nowMs - ts < scraperAiWindowMs);
+    if (recent.length >= scraperAiMaxPerWindow) {
+      scraperAiHits.set(actorKey, recent);
+      const retryAfterSec = Math.max(1, Math.ceil((scraperAiWindowMs - (nowMs - recent[0])) / 1000));
+      res.setHeader('Retry-After', String(retryAfterSec));
+      return res.status(429).json({
+        error: `Scraper AI rate limit reached. Retry in ${retryAfterSec}s.`,
+        code: 'SCRAPER_RATE_LIMITED',
+      });
+    }
+    recent.push(nowMs);
+    scraperAiHits.set(actorKey, recent);
+    return next();
+  };
+
   // 1. Overview & Live Metrics
   router.get('/overview', requireAuthOrTrialSession, (_req, res) => {
     res.json({
@@ -156,6 +178,11 @@ export function createScraperPluginRouter(): express.Router {
       typeof req.body?.sourceName === 'string' ? req.body.sourceName.trim().slice(0, 120) : null;
 
     if (useAiExtraction) {
+      let allowed = true;
+      scraperAiRateGuard(req, res, () => {
+        allowed = true;
+      });
+      if (res.headersSent || !allowed) return;
       try {
         const { candidates, tokenUsage } = await extractManualContentWithAiMetered({
           rawContent: rawContent.slice(0, 200_000),
@@ -209,7 +236,7 @@ export function createScraperPluginRouter(): express.Router {
     res.json({ status: 'SUCCESS', jobs: listScrapeJobs(), offlineMode: getOfflineMode() });
   });
 
-  router.post('/offline-mode', requireAuthOrTrialSession, standardJson, (req, res) => {
+  router.post('/offline-mode', requirePinOrFirebaseAdmin, standardJson, (req, res) => {
     const enabled = Boolean(req.body?.enabled);
     const offlineMode = setOfflineMode(enabled);
     res.json({ status: 'SUCCESS', offlineMode, overview: getScraperOverviewStats() });
@@ -316,7 +343,7 @@ export function createScraperPluginRouter(): express.Router {
     });
   });
 
-  router.post('/jobs/run-queued', requireAuthOrTrialSession, async (_req, res) => {
+  router.post('/jobs/run-queued', requireAuthOrTrialSession, scraperAiRateGuard, async (_req, res) => {
     if (getOfflineMode()) {
       return res.status(409).json({
         error: 'Offline Queue Mode is active. Turn off Offline Queue Mode to run queued URLs.',
@@ -357,7 +384,7 @@ export function createScraperPluginRouter(): express.Router {
     }
   });
 
-  router.delete('/jobs/:jobId', requireAuthOrTrialSession, (req, res) => {
+  router.delete('/jobs/:jobId', requirePinOrFirebaseAdmin, (req, res) => {
     const deleted = deleteScrapeJobById(String(req.params.jobId));
     if (!deleted) {
       return res.status(404).json({ error: 'Scrape job not found.' });
@@ -405,7 +432,7 @@ export function createScraperPluginRouter(): express.Router {
     }
   });
 
-  router.post('/auto-search', requireAuthOrTrialSession, standardJson, async (req, res) => {
+  router.post('/auto-search', requireAuthOrTrialSession, scraperAiRateGuard, standardJson, async (req, res) => {
     const query = typeof req.body?.query === 'string' ? req.body.query.trim() : '';
     if (query.length < 3) {
       return res.status(400).json({ error: 'Enter at least 3 characters for automated web search.' });
@@ -525,7 +552,7 @@ export function createScraperPluginRouter(): express.Router {
     });
   });
 
-  router.post('/one-click-scrape', requireAuthOrTrialSession, standardJson, async (req, res) => {
+  router.post('/one-click-scrape', requireAuthOrTrialSession, scraperAiRateGuard, standardJson, async (req, res) => {
     if (getOfflineMode()) {
       return res.status(409).json({
         error:
@@ -639,7 +666,7 @@ export function createScraperPluginRouter(): express.Router {
     });
   });
 
-  router.post('/history/:runId/rescrape', requireAuthOrTrialSession, async (req, res) => {
+  router.post('/history/:runId/rescrape', requirePinOrFirebaseAdmin, scraperAiRateGuard, async (req, res) => {
     const runId = String(req.params.runId || '').trim();
     if (!SAFE_ID_REGEX.test(runId)) {
       return res.status(400).json({ error: 'Invalid history run identifier.' });

@@ -777,6 +777,34 @@ export class ObdDiagnosticController {
     });
     return saved.session;
   }
+
+  /**
+   * Synchronizes Virtual Bench MNA state back into the active simulated OBD-II ECU transport
+   * for closed-loop repair verification (has no effect on physical vehicle BLE/Serial hardware).
+   */
+  public syncBenchStateToSimulatedObd(params: {
+    supplyVoltageV?: number;
+    rpm?: number;
+    coolantTempC?: number;
+    mapKpa?: number;
+    throttlePct?: number;
+    activeDtcCodes?: string[];
+  }): boolean {
+    if (
+      !this.activeTransport ||
+      this.activeTransport.transportType !== 'DETERMINISTIC_SIMULATION_ADAPTER'
+    ) {
+      return false;
+    }
+    const simTransport = this.activeTransport as unknown as {
+      syncFromBenchState?: (p: typeof params) => void;
+    };
+    if (typeof simTransport.syncFromBenchState !== 'function') {
+      return false;
+    }
+    simTransport.syncFromBenchState(params);
+    return true;
+  }
 }
 
 export const sharedObdDiagnosticController = new ObdDiagnosticController();

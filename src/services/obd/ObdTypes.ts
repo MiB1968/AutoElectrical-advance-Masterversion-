@@ -90,6 +90,12 @@ export interface ObdAdapterProfile {
   connectionSuccessCount: number;
 }
 
+export interface ObdNegativeResponseInfo {
+  serviceIdHex: string;
+  nrcHex: string;
+  description: string;
+}
+
 export interface ObdEcuParsedFrame {
   ecuHeader: string;
   ecuRoleLabel: string;
@@ -98,6 +104,7 @@ export interface ObdEcuParsedFrame {
   dataBytes: number[];
   rawLine: string;
   isMultiframe: boolean;
+  negativeResponse?: ObdNegativeResponseInfo;
   timestamp: number;
 }
 
@@ -122,6 +129,7 @@ export interface Elm327CommandResult {
   cleanedLines: string[];
   statusToken: Elm327AdapterStatusToken;
   ecuFrames: ObdEcuParsedFrame[];
+  negativeResponses?: Array<ObdNegativeResponseInfo & { ecuHeader: string }>;
   latencyMs: number;
   timestamp: number;
 }

@@ -22,6 +22,7 @@ import {
   saveVerifiedKnowledgeEntry,
   searchLocalFirstKnowledge,
 } from './localKnowledgeDB';
+import { validateResponseNumbersAgainstEvidence } from './numericValidator';
 import {
   isLiveTelemetryQuery,
   lookupVoiceInteractionCache,
@@ -830,6 +831,22 @@ export async function queryAiDiagnosticRouter(params: {
           ? ' (auto-rerouted before quota)'
           : '';
 
+        const evidenceTexts: string[] = [];
+        if (benchContextText) evidenceTexts.push(benchContextText);
+        if (cacheOutcome.record?.rawAnswer) evidenceTexts.push(cacheOutcome.record.rawAnswer);
+        const numericAudit =
+          evidenceTexts.length > 0
+            ? validateResponseNumbersAgainstEvidence({
+                candidateText: res.reply,
+                evidenceTexts,
+                mode: 'FLAG',
+              })
+            : null;
+        const safetyWarningWithAudit =
+          numericAudit && !numericAudit.isClean
+            ? `${parsed.safetyWarning} (${numericAudit.unverifiedClaims.length} numeric claim(s) unverified against live bench telemetry — verify against OEM manual before probing.)`
+            : parsed.safetyWarning;
+
         const conversationalSummary =
           lang === 'TL'
             ? `Boss, batay sa verified online analysis (${effectiveTier.label}${rerouteNoteTL}): ${parsed.rootCause}`
@@ -848,7 +865,7 @@ export async function queryAiDiagnosticRouter(params: {
           cards: buildThreeRepairStepCards({
             lang,
             subject,
-            safetyWarning: parsed.safetyWarning,
+            safetyWarning: safetyWarningWithAudit,
             rootCause: parsed.rootCause,
             verificationAction: parsed.verificationAction,
             telemetry,

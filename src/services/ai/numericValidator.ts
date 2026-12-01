@@ -53,15 +53,22 @@ const NUMERIC_PATTERNS: readonly PatternSpec[] = [
   },
   {
     kind: 'RESISTANCE',
-    regex: /\b(\d+(?:\.\d+)?)\s*(?:kΩ|kohm|kohms|MΩ|mohm|Ω|ohms?|R)\b/gi,
+    regex: /\b(\d+(?:\.\d+)?)\s*(?:kΩ|kohm|kohms|MΩ|mohm|Ω|ohms?|R)(?![A-Za-z0-9_])/gi,
     normalize: (m) => {
       const val = parseFloat(m[1]);
-      const raw = m[0].toLowerCase();
-      const ohms = raw.includes('mΩ') || raw.includes('mohm')
+      const rawExact = m[0];
+      const raw = rawExact.toLowerCase();
+      // Preserve M vs m case so 10MΩ resolves to 10,000,000Ω rather than lowercasing to 'mω'
+      const isMega =
+        /MΩ|Mohm|MOHM/.test(rawExact) || (raw.includes('mohm') && !/mΩ/.test(rawExact));
+      const isMilli = !isMega && /mΩ/.test(rawExact);
+      const ohms = isMega
         ? val * 1_000_000
-        : raw.includes('k')
-          ? val * 1_000
-          : val;
+        : isMilli
+          ? val / 1_000
+          : raw.includes('k')
+            ? val * 1_000
+            : val;
       return `r:${Number(ohms.toFixed(3))}`;
     },
   },

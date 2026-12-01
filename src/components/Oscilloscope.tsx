@@ -805,13 +805,33 @@ export const Oscilloscope: React.FC<OscilloscopeProps> = ({
           p.injPinFault === 'SHORT_TO_VBAT' ||
           p.injPinFault === 'OPEN_CIRCUIT';
         const traceColor = injHardFault ? '#f05252' : '#4ade80';
+        const dtPixel = tVisibleSpanSec / Math.max(1, width);
         strokeFineBeam(traceColor, () => {
           for (let x = 0; x < width; x++) {
             const tPoint = tVisibleStartSec + (x / pxDenom) * tVisibleSpanSec;
-            const v =
-              p.isInjectorFiring && !injHardFault
-                ? SignalGenerator.getInjectorWaveform(tPoint, false, p.injMnaV, p.activeRpm)
-                : p.injMnaV;
+            let v: number;
+            if (!p.isInjectorFiring || injHardFault) {
+              v = p.injMnaV;
+            } else if (dtPixel > 0.00012) {
+              // Peak-detect sub-sampling so narrow 0.4ms inductive flyback spikes never alias out
+              v = SignalGenerator.getInjectorWaveform(tPoint, false, p.injMnaV, p.activeRpm);
+              let bestDist = Math.abs(v - p.injMnaV);
+              for (let s = 1; s < 12; s++) {
+                const cand = SignalGenerator.getInjectorWaveform(
+                  tPoint + (s / 12) * dtPixel,
+                  false,
+                  p.injMnaV,
+                  p.activeRpm
+                );
+                const d = Math.abs(cand - p.injMnaV);
+                if (d > bestDist) {
+                  bestDist = d;
+                  v = cand;
+                }
+              }
+            } else {
+              v = SignalGenerator.getInjectorWaveform(tPoint, false, p.injMnaV, p.activeRpm);
+            }
             const y = projectY(height - 30 - v * 2.6 * p.voltDiv);
             if (x === 0) ctx.moveTo(x, y);
             else ctx.lineTo(x, y);

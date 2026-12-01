@@ -130,9 +130,24 @@ const MODE_06_MONITOR_NAMES: Record<string, string> = {
   'A2': 'Misfire Cylinder 1 Data',
 };
 
+const MODE_06_UASID_UNITS: Record<number, string> = {
+  0x01: 'count',
+  0x02: '%',
+  0x04: 'rpm',
+  0x05: 'mV',
+  0x0a: 'mV (0.122/bit)',
+  0x0b: 'V',
+  0x10: 'ms',
+  0x11: 's',
+  0x16: 'kPa',
+  0x24: 'counts',
+  0x8a: 'mV (signed)',
+  0x90: 'ms (signed)',
+};
+
 /**
  * Decodes Mode 06 (On-Board Monitoring Test Results for Specific Monitored Systems).
- * Standard CAN Mode 06 response record format (7 bytes after Mode 0x46 + MID byte):
+ * Standard CAN Mode 06 response record format (8 bytes per monitor test record after Mode 0x46 + MID byte):
  * `[TID, UASID, ValueHi, ValueLo, MinHi, MinLo, MaxHi, MaxLo]`
  */
 export function decodeMode06Results(result: Elm327CommandResult | null): ObdMode06MonitorResult[] {
@@ -143,11 +158,21 @@ export function decodeMode06Results(result: Elm327CommandResult | null): ObdMode
     if (frame.modeHex !== '06' || !frame.pidHex) continue;
     const midHex = frame.pidHex;
     const b = frame.dataBytes;
-    if (b.length >= 8) {
-      const testIdHex = b[0].toString(16).toUpperCase().padStart(2, '0');
-      const measuredValue = (b[2] << 8) | b[3];
-      const minLimit = (b[4] << 8) | b[5];
-      const maxLimit = (b[6] << 8) | b[7];
+    for (let offset = 0; offset + 7 < b.length; offset += 8) {
+      const testIdByte = b[offset];
+      const uasid = b[offset + 1];
+      if (testIdByte === 0x00 && uasid === 0x00 && b[offset + 2] === 0x00 && b[offset + 3] === 0x00) {
+        continue;
+      }
+      const testIdHex = testIdByte.toString(16).toUpperCase().padStart(2, '0');
+      const isSigned = (uasid & 0x80) !== 0;
+      const toInt16 = (hi: number, lo: number) => {
+        const raw = (hi << 8) | lo;
+        return isSigned && raw >= 0x8000 ? raw - 0x10000 : raw;
+      };
+      const measuredValue = toInt16(b[offset + 2], b[offset + 3]);
+      const minLimit = toInt16(b[offset + 4], b[offset + 5]);
+      const maxLimit = toInt16(b[offset + 6], b[offset + 7]);
       const passed = measuredValue >= minLimit && measuredValue <= maxLimit;
 
       monitors.push({
@@ -157,7 +182,7 @@ export function decodeMode06Results(result: Elm327CommandResult | null): ObdMode
         measuredValue,
         minLimit,
         maxLimit,
-        unit: 'raw',
+        unit: MODE_06_UASID_UNITS[uasid] || `UASID 0x${uasid.toString(16).toUpperCase().padStart(2, '0')}`,
         passed,
         ecuHeader: frame.ecuHeader,
       });

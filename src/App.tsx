@@ -21,10 +21,18 @@ import {
   PowerSupplyState,
 } from './types/ecu';
 import { LabTopNav, LabTab, MobileBenchPane, RackFilter } from './components/LabTopNav';
-import { LabWorkspaceLayout } from './components/LabWorkspaceLayout';
+const LabWorkspaceLayout = lazyWithRetry(() =>
+  import('./components/LabWorkspaceLayout').then((m) => ({
+    default: m.LabWorkspaceLayout,
+  }))
+);
 import { LabStatusFooter } from './components/LabStatusFooter';
 import { AppErrorBoundary } from './components/AppErrorBoundary';
-import { VoiceMacroLibrary } from './components/VoiceMacroLibrary';
+const VoiceMacroLibrary = lazyWithRetry(() =>
+  import('./components/VoiceMacroLibrary').then((m) => ({
+    default: m.VoiceMacroLibrary,
+  }))
+);
 import { IntroductionPinLandingPage } from './components/IntroductionPinLandingPage';
 import { WelcomeBenchOverlay } from './components/WelcomeBenchOverlay';
 import { getOrCreateWorkstationDeviceId } from './services/licenseClientService';
@@ -88,25 +96,53 @@ import {
 } from './simulation/telemetry/telemetryTypes';
 import { useBenchContext } from './hooks/useBenchContext';
 import {
-  UnifiedAiAssistantDrawer,
   loadPersistedBilingualLang,
-  type UnifiedAiSubTab,
-} from './components/ai/UnifiedAiAssistantDrawer';
+} from './components/ai/AiWorkbenchControlBar';
+import type { UnifiedAiSubTab } from './components/ai/UnifiedAiAssistantDrawer';
+const UnifiedAiAssistantDrawer = lazyWithRetry(() =>
+  import('./components/ai/UnifiedAiAssistantDrawer').then((m) => ({
+    default: m.UnifiedAiAssistantDrawer,
+  }))
+);
 import { FloatingVoiceKnowledgeFab } from './components/ai/FloatingVoiceKnowledgeFab';
-import { LocalAiSetupModal } from './components/ai/LocalAiSetupModal';
+const LocalAiSetupModal = lazyWithRetry(() =>
+  import('./components/ai/LocalAiSetupModal').then((m) => ({
+    default: m.LocalAiSetupModal,
+  }))
+);
 import {
   subscribeLocalAiModalRequests,
   type LocalAiSetupModalMode,
   type LocalAiSetupModalTab,
 } from './services/ai/localWebLlmService';
-import { FloatingHelpDrawer } from './components/help/FloatingHelpDrawer';
-import { CurriculumSelectorDrawer } from './components/academy/CurriculumSelectorDrawer';
-import { InstructorVerifierView } from './components/academy/InstructorVerifierView';
+const FloatingHelpDrawer = lazyWithRetry(() =>
+  import('./components/help/FloatingHelpDrawer').then((m) => ({
+    default: m.FloatingHelpDrawer,
+  }))
+);
+const CurriculumSelectorDrawer = lazyWithRetry(() =>
+  import('./components/academy/CurriculumSelectorDrawer').then((m) => ({
+    default: m.CurriculumSelectorDrawer,
+  }))
+);
+const InstructorVerifierView = lazyWithRetry(() =>
+  import('./components/academy/InstructorVerifierView').then((m) => ({
+    default: m.InstructorVerifierView,
+  }))
+);
 import { BenchLaboratoryStatusBar } from './components/BenchLaboratoryStatusBar';
 import { resolveDynamicVehicleEcuConfiguration } from './services/vehicleConfigEngine';
 import { resolveAcademyPermissionsClientFallback } from './services/academyRbacService';
-import { SubscriptionPricingModal } from './components/billing/SubscriptionPricingModal';
-import { AdminPinManagerModal } from './components/billing/AdminPinManagerModal';
+const SubscriptionPricingModal = lazyWithRetry(() =>
+  import('./components/billing/SubscriptionPricingModal').then((m) => ({
+    default: m.SubscriptionPricingModal,
+  }))
+);
+const AdminPinManagerModal = lazyWithRetry(() =>
+  import('./components/billing/AdminPinManagerModal').then((m) => ({
+    default: m.AdminPinManagerModal,
+  }))
+);
 import type { LabModule } from './data/academy/universityCurriculum';
 import type { BilingualLang } from './types/aiAssistant';
 import type { BenchVoiceSimulationAction } from './simulation/telemetry/efiHarnessStandard';
@@ -856,14 +892,59 @@ function AuthorizedBenchLabWorkspace({
         rules: logicCheckRules,
         pins,
         nodeVoltages: circuitSolution.nodeVoltages,
+        validatedNodeVoltages: circuitSolution.validatedNodeVoltages,
         powerSupply,
         wires,
         faults,
         components,
         isArmed: isLogicCheckArmed,
       }),
-    [logicCheckRules, pins, circuitSolution.nodeVoltages, powerSupply, wires, faults, components, isLogicCheckArmed]
+    [
+      logicCheckRules,
+      pins,
+      circuitSolution.nodeVoltages,
+      circuitSolution.validatedNodeVoltages,
+      powerSupply,
+      wires,
+      faults,
+      components,
+      isLogicCheckArmed,
+    ]
   );
+
+  // Closed-loop Virtual Bench -> Simulated OBD-II ECU synchronization
+  useEffect(() => {
+    const tpsComp = components.find((c) => c.id === 'comp-tps');
+    const mapComp = components.find((c) => c.id === 'comp-map');
+    const ectComp = components.find((c) => c.id === 'comp-ect');
+    const supplyVoltageV = powerSupply.isOutputEnabled
+      ? (circuitSolution.nodeVoltages['ecu-pin-3'] ?? powerSupply.voltageSetting)
+      : 0;
+    const activeDtcCodes = circuitSolution.activeDTCs.map((d) => d.code);
+    void import('./services/obd/ObdDiagnosticController')
+      .then(({ sharedObdDiagnosticController }) => {
+        sharedObdDiagnosticController.syncBenchStateToSimulatedObd({
+          supplyVoltageV,
+          rpm: rpmEmulator.isActive && !rpmEmulator.ckpSignalLost ? rpmEmulator.rpm : 0,
+          throttlePct: Number(tpsComp?.state?.throttleAnglePercent ?? 20),
+          mapKpa: Number(mapComp?.state?.pressureKpa ?? 42),
+          coolantTempC: Number(ectComp?.state?.tempCelsius ?? 85),
+          activeDtcCodes,
+        });
+      })
+      .catch(() => {
+        // Non-fatal in environments without OBD module loaded
+      });
+  }, [
+    circuitSolution.nodeVoltages,
+    circuitSolution.activeDTCs,
+    components,
+    powerSupply.isOutputEnabled,
+    powerSupply.voltageSetting,
+    rpmEmulator.isActive,
+    rpmEmulator.ckpSignalLost,
+    rpmEmulator.rpm,
+  ]);
 
   const circuitAnomalySnapshot = useMemo(
     () =>
@@ -1869,8 +1950,15 @@ function AuthorizedBenchLabWorkspace({
         </div>
       )}
 
-      <LabWorkspaceLayout
-        activeTab={activeTab}
+      <Suspense
+        fallback={
+          <div className="min-h-[60vh] flex items-center justify-center font-mono text-xs text-[#C5D0E0]">
+            Initializing RAMTi Remastered Workbench...
+          </div>
+        }
+      >
+        <LabWorkspaceLayout
+          activeTab={activeTab}
         onNavigateTab={setActiveTab}
         knowledgeSection={knowledgeSection}
         knowledgeSectionNonce={knowledgeSectionNonce}
@@ -1985,6 +2073,7 @@ function AuthorizedBenchLabWorkspace({
         twinSyncMode={twinSyncMode}
         onToggleTwinSyncMode={handleToggleTwinSyncMode}
       />
+      </Suspense>
 
       <LabStatusFooter
         activeTab={activeTab}
@@ -2326,38 +2415,42 @@ function AuthorizedBenchLabWorkspace({
       )}
 
       {/* Voice Macro Library & Live Bench Action Recorder */}
-      <AppErrorBoundary
-        variant="modal"
-        label="Voice Macro Library"
-        resetKey={`voice-macro-lib-${showVoiceMacroLibrary}`}
-        onClose={() => setShowVoiceMacroLibrary(false)}
-      >
-        <VoiceMacroLibrary
-          isOpen={showVoiceMacroLibrary}
-          onOpen={() => setShowVoiceMacroLibrary(true)}
+      {showVoiceMacroLibrary && (
+        <AppErrorBoundary
+          variant="modal"
+          label="Voice Macro Library"
+          resetKey={`voice-macro-lib-${showVoiceMacroLibrary}`}
           onClose={() => setShowVoiceMacroLibrary(false)}
-          pins={pins}
-          powerSupply={powerSupply}
-          onChangePowerSupply={handlePowerSupplyChange}
-          multimeter={multimeter}
-          onChangeMultimeter={setMultimeter}
-          manualRangeLabel={manualRangeLabel}
-          onSetManualRangeLabel={setManualRangeLabel}
-          faults={faults}
-          onAddFault={handleAddFault}
-          onRemoveFault={handleRemoveFault}
-          onClearAllFaults={handleClearAllFaults}
-          wires={wires}
-          onAddWire={handleAddWire}
-          onToggleCutWire={handleToggleCutWire}
-          onDeleteWire={handleDeleteWire}
-          rpmEmulator={rpmEmulator}
-          onChangeRpmEmulator={handleRpmEmulatorChange}
-          onAttachProbe={handleAttachProbe}
-          onResetLab={handleResetLab}
-          onNavigateTab={setActiveTab}
-        />
-      </AppErrorBoundary>
+        >
+          <Suspense fallback={null}>
+            <VoiceMacroLibrary
+              isOpen={showVoiceMacroLibrary}
+              onOpen={() => setShowVoiceMacroLibrary(true)}
+              onClose={() => setShowVoiceMacroLibrary(false)}
+              pins={pins}
+              powerSupply={powerSupply}
+              onChangePowerSupply={handlePowerSupplyChange}
+              multimeter={multimeter}
+              onChangeMultimeter={setMultimeter}
+              manualRangeLabel={manualRangeLabel}
+              onSetManualRangeLabel={setManualRangeLabel}
+              faults={faults}
+              onAddFault={handleAddFault}
+              onRemoveFault={handleRemoveFault}
+              onClearAllFaults={handleClearAllFaults}
+              wires={wires}
+              onAddWire={handleAddWire}
+              onToggleCutWire={handleToggleCutWire}
+              onDeleteWire={handleDeleteWire}
+              rpmEmulator={rpmEmulator}
+              onChangeRpmEmulator={handleRpmEmulatorChange}
+              onAttachProbe={handleAttachProbe}
+              onResetLab={handleResetLab}
+              onNavigateTab={setActiveTab}
+            />
+          </Suspense>
+        </AppErrorBoundary>
+      )}
 
       {/* Bulk ECU Pin Electrical Continuity & Batch Diagnostic Modal */}
       {showBatchPinModal && (
@@ -2403,86 +2496,112 @@ function AuthorizedBenchLabWorkspace({
         </AppErrorBoundary>
       )}
       {/* Controlled Help Drawer (opened from NavigationDrawer -> Gabay at Tulong) */}
-      <FloatingHelpDrawer
-        isOpen={showHelpDrawer}
-        onClose={() => setShowHelpDrawer(false)}
-        hideFab={true}
-        lang={bilingualLang}
-        onAskAssistant={handleOpenAiDiagnosticPanel}
-      />
+      {showHelpDrawer && (
+        <Suspense fallback={null}>
+          <FloatingHelpDrawer
+            isOpen={showHelpDrawer}
+            onClose={() => setShowHelpDrawer(false)}
+            hideFab={true}
+            lang={bilingualLang}
+            onAskAssistant={handleOpenAiDiagnosticPanel}
+          />
+        </Suspense>
+      )}
 
       {/* University Automotive Lab — 3-Tier Curriculum Matrix & Instructor QR/SHA-256 Verifier */}
-      <CurriculumSelectorDrawer
-        isOpen={showAcademyCurriculum}
-        onClose={() => setShowAcademyCurriculum(false)}
-        lang={bilingualLang}
-        activeModuleId={activeAcademyModuleId}
-        completedExerciseCodes={savedLogs
-          .map((l) => l.title.match(/\bLAB-\d{2}\b/i)?.[0] || '')
-          .filter(Boolean)}
-        onStartLabExercise={handleStartAcademyExercise}
-        onOpenInstructorVerifier={() => {
-          setShowAcademyCurriculum(false);
-          setShowInstructorVerifier(true);
-        }}
-        onOpenProtectedRepairGuides={() => setActiveTab('REPAIR_GUIDE')}
-        onOpenAdminUserManager={() => setShowLicenseModal(true)}
-      />
+      {showAcademyCurriculum && (
+        <Suspense fallback={null}>
+          <CurriculumSelectorDrawer
+            isOpen={showAcademyCurriculum}
+            onClose={() => setShowAcademyCurriculum(false)}
+            lang={bilingualLang}
+            activeModuleId={activeAcademyModuleId}
+            completedExerciseCodes={savedLogs
+              .map((l) => l.title.match(/\bLAB-\d{2}\b/i)?.[0] || '')
+              .filter(Boolean)}
+            onStartLabExercise={handleStartAcademyExercise}
+            onOpenInstructorVerifier={() => {
+              setShowAcademyCurriculum(false);
+              setShowInstructorVerifier(true);
+            }}
+            onOpenProtectedRepairGuides={() => setActiveTab('REPAIR_GUIDE')}
+            onOpenAdminUserManager={() => setShowLicenseModal(true)}
+          />
+        </Suspense>
+      )}
 
-      <InstructorVerifierView
-        isOpen={showInstructorVerifier}
-        onClose={() => setShowInstructorVerifier(false)}
-        lang={bilingualLang}
-      />
+      {showInstructorVerifier && (
+        <Suspense fallback={null}>
+          <InstructorVerifierView
+            isOpen={showInstructorVerifier}
+            onClose={() => setShowInstructorVerifier(false)}
+            lang={bilingualLang}
+          />
+        </Suspense>
+      )}
 
       {/* Offline E-Wallet QR Subscription & Master Admin Offline PIN / QR Manager */}
-      <SubscriptionPricingModal
-        isOpen={showSubscriptionModal}
-        onClose={() => setShowSubscriptionModal(false)}
-        lang={bilingualLang}
-      />
+      {showSubscriptionModal && (
+        <Suspense fallback={null}>
+          <SubscriptionPricingModal
+            isOpen={showSubscriptionModal}
+            onClose={() => setShowSubscriptionModal(false)}
+            lang={bilingualLang}
+          />
+        </Suspense>
+      )}
 
-      <AdminPinManagerModal
-        isOpen={showAdminBillingModal}
-        onClose={() => setShowAdminBillingModal(false)}
-      />
+      {showAdminBillingModal && (
+        <Suspense fallback={null}>
+          <AdminPinManagerModal
+            isOpen={showAdminBillingModal}
+            onClose={() => setShowAdminBillingModal(false)}
+          />
+        </Suspense>
+      )}
 
       {/* Unified AI Assistant Drawer (Voice Coach · Diagnostic Assistant · Knowledge DB) */}
-      <UnifiedAiAssistantDrawer
-        isOpen={showUnifiedAiDrawer}
-        onClose={handleCloseUnifiedAiDrawer}
-        activeSubTab={unifiedAiSubTab}
-        onChangeSubTab={setUnifiedAiSubTab}
-        lang={bilingualLang}
-        onChangeLang={setBilingualLang}
-        telemetry={liveAiBenchContext.telemetry}
-        benchSummaryText={liveAiBenchContext.summaryText}
-        quickFillPrompt={liveAiBenchContext.quickFillPrompt}
-        activeModuleId={activeAcademyModuleId}
-        activeTab={activeTab}
-        vehicleContextLabel={`${resolveDynamicVehicleEcuConfiguration(selectedBrandKey, selectedModelName, selectedEcuProfileId).manufacturer} ${selectedModelName}`}
-        ecuContextLabel={resolveDynamicVehicleEcuConfiguration(selectedBrandKey, selectedModelName, selectedEcuProfileId).ecuFamily}
-        pins={pins}
-        nodeVoltages={circuitSolution.nodeVoltages}
-        incomingVoiceCommand={handsFreeIncomingCommand}
-        onConsumedIncomingVoiceCommand={handleConsumedIncomingVoiceCommand}
-        incomingDiagnosticTranscript={aiVoiceTranscript}
-        onConsumedDiagnosticTranscript={handleConsumedDiagnosticTranscript}
-        onNavigateTab={setActiveTab}
-        onOpenModal={handleHandsFreeModalAction}
-        onVoiceTranscript={handleTopBarVoiceTranscript}
-        onBenchVoiceAction={handleBenchVoiceAction}
-      />
+      <Suspense fallback={null}>
+        <UnifiedAiAssistantDrawer
+          isOpen={showUnifiedAiDrawer}
+          onClose={handleCloseUnifiedAiDrawer}
+          activeSubTab={unifiedAiSubTab}
+          onChangeSubTab={setUnifiedAiSubTab}
+          lang={bilingualLang}
+          onChangeLang={setBilingualLang}
+          telemetry={liveAiBenchContext.telemetry}
+          benchSummaryText={liveAiBenchContext.summaryText}
+          quickFillPrompt={liveAiBenchContext.quickFillPrompt}
+          activeModuleId={activeAcademyModuleId}
+          activeTab={activeTab}
+          vehicleContextLabel={`${resolveDynamicVehicleEcuConfiguration(selectedBrandKey, selectedModelName, selectedEcuProfileId).manufacturer} ${selectedModelName}`}
+          ecuContextLabel={resolveDynamicVehicleEcuConfiguration(selectedBrandKey, selectedModelName, selectedEcuProfileId).ecuFamily}
+          pins={pins}
+          nodeVoltages={circuitSolution.nodeVoltages}
+          incomingVoiceCommand={handsFreeIncomingCommand}
+          onConsumedIncomingVoiceCommand={handleConsumedIncomingVoiceCommand}
+          incomingDiagnosticTranscript={aiVoiceTranscript}
+          onConsumedDiagnosticTranscript={handleConsumedDiagnosticTranscript}
+          onNavigateTab={setActiveTab}
+          onOpenModal={handleHandsFreeModalAction}
+          onVoiceTranscript={handleTopBarVoiceTranscript}
+          onBenchVoiceAction={handleBenchVoiceAction}
+        />
+      </Suspense>
 
       {/* Bilingual First-Time Local Llama / WebLLM Setup & Model Cache Manager Modal */}
-      <LocalAiSetupModal
-        isOpen={localAiModalState.isOpen}
-        mode={localAiModalState.mode}
-        initialTab={localAiModalState.initialTab}
-        lang={bilingualLang}
-        onChangeLang={setBilingualLang}
-        onClose={() => setLocalAiModalState((prev) => ({ ...prev, isOpen: false }))}
-      />
+      {localAiModalState.isOpen && (
+        <Suspense fallback={null}>
+          <LocalAiSetupModal
+            isOpen={localAiModalState.isOpen}
+            mode={localAiModalState.mode}
+            initialTab={localAiModalState.initialTab}
+            lang={bilingualLang}
+            onChangeLang={setBilingualLang}
+            onClose={() => setLocalAiModalState((prev) => ({ ...prev, isOpen: false }))}
+          />
+        </Suspense>
+      )}
 
       {/* Post-Verification Two-Phase Welcome & Creator Credentials Overlay */}
       <WelcomeBenchOverlay

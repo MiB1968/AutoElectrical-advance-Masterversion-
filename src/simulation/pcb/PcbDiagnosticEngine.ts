@@ -13,6 +13,7 @@ import {
 import { InjectedFault, PowerSupplyState } from '../../types/ecu';
 import { clampBbox, clampCoord, getBoxCenter } from '../../utils/pcbLocalVision';
 import type { EcuBrandProfile } from '../../components/ecuPinoutData';
+import { CircuitNetwork } from '../electrical/CircuitNetwork';
 
 export interface TracePoint {
   x: number;
@@ -665,7 +666,20 @@ export function measureDualProbePcb(params: {
         };
       }
       if (cat.includes('DIODE')) {
-        const forward = (probeA.pinNumber ?? 1) < (probeB.pinNumber ?? 2);
+        const pinMetaA = comp.pinSpecs?.find((p) => p.pinNumber === probeA.pinNumber);
+        const pinMetaB = comp.pinSpecs?.find((p) => p.pinNumber === probeB.pinNumber);
+        const descA = `${probeA.label || ''} ${pinMetaA?.pinName || ''} ${pinMetaA?.notes || ''}`.toUpperCase();
+        const descB = `${probeB.label || ''} ${pinMetaB?.pinName || ''} ${pinMetaB?.notes || ''}`.toUpperCase();
+        const aIsAnode = /\b(ANODE|A)\b/.test(descA);
+        const aIsCathode = /\b(CATHODE|K)\b/.test(descA);
+        const bIsAnode = /\b(ANODE|A)\b/.test(descB);
+        const bIsCathode = /\b(CATHODE|K)\b/.test(descB);
+        const forward =
+          aIsAnode && bIsCathode
+            ? true
+            : aIsCathode && bIsAnode
+              ? false
+              : (probeA.pinNumber ?? 1) < (probeB.pinNumber ?? 2);
         return {
           probeA,
           probeB,
@@ -752,6 +766,64 @@ export function measureDualProbePcb(params: {
           ? 'Measured ~120Ω indicates one 120Ω bus terminator is open-circuit; healthy dual-terminated bus reads ~60Ω.'
           : 'Healthy dual-terminated ISO 11898 CAN bus resistance (~60Ω across R1+R2 // remote 120Ω).',
     };
+  }
+
+  // Netlist-driven MNA equivalent resistance sweep across multi-component PCB paths
+  const parsePassiveOhms = (comp: ImageAnalysisComponent): number | null => {
+    const raw = `${comp.marking || ''} ${comp.decodedValue || ''}`.trim();
+    const rCodeMatch = /\b(\d+)R(\d+)\b/i.exec(raw);
+    if (rCodeMatch) {
+      const val = Number(`${rCodeMatch[1]}.${rCodeMatch[2]}`);
+      return Number.isFinite(val) && val > 0 ? val : null;
+    }
+    const unitMatch = /(\d+(?:\.\d+)?)\s*(kΩ|kohm|MΩ|mohm|Ω|ohm)/i.exec(raw);
+    if (unitMatch) {
+      const n = Number(unitMatch[1]);
+      if (!Number.isFinite(n) || n <= 0) return null;
+      const u = unitMatch[2];
+      if (/MΩ/.test(u) || /Mohm/.test(u)) return n * 1_000_000;
+      if (/k/i.test(u)) return n * 1_000;
+      return n;
+    }
+    return null;
+  };
+
+  if (probeA.netId && probeB.netId && probeA.netId !== 'NET_UNASSIGNED' && probeB.netId !== 'NET_UNASSIGNED') {
+    const pcbNet = new CircuitNetwork();
+    let stampedBranches = 0;
+    for (const comp of components) {
+      const cat = comp.category.toUpperCase();
+      if (!cat.includes('RESISTOR') && !cat.includes('SHUNT') && !cat.includes('FUSE')) continue;
+      const pinNets = (comp.pinSpecs || [])
+        .map((ps) => ps.connectedNetId)
+        .filter((nid): nid is string => Boolean(nid && nid !== 'NET_UNASSIGNED'));
+      if (pinNets.length >= 2 && pinNets[0] !== pinNets[1]) {
+        const ohms = cat.includes('FUSE') ? 0.03 : parsePassiveOhms(comp);
+        if (ohms !== null) {
+          pcbNet.addResistor(`pcb-passive-${comp.refDes}`, pinNets[0], pinNets[1], ohms);
+          stampedBranches += 1;
+        }
+      }
+    }
+    if (stampedBranches > 0) {
+      const solvedOhms = pcbNet.calculateEquivalentResistance(probeA.netId, probeB.netId);
+      if (Number.isFinite(solvedOhms) && solvedOhms < 1e7) {
+        return {
+          probeA,
+          probeB,
+          voltageA,
+          voltageB,
+          differentialVoltage,
+          sameNet: false,
+          continuityStatus: solvedOhms <= 2.0 ? 'CONTINUOUS' : 'RESISTIVE',
+          continuityLabel: `${solvedOhms.toFixed(2)} Ω (Solved PCB Netlist)`,
+          estimatedOhms: Number(solvedOhms.toFixed(3)),
+          diodeDropVolts: null,
+          activeFaultNote: relevantFault ? `${relevantFault.pinId}: ${relevantFault.faultType}` : null,
+          guidance: `MNA netlist solver measured ${solvedOhms.toFixed(2)} Ω equivalent path between ${probeA.netId} and ${probeB.netId}.`,
+        };
+      }
+    }
   }
 
   return {
