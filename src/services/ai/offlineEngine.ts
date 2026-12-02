@@ -11,6 +11,7 @@ import type {
   VerifiedKnowledgeRecord,
 } from '../../types/aiAssistant';
 import { OfflineDiagnosticChatbot } from '../offlineChatbotEngine';
+import { subscribeAdaptiveKnowledgeMutations } from './adaptiveKnowledgeEngine';
 import { getAllVerifiedKnowledgeEntries } from './localKnowledgeDB';
 
 export const OFFLINE_CONFIDENCE_THRESHOLD = 0.7;
@@ -276,6 +277,12 @@ export const CURATED_VERIFIED_BENCH_ENTRIES: CuratedOfflineKnowledgeEntry[] = [
 ];
 
 let sharedOfflineIndex: OfflineDiagnosticChatbot | null = null;
+
+export function invalidateSharedOfflineIndex(): void {
+  sharedOfflineIndex = null;
+}
+
+subscribeAdaptiveKnowledgeMutations(invalidateSharedOfflineIndex);
 
 function getSharedOfflineIndex(): OfflineDiagnosticChatbot {
   if (!sharedOfflineIndex) {

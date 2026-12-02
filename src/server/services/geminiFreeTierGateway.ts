@@ -7,6 +7,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { GoogleGenAI } from '@google/genai';
 import { scrubSensitiveDataForCloud } from '../../services/ai/privacyFilter';
+import {
+  DEFAULT_FREE_TIER_MODEL_ALLOWLIST_CANDIDATES,
+  isProhibitedPaidModel,
+  resolvePrimaryGeminiApiKeyFromEnv,
+} from '../../shared/freeTierModelCatalog';
 import { loadConfiguredGeminiKeysFromEnv } from './quotaManager';
 
 /**
@@ -77,37 +82,9 @@ export interface GatewayUsageSnapshot {
   privacyRuleNotice: string;
 }
 
-/**
- * Hard-coded prohibition patterns for paid/non-free APIs and models (Section 4).
- * Admins CANNOT override this blocklist.
- */
-const PROHIBITED_PAID_MODEL_PATTERNS: readonly RegExp[] = [
-  /^(?:gpt-|o[1-9]|chatgpt-|dall-e|whisper|text-embedding)/i,
-  /^(?:claude-|anthropic)/i,
-  /^gemini-omni-1\.2-flash$/i,
-  /^gemini-nano-banana/i,
-  /^gemini-.*-pro(?:$|[-.])/i,
-  /^gemini-ultra/i,
-  /^(?:veo-|imagen-)/i,
-];
+export { isProhibitedPaidModel };
 
-/**
- * Candidate Gemini models that MAY be verified by an admin as free-tier eligible.
- * ALL default to `enabled: false` and `freeTierEligibilityVerified: false` on startup.
- */
-const DEFAULT_FREE_TIER_CANDIDATES: ReadonlyArray<{
-  modelId: string;
-  displayName: string;
-  rpmLimit: number;
-  rpdLimit: number;
-}> = [
-  { modelId: 'gemini-2.5-flash', displayName: 'Gemini 2.5 Flash (Free Tier)', rpmLimit: 10, rpdLimit: 250 },
-  { modelId: 'gemini-2.5-flash-lite', displayName: 'Gemini 2.5 Flash-Lite (Free Tier)', rpmLimit: 15, rpdLimit: 500 },
-  { modelId: 'gemini-3.5-flash-lite', displayName: 'Gemini 3.5 Flash-Lite (Free Tier)', rpmLimit: 15, rpdLimit: 500 },
-  { modelId: 'gemini-2.0-flash', displayName: 'Gemini 2.0 Flash (Free Tier)', rpmLimit: 10, rpdLimit: 250 },
-  { modelId: 'gemini-4-hydrogen', displayName: 'Gemini 4 Hydrogen (Free Tier)', rpmLimit: 8, rpdLimit: 200 },
-  { modelId: 'gemini-3.1-flash-lite', displayName: 'Gemini 3.1 Flash-Lite (Free Tier)', rpmLimit: 12, rpdLimit: 400 },
-];
+const DEFAULT_FREE_TIER_CANDIDATES = DEFAULT_FREE_TIER_MODEL_ALLOWLIST_CANDIDATES;
 
 export const CREDENTIAL_ROTATION_CHECKLIST: readonly string[] = [
   '1. Create a new restricted Gemini API key in Google AI Studio (billing disabled on project).',
@@ -122,12 +99,6 @@ export const CREDENTIAL_ROTATION_CHECKLIST: readonly string[] = [
 
 export const CLOUD_PRIVACY_RULE_NOTICE =
   'PRIVACY POLICY (Section 10): Free-tier Gemini inputs may be used by Google to improve its products. AutoElectric Lab Pro strips all user identifiers, personal data, emails, phone numbers, full VINs, and credentials before any cloud request and sends only minimal technical context.';
-
-export function isProhibitedPaidModel(modelId: string): boolean {
-  const clean = (modelId || '').trim().replace(/^models\//i, '');
-  if (!clean) return true;
-  return PROHIBITED_PAID_MODEL_PATTERNS.some((re) => re.test(clean));
-}
 
 function createInitialAllowlist(): Map<string, FreeTierAllowlistEntry> {
   const map = new Map<string, FreeTierAllowlistEntry>();
@@ -363,14 +334,7 @@ function pruneUsageWindows(nowMs: number): void {
  * Single primary server-side Gemini API key (never pools extra keys/projects for extra quota).
  */
 export function getSinglePrimaryGeminiApiKey(env: NodeJS.ProcessEnv = process.env): string | null {
-  const raw =
-    env.GEMINI_API_KEY?.trim() ||
-    env.GEMEMINI_API_KEY?.trim() ||
-    env.GEMINIAPI_KEY?.trim();
-  if (!raw || raw.length < 12 || /YOUR_|MY_GEMINI|PLACEHOLDER/i.test(raw)) {
-    return null;
-  }
-  return raw;
+  return resolvePrimaryGeminiApiKeyFromEnv(env);
 }
 
 export function getMaskedKeyFingerprint(env: NodeJS.ProcessEnv = process.env): string {

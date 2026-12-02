@@ -98,6 +98,7 @@ interface DynamicMlcEngine {
 let activeEngine: DynamicMlcEngine | null = null;
 let loadedModelId: string | null = null;
 let activeStreamRequestId: string | null = null;
+let activeGenerateRequestId: string | null = null;
 const abortedRequestIds = new Set<string>();
 
 function postWorkerMessage(msg: WebLlmWorkerResponse): void {
@@ -215,7 +216,16 @@ async function handleGenerate(req: WebLlmWorkerGenerateRequest): Promise<void> {
     });
     return;
   }
+  if (activeStreamRequestId || activeGenerateRequestId) {
+    postWorkerMessage({
+      type: 'ERROR',
+      requestId: req.requestId,
+      error: 'Another local WebLLM generation request is already in progress.',
+    });
+    return;
+  }
 
+  activeGenerateRequestId = req.requestId;
   try {
     const completion = (await activeEngine.chat.completions.create({
       messages: [
@@ -241,6 +251,10 @@ async function handleGenerate(req: WebLlmWorkerGenerateRequest): Promise<void> {
       requestId: req.requestId,
       error: err instanceof Error ? err.message : String(err),
     });
+  } finally {
+    if (activeGenerateRequestId === req.requestId) {
+      activeGenerateRequestId = null;
+    }
   }
 }
 
@@ -250,6 +264,14 @@ async function handleGenerateStream(req: WebLlmWorkerGenerateStreamRequest): Pro
       type: 'ERROR',
       requestId: req.requestId,
       error: 'No local WebGPU model is loaded.',
+    });
+    return;
+  }
+  if (activeStreamRequestId || activeGenerateRequestId) {
+    postWorkerMessage({
+      type: 'ERROR',
+      requestId: req.requestId,
+      error: 'Another local WebLLM streaming request is already in progress.',
     });
     return;
   }

@@ -65,6 +65,7 @@ export interface MasterAdminPinPolicyStatus {
 }
 
 const validMasterAdminProofs = new WeakSet<MasterAdminProof>();
+const MAX_IP_FAILURE_BUCKETS = 2_000;
 const ipFailureBuckets = new Map<string, number[]>();
 let globalFailureTimestamps: number[] = [];
 
@@ -310,6 +311,21 @@ function recordFailedAttempt(ipKey: string, nowMs: number): void {
   const ipList = (ipFailureBuckets.get(ipKey) || []).filter((t) => t > ipWindowStart);
   ipList.push(nowMs);
   ipFailureBuckets.set(ipKey, ipList);
+  if (ipFailureBuckets.size > MAX_IP_FAILURE_BUCKETS) {
+    for (const [k, ts] of ipFailureBuckets.entries()) {
+      const active = ts.filter((t) => t > ipWindowStart);
+      if (active.length === 0) {
+        ipFailureBuckets.delete(k);
+      } else {
+        ipFailureBuckets.set(k, active);
+      }
+    }
+    while (ipFailureBuckets.size > MAX_IP_FAILURE_BUCKETS) {
+      const oldestKey = ipFailureBuckets.keys().next().value;
+      if (!oldestKey) break;
+      ipFailureBuckets.delete(oldestKey);
+    }
+  }
 }
 
 function mintMasterAdminProof(nowMs: number): MasterAdminProof {

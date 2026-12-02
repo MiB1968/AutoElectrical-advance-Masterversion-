@@ -533,6 +533,8 @@ export function resetTrialStoreForTests(): void {
   }
 }
 
+const MAX_TRIAL_ATTEMPT_BUCKETS = 2_000;
+
 function checkRateBucket(
   buckets: Map<string, number[]>,
   key: string,
@@ -558,6 +560,11 @@ function checkRateBucket(
       } else if (active.length !== times.length) {
         buckets.set(k, active);
       }
+    }
+    while (buckets.size > MAX_TRIAL_ATTEMPT_BUCKETS) {
+      const oldestKey = buckets.keys().next().value;
+      if (!oldestKey) break;
+      buckets.delete(oldestKey);
     }
   }
   return { allowed: true };

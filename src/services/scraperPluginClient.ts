@@ -537,6 +537,7 @@ export async function rescrapeScraperHistoryEntry(runId: string): Promise<{
 }> {
   return scraperRequest(`/history/${encodeURIComponent(runId)}/rescrape`, {
     method: 'POST',
+    adminOnly: true,
   });
 }
 

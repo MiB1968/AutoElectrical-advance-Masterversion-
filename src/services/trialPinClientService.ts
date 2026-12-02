@@ -191,11 +191,11 @@ export function setAdminPinToken(token: string | null): void {
 }
 
 export async function getClientBearerToken(forceRefresh = false): Promise<string | null> {
-  if (inMemoryTrialToken) {
-    return inMemoryTrialToken;
-  }
   if (inMemoryAdminToken) {
     return inMemoryAdminToken;
+  }
+  if (inMemoryTrialToken) {
+    return inMemoryTrialToken;
   }
   if (firebaseAuth?.currentUser) {
     try {

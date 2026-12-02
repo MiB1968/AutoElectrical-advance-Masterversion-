@@ -515,14 +515,15 @@ export async function runOneClickFreeTierAutoScraper(options?: {
   const tokenStages: TokenUsageBreakdown[] = [];
   const modelsTried: string[] = [];
 
-  // Advance cursors right away so repeated presses rotate cleanly even if a model cools down
-  advanceRotationState({
-    advanceModel: true,
-    advanceTarget: !overrideQ,
-  });
-
-  // 0. Pre-flight exact token count (non-billed)
+  // Stage 0. Pre-flight exact token count (non-billed) — cursor advances only once Stage 1 executes
   const firstRoute = stage1RoutePlan.candidates[0];
+  let stage1ModelUsed = firstRoute.model;
+  let stage1Text = '';
+  let searchQueriesExecuted: string[] = [activeTarget.query];
+  let discoveredSources: AutoSearchDiscoveredSource[] = [];
+  let stage1Error: Error | null = null;
+  const modelDefById = new Map(DESIGNATED_FREE_TIER_SCRAPER_MODELS.map((m) => [m.model, m]));
+
   const preStart = Date.now();
   let preflightTokens = estimateTokensDeterministic(searchPrompt);
   let preflightSource: 'gemini_count_tokens_api' | 'deterministic_bpe_estimate' =
@@ -550,16 +551,12 @@ export async function runOneClickFreeTierAutoScraper(options?: {
   );
 
   // Stage 1: Live Web Search Grounding with Free-Tier AI Rotation & Multi-Key Failover
-  let stage1ModelUsed = firstRoute.model;
-  let stage1Text = '';
-  let searchQueriesExecuted: string[] = [activeTarget.query];
-  let discoveredSources: AutoSearchDiscoveredSource[] = [];
-  let stage1Error: Error | null = null;
-  const modelDefById = new Map(DESIGNATED_FREE_TIER_SCRAPER_MODELS.map((m) => [m.model, m]));
-
-  for (let i = 0; i < stage1RoutePlan.candidates.length; i++) {
-    const route = stage1RoutePlan.candidates[i];
-    if (isProhibitedPaidModel(route.model)) continue;
+  let stage1Attempted = false;
+  try {
+    for (let i = 0; i < stage1RoutePlan.candidates.length; i++) {
+      const route = stage1RoutePlan.candidates[i];
+      if (isProhibitedPaidModel(route.model)) continue;
+      stage1Attempted = true;
     modelsTried.push(route.model);
     const stage1Start = Date.now();
     const controller = new AbortController();
@@ -651,6 +648,14 @@ export async function runOneClickFreeTierAutoScraper(options?: {
       }
     } finally {
       clearTimeout(timeoutHandle);
+    }
+  }
+  } finally {
+    if (stage1Attempted) {
+      advanceRotationState({
+        advanceModel: true,
+        advanceTarget: !overrideQ,
+      });
     }
   }
 

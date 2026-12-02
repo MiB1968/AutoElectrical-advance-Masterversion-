@@ -324,7 +324,61 @@ process.env.VECL_DATA_DIR = dir;
     'UnifiedAiAssistantDrawer must defer mounting until first activation'
   );
 
-  console.log('PASS Remastered Phase 0-5 + Audit Wave 1 & Wave 2 checks');
+  // --- Audit Wave 3A Security, Concurrency, WebLLM Error Phase & Inverted BM25 Checks ---
+  const { isPrivateOrReservedIp } = await import('../../server/scraperPlugin/scraperEngine');
+  assert.equal(isPrivateOrReservedIp('0:0:0:0:0:ffff:7f00:1'), true, 'Uncompressed IPv4-mapped loopback must be blocked');
+  assert.equal(isPrivateOrReservedIp('64:ff9b::127.0.0.1'), true, 'NAT64 loopback must be blocked');
+  assert.equal(isPrivateOrReservedIp('2001::1'), true, 'Teredo transition IPv6 must be blocked');
+  assert.equal(isPrivateOrReservedIp('2002:7f00:1::1'), true, '6to4 embedded loopback must be blocked');
+  assert.equal(isPrivateOrReservedIp('fec0::1'), true, 'Site-local IPv6 must be blocked');
+  assert.equal(isPrivateOrReservedIp('2606:4700:4700::1111'), false, 'Public Cloudflare IPv6 must remain permitted');
+
+  const { upsertOemRegistryEntry, deleteOemRegistryEntry, matchOemRegistryForUrl } = await import(
+    '../../server/scraperPlugin/scraperStore'
+  );
+  upsertOemRegistryEntry(
+    {
+      domain: 'test-oem-segment.example',
+      label: 'Test OEM Segment',
+      manufacturer_family: 'Test Family',
+      source_tier: 'oem_verified',
+      allowed_path_prefixes: ['/docs'],
+      enabled: true,
+    },
+    'test-suite'
+  );
+  try {
+    assert.equal(matchOemRegistryForUrl('https://test-oem-segment.example/docs/ecu').authorized, true);
+    assert.equal(
+      matchOemRegistryForUrl('https://test-oem-segment.example/docs-evil/phish').authorized,
+      false,
+      'Prefix /docs must not authorize /docs-evil segment smuggling'
+    );
+  } finally {
+    deleteOemRegistryEntry('test-oem-segment.example');
+  }
+
+  const { retrieveOfflineRagContext } = await import('../../services/ai/offlineRagRetriever');
+  const ragRes = retrieveOfflineRagContext({ query: 'Toyota CAN bus 60 ohms Pin 13 Pin 14', topK: 4 });
+  assert.ok(ragRes.matches.length > 0 && ragRes.indexedCount > 10, 'Inverted BM25 RAG index must retrieve OEM matches');
+
+  const localLlmMod = await import('../../services/ai/localWebLlmService');
+  localLlmMod.setLocalModelLoaderForTests(async () => ({
+    explain: async () => '',
+    unload: async () => {},
+  }));
+  localLlmMod.grantModelDownloadConsent('balanced-q4');
+  try {
+    const loadRes = await localLlmMod.loadLocalWebGpuModel('balanced-q4');
+    assert.equal(loadRes.ok, true);
+    const errRes = await localLlmMod.streamActiveLocalExplanation({ prompt: 'test empty error' });
+    assert.equal(errRes.ok, false);
+    assert.equal(localLlmMod.getLocalAiRuntimeStatus().lifecyclePhase, 'ERROR', 'ERROR lifecycle phase must survive stream failure');
+  } finally {
+    await localLlmMod.resetLocalAiServiceForTests();
+  }
+
+  console.log('PASS Remastered Phase 0-5 + Audit Wave 1, Wave 2 & Wave 3A checks');
 })().catch((e) => {
   console.error('FAIL', e);
   process.exit(1);

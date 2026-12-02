@@ -4,6 +4,10 @@
  */
 
 import type { ClassifiedUpstreamError } from './geminiErrorClassifier';
+import {
+  getFreeTierModelCandidateSpec,
+  resolvePrimaryGeminiApiKeyFromEnv,
+} from '../../shared/freeTierModelCatalog';
 
 export interface QuotaApiKeyConfig {
   id: string;
@@ -204,10 +208,7 @@ export function loadConfiguredGeminiKeysFromEnv(
   env: NodeJS.ProcessEnv = process.env
 ): QuotaApiKeyConfig[] {
   const rawEntries: Array<{ key: string; label: string }> = [];
-  const primary =
-    env.GEMINI_API_KEY?.trim() ||
-    env.GEMEMINI_API_KEY?.trim() ||
-    env.GEMINIAPI_KEY?.trim();
+  const primary = resolvePrimaryGeminiApiKeyFromEnv(env);
   if (primary) {
     rawEntries.push({ key: primary, label: 'Primary Key' });
   }
@@ -434,19 +435,19 @@ export class QuotaManager {
   private getEndpointConfig(endpointId: string): QuotaEndpointTierConfig {
     const found = this.endpoints.find((e) => e.id === endpointId || e.model === endpointId);
     if (found) return found;
-    const dynamicRpmLimit =
-      endpointId === 'gemini-2.5-flash-lite' || endpointId === 'gemini-3.5-flash-lite'
+    const spec = getFreeTierModelCandidateSpec(endpointId);
+    const dynamicRpmLimit = spec
+      ? spec.rpmLimit
+      : endpointId === 'gemini-3.5-flash-lite'
         ? 15
-        : endpointId === 'gemini-2.5-flash' || endpointId === 'gemini-3.5-flash'
-          ? 10
-          : 10;
+        : 10;
     return {
       id: endpointId,
       model: endpointId,
       endpoint: `generativelanguage.googleapis.com/v1beta/models/${endpointId}`,
       provider: 'gemini',
       rpmLimit: dynamicRpmLimit,
-      priority: 99,
+      priority: spec?.priority ?? 99,
     };
   }
 

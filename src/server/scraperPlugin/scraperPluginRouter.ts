@@ -20,6 +20,7 @@ import {
   requirePinOrFirebaseAdmin,
   resolveAdminActor,
 } from '../services/firebaseAuthMiddleware';
+import { requireActiveLicense } from '../services/licenseService';
 import {
   estimateAutoSearchTokens,
   extractManualContentWithAiMetered,
@@ -97,6 +98,7 @@ export function createScraperPluginRouter(): express.Router {
   // Sliding-window rate limit (12 requests / 60s per actor) on scraper AI & outbound batch routes
   const scraperAiWindowMs = 60_000;
   const scraperAiMaxPerWindow = 12;
+  const MAX_SCRAPER_AI_BUCKETS = 1_000;
   const scraperAiHits = new Map<string, number[]>();
   const scraperAiRateGuard: express.RequestHandler = (req: AuthenticatedRequest, res, next) => {
     const actorKey = req.authUser?.uid || req.trialAccess?.trialId || req.ip || 'anonymous';
@@ -113,6 +115,18 @@ export function createScraperPluginRouter(): express.Router {
     }
     recent.push(nowMs);
     scraperAiHits.set(actorKey, recent);
+    if (scraperAiHits.size > MAX_SCRAPER_AI_BUCKETS) {
+      for (const [k, ts] of scraperAiHits.entries()) {
+        const active = ts.filter((t) => nowMs - t < scraperAiWindowMs);
+        if (active.length === 0) scraperAiHits.delete(k);
+        else scraperAiHits.set(k, active);
+      }
+      while (scraperAiHits.size > MAX_SCRAPER_AI_BUCKETS) {
+        const oldestKey = scraperAiHits.keys().next().value;
+        if (!oldestKey) break;
+        scraperAiHits.delete(oldestKey);
+      }
+    }
     return next();
   };
 
@@ -138,7 +152,12 @@ export function createScraperPluginRouter(): express.Router {
     res.json({ status: 'SUCCESS', records });
   });
 
-  router.post('/records/extract-text', requireAuthOrTrialSession, bulkJson, async (req, res) => {
+  router.post(
+    '/records/extract-text',
+    requireAuthOrTrialSession,
+    requireActiveLicense,
+    bulkJson,
+    async (req, res) => {
     const rawContent = typeof req.body?.rawContent === 'string' ? req.body.rawContent.trim() : '';
     if (rawContent.length < 12) {
       return res.status(400).json({
@@ -242,7 +261,7 @@ export function createScraperPluginRouter(): express.Router {
     res.json({ status: 'SUCCESS', offlineMode, overview: getScraperOverviewStats() });
   });
 
-  router.post('/robots-check', requireAuthOrTrialSession, standardJson, async (req, res) => {
+  router.post('/robots-check', requireAuthOrTrialSession, requireActiveLicense, standardJson, async (req, res) => {
     const rawUrl = typeof req.body?.url === 'string' ? req.body.url.trim() : '';
     if (!rawUrl) {
       return res.status(400).json({ error: 'URL is required for robots.txt compliance check.' });
@@ -257,7 +276,7 @@ export function createScraperPluginRouter(): express.Router {
     }
   });
 
-  router.post('/jobs', requireAuthOrTrialSession, standardJson, (req, res) => {
+  router.post('/jobs', requireAuthOrTrialSession, requireActiveLicense, standardJson, (req, res) => {
     const rawUrl = typeof req.body?.url === 'string' ? req.body.url.trim() : '';
     if (!rawUrl) {
       return res.status(400).json({ error: 'Target URL is required.' });
@@ -292,7 +311,7 @@ export function createScraperPluginRouter(): express.Router {
     }
   });
 
-  router.post('/jobs/bulk', requireAuthOrTrialSession, bulkJson, (req, res) => {
+  router.post('/jobs/bulk', requireAuthOrTrialSession, requireActiveLicense, bulkJson, (req, res) => {
     const rawInput = typeof req.body?.rawInput === 'string' ? req.body.rawInput : '';
     const urlsFromArray = Array.isArray(req.body?.urls)
       ? (req.body.urls as unknown[]).filter((u): u is string => typeof u === 'string')
@@ -343,7 +362,7 @@ export function createScraperPluginRouter(): express.Router {
     });
   });
 
-  router.post('/jobs/run-queued', requireAuthOrTrialSession, scraperAiRateGuard, async (_req, res) => {
+  router.post('/jobs/run-queued', requireAuthOrTrialSession, requireActiveLicense, scraperAiRateGuard, async (_req, res) => {
     if (getOfflineMode()) {
       return res.status(409).json({
         error: 'Offline Queue Mode is active. Turn off Offline Queue Mode to run queued URLs.',
@@ -380,7 +399,7 @@ export function createScraperPluginRouter(): express.Router {
     });
   });
 
-  router.post('/jobs/:jobId/run', requireAuthOrTrialSession, async (req, res) => {
+  router.post('/jobs/:jobId/run', requireAuthOrTrialSession, requireActiveLicense, scraperAiRateGuard, async (req, res) => {
     try {
       const job = await executeScrapeJob(String(req.params.jobId));
       return res.json({
@@ -404,7 +423,7 @@ export function createScraperPluginRouter(): express.Router {
   });
 
   // 3b. Automated AI Web Search & Exact Token Accounting
-  router.post('/auto-search/estimate-tokens', requireAuthOrTrialSession, standardJson, async (req, res) => {
+  router.post('/auto-search/estimate-tokens', requireAuthOrTrialSession, requireActiveLicense, standardJson, async (req, res) => {
     const query = typeof req.body?.query === 'string' ? req.body.query.trim() : '';
     if (query.length < 3) {
       return res.status(400).json({ error: 'Enter at least 3 characters to estimate search tokens.' });
@@ -437,13 +456,14 @@ export function createScraperPluginRouter(): express.Router {
       });
       return res.json({ status: 'SUCCESS', estimate });
     } catch (err) {
+      console.error('[Scraper] /auto-search/estimate-tokens failed:', err);
       return res.status(500).json({
-        error: err instanceof Error ? err.message : 'Unable to estimate prompt tokens.',
+        error: 'Unable to estimate prompt tokens.',
       });
     }
   });
 
-  router.post('/auto-search', requireAuthOrTrialSession, scraperAiRateGuard, standardJson, async (req, res) => {
+  router.post('/auto-search', requireAuthOrTrialSession, requireActiveLicense, scraperAiRateGuard, standardJson, async (req, res) => {
     const query = typeof req.body?.query === 'string' ? req.body.query.trim() : '';
     if (query.length < 3) {
       return res.status(400).json({ error: 'Enter at least 3 characters for automated web search.' });
@@ -563,7 +583,7 @@ export function createScraperPluginRouter(): express.Router {
     });
   });
 
-  router.post('/one-click-scrape', requireAuthOrTrialSession, scraperAiRateGuard, standardJson, async (req, res) => {
+  router.post('/one-click-scrape', requireAuthOrTrialSession, requireActiveLicense, scraperAiRateGuard, standardJson, async (req, res) => {
     if (getOfflineMode()) {
       return res.status(409).json({
         error:
@@ -744,7 +764,7 @@ export function createScraperPluginRouter(): express.Router {
     });
   });
 
-  router.post('/duplicates/scan', requireAuthOrTrialSession, standardJson, (req, res) => {
+  router.post('/duplicates/scan', requireAuthOrTrialSession, requireActiveLicense, standardJson, (req, res) => {
     const thresholdRaw = Number(req.body?.threshold);
     const threshold =
       Number.isFinite(thresholdRaw) && thresholdRaw >= 0.5 && thresholdRaw <= 0.99
@@ -956,8 +976,9 @@ export function createScraperPluginRouter(): express.Router {
       );
       return res.send(zipBuffer);
     } catch (err) {
+      console.error('[Scraper] /csv/download-zip failed:', err);
       return res.status(500).json({
-        error: err instanceof Error ? err.message : 'Unable to build CSV database ZIP.',
+        error: 'Unable to build CSV database ZIP.',
       });
     }
   });

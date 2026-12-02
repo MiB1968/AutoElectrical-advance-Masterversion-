@@ -484,16 +484,41 @@ export async function runUnifiedAiOrchestrator(
   const seenSourceIds = new Set(primarySources.map((s) => s.title.toLowerCase()));
   const adoptedSources: OrchestratorSourceAttribution[] = adopted.items
     .filter((a) => !seenSourceIds.has(a.title.toLowerCase()))
-    .map((a) => ({
-      id: a.id,
-      title: a.title,
-      sourceDocument: a.sourceDocument,
-      pageOrSection: a.pageOrSection,
-      revision: a.revision,
-      evidenceLevel: a.evidenceLevel,
-    }));
+    .map((a) => {
+      seenSourceIds.add(a.title.toLowerCase());
+      return {
+        id: a.id,
+        title: a.title,
+        sourceDocument: a.sourceDocument,
+        pageOrSection: a.pageOrSection,
+        revision: a.revision,
+        evidenceLevel: a.evidenceLevel,
+      };
+    });
 
-  const sources: OrchestratorSourceAttribution[] = [...primarySources, ...adoptedSources].slice(0, 6);
+  const ragSources: OrchestratorSourceAttribution[] = dbBaseline.hasEvidenceGap
+    ? []
+    : ragRetrieval.matches
+        .filter((m) => !seenSourceIds.has(m.chunk.title.toLowerCase()))
+        .map((m) => {
+          seenSourceIds.add(m.chunk.title.toLowerCase());
+          const level: EvidenceHierarchyLevel =
+            m.chunk.sourceStore === 'ADAPTIVE_VERIFIED' ? 'TECHNICIAN_CONFIRMED' : 'VERIFIED_OEM';
+          return {
+            id: m.chunk.id,
+            title: m.chunk.title,
+            sourceDocument: m.chunk.citation,
+            pageOrSection: m.chunk.sourceStore,
+            revision: `BM25 ${m.score}`,
+            evidenceLevel: level,
+          };
+        });
+
+  const sources: OrchestratorSourceAttribution[] = [
+    ...primarySources,
+    ...adoptedSources,
+    ...ragSources,
+  ].slice(0, 8);
 
   const incompleteIdentificationDisclosures = Array.from(
     new Set(

@@ -214,6 +214,16 @@ let memoryOnboardingState: LocalAiOnboardingChoice | null = null;
 let memoryPreferredProfileId: string | null = null;
 
 let activeModelHandle: ({ profile: LocalModelProfile } & LocalModelHandle) | null = null;
+let modelLifecycleQueue: Promise<void> = Promise.resolve();
+
+function runWithLifecycleLock<T>(operation: () => Promise<T>): Promise<T> {
+  const next = modelLifecycleQueue.then(operation, operation);
+  modelLifecycleQueue = next.then(
+    () => undefined,
+    () => undefined
+  );
+  return next;
+}
 
 function createEmptyModelUsages(): CachedModelDiskUsage[] {
   return LOCAL_MODEL_PROFILES.map((profile) => ({
@@ -558,16 +568,24 @@ async function measureCachedResponseBytes(response: Response | undefined): Promi
         return parsed;
       }
     }
-    if (typeof response.clone === 'function') {
-      const cloned = response.clone();
-      if (typeof cloned.blob === 'function') {
-        const blob = await cloned.blob();
-        if (blob && typeof blob.size === 'number' && blob.size > 0) {
-          return blob.size;
+    const target = typeof response.clone === 'function' ? response.clone() : response;
+    if (target.body && typeof target.body.getReader === 'function') {
+      const reader = target.body.getReader();
+      let totalBytes = 0;
+      try {
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          if (value && typeof value.byteLength === 'number') {
+            totalBytes += value.byteLength;
+          }
         }
+      } finally {
+        reader.releaseLock();
       }
-    } else if (typeof response.blob === 'function') {
-      const blob = await response.blob();
+      if (totalBytes > 0) return totalBytes;
+    } else if (typeof target.blob === 'function') {
+      const blob = await target.blob();
       if (blob && typeof blob.size === 'number' && blob.size > 0) {
         return blob.size;
       }
@@ -900,7 +918,7 @@ export function subscribeLocalAiModalRequests(
   };
 }
 
-export async function unloadLocalWebGpuModel(): Promise<void> {
+async function unloadLocalWebGpuModelUnlocked(): Promise<void> {
   if (activeModelHandle?.unload) {
     try {
       await activeModelHandle.unload();
@@ -924,11 +942,39 @@ export async function unloadLocalWebGpuModel(): Promise<void> {
   notifyLocalAiStatus();
 }
 
+export function unloadLocalWebGpuModel(): Promise<void> {
+  return runWithLifecycleLock(unloadLocalWebGpuModelUnlocked);
+}
+
+function deleteIndexedDbAsync(dbName: string): Promise<void> {
+  return new Promise((resolve) => {
+    try {
+      const req = indexedDB.deleteDatabase(dbName);
+      const timer = setTimeout(resolve, 1500);
+      const done = () => {
+        clearTimeout(timer);
+        resolve();
+      };
+      req.onsuccess = done;
+      req.onerror = done;
+      req.onblocked = done;
+    } catch {
+      resolve();
+    }
+  });
+}
+
 /**
  * Deletes actual WebLLM / CacheStorage model weights (not just terminating the worker),
  * unloads GPU memory if active, and refreshes browser storage metrics.
  */
-export async function purgeLocalModelCache(
+export function purgeLocalModelCache(
+  profileId?: string
+): Promise<LocalCachePurgeResult> {
+  return runWithLifecycleLock(() => purgeLocalModelCacheUnlocked(profileId));
+}
+
+async function purgeLocalModelCacheUnlocked(
   profileId?: string
 ): Promise<LocalCachePurgeResult> {
   const targetProfiles = profileId
@@ -957,7 +1003,7 @@ export async function purgeLocalModelCache(
     runtimeStatus.activeProfileId &&
     targetProfiles.some((p) => p.profileId === runtimeStatus.activeProfileId)
   ) {
-    await unloadLocalWebGpuModel();
+    await unloadLocalWebGpuModelUnlocked();
   }
 
   let deletedCacheBuckets = 0;
@@ -977,7 +1023,7 @@ export async function purgeLocalModelCache(
         ).databases();
         for (const dbInfo of dbs) {
           if (dbInfo.name && /webllm|mlc/i.test(dbInfo.name)) {
-            indexedDB.deleteDatabase(dbInfo.name);
+            await deleteIndexedDbAsync(dbInfo.name);
           }
         }
       } catch {
@@ -1069,7 +1115,24 @@ export async function purgeLocalModelCache(
  * 3) Real worker initialization + inference self-test (with timeout & crash recovery)
  * On ANY failure, drops gracefully to DATABASE_ONLY without throwing an unhandled crash.
  */
-export async function loadLocalWebGpuModel(
+export function loadLocalWebGpuModel(
+  profileId: string,
+  options?: {
+    availableStorageMb?: number | null;
+    initTimeoutMs?: number;
+    inferenceTimeoutMs?: number;
+  }
+): Promise<{
+  ok: boolean;
+  executionState: LocalAiExecutionState;
+  error?: string;
+  requiresConsent?: boolean;
+  downloadSizeMb?: number;
+}> {
+  return runWithLifecycleLock(() => loadLocalWebGpuModelUnlocked(profileId, options));
+}
+
+async function loadLocalWebGpuModelUnlocked(
   profileId: string,
   options?: {
     availableStorageMb?: number | null;
@@ -1127,7 +1190,7 @@ export async function loadLocalWebGpuModel(
 
   // Cleanly unload any previously loaded worker before starting a new one
   if (activeModelHandle?.unload) {
-    await unloadLocalWebGpuModel();
+    await unloadLocalWebGpuModelUnlocked();
   }
 
   const initTimeoutMs = options?.initTimeoutMs ?? DEFAULT_WEBLLM_INIT_TIMEOUT_MS;
@@ -1421,8 +1484,31 @@ export async function loadLocalWebGpuModel(
         }
       },
       unload: async () => {
+        const reqId = `unload-${Date.now()}`;
         try {
-          worker.postMessage({ type: 'UNLOAD', requestId: `unload-${Date.now()}` });
+          await new Promise<void>((resolve) => {
+            let settled = false;
+            const done = () => {
+              if (settled) return;
+              settled = true;
+              clearTimeout(timer);
+              worker.removeEventListener('message', onMsg);
+              worker.removeEventListener('error', done);
+              resolve();
+            };
+            const onMsg = (ev: MessageEvent) => {
+              const msg = ev.data;
+              if (msg && msg.requestId === reqId && (msg.type === 'UNLOADED' || msg.type === 'ERROR')) {
+                done();
+              }
+            };
+            const timer = setTimeout(done, 1500);
+            worker.addEventListener('message', onMsg);
+            worker.addEventListener('error', done);
+            worker.postMessage({ type: 'UNLOAD', requestId: reqId });
+          });
+        } catch {
+          // Ignore unload handshake failure prior to terminate
         } finally {
           worker.terminate();
         }
@@ -1518,12 +1604,23 @@ export async function streamActiveLocalExplanation(
   };
   notifyLocalAiStatus();
 
+  let hadStreamError = false;
   try {
     if (handle.explainStream) {
-      return await handle.explainStream({
+      const result = await handle.explainStream({
         ...params,
         chunkSize: deviceChunkSize,
       });
+      if (!result.ok && !result.aborted && result.error) {
+        hadStreamError = true;
+        runtimeStatus = {
+          ...runtimeStatus,
+          lifecyclePhase: 'ERROR',
+          lastError: result.error,
+          isStreaming: false,
+        };
+      }
+      return result;
     }
 
     // Fallback path for test harnesses or handles exposing explain() only: chunk words deterministically
@@ -1532,7 +1629,15 @@ export async function streamActiveLocalExplanation(
     }
     const fullText = (await handle.explain(params.prompt)).trim();
     if (!fullText) {
-      return { ok: false, text: '', error: 'Local model returned empty text.' };
+      hadStreamError = true;
+      const errMsg = 'Local model returned empty text.';
+      runtimeStatus = {
+        ...runtimeStatus,
+        lifecyclePhase: 'ERROR',
+        lastError: errMsg,
+        isStreaming: false,
+      };
+      return { ok: false, text: '', error: errMsg };
     }
     const tokens = fullText.split(/(\s+)/);
     let accumulated = '';
@@ -1546,16 +1651,27 @@ export async function streamActiveLocalExplanation(
     }
     return { ok: true, text: accumulated.trim() };
   } catch (err: unknown) {
+    hadStreamError = true;
+    const message = err instanceof Error ? err.message : String(err);
+    runtimeStatus = {
+      ...runtimeStatus,
+      lifecyclePhase: 'ERROR',
+      lastError: message,
+      isStreaming: false,
+    };
     return {
       ok: false,
       text: '',
-      error: err instanceof Error ? err.message : String(err),
+      error: message,
     };
   } finally {
     runtimeStatus = {
       ...runtimeStatus,
-      lifecyclePhase:
-        runtimeStatus.executionState === 'LOCAL_WEBGPU_INFERENCE' ? 'READY' : 'STANDBY',
+      lifecyclePhase: hadStreamError
+        ? 'ERROR'
+        : runtimeStatus.executionState === 'LOCAL_WEBGPU_INFERENCE'
+          ? 'READY'
+          : 'STANDBY',
       isStreaming: false,
     };
     notifyLocalAiStatus();

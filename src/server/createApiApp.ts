@@ -114,9 +114,18 @@ export function createAutoelectricApiApp(): express.Express {
   registerVerifiedAdminUidChecker(isVerifiedAdminUser);
   const app = express();
 
-  // Disable X-Powered-By header and respect X-Forwarded-For behind Cloud Run / reverse proxies
+  // Disable X-Powered-By header and respect X-Forwarded-For behind configurable reverse proxy hops
   app.disable('x-powered-by');
-  app.set('trust proxy', 1);
+  const trustProxyRaw = process.env.TRUST_PROXY_HOPS?.trim().toLowerCase();
+  const trustProxyValue =
+    trustProxyRaw === 'false' || trustProxyRaw === '0'
+      ? false
+      : trustProxyRaw === 'true'
+        ? true
+        : trustProxyRaw && Number.isFinite(Number(trustProxyRaw))
+          ? Math.max(0, Math.trunc(Number(trustProxyRaw)))
+          : 1;
+  app.set('trust proxy', trustProxyValue);
 
   // Hardened HTTP security headers middleware (CSP + HSTS + anti-sniffing)
   app.use((req, res, next) => {
@@ -179,6 +188,7 @@ export function createAutoelectricApiApp(): express.Express {
   const ipBuckets = new Map<string, number[]>();
   let activeAiRequests = 0;
 
+  const MAX_RATE_BUCKET_KEYS = 2_000;
   const pruneBuckets = (buckets: Map<string, number[]>, windowStart: number) => {
     if (buckets.size > 128) {
       for (const [key, list] of buckets.entries()) {
@@ -188,6 +198,11 @@ export function createAutoelectricApiApp(): express.Express {
         } else if (active.length !== list.length) {
           buckets.set(key, active);
         }
+      }
+      while (buckets.size > MAX_RATE_BUCKET_KEYS) {
+        const oldestKey = buckets.keys().next().value;
+        if (!oldestKey) break;
+        buckets.delete(oldestKey);
       }
     }
   };
@@ -295,12 +310,11 @@ export function createAutoelectricApiApp(): express.Express {
     requireFirebaseAuth,
     (req: AuthenticatedRequest, res) => {
       const user = req.authUser!;
+      // Read deviceId strictly from request header (never query string) to avoid URL/log leakage
       const deviceId =
-        typeof req.query.deviceId === 'string'
-          ? req.query.deviceId
-          : typeof req.headers['x-vecl-device-id'] === 'string'
-            ? req.headers['x-vecl-device-id']
-            : '';
+        typeof req.headers['x-vecl-device-id'] === 'string'
+          ? req.headers['x-vecl-device-id']
+          : '';
       const licenseStatus = getUserLicenseStatus(user, deviceId);
       return res.json({
         requestStatus: 'SUCCESS',

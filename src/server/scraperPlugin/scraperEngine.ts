@@ -39,31 +39,58 @@ export interface RobotsRules {
   crawlDelay: number | null;
 }
 
+function parseIpv6Hextets(ipRaw: string): number[] | null {
+  const zoneIdx = ipRaw.indexOf('%');
+  const ip = zoneIdx >= 0 ? ipRaw.slice(0, zoneIdx) : ipRaw;
+  if (!ip) return null;
+
+  const doubleColonParts = ip.split('::');
+  if (doubleColonParts.length > 2) return null;
+
+  const expandSide = (side: string): number[] | null => {
+    if (!side) return [];
+    const tokens = side.split(':');
+    const out: number[] = [];
+    for (let i = 0; i < tokens.length; i++) {
+      const tok = tokens[i];
+      if (!tok) return null;
+      if (tok.includes('.')) {
+        if (i !== tokens.length - 1 || !net.isIPv4(tok)) return null;
+        const octets = tok.split('.').map((n) => Number.parseInt(n, 10));
+        if (octets.length !== 4 || octets.some((n) => n < 0 || n > 255)) return null;
+        out.push((octets[0] << 8) | octets[1], (octets[2] << 8) | octets[3]);
+      } else {
+        if (!/^[0-9a-f]{1,4}$/.test(tok)) return null;
+        out.push(Number.parseInt(tok, 16));
+      }
+    }
+    return out;
+  };
+
+  if (doubleColonParts.length === 1) {
+    const groups = expandSide(doubleColonParts[0]);
+    return groups && groups.length === 8 ? groups : null;
+  }
+
+  const left = expandSide(doubleColonParts[0]);
+  const right = expandSide(doubleColonParts[1]);
+  if (!left || !right) return null;
+  const missing = 8 - (left.length + right.length);
+  if (missing < 1) return null;
+  return [...left, ...Array<number>(missing).fill(0), ...right];
+}
+
+function embeddedIpv4FromHextets(hi: number, lo: number): string {
+  return [(hi >> 8) & 0xff, hi & 0xff, (lo >> 8) & 0xff, lo & 0xff].join('.');
+}
+
 /**
  * Checks whether an IPv4 or IPv6 address belongs to loopback, private, link-local,
- * carrier-grade NAT, multicast, or cloud metadata ranges (SSRF guard).
+ * carrier-grade NAT, transition tunnels (NAT64/Teredo/6to4), multicast, or cloud metadata ranges (SSRF guard).
  */
 export function isPrivateOrReservedIp(ipRaw: string): boolean {
   const ip = ipRaw.trim().toLowerCase().replace(/^\[|\]$/g, '');
   if (!ip) return true;
-
-  // Normalize IPv4-mapped IPv6, including hexadecimal forms such as
-  // ::ffff:7f00:1 (127.0.0.1) and ::ffff:a00:1 (10.0.0.1).
-  if (ip.startsWith('::ffff:')) {
-    const suffix = ip.slice(7);
-    let mappedV4 = suffix;
-    if (!net.isIPv4(suffix)) {
-      const groups = suffix.split(':');
-      if (groups.length === 2 && groups.every((g) => /^[0-9a-f]{1,4}$/.test(g))) {
-        const hi = Number.parseInt(groups[0], 16);
-        const lo = Number.parseInt(groups[1], 16);
-        mappedV4 = [hi >> 8, hi & 255, lo >> 8, lo & 255].join('.');
-      } else {
-        return true;
-      }
-    }
-    return isPrivateOrReservedIp(mappedV4);
-  }
 
   if (net.isIPv4(ip)) {
     const parts = ip.split('.').map((n) => Number.parseInt(n, 10));
@@ -85,21 +112,44 @@ export function isPrivateOrReservedIp(ipRaw: string): boolean {
   }
 
   if (!net.isIPv6(ip)) return true;
-  // IPv6 unspecified, loopback, link-local, unique-local, multicast and documentation.
+  const h = parseIpv6Hextets(ip);
+  if (!h) return true;
+
+  const isAllZeroPrefix = h[0] === 0 && h[1] === 0 && h[2] === 0 && h[3] === 0 && h[4] === 0;
+  // Unspecified (::), loopback (::1), IPv4-compatible (::/96), IPv4-mapped (::ffff:0:0/96)
+  if (isAllZeroPrefix && h[5] === 0) {
+    if (h[6] === 0 && (h[7] === 0 || h[7] === 1)) return true;
+    return isPrivateOrReservedIp(embeddedIpv4FromHextets(h[6], h[7]));
+  }
+  if (isAllZeroPrefix && h[5] === 0xffff) {
+    return isPrivateOrReservedIp(embeddedIpv4FromHextets(h[6], h[7]));
+  }
+
+  // NAT64 well-known (64:ff9b::/96) and local-use (64:ff9b:1::/48)
   if (
-    ip === '::' ||
-    ip === '::1' ||
-    ip.startsWith('fe8') ||
-    ip.startsWith('fe9') ||
-    ip.startsWith('fea') ||
-    ip.startsWith('feb') ||
-    ip.startsWith('fc') ||
-    ip.startsWith('fd') ||
-    ip.startsWith('ff') ||
-    ip.startsWith('2001:db8:')
+    h[0] === 0x0064 &&
+    h[1] === 0xff9b &&
+    ((h[2] === 0 && h[3] === 0 && h[4] === 0 && h[5] === 0) || h[2] === 1)
   ) {
     return true;
   }
+
+  // Teredo (2001::/32), Documentation (2001:db8::/32), Benchmarking (2001:2::/48), Orchid (2001:10::/28, 2001:20::/28)
+  if (h[0] === 0x2001 && (h[1] === 0 || h[1] === 0x0db8 || (h[1] === 0x0002 && h[2] === 0))) {
+    return true;
+  }
+
+  // 6to4 (2002::/16 — check embedded IPv4 in h[1], h[2] as well as blocking private relays)
+  if (h[0] === 0x2002) {
+    if (isPrivateOrReservedIp(embeddedIpv4FromHextets(h[1], h[2]))) return true;
+  }
+
+  // Unique-local (fc00::/7), link-local (fe80::/10), deprecated site-local (fec0::/10), multicast (ff00::/8)
+  if ((h[0] & 0xfe00) === 0xfc00) return true;
+  if ((h[0] & 0xffc0) === 0xfe80) return true;
+  if ((h[0] & 0xffc0) === 0xfec0) return true;
+  if ((h[0] & 0xff00) === 0xff00) return true;
+
   return false;
 }
 
@@ -987,7 +1037,9 @@ export function enqueueScrapeJob(params: {
   return saveScrapeJob(job);
 }
 
-export async function executeScrapeJob(jobId: string): Promise<ScrapeJob> {
+const inFlightScrapeJobs = new Map<string, Promise<ScrapeJob>>();
+
+async function executeScrapeJobInternal(jobId: string): Promise<ScrapeJob> {
   const existing = getScrapeJobById(jobId);
   if (!existing) {
     throw new Error(`Scrape job "${jobId}" not found.`);
@@ -1058,4 +1110,16 @@ export async function executeScrapeJob(jobId: string): Promise<ScrapeJob> {
     existing.updated_at = new Date().toISOString();
     return saveScrapeJob(existing);
   }
+}
+
+export async function executeScrapeJob(jobId: string): Promise<ScrapeJob> {
+  const activePromise = inFlightScrapeJobs.get(jobId);
+  if (activePromise) {
+    return activePromise;
+  }
+  const runPromise = executeScrapeJobInternal(jobId).finally(() => {
+    inFlightScrapeJobs.delete(jobId);
+  });
+  inFlightScrapeJobs.set(jobId, runPromise);
+  return runPromise;
 }

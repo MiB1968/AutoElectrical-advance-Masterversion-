@@ -123,9 +123,61 @@ function buildStaticCorpus(): OfflineRagChunk[] {
   return chunks;
 }
 
-let cachedStaticCorpus: OfflineRagChunk[] | null = null;
+interface Bm25Posting {
+  docIdx: number;
+  tf: number;
+}
 
-function getCombinedRagCorpus(): OfflineRagChunk[] {
+interface InvertedBm25Index {
+  corpus: OfflineRagChunk[];
+  docLengths: number[];
+  avgDocLen: number;
+  postings: Map<string, Bm25Posting[]>;
+  adaptiveSignature: string;
+}
+
+let cachedStaticCorpus: OfflineRagChunk[] | null = null;
+let cachedCombinedBm25Index: InvertedBm25Index | null = null;
+
+function buildInvertedBm25Index(
+  corpus: OfflineRagChunk[],
+  adaptiveSignature: string
+): InvertedBm25Index {
+  const postings = new Map<string, Bm25Posting[]>();
+  const docLengths = new Array<number>(corpus.length);
+  let totalTokens = 0;
+
+  for (let docIdx = 0; docIdx < corpus.length; docIdx++) {
+    const doc = corpus[docIdx];
+    const dToks = tokenize(`${doc.title} ${doc.content}`);
+    docLengths[docIdx] = dToks.length;
+    totalTokens += dToks.length;
+    if (dToks.length === 0) continue;
+
+    const tfMap = new Map<string, number>();
+    for (const dt of dToks) {
+      tfMap.set(dt, (tfMap.get(dt) ?? 0) + 1);
+    }
+    for (const [term, tf] of tfMap.entries()) {
+      let list = postings.get(term);
+      if (!list) {
+        list = [];
+        postings.set(term, list);
+      }
+      list.push({ docIdx, tf });
+    }
+  }
+
+  return {
+    corpus,
+    docLengths,
+    avgDocLen: totalTokens / Math.max(1, corpus.length),
+    postings,
+    adaptiveSignature,
+  };
+}
+
+function getCombinedBm25Index(): InvertedBm25Index {
   if (!cachedStaticCorpus) {
     cachedStaticCorpus = buildStaticCorpus();
   }
@@ -134,8 +186,13 @@ function getCombinedRagCorpus(): OfflineRagChunk[] {
     includeUnverified: false,
   }).slice(0, 200);
 
-  if (adaptiveApproved.length === 0) {
-    return cachedStaticCorpus;
+  const adaptiveSignature =
+    adaptiveApproved.length === 0
+      ? ''
+      : adaptiveApproved.map(({ item }) => `${item.id}:${item.version}`).join('|');
+
+  if (cachedCombinedBm25Index && cachedCombinedBm25Index.adaptiveSignature === adaptiveSignature) {
+    return cachedCombinedBm25Index;
   }
 
   const dynamicChunks: OfflineRagChunk[] = adaptiveApproved.map(({ item }) => ({
@@ -150,18 +207,22 @@ function getCombinedRagCorpus(): OfflineRagChunk[] {
     ecuPartNumber: item.ecuIdentity?.partNumber || undefined,
   }));
 
-  return [...cachedStaticCorpus, ...dynamicChunks];
+  const combinedCorpus =
+    dynamicChunks.length === 0 ? cachedStaticCorpus : [...cachedStaticCorpus, ...dynamicChunks];
+  cachedCombinedBm25Index = buildInvertedBm25Index(combinedCorpus, adaptiveSignature);
+  return cachedCombinedBm25Index;
 }
 
 export function invalidateOfflineRagCorpusCache(): void {
   cachedStaticCorpus = null;
+  cachedCombinedBm25Index = null;
 }
 
 subscribeAdaptiveKnowledgeMutations(invalidateOfflineRagCorpusCache);
 
 /**
  * Air-Gapped BM25 + Entity-Boosted RAG Retriever for Local WebLLM & Database-Only Grounding.
- * Zero network calls, deterministic IDF/BM25 scoring across OEM catalog, waveforms, and approved repairs.
+ * Zero network calls, deterministic IDF/BM25 scoring using a precomputed inverted posting index.
  */
 export function retrieveOfflineRagContext(params: {
   query: string;
@@ -172,7 +233,8 @@ export function retrieveOfflineRagContext(params: {
   maxChars?: number;
 }): OfflineRagResult {
   const queryTokens = Array.from(new Set(tokenize(params.query)));
-  const corpus = getCombinedRagCorpus();
+  const index = getCombinedBm25Index();
+  const { corpus, docLengths, avgDocLen, postings } = index;
   const topK = Math.max(1, Math.min(8, params.topK ?? 4));
   const maxChars = Math.max(400, params.maxChars ?? 1800);
 
@@ -187,18 +249,19 @@ export function retrieveOfflineRagContext(params: {
 
   const k1 = 1.4;
   const b = 0.72;
-  const docTokensList = corpus.map((doc) => tokenize(`${doc.title} ${doc.content}`));
   const totalDocs = corpus.length;
-  const avgDocLen =
-    docTokensList.reduce((sum, toks) => sum + toks.length, 0) / Math.max(1, totalDocs);
+  const bm25Scores = new Map<number, number>();
 
-  const docFreq = new Map<string, number>();
-  for (const tok of queryTokens) {
-    let df = 0;
-    for (const dToks of docTokensList) {
-      if (dToks.includes(tok)) df++;
+  for (const qTok of queryTokens) {
+    const docPostings = postings.get(qTok);
+    if (!docPostings || docPostings.length === 0) continue;
+    const df = docPostings.length;
+    const idf = Math.log(1 + (totalDocs - df + 0.5) / (df + 0.5));
+    for (const { docIdx, tf } of docPostings) {
+      const denom = tf + k1 * (1 - b + b * (docLengths[docIdx] / avgDocLen));
+      const score = idf * ((tf * (k1 + 1)) / denom);
+      bm25Scores.set(docIdx, (bm25Scores.get(docIdx) ?? 0) + score);
     }
-    docFreq.set(tok, df);
   }
 
   const makeLower = params.make?.trim().toLowerCase() || '';
@@ -206,29 +269,9 @@ export function retrieveOfflineRagContext(params: {
   const partLower = params.ecuPartNumber?.trim().toLowerCase() || '';
 
   const scored: OfflineRagMatch[] = [];
-  for (let i = 0; i < corpus.length; i++) {
-    const doc = corpus[i];
-    const dToks = docTokensList[i];
-    if (dToks.length === 0) continue;
-
-    const tfMap = new Map<string, number>();
-    for (const dt of dToks) {
-      tfMap.set(dt, (tfMap.get(dt) ?? 0) + 1);
-    }
-
-    let bm25 = 0;
-    let matchedTerms = 0;
-    for (const qTok of queryTokens) {
-      const tf = tfMap.get(qTok) ?? 0;
-      if (tf === 0) continue;
-      matchedTerms++;
-      const df = docFreq.get(qTok) ?? 0;
-      const idf = Math.log(1 + (totalDocs - df + 0.5) / (df + 0.5));
-      const denom = tf + k1 * (1 - b + b * (dToks.length / avgDocLen));
-      bm25 += idf * ((tf * (k1 + 1)) / denom);
-    }
-
-    if (matchedTerms === 0 || bm25 <= 0) continue;
+  for (const [docIdx, bm25] of bm25Scores.entries()) {
+    if (bm25 <= 0) continue;
+    const doc = corpus[docIdx];
 
     // Exact entity metadata boost
     let entityBoost = 1.0;

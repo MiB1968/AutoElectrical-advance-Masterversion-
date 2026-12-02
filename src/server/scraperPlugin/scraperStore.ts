@@ -583,9 +583,13 @@ export function matchOemRegistryForUrl(rawUrl: string): {
     };
   }
 
-  const pathAllowed = matched.allowed_path_prefixes.some((prefix) =>
-    parsed.pathname.startsWith(prefix)
-  );
+  const normalizedPath = parsed.pathname || '/';
+  const pathAllowed = matched.allowed_path_prefixes.some((prefixRaw) => {
+    const cleanPrefix = (prefixRaw || '').trim();
+    if (!cleanPrefix || cleanPrefix === '/') return true;
+    const trimmed = cleanPrefix.replace(/\/+$/, '');
+    return normalizedPath === trimmed || normalizedPath.startsWith(`${trimmed}/`);
+  });
   if (!pathAllowed) {
     return {
       authorized: false,

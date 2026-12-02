@@ -375,6 +375,89 @@ function scrubSensitiveDataForCloud(input) {
   };
 }
 
+// src/shared/freeTierModelCatalog.ts
+var DEFAULT_FREE_TIER_MODEL_ALLOWLIST_CANDIDATES = [
+  {
+    modelId: "gemini-2.5-flash",
+    displayName: "Gemini 2.5 Flash (Free Tier)",
+    rpmLimit: 10,
+    rpdLimit: 250,
+    priority: 1
+  },
+  {
+    modelId: "gemini-2.5-flash-lite",
+    displayName: "Gemini 2.5 Flash-Lite (Free Tier)",
+    rpmLimit: 15,
+    rpdLimit: 500,
+    priority: 2
+  },
+  {
+    modelId: "gemini-3.5-flash-lite",
+    displayName: "Gemini 3.5 Flash-Lite (Free Tier)",
+    rpmLimit: 15,
+    rpdLimit: 500,
+    priority: 3
+  },
+  {
+    modelId: "gemini-4-hydrogen",
+    displayName: "Gemini 4 Hydrogen (Free Tier)",
+    rpmLimit: 8,
+    rpdLimit: 200,
+    priority: 4
+  },
+  {
+    modelId: "gemini-3.1-flash-lite",
+    displayName: "Gemini 3.1 Flash-Lite (Free Tier)",
+    rpmLimit: 12,
+    rpdLimit: 400,
+    priority: 5
+  },
+  {
+    modelId: "gemini-2.0-flash",
+    displayName: "Gemini 2.0 Flash (Legacy Free Tier Fallback)",
+    rpmLimit: 10,
+    rpdLimit: 250,
+    priority: 6
+  }
+];
+var GEMINI_SDK_VOICE_PRIORITY_MODELS = [
+  "gemini-2.5-flash",
+  "gemini-2.5-flash-lite",
+  "gemini-3.5-flash-lite",
+  "gemini-4-hydrogen",
+  "gemini-3.1-flash-lite"
+];
+var GEMINI_SDK_STANDARD_FALLBACK_MODELS = [
+  "gemini-2.5-flash",
+  "gemini-2.5-flash-lite",
+  "gemini-3.5-flash-lite"
+];
+var PROHIBITED_PAID_MODEL_PATTERNS = [
+  /^(?:gpt-|o[1-9]|chatgpt-|dall-e|whisper|text-embedding)/i,
+  /^(?:claude-|anthropic)/i,
+  /^gemini-omni-1\.2-flash$/i,
+  /^gemini-nano-banana/i,
+  /^gemini-.*-pro(?:$|[-.])/i,
+  /^gemini-ultra/i,
+  /^(?:veo-|imagen-)/i
+];
+function isProhibitedPaidModel(modelId) {
+  const clean = (modelId || "").trim().replace(/^models\//i, "");
+  if (!clean) return true;
+  return PROHIBITED_PAID_MODEL_PATTERNS.some((re) => re.test(clean));
+}
+function getFreeTierModelCandidateSpec(modelId) {
+  const clean = (modelId || "").trim().replace(/^models\//i, "");
+  return DEFAULT_FREE_TIER_MODEL_ALLOWLIST_CANDIDATES.find((c) => c.modelId === clean);
+}
+function resolvePrimaryGeminiApiKeyFromEnv(env = process.env) {
+  const raw = env.GEMINI_API_KEY?.trim() || env.GEMEMINI_API_KEY?.trim() || env.GEMINIAPI_KEY?.trim();
+  if (!raw || raw.length < 12 || /YOUR_|MY_GEMINI|PLACEHOLDER/i.test(raw)) {
+    return null;
+  }
+  return raw;
+}
+
 // src/server/services/quotaManager.ts
 var DEFAULT_WINDOW_MS = 6e4;
 var DEFAULT_DAILY_WINDOW_MS = 864e5;
@@ -414,7 +497,7 @@ function computeSoftLimit(hardLimit, ratio) {
 }
 function loadConfiguredGeminiKeysFromEnv(env = process.env) {
   const rawEntries = [];
-  const primary = env.GEMINI_API_KEY?.trim() || env.GEMEMINI_API_KEY?.trim() || env.GEMINIAPI_KEY?.trim();
+  const primary = resolvePrimaryGeminiApiKeyFromEnv(env);
   if (primary) {
     rawEntries.push({ key: primary, label: "Primary Key" });
   }
@@ -592,14 +675,15 @@ var QuotaManager = class {
   getEndpointConfig(endpointId) {
     const found = this.endpoints.find((e) => e.id === endpointId || e.model === endpointId);
     if (found) return found;
-    const dynamicRpmLimit = endpointId === "gemini-2.5-flash-lite" || endpointId === "gemini-3.5-flash-lite" ? 15 : endpointId === "gemini-2.5-flash" || endpointId === "gemini-3.5-flash" ? 10 : 10;
+    const spec = getFreeTierModelCandidateSpec(endpointId);
+    const dynamicRpmLimit = spec ? spec.rpmLimit : endpointId === "gemini-3.5-flash-lite" ? 15 : 10;
     return {
       id: endpointId,
       model: endpointId,
       endpoint: `generativelanguage.googleapis.com/v1beta/models/${endpointId}`,
       provider: "gemini",
       rpmLimit: dynamicRpmLimit,
-      priority: 99
+      priority: spec?.priority ?? 99
     };
   }
   evaluateKeyHealth(keyCfg, nowMs) {
@@ -964,23 +1048,7 @@ var QuotaManager = class {
 };
 
 // src/server/services/geminiFreeTierGateway.ts
-var PROHIBITED_PAID_MODEL_PATTERNS = [
-  /^(?:gpt-|o[1-9]|chatgpt-|dall-e|whisper|text-embedding)/i,
-  /^(?:claude-|anthropic)/i,
-  /^gemini-omni-1\.2-flash$/i,
-  /^gemini-nano-banana/i,
-  /^gemini-.*-pro(?:$|[-.])/i,
-  /^gemini-ultra/i,
-  /^(?:veo-|imagen-)/i
-];
-var DEFAULT_FREE_TIER_CANDIDATES = [
-  { modelId: "gemini-2.5-flash", displayName: "Gemini 2.5 Flash (Free Tier)", rpmLimit: 10, rpdLimit: 250 },
-  { modelId: "gemini-2.5-flash-lite", displayName: "Gemini 2.5 Flash-Lite (Free Tier)", rpmLimit: 15, rpdLimit: 500 },
-  { modelId: "gemini-3.5-flash-lite", displayName: "Gemini 3.5 Flash-Lite (Free Tier)", rpmLimit: 15, rpdLimit: 500 },
-  { modelId: "gemini-2.0-flash", displayName: "Gemini 2.0 Flash (Free Tier)", rpmLimit: 10, rpdLimit: 250 },
-  { modelId: "gemini-4-hydrogen", displayName: "Gemini 4 Hydrogen (Free Tier)", rpmLimit: 8, rpdLimit: 200 },
-  { modelId: "gemini-3.1-flash-lite", displayName: "Gemini 3.1 Flash-Lite (Free Tier)", rpmLimit: 12, rpdLimit: 400 }
-];
+var DEFAULT_FREE_TIER_CANDIDATES = DEFAULT_FREE_TIER_MODEL_ALLOWLIST_CANDIDATES;
 var CREDENTIAL_ROTATION_CHECKLIST = [
   "1. Create a new restricted Gemini API key in Google AI Studio (billing disabled on project).",
   "2. Apply API restrictions (Generative Language API only) and server IP/referrer restrictions.",
@@ -992,11 +1060,6 @@ var CREDENTIAL_ROTATION_CHECKLIST = [
   "8. Record the rotation audit entry in the Admin AI Control Center."
 ];
 var CLOUD_PRIVACY_RULE_NOTICE = "PRIVACY POLICY (Section 10): Free-tier Gemini inputs may be used by Google to improve its products. AutoElectric Lab Pro strips all user identifiers, personal data, emails, phone numbers, full VINs, and credentials before any cloud request and sends only minimal technical context.";
-function isProhibitedPaidModel(modelId) {
-  const clean = (modelId || "").trim().replace(/^models\//i, "");
-  if (!clean) return true;
-  return PROHIBITED_PAID_MODEL_PATTERNS.some((re) => re.test(clean));
-}
 function createInitialAllowlist() {
   const map = /* @__PURE__ */ new Map();
   for (const c of DEFAULT_FREE_TIER_CANDIDATES) {
@@ -1181,11 +1244,7 @@ function pruneUsageWindows(nowMs) {
   dailyTimestamps = dailyTimestamps.filter((t) => t > dayCutoff);
 }
 function getSinglePrimaryGeminiApiKey(env = process.env) {
-  const raw = env.GEMINI_API_KEY?.trim() || env.GEMEMINI_API_KEY?.trim() || env.GEMINIAPI_KEY?.trim();
-  if (!raw || raw.length < 12 || /YOUR_|MY_GEMINI|PLACEHOLDER/i.test(raw)) {
-    return null;
-  }
-  return raw;
+  return resolvePrimaryGeminiApiKeyFromEnv(env);
 }
 function getMaskedKeyFingerprint(env = process.env) {
   const key = getSinglePrimaryGeminiApiKey(env) || loadConfiguredGeminiKeysFromEnv(env)[0]?.apiKey || null;
@@ -1569,18 +1628,6 @@ async function executeFreeTierGatewayPrompt(params) {
 
 // src/server/services/geminiFreeTierRouter.ts
 import { GoogleGenAI as GoogleGenAI2, ThinkingLevel } from "@google/genai";
-var GEMINI_SDK_VOICE_PRIORITY_MODELS = [
-  "gemini-2.5-flash",
-  "gemini-2.5-flash-lite",
-  "gemini-3.5-flash-lite",
-  "gemini-4-hydrogen",
-  "gemini-3.1-flash-lite"
-];
-var GEMINI_SDK_STANDARD_FALLBACK_MODELS = [
-  "gemini-2.5-flash",
-  "gemini-2.5-flash-lite",
-  "gemini-3.5-flash-lite"
-];
 var DEFAULT_429_COOLDOWN_MS = 6e4;
 var MIN_COOLDOWN_MS = 5e3;
 var MAX_COOLDOWN_MS = 18e4;
@@ -1591,9 +1638,7 @@ function parseCooldownMs() {
 }
 function getEnvFingerprint() {
   const keyParts = [
-    process.env.GEMINI_API_KEY || "",
-    process.env.GEMEMINI_API_KEY || "",
-    process.env.GEMINIAPI_KEY || "",
+    resolvePrimaryGeminiApiKeyFromEnv(process.env) || "",
     process.env.GEMINI_API_KEYS || "",
     process.env.GEMINI_VOICE_MODEL || "",
     process.env.GEMINI_SDK_PRIMARY_MODEL || "",
@@ -2402,6 +2447,7 @@ function ensureTrialStoreLoaded() {
     reloadTrialStoreFromDisk();
   }
 }
+var MAX_TRIAL_ATTEMPT_BUCKETS = 2e3;
 function checkRateBucket(buckets, key, windowMs, maxAttempts, nowMs = Date.now()) {
   const windowStart = nowMs - windowMs;
   const list = (buckets.get(key) || []).filter((t) => t > windowStart);
@@ -2421,6 +2467,11 @@ function checkRateBucket(buckets, key, windowMs, maxAttempts, nowMs = Date.now()
       } else if (active.length !== times.length) {
         buckets.set(k, active);
       }
+    }
+    while (buckets.size > MAX_TRIAL_ATTEMPT_BUCKETS) {
+      const oldestKey = buckets.keys().next().value;
+      if (!oldestKey) break;
+      buckets.delete(oldestKey);
     }
   }
   return { allowed: true };
@@ -4945,6 +4996,1059 @@ function exportTokenLedgerToCsv(ledger) {
   return [headers.join(","), ...rows].join("\n");
 }
 
+// src/server/services/licenseService.ts
+import crypto4 from "node:crypto";
+import fs4 from "node:fs";
+import os2 from "node:os";
+import path4 from "node:path";
+
+// src/server/services/adminMasterPinService.ts
+import crypto3 from "node:crypto";
+var MASTER_ADMIN_ACTOR_UID = "master-pin-admin:env";
+var MIN_ENV_ADMIN_PIN_LENGTH_STRICT2 = 10;
+var MIN_ENV_ADMIN_PIN_LENGTH_DEV = 4;
+var MAX_INCOMING_PIN_LENGTH = 128;
+var IP_FAILURE_WINDOW_MS = 5 * 60 * 1e3;
+var IP_FAILURE_MAX_ATTEMPTS = 8;
+var GLOBAL_FAILURE_WINDOW_MS = 15 * 60 * 1e3;
+var GLOBAL_FAILURE_MAX_ATTEMPTS = 40;
+var PROCESS_FINGERPRINT_KEY = crypto3.randomBytes(32);
+var PROOF_BRAND = Symbol("vecl:master-admin-env-proof");
+var validMasterAdminProofs = /* @__PURE__ */ new WeakSet();
+var MAX_IP_FAILURE_BUCKETS = 2e3;
+var ipFailureBuckets = /* @__PURE__ */ new Map();
+var globalFailureTimestamps = [];
+var cachedEnvRecord = null;
+var warnedWeakEnvAdminPin2 = false;
+function computeEnvFingerprint(envPin) {
+  return crypto3.createHmac("sha256", PROCESS_FINGERPRINT_KEY).update(envPin, "utf8").digest("hex");
+}
+var INVISIBLE_PIN_CHARS_REGEX2 = /[\u200B-\u200D\uFEFF]/g;
+function classifyPinFormat(value) {
+  if (!value) return "empty";
+  if (/^\d+$/.test(value)) return "digits_only";
+  if (/^\d[\d\s-]*\d$/.test(value)) return "digits_formatted";
+  return "alphanumeric_or_symbols";
+}
+function isNumericFormattedPin(value) {
+  return /^\d[\d\s-]*\d$/.test(value);
+}
+function normalizeNumericPin(value) {
+  return value.replace(/[\s-]+/g, "");
+}
+function deriveMasterPinScrypt(domain, pinValue, saltHex) {
+  return crypto3.scryptSync(`vecl:master-admin:v1:${domain}:${pinValue}`, saltHex, 32);
+}
+function emitMasterPinAuthTrace(trace) {
+  console.info("[MasterAdminPinAuthTrace]", JSON.stringify(trace));
+}
+function getOrBuildHashedEnvRecord(nowMs) {
+  const resolved = resolveConfiguredMasterAdminPin();
+  const envPin = resolved.sanitized;
+  const strict = isStrictProductionSecrets();
+  const envFormatClass = classifyPinFormat(envPin);
+  const envWasSanitized = resolved.raw !== envPin;
+  if (!envPin) {
+    cachedEnvRecord = null;
+    return {
+      ok: false,
+      statusCode: 503,
+      code: "ADMIN_ENV_PIN_NOT_CONFIGURED",
+      error: "Master Admin PIN authentication is unavailable because VECL_ADMIN_MASTER_PIN is not configured on the server.",
+      meta: {
+        sourceKey: resolved.sourceKey,
+        strictMode: strict,
+        envRawLen: resolved.raw.length,
+        envSanitizedLen: 0,
+        envWasSanitized,
+        envFormatClass
+      }
+    };
+  }
+  if (strict && envPin.length < MIN_ENV_ADMIN_PIN_LENGTH_STRICT2) {
+    cachedEnvRecord = null;
+    return {
+      ok: false,
+      statusCode: 503,
+      code: "ADMIN_ENV_PIN_TOO_WEAK",
+      error: `Server Master Admin PIN is too weak for strict production mode. Configure at least ${MIN_ENV_ADMIN_PIN_LENGTH_STRICT2} characters in VECL_ADMIN_MASTER_PIN.`,
+      meta: {
+        sourceKey: resolved.sourceKey,
+        strictMode: strict,
+        envRawLen: resolved.raw.length,
+        envSanitizedLen: envPin.length,
+        envWasSanitized,
+        envFormatClass
+      }
+    };
+  }
+  if (envPin.length < MIN_ENV_ADMIN_PIN_LENGTH_DEV) {
+    cachedEnvRecord = null;
+    return {
+      ok: false,
+      statusCode: 503,
+      code: "ADMIN_ENV_PIN_TOO_WEAK",
+      error: `Server Master Admin PIN must be at least ${MIN_ENV_ADMIN_PIN_LENGTH_DEV} characters.`,
+      meta: {
+        sourceKey: resolved.sourceKey,
+        strictMode: strict,
+        envRawLen: resolved.raw.length,
+        envSanitizedLen: envPin.length,
+        envWasSanitized,
+        envFormatClass
+      }
+    };
+  }
+  if (!strict && envPin.length < MIN_ENV_ADMIN_PIN_LENGTH_STRICT2 && !warnedWeakEnvAdminPin2) {
+    warnedWeakEnvAdminPin2 = true;
+    console.warn(
+      `[AdminMasterPin] VECL_ADMIN_MASTER_PIN is shorter than ${MIN_ENV_ADMIN_PIN_LENGTH_STRICT2} characters; this will be rejected when strict production secrets are enabled.`
+    );
+  }
+  const normalizedEnvLen = isNumericFormattedPin(envPin) ? normalizeNumericPin(envPin).length : envPin.length;
+  const fingerprint = computeEnvFingerprint(envPin);
+  if (cachedEnvRecord && cachedEnvRecord.envFingerprintHmac === fingerprint) {
+    return {
+      ok: true,
+      record: cachedEnvRecord,
+      meta: {
+        sourceKey: resolved.sourceKey,
+        strictMode: strict,
+        envRawLen: resolved.raw.length,
+        envSanitizedLen: envPin.length,
+        envWasSanitized,
+        envFormatClass,
+        envNormalizedLen: normalizedEnvLen,
+        hashCacheHit: true
+      }
+    };
+  }
+  const salt = crypto3.randomBytes(16).toString("hex");
+  const rawScryptHash = deriveMasterPinScrypt("raw", envPin, salt);
+  let normalizedNumericScryptHash = null;
+  if (isNumericFormattedPin(envPin)) {
+    const normalized = normalizeNumericPin(envPin);
+    if (normalized.length >= MIN_ENV_ADMIN_PIN_LENGTH_DEV) {
+      normalizedNumericScryptHash = deriveMasterPinScrypt("num", normalized, salt);
+    }
+  }
+  cachedEnvRecord = {
+    envFingerprintHmac: fingerprint,
+    salt,
+    rawScryptHash,
+    normalizedNumericScryptHash,
+    envPinLength: envPin.length,
+    hashedAtMs: nowMs
+  };
+  return {
+    ok: true,
+    record: cachedEnvRecord,
+    meta: {
+      sourceKey: resolved.sourceKey,
+      strictMode: strict,
+      envRawLen: resolved.raw.length,
+      envSanitizedLen: envPin.length,
+      envWasSanitized,
+      envFormatClass,
+      envNormalizedLen: normalizedEnvLen,
+      hashCacheHit: false
+    }
+  };
+}
+function checkFailureRateLimit(ipKey, nowMs) {
+  const globalWindowStart = nowMs - GLOBAL_FAILURE_WINDOW_MS;
+  globalFailureTimestamps = globalFailureTimestamps.filter((t) => t > globalWindowStart);
+  if (globalFailureTimestamps.length >= GLOBAL_FAILURE_MAX_ATTEMPTS) {
+    const oldestGlobal = globalFailureTimestamps[0];
+    const retryAfterSec = Math.max(
+      1,
+      Math.ceil((oldestGlobal + GLOBAL_FAILURE_WINDOW_MS - nowMs) / 1e3)
+    );
+    return { allowed: false, retryAfterSec };
+  }
+  const ipWindowStart = nowMs - IP_FAILURE_WINDOW_MS;
+  const ipList = (ipFailureBuckets.get(ipKey) || []).filter((t) => t > ipWindowStart);
+  if (ipList.length === 0) {
+    ipFailureBuckets.delete(ipKey);
+  } else {
+    ipFailureBuckets.set(ipKey, ipList);
+  }
+  if (ipList.length >= IP_FAILURE_MAX_ATTEMPTS) {
+    const oldestIp = ipList[0];
+    const retryAfterSec = Math.max(
+      1,
+      Math.ceil((oldestIp + IP_FAILURE_WINDOW_MS - nowMs) / 1e3)
+    );
+    return { allowed: false, retryAfterSec };
+  }
+  return { allowed: true };
+}
+function recordFailedAttempt(ipKey, nowMs) {
+  const globalWindowStart = nowMs - GLOBAL_FAILURE_WINDOW_MS;
+  globalFailureTimestamps = globalFailureTimestamps.filter((t) => t > globalWindowStart);
+  globalFailureTimestamps.push(nowMs);
+  const ipWindowStart = nowMs - IP_FAILURE_WINDOW_MS;
+  const ipList = (ipFailureBuckets.get(ipKey) || []).filter((t) => t > ipWindowStart);
+  ipList.push(nowMs);
+  ipFailureBuckets.set(ipKey, ipList);
+  if (ipFailureBuckets.size > MAX_IP_FAILURE_BUCKETS) {
+    for (const [k, ts] of ipFailureBuckets.entries()) {
+      const active = ts.filter((t) => t > ipWindowStart);
+      if (active.length === 0) {
+        ipFailureBuckets.delete(k);
+      } else {
+        ipFailureBuckets.set(k, active);
+      }
+    }
+    while (ipFailureBuckets.size > MAX_IP_FAILURE_BUCKETS) {
+      const oldestKey = ipFailureBuckets.keys().next().value;
+      if (!oldestKey) break;
+      ipFailureBuckets.delete(oldestKey);
+    }
+  }
+}
+function mintMasterAdminProof(nowMs) {
+  const proof = Object.freeze({
+    [PROOF_BRAND]: true,
+    adminUid: MASTER_ADMIN_ACTOR_UID,
+    verifiedAtMs: nowMs
+  });
+  validMasterAdminProofs.add(proof);
+  return proof;
+}
+function isValidMasterAdminProof(value) {
+  if (!value || typeof value !== "object") return false;
+  return validMasterAdminProofs.has(value);
+}
+function verifyMasterAdminPinAgainstEnvHash(rawPin, options) {
+  const startedMs = Date.now();
+  const traceId = `mpin_${crypto3.randomBytes(4).toString("hex")}`;
+  const nowMs = options?.nowMs ?? startedMs;
+  const ipKey = (options?.ipKey || "unknown").trim() || "unknown";
+  const source = options?.source || "direct";
+  const route = options?.route || "adminMasterPinService";
+  const rate = checkFailureRateLimit(ipKey, nowMs);
+  if (!rate.allowed) {
+    emitMasterPinAuthTrace({
+      traceId,
+      route,
+      source,
+      outcome: "DENY_RATE_LIMITED",
+      httpStatus: 429,
+      retryAfterSec: rate.retryAfterSec,
+      elapsedMs: Date.now() - startedMs
+    });
+    return {
+      valid: false,
+      statusCode: 429,
+      code: "ADMIN_RATE_LIMITED",
+      error: `Too many invalid Master Admin PIN attempts. Retry in ${rate.retryAfterSec}s.`,
+      retryAfterSec: rate.retryAfterSec
+    };
+  }
+  const envCheck = getOrBuildHashedEnvRecord(nowMs);
+  if (!envCheck.ok) {
+    emitMasterPinAuthTrace({
+      traceId,
+      route,
+      source,
+      envConfig: envCheck.meta,
+      outcome: `DENY_${envCheck.code}`,
+      httpStatus: envCheck.statusCode,
+      elapsedMs: Date.now() - startedMs
+    });
+    return {
+      valid: false,
+      statusCode: envCheck.statusCode,
+      code: envCheck.code,
+      error: envCheck.error
+    };
+  }
+  if (typeof rawPin !== "string") {
+    recordFailedAttempt(ipKey, nowMs);
+    emitMasterPinAuthTrace({
+      traceId,
+      route,
+      source,
+      envConfig: envCheck.meta,
+      incoming: { type: typeof rawPin },
+      outcome: "DENY_NON_STRING_PIN",
+      httpStatus: 401,
+      elapsedMs: Date.now() - startedMs
+    });
+    return {
+      valid: false,
+      statusCode: 401,
+      code: "INVALID_MASTER_PIN",
+      error: "Invalid Master Admin PIN."
+    };
+  }
+  const withoutInvisible = rawPin.replace(INVISIBLE_PIN_CHARS_REGEX2, "");
+  const hadInvisibleChars = withoutInvisible.length !== rawPin.length;
+  const trimmed = withoutInvisible.trim();
+  const hadOuterWhitespace = trimmed.length !== withoutInvisible.length;
+  const incomingFormatClass = classifyPinFormat(trimmed);
+  const incomingNormalized = isNumericFormattedPin(trimmed) ? normalizeNumericPin(trimmed) : trimmed;
+  if (trimmed.length < MIN_ENV_ADMIN_PIN_LENGTH_DEV || trimmed.length > MAX_INCOMING_PIN_LENGTH) {
+    recordFailedAttempt(ipKey, nowMs);
+    emitMasterPinAuthTrace({
+      traceId,
+      route,
+      source,
+      envConfig: envCheck.meta,
+      incoming: {
+        rawLen: rawPin.length,
+        trimmedLen: trimmed.length,
+        normalizedLen: incomingNormalized.length,
+        hadInvisibleChars,
+        hadOuterWhitespace,
+        formatClass: incomingFormatClass
+      },
+      outcome: "DENY_LENGTH_BOUNDS",
+      httpStatus: 401,
+      elapsedMs: Date.now() - startedMs
+    });
+    return {
+      valid: false,
+      statusCode: 401,
+      code: "INVALID_MASTER_PIN",
+      error: "Invalid Master Admin PIN."
+    };
+  }
+  const { record } = envCheck;
+  const candidateRawHash = deriveMasterPinScrypt("raw", trimmed, record.salt);
+  const rawHashMatched = candidateRawHash.length === record.rawScryptHash.length && crypto3.timingSafeEqual(candidateRawHash, record.rawScryptHash);
+  let normalizedHashCompareRan = false;
+  let normalizedHashMatched = false;
+  if (!rawHashMatched && record.normalizedNumericScryptHash && isNumericFormattedPin(trimmed)) {
+    const normalized = normalizeNumericPin(trimmed);
+    if (normalized.length >= MIN_ENV_ADMIN_PIN_LENGTH_DEV) {
+      normalizedHashCompareRan = true;
+      const candidateNumHash = deriveMasterPinScrypt("num", normalized, record.salt);
+      normalizedHashMatched = candidateNumHash.length === record.normalizedNumericScryptHash.length && crypto3.timingSafeEqual(candidateNumHash, record.normalizedNumericScryptHash);
+    }
+  }
+  const matched = rawHashMatched || normalizedHashMatched;
+  emitMasterPinAuthTrace({
+    traceId,
+    route,
+    source,
+    algorithm: "scrypt-timingSafeEqual",
+    envConfig: {
+      ...envCheck.meta,
+      hasNormalizedNumericHash: record.normalizedNumericScryptHash !== null,
+      hashBytes: record.rawScryptHash.length
+    },
+    incoming: {
+      rawLen: rawPin.length,
+      trimmedLen: trimmed.length,
+      normalizedLen: incomingNormalized.length,
+      hadInvisibleChars,
+      hadOuterWhitespace,
+      formatClass: incomingFormatClass,
+      lengthMatchesSanitized: trimmed.length === envCheck.meta.envSanitizedLen,
+      lengthMatchesNormalized: incomingNormalized.length === envCheck.meta.envNormalizedLen
+    },
+    comparison: {
+      rawHashCompareRan: true,
+      rawHashMatched,
+      normalizedHashCompareRan,
+      normalizedHashMatched
+    },
+    outcome: matched ? "ALLOW" : "DENY_SCRYPT_HASH_MISMATCH",
+    httpStatus: matched ? 200 : 401,
+    elapsedMs: Date.now() - startedMs
+  });
+  if (!matched) {
+    recordFailedAttempt(ipKey, nowMs);
+    return {
+      valid: false,
+      statusCode: 401,
+      code: "INVALID_MASTER_PIN",
+      error: "Invalid Master Admin PIN."
+    };
+  }
+  const proof = mintMasterAdminProof(nowMs);
+  return {
+    valid: true,
+    proof
+  };
+}
+function extractIncomingMasterPinFromHeaders(req) {
+  const xAdminPin = req.headers["x-admin-pin"];
+  if (typeof xAdminPin === "string" && xAdminPin.trim().length > 0) {
+    return { pin: xAdminPin, headerSource: "x-admin-pin", rejectedLegacyScheme: false };
+  }
+  if (Array.isArray(xAdminPin) && xAdminPin.length > 0) {
+    return { pin: null, headerSource: "x-admin-pin:array", rejectedLegacyScheme: true };
+  }
+  const xMasterPin = req.headers["x-master-pin"];
+  if (typeof xMasterPin === "string" && xMasterPin.trim().length > 0) {
+    return { pin: xMasterPin, headerSource: "x-master-pin", rejectedLegacyScheme: false };
+  }
+  if (Array.isArray(xMasterPin) && xMasterPin.length > 0) {
+    return { pin: null, headerSource: "x-master-pin:array", rejectedLegacyScheme: true };
+  }
+  const authHeader = req.headers.authorization;
+  if (typeof authHeader === "string" && authHeader.trim().length > 0) {
+    if (/^MasterPin\s+/i.test(authHeader)) {
+      const token = authHeader.replace(/^MasterPin\s+/i, "").trim();
+      return {
+        pin: token || null,
+        headerSource: "authorization:MasterPin",
+        rejectedLegacyScheme: !token
+      };
+    }
+    return { pin: null, headerSource: "authorization:non-MasterPin", rejectedLegacyScheme: true };
+  }
+  return { pin: null, headerSource: "none", rejectedLegacyScheme: false };
+}
+function requireExclusiveMasterAdminPin(req, res, next) {
+  const { pin, headerSource, rejectedLegacyScheme } = extractIncomingMasterPinFromHeaders(req);
+  if (!pin) {
+    emitMasterPinAuthTrace({
+      route: `${req.method} ${req.path}`,
+      middleware: "requireExclusiveMasterAdminPin",
+      headerSource,
+      rejectedLegacyScheme,
+      outcome: "DENY_AUTH_REQUIRED",
+      httpStatus: 401
+    });
+    res.status(401).json({
+      error: rejectedLegacyScheme ? "Exclusive Master Admin PIN authentication (X-Admin-Pin) is required; Bearer tokens and Firebase accounts are not accepted on license admin endpoints." : "Master Admin PIN authentication (X-Admin-Pin) is required.",
+      code: "AUTH_REQUIRED"
+    });
+    return;
+  }
+  const ipKey = `license-admin:${req.ip || req.socket?.remoteAddress || "unknown"}`;
+  const result = verifyMasterAdminPinAgainstEnvHash(pin, {
+    ipKey,
+    source: headerSource,
+    route: `${req.method} ${req.path}`
+  });
+  if (!result.valid || !result.proof) {
+    if (result.statusCode === 429 && result.retryAfterSec) {
+      res.setHeader("Retry-After", String(result.retryAfterSec));
+    }
+    res.status(result.statusCode || 401).json({
+      error: result.error || "Invalid Master Admin PIN.",
+      code: result.code || "INVALID_MASTER_PIN"
+    });
+    return;
+  }
+  req.masterAdminProof = result.proof;
+  req.isPinAdmin = true;
+  req.authUser = {
+    uid: result.proof.adminUid,
+    email: null,
+    emailVerified: true
+  };
+  next();
+}
+
+// src/server/services/licenseService.ts
+var PLAN_DAYS_MAP = {
+  TRIAL_1D: 1,
+  SHORT_7D: 7,
+  MONTHLY_30D: 30,
+  QUARTERLY_90D: 90,
+  SEMI_ANNUAL_180D: 180,
+  ANNUAL_365D: 365
+};
+var CODE_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
+var DEFAULT_MAX_DEVICES = 2;
+var DEFAULT_UNUSED_EXPIRY_DAYS = 90;
+var OFFLINE_LEASE_TTL_MS = 72 * 60 * 60 * 1e3;
+var licensesById = /* @__PURE__ */ new Map();
+var licenseIdByCodeHash = /* @__PURE__ */ new Map();
+var activeLicenseIdByUid = /* @__PURE__ */ new Map();
+var redemptionLocks = /* @__PURE__ */ new Set();
+var redeemAttemptsByKey = /* @__PURE__ */ new Map();
+var REDEEM_WINDOW_MS2 = 5 * 60 * 1e3;
+var REDEEM_MAX_ATTEMPTS2 = 8;
+var verifiedAdminUids = /* @__PURE__ */ new Set();
+var requireLicenseForAllUsers = false;
+var customStoreFilePath = null;
+var cachedGeneratedHmacSecret = null;
+var isStoreLoaded = false;
+var licenseSqlSyncHook = null;
+var pendingLicenseSqlSync = Promise.resolve();
+function registerLicenseSqlSyncHook(hook) {
+  licenseSqlSyncHook = hook;
+}
+function flushPendingLicenseSqlSync() {
+  return pendingLicenseSqlSync;
+}
+function hydrateLicenseStoreFromSql(rawLicenses) {
+  if (!Array.isArray(rawLicenses) || rawLicenses.length === 0) return;
+  for (const item of rawLicenses) {
+    const rec = item;
+    if (rec && typeof rec.licenseId === "string" && typeof rec.codeHash === "string") {
+      const normalized = {
+        ...rec,
+        devices: Array.isArray(rec.devices) ? rec.devices.map((d) => ({ ...d })) : [],
+        extensionHistory: Array.isArray(rec.extensionHistory) ? rec.extensionHistory.map((e) => ({ ...e })) : []
+      };
+      licensesById.set(normalized.licenseId, normalized);
+      licenseIdByCodeHash.set(normalized.codeHash, normalized.licenseId);
+      if (normalized.assignedUid) {
+        activeLicenseIdByUid.set(normalized.assignedUid, normalized.licenseId);
+      }
+    }
+  }
+  isStoreLoaded = true;
+}
+function resolveDurableDataDir2() {
+  const envDir = (process.env.VECL_DATA_DIR || "").trim();
+  if (envDir) {
+    return path4.resolve(envDir);
+  }
+  if (process.env.VERCEL === "1") {
+    return path4.join(os2.tmpdir(), "autoelectric-lab-pro-data");
+  }
+  return path4.resolve(process.cwd(), ".data");
+}
+function resolveLicenseStoreFilePath() {
+  if (customStoreFilePath) {
+    return customStoreFilePath;
+  }
+  if (process.env.VECL_LICENSE_STORE_PATH && process.env.VECL_LICENSE_STORE_PATH.trim()) {
+    return path4.resolve(process.env.VECL_LICENSE_STORE_PATH.trim());
+  }
+  return path4.join(resolveDurableDataDir2(), "vecl-licenses.store.json");
+}
+function resolveHmacKeyFilePath2() {
+  const storeDir = path4.dirname(resolveLicenseStoreFilePath());
+  return path4.join(storeDir, "vecl-license-hmac.key");
+}
+function getHmacSecret2() {
+  const envSecret = (process.env.VECL_LICENSE_HMAC_SECRET || "").trim();
+  if (isStrictProductionSecrets()) {
+    if (envSecret.length < 32) {
+      throw new Error(
+        "LICENSE_HMAC_SECRET_MISSING_OR_WEAK: VECL_LICENSE_HMAC_SECRET must be at least 32 characters in strict production mode."
+      );
+    }
+    return envSecret;
+  }
+  if (envSecret.length >= 16) {
+    return envSecret;
+  }
+  if (cachedGeneratedHmacSecret) {
+    return cachedGeneratedHmacSecret;
+  }
+  try {
+    const keyPath = resolveHmacKeyFilePath2();
+    if (fs4.existsSync(keyPath)) {
+      const existing = fs4.readFileSync(keyPath, "utf8").trim();
+      if (existing.length >= 64) {
+        cachedGeneratedHmacSecret = existing;
+        return existing;
+      }
+    }
+    fs4.mkdirSync(path4.dirname(keyPath), { recursive: true });
+    const generated = crypto4.randomBytes(32).toString("hex");
+    const tmpKeyPath = `${keyPath}.${process.pid}.tmp`;
+    fs4.writeFileSync(tmpKeyPath, generated, { encoding: "utf8", mode: 384 });
+    fs4.renameSync(tmpKeyPath, keyPath);
+    cachedGeneratedHmacSecret = generated;
+    return generated;
+  } catch {
+    if (!cachedGeneratedHmacSecret) {
+      cachedGeneratedHmacSecret = crypto4.randomBytes(32).toString("hex");
+    }
+    return cachedGeneratedHmacSecret;
+  }
+}
+function persistLicenseStoreToDisk() {
+  if (process.env.NODE_ENV !== "test" && licenseSqlSyncHook) {
+    const snapshot = Array.from(licensesById.values());
+    const syncOp = Promise.resolve(licenseSqlSyncHook(snapshot)).catch((err) => {
+      console.warn("[LicenseService] PostgreSQL sync failed (non-fatal):", err);
+    });
+    pendingLicenseSqlSync = pendingLicenseSqlSync.then(() => syncOp, () => syncOp);
+  }
+  try {
+    const filePath = resolveLicenseStoreFilePath();
+    fs4.mkdirSync(path4.dirname(filePath), { recursive: true });
+    const payload = {
+      schemaVersion: 1,
+      updatedAtMs: Date.now(),
+      licenses: Array.from(licensesById.values()),
+      activeLicenseIdByUid: Object.fromEntries(activeLicenseIdByUid.entries()),
+      verifiedAdminUids: Array.from(verifiedAdminUids.values())
+    };
+    const tmpPath = `${filePath}.${process.pid}.${Date.now()}.tmp`;
+    fs4.writeFileSync(tmpPath, JSON.stringify(payload, null, 2), {
+      encoding: "utf8",
+      mode: 384
+    });
+    fs4.renameSync(tmpPath, filePath);
+  } catch (err) {
+    console.warn("[LicenseService] Durable store write warning:", err);
+  }
+}
+function reloadLicenseStoreFromDisk() {
+  const filePath = resolveLicenseStoreFilePath();
+  licensesById.clear();
+  licenseIdByCodeHash.clear();
+  activeLicenseIdByUid.clear();
+  isStoreLoaded = true;
+  if (!fs4.existsSync(filePath)) {
+    return { loadedLicenses: 0, storeFilePath: filePath };
+  }
+  try {
+    const raw = fs4.readFileSync(filePath, "utf8");
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed.licenses)) {
+      for (const rec of parsed.licenses) {
+        if (rec && typeof rec.licenseId === "string" && typeof rec.codeHash === "string") {
+          licensesById.set(rec.licenseId, {
+            ...rec,
+            devices: Array.isArray(rec.devices) ? rec.devices.map((d) => ({ ...d })) : [],
+            extensionHistory: Array.isArray(rec.extensionHistory) ? rec.extensionHistory.map((e) => ({ ...e })) : []
+          });
+          licenseIdByCodeHash.set(rec.codeHash, rec.licenseId);
+        }
+      }
+    }
+    if (parsed.activeLicenseIdByUid && typeof parsed.activeLicenseIdByUid === "object") {
+      for (const [uid, licId] of Object.entries(parsed.activeLicenseIdByUid)) {
+        if (typeof uid === "string" && typeof licId === "string" && licensesById.has(licId)) {
+          activeLicenseIdByUid.set(uid, licId);
+        }
+      }
+    }
+    if (Array.isArray(parsed.verifiedAdminUids)) {
+      for (const uid of parsed.verifiedAdminUids) {
+        if (typeof uid === "string" && uid.trim()) {
+          verifiedAdminUids.add(uid.trim());
+        }
+      }
+    }
+  } catch (err) {
+    console.warn("[LicenseService] Failed to parse durable license store:", err);
+  }
+  return { loadedLicenses: licensesById.size, storeFilePath: filePath };
+}
+function ensureStoreLoaded() {
+  if (!isStoreLoaded) {
+    reloadLicenseStoreFromDisk();
+  }
+}
+function isVerifiedAdminUser(user) {
+  ensureStoreLoaded();
+  if (!user || !user.uid || !user.emailVerified) return false;
+  const envUids = (process.env.VECL_ADMIN_UIDS || "").split(",").map((s) => s.trim()).filter(Boolean);
+  for (const uid of envUids) {
+    verifiedAdminUids.add(uid);
+  }
+  if (verifiedAdminUids.has(user.uid)) {
+    return true;
+  }
+  return false;
+}
+function resolveAuthorizedAdminUid(adminUser, masterAdminProof) {
+  if (isValidMasterAdminProof(masterAdminProof)) {
+    return masterAdminProof.adminUid;
+  }
+  if (isVerifiedAdminUser(adminUser)) {
+    return adminUser.uid;
+  }
+  throw new Error("FORBIDDEN_ADMIN_ONLY");
+}
+function normalizeLicenseCode(rawCode) {
+  const cleaned = rawCode.toUpperCase().replace(/[^A-Z0-9]/g, "").trim();
+  if (cleaned.startsWith("VECL") && cleaned.length === 16) {
+    const body = cleaned.slice(4);
+    return `VECL-${body.slice(0, 4)}-${body.slice(4, 8)}-${body.slice(8, 12)}`;
+  }
+  return rawCode.toUpperCase().trim();
+}
+function isValidLicenseCodeFormat(code) {
+  const normalized = normalizeLicenseCode(code);
+  return /^VECL-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(normalized);
+}
+function hashLicenseCode(rawCode) {
+  const normalized = normalizeLicenseCode(rawCode);
+  return crypto4.createHash("sha256").update(`vecl:license:v1:${normalized}`).digest("hex");
+}
+function maskLicenseCode(rawCode) {
+  const normalized = normalizeLicenseCode(rawCode);
+  const parts = normalized.split("-");
+  if (parts.length !== 4) return "VECL-****-****-****";
+  return `VECL-${parts[1]}-****-${parts[3]}`;
+}
+function generatePlainLicenseCode() {
+  const segments = ["VECL"];
+  for (let s = 0; s < 3; s++) {
+    let seg = "";
+    const bytes = crypto4.randomBytes(4);
+    for (let i = 0; i < 4; i++) {
+      seg += CODE_ALPHABET[bytes[i] % CODE_ALPHABET.length];
+    }
+    segments.push(seg);
+  }
+  return segments.join("-");
+}
+function computeEffectiveLicenseStatus(record, nowMs = Date.now()) {
+  if (record.revokedAtMs !== null) {
+    return "REVOKED";
+  }
+  if (record.activatedAtMs === null) {
+    if (nowMs >= record.unusedExpiresAtMs) {
+      return "EXPIRED";
+    }
+    return "UNUSED";
+  }
+  if (record.expiresAtMs !== null && nowMs >= record.expiresAtMs) {
+    return "EXPIRED";
+  }
+  return "ACTIVE";
+}
+function resolvePlanDurationDays(plan, customDays) {
+  if (plan === "CUSTOM") {
+    const parsed = Number(customDays);
+    if (!Number.isFinite(parsed) || parsed < 1 || parsed > 3650) {
+      throw new Error("Custom duration must be between 1 and 3650 days.");
+    }
+    return Math.floor(parsed);
+  }
+  const days = PLAN_DAYS_MAP[plan];
+  if (!days) {
+    throw new Error(`Unsupported license duration plan: ${plan}`);
+  }
+  return days;
+}
+function createLicenseCodeRecord(params) {
+  const actorAdminUid = resolveAuthorizedAdminUid(params.adminUser, params.masterAdminProof);
+  const nowMs = params.nowMs ?? Date.now();
+  const durationDays = resolvePlanDurationDays(params.plan, params.customDays);
+  const unusedExpiryDays = typeof params.unusedExpiryDays === "number" && Number.isFinite(params.unusedExpiryDays) && params.unusedExpiryDays >= 1 && params.unusedExpiryDays <= 3650 ? Math.floor(params.unusedExpiryDays) : DEFAULT_UNUSED_EXPIRY_DAYS;
+  const maxDevices = typeof params.maxDevices === "number" && params.maxDevices >= 1 && params.maxDevices <= 5 ? Math.floor(params.maxDevices) : DEFAULT_MAX_DEVICES;
+  let plainCode = generatePlainLicenseCode();
+  let codeHash = hashLicenseCode(plainCode);
+  while (licenseIdByCodeHash.has(codeHash)) {
+    plainCode = generatePlainLicenseCode();
+    codeHash = hashLicenseCode(plainCode);
+  }
+  const licenseId = `lic_${crypto4.randomBytes(8).toString("hex")}`;
+  const record = {
+    licenseId,
+    codeHash,
+    maskedCode: maskLicenseCode(plainCode),
+    plan: params.plan,
+    durationDays,
+    maxDevices,
+    unusedExpiryDays,
+    createdAtMs: nowMs,
+    unusedExpiresAtMs: nowMs + unusedExpiryDays * 864e5,
+    activatedAtMs: null,
+    expiresAtMs: null,
+    revokedAtMs: null,
+    revokeReason: null,
+    assignedUid: null,
+    assignedEmail: null,
+    devices: [],
+    notes: typeof params.notes === "string" ? params.notes.trim().slice(0, 240) : "",
+    createdByAdminUid: actorAdminUid,
+    extensionHistory: []
+  };
+  licensesById.set(licenseId, record);
+  licenseIdByCodeHash.set(codeHash, licenseId);
+  persistLicenseStoreToDisk();
+  return { plainCode, record };
+}
+function signOfflineLeaseToken(payload) {
+  const payloadB64 = Buffer.from(JSON.stringify(payload), "utf8").toString("base64url");
+  const sig = crypto4.createHmac("sha256", getHmacSecret2()).update(payloadB64).digest("base64url");
+  return `${payloadB64}.${sig}`;
+}
+function checkRedeemRateLimit(key, nowMs = Date.now()) {
+  const windowStart = nowMs - REDEEM_WINDOW_MS2;
+  if (redeemAttemptsByKey.size > 4e3) {
+    for (const [k, ts] of redeemAttemptsByKey.entries()) {
+      const active = ts.filter((t) => t > windowStart);
+      if (active.length === 0) redeemAttemptsByKey.delete(k);
+      else redeemAttemptsByKey.set(k, active);
+    }
+  }
+  const list = (redeemAttemptsByKey.get(key) || []).filter((t) => t > windowStart);
+  if (list.length >= REDEEM_MAX_ATTEMPTS2) {
+    const oldest = list[0];
+    const retryAfterSec = Math.max(1, Math.ceil((oldest + REDEEM_WINDOW_MS2 - nowMs) / 1e3));
+    redeemAttemptsByKey.set(key, list);
+    return { allowed: false, retryAfterSec };
+  }
+  list.push(nowMs);
+  redeemAttemptsByKey.set(key, list);
+  return { allowed: true };
+}
+async function redeemLicenseCode(params) {
+  const nowMs = params.nowMs ?? Date.now();
+  const normalizedCode = normalizeLicenseCode(params.rawCode);
+  if (!isValidLicenseCodeFormat(normalizedCode)) {
+    throw new Error("INVALID_CODE_FORMAT");
+  }
+  const deviceId = (params.deviceId || "").trim().slice(0, 128);
+  if (!deviceId) {
+    throw new Error("DEVICE_ID_REQUIRED");
+  }
+  const deviceLabel = (params.deviceLabel || "Technician Workstation").trim().slice(0, 120);
+  const codeHash = hashLicenseCode(normalizedCode);
+  if (redemptionLocks.has(codeHash)) {
+    throw new Error("REDEMPTION_IN_PROGRESS");
+  }
+  redemptionLocks.add(codeHash);
+  try {
+    ensureStoreLoaded();
+    const licenseId = licenseIdByCodeHash.get(codeHash);
+    if (!licenseId) {
+      throw new Error("CODE_NOT_FOUND");
+    }
+    const record = licensesById.get(licenseId);
+    if (!record) {
+      throw new Error("CODE_NOT_FOUND");
+    }
+    const currentStatus = computeEffectiveLicenseStatus(record, nowMs);
+    if (currentStatus === "REVOKED") {
+      throw new Error("LICENSE_REVOKED");
+    }
+    if (currentStatus === "EXPIRED") {
+      throw new Error(
+        record.activatedAtMs === null ? "UNUSED_CODE_EXPIRED" : "LICENSE_EXPIRED"
+      );
+    }
+    if (record.assignedUid !== null && record.assignedUid !== params.user.uid) {
+      throw new Error("CODE_ALREADY_ASSIGNED_TO_ANOTHER_USER");
+    }
+    let newlyActivated = false;
+    if (record.activatedAtMs === null) {
+      record.activatedAtMs = nowMs;
+      record.expiresAtMs = nowMs + record.durationDays * 864e5;
+      record.assignedUid = params.user.uid;
+      record.assignedEmail = params.user.email;
+      newlyActivated = true;
+    }
+    const existingDevice = record.devices.find((d) => d.deviceId === deviceId);
+    if (existingDevice) {
+      existingDevice.lastSeenAtMs = nowMs;
+      existingDevice.deviceLabel = deviceLabel || existingDevice.deviceLabel;
+    } else {
+      if (record.devices.length >= record.maxDevices) {
+        throw new Error("DEVICE_LIMIT_REACHED");
+      }
+      record.devices.push({
+        deviceId,
+        deviceLabel,
+        firstSeenAtMs: nowMs,
+        lastSeenAtMs: nowMs
+      });
+    }
+    activeLicenseIdByUid.set(params.user.uid, record.licenseId);
+    persistLicenseStoreToDisk();
+    const licenseExpiresAtMs = record.expiresAtMs ?? nowMs + record.durationDays * 864e5;
+    const leaseExpiresAtMs = Math.min(licenseExpiresAtMs, nowMs + OFFLINE_LEASE_TTL_MS);
+    const leaseToken = signOfflineLeaseToken({
+      licenseId: record.licenseId,
+      uid: params.user.uid,
+      deviceId,
+      issuedAtMs: nowMs,
+      leaseExpiresAtMs,
+      licenseExpiresAtMs
+    });
+    return {
+      record,
+      status: computeEffectiveLicenseStatus(record, nowMs),
+      leaseToken,
+      newlyActivated
+    };
+  } finally {
+    redemptionLocks.delete(codeHash);
+  }
+}
+function extendLicenseDuration(params) {
+  const actorAdminUid = resolveAuthorizedAdminUid(params.adminUser, params.masterAdminProof);
+  const nowMs = params.nowMs ?? Date.now();
+  const addDays = Math.floor(Number(params.additionalDays));
+  if (!Number.isFinite(addDays) || addDays < 1 || addDays > 3650) {
+    throw new Error("Additional days must be between 1 and 3650.");
+  }
+  const record = licensesById.get(params.licenseId);
+  if (!record) {
+    throw new Error("LICENSE_NOT_FOUND");
+  }
+  const addMs = addDays * 864e5;
+  if (record.activatedAtMs === null) {
+    record.durationDays += addDays;
+    record.unusedExpiresAtMs = Math.max(record.unusedExpiresAtMs, nowMs) + addMs;
+  } else {
+    const baseMs = record.expiresAtMs !== null && record.expiresAtMs > nowMs ? record.expiresAtMs : nowMs;
+    record.expiresAtMs = baseMs + addMs;
+    record.durationDays += addDays;
+  }
+  record.extensionHistory.push({
+    addedDays: addDays,
+    extendedAtMs: nowMs,
+    adminUid: actorAdminUid
+  });
+  persistLicenseStoreToDisk();
+  return record;
+}
+function resetLicenseDevices(params) {
+  resolveAuthorizedAdminUid(params.adminUser, params.masterAdminProof);
+  const record = licensesById.get(params.licenseId);
+  if (!record) {
+    throw new Error("LICENSE_NOT_FOUND");
+  }
+  record.devices = [];
+  persistLicenseStoreToDisk();
+  return record;
+}
+function setLicenseRevocation(params) {
+  resolveAuthorizedAdminUid(params.adminUser, params.masterAdminProof);
+  const record = licensesById.get(params.licenseId);
+  if (!record) {
+    throw new Error("LICENSE_NOT_FOUND");
+  }
+  const nowMs = params.nowMs ?? Date.now();
+  if (params.revoked) {
+    record.revokedAtMs = nowMs;
+    record.revokeReason = (params.reason || "Revoked by administrator").trim().slice(0, 200);
+  } else {
+    record.revokedAtMs = null;
+    record.revokeReason = null;
+  }
+  persistLicenseStoreToDisk();
+  return record;
+}
+function listAllLicensesForAdmin(adminUser, nowMs = Date.now(), masterAdminProof) {
+  resolveAuthorizedAdminUid(adminUser, masterAdminProof);
+  return Array.from(licensesById.values()).sort((a, b) => b.createdAtMs - a.createdAtMs).map((rec) => ({
+    ...rec,
+    status: computeEffectiveLicenseStatus(rec, nowMs)
+  }));
+}
+function getUserLicenseStatus(user, deviceId, nowMs = Date.now()) {
+  ensureStoreLoaded();
+  const isAdmin = isVerifiedAdminUser(user);
+  const licenseId = activeLicenseIdByUid.get(user.uid);
+  if (!licenseId) {
+    return {
+      isAdmin,
+      hasLicense: isAdmin,
+      status: isAdmin ? "ADMIN_BYPASS" : "UNLICENSED",
+      license: null,
+      deviceRegistered: isAdmin,
+      leaseToken: null
+    };
+  }
+  const record = licensesById.get(licenseId) ?? null;
+  if (!record) {
+    return {
+      isAdmin,
+      hasLicense: isAdmin,
+      status: isAdmin ? "ADMIN_BYPASS" : "UNLICENSED",
+      license: null,
+      deviceRegistered: isAdmin,
+      leaseToken: null
+    };
+  }
+  const status = computeEffectiveLicenseStatus(record, nowMs);
+  const cleanDeviceId = (deviceId || "").trim();
+  const matchedDevice = cleanDeviceId ? record.devices.find((d) => d.deviceId === cleanDeviceId) : void 0;
+  if (matchedDevice && status === "ACTIVE") {
+    matchedDevice.lastSeenAtMs = nowMs;
+  }
+  let leaseToken = null;
+  if (status === "ACTIVE" && cleanDeviceId && matchedDevice && record.expiresAtMs) {
+    leaseToken = signOfflineLeaseToken({
+      licenseId: record.licenseId,
+      uid: user.uid,
+      deviceId: cleanDeviceId,
+      issuedAtMs: nowMs,
+      leaseExpiresAtMs: Math.min(record.expiresAtMs, nowMs + OFFLINE_LEASE_TTL_MS),
+      licenseExpiresAtMs: record.expiresAtMs
+    });
+  }
+  return {
+    isAdmin,
+    hasLicense: status === "ACTIVE" || isAdmin,
+    status,
+    license: { ...record, status },
+    deviceRegistered: Boolean(matchedDevice) || isAdmin,
+    leaseToken
+  };
+}
+function requireActiveLicense(req, res, next) {
+  if (req.isPinAdmin || req.trialAccess) {
+    next();
+    return;
+  }
+  const user = req.authUser;
+  if (!user) {
+    res.status(401).json({
+      error: "Authentication required.",
+      code: "AUTH_REQUIRED"
+    });
+    return;
+  }
+  if (isVerifiedAdminUser(user)) {
+    next();
+    return;
+  }
+  const nowMs = Date.now();
+  const deviceIdHeader = typeof req.headers["x-vecl-device-id"] === "string" ? req.headers["x-vecl-device-id"].trim() : "";
+  const licenseId = activeLicenseIdByUid.get(user.uid);
+  const enforceTestOptIn = process.env.NODE_ENV === "test" && req.headers["x-vecl-enforce-license"] === "1";
+  const strictEnforce = requireLicenseForAllUsers || enforceTestOptIn || process.env.VECL_ENFORCE_LICENSES === "true" || process.env.VECL_STRICT_PRODUCTION_SECRETS === "true" || (process.env.NODE_ENV === "production" || Boolean(process.env.VERCEL)) && process.env.VECL_DISABLE_LICENSE_ENFORCEMENT !== "true";
+  if (!licenseId) {
+    if (strictEnforce) {
+      res.status(403).json({
+        error: "An active AutoElectric Lab Pro license code is required to access this protected endpoint.",
+        code: "LICENSE_REQUIRED"
+      });
+      return;
+    }
+    next();
+    return;
+  }
+  const record = licensesById.get(licenseId);
+  if (!record) {
+    res.status(403).json({
+      error: "Associated AutoElectric Lab Pro license record is invalid or missing.",
+      code: "LICENSE_REQUIRED"
+    });
+    return;
+  }
+  const status = computeEffectiveLicenseStatus(record, nowMs);
+  if (status === "REVOKED") {
+    res.status(403).json({
+      error: `License access has been revoked${record.revokeReason ? `: ${record.revokeReason}` : "."}`,
+      code: "LICENSE_REVOKED"
+    });
+    return;
+  }
+  if (status === "EXPIRED") {
+    res.status(403).json({
+      error: "Your AutoElectric Lab Pro license has expired. Please contact the administrator to extend or renew your access code.",
+      code: "LICENSE_EXPIRED"
+    });
+    return;
+  }
+  if (deviceIdHeader) {
+    const existingDevice = record.devices.find((d) => d.deviceId === deviceIdHeader);
+    if (!existingDevice && record.devices.length >= record.maxDevices) {
+      res.status(403).json({
+        error: `Maximum registered device limit (${record.maxDevices} devices) reached for this license. Ask the administrator to reset device registrations.`,
+        code: "DEVICE_LIMIT_REACHED"
+      });
+      return;
+    }
+  }
+  next();
+}
+
 // src/server/scraperPlugin/autoSearchService.ts
 import { ThinkingLevel as ThinkingLevel2, Type as Type2 } from "@google/genai";
 
@@ -5164,8 +6268,8 @@ import net from "node:net";
 import * as cheerio from "cheerio";
 
 // src/server/scraperPlugin/scraperStore.ts
-import fs4 from "node:fs";
-import path4 from "node:path";
+import fs5 from "node:fs";
+import path5 from "node:path";
 
 // src/data/scraperPluginSeed.ts
 var SEED_TIMESTAMP = "2026-11-28T08:00:00Z";
@@ -6784,9 +7888,9 @@ function buildJsonArchiveDocument(params) {
 }
 
 // src/server/scraperPlugin/scraperStore.ts
-var DATA_DIR = path4.resolve(process.cwd(), "data");
-var STORE_PATH = path4.join(DATA_DIR, "scraper_plugin_store.json");
-var JSON_ARCHIVE_DIR = path4.resolve(DATA_DIR, "scraper_json_archives");
+var DATA_DIR = path5.resolve(process.cwd(), "data");
+var STORE_PATH = path5.join(DATA_DIR, "scraper_plugin_store.json");
+var JSON_ARCHIVE_DIR = path5.resolve(DATA_DIR, "scraper_json_archives");
 var ARCHIVE_ID_REGEX = /^[a-z0-9_-]{4,64}$/i;
 var jsonArchiveMemoryCache = /* @__PURE__ */ new Map();
 var storeState = null;
@@ -6842,12 +7946,12 @@ function persistStore(state) {
     return;
   }
   try {
-    if (!fs4.existsSync(DATA_DIR)) {
-      fs4.mkdirSync(DATA_DIR, { recursive: true });
+    if (!fs5.existsSync(DATA_DIR)) {
+      fs5.mkdirSync(DATA_DIR, { recursive: true });
     }
     const tmpPath = `${STORE_PATH}.tmp`;
-    fs4.writeFileSync(tmpPath, JSON.stringify(state, null, 2), "utf-8");
-    fs4.renameSync(tmpPath, STORE_PATH);
+    fs5.writeFileSync(tmpPath, JSON.stringify(state, null, 2), "utf-8");
+    fs5.renameSync(tmpPath, STORE_PATH);
   } catch {
     persistenceDisabled = true;
   }
@@ -6856,8 +7960,8 @@ function getStore() {
   if (storeState) return storeState;
   if (!process.env.VERCEL && process.env.NODE_ENV !== "test") {
     try {
-      if (fs4.existsSync(STORE_PATH)) {
-        const raw = fs4.readFileSync(STORE_PATH, "utf-8");
+      if (fs5.existsSync(STORE_PATH)) {
+        const raw = fs5.readFileSync(STORE_PATH, "utf-8");
         const parsed = JSON.parse(raw);
         if (parsed && Array.isArray(parsed.records) && Array.isArray(parsed.oem_registry)) {
           const prevVersion = typeof parsed.version === "number" ? parsed.version : 1;
@@ -7160,9 +8264,13 @@ function matchOemRegistryForUrl(rawUrl) {
       entry: matched
     };
   }
-  const pathAllowed = matched.allowed_path_prefixes.some(
-    (prefix) => parsed.pathname.startsWith(prefix)
-  );
+  const normalizedPath = parsed.pathname || "/";
+  const pathAllowed = matched.allowed_path_prefixes.some((prefixRaw) => {
+    const cleanPrefix = (prefixRaw || "").trim();
+    if (!cleanPrefix || cleanPrefix === "/") return true;
+    const trimmed = cleanPrefix.replace(/\/+$/, "");
+    return normalizedPath === trimmed || normalizedPath.startsWith(`${trimmed}/`);
+  });
   if (!pathAllowed) {
     return {
       authorized: false,
@@ -7377,8 +8485,8 @@ function resolveSafeJsonArchiveFilePath(archiveId) {
     return null;
   }
   const safeFileName = `${archiveId}.json`;
-  const resolved = path4.resolve(JSON_ARCHIVE_DIR, safeFileName);
-  if (!resolved.startsWith(JSON_ARCHIVE_DIR + path4.sep)) {
+  const resolved = path5.resolve(JSON_ARCHIVE_DIR, safeFileName);
+  if (!resolved.startsWith(JSON_ARCHIVE_DIR + path5.sep)) {
     return null;
   }
   return resolved;
@@ -7392,12 +8500,12 @@ function saveJsonArchive(entry, document) {
     const filePath = resolveSafeJsonArchiveFilePath(entry.archive_id);
     if (filePath) {
       try {
-        if (!fs4.existsSync(JSON_ARCHIVE_DIR)) {
-          fs4.mkdirSync(JSON_ARCHIVE_DIR, { recursive: true });
+        if (!fs5.existsSync(JSON_ARCHIVE_DIR)) {
+          fs5.mkdirSync(JSON_ARCHIVE_DIR, { recursive: true });
         }
         const tmpPath = `${filePath}.tmp`;
-        fs4.writeFileSync(tmpPath, serialized, "utf-8");
-        fs4.renameSync(tmpPath, filePath);
+        fs5.writeFileSync(tmpPath, serialized, "utf-8");
+        fs5.renameSync(tmpPath, filePath);
         savedToDisk = true;
       } catch {
         savedToDisk = false;
@@ -7441,9 +8549,9 @@ function getJsonArchiveById(archiveId) {
     return { entry, document: cached };
   }
   const filePath = resolveSafeJsonArchiveFilePath(archiveId);
-  if (filePath && fs4.existsSync(filePath)) {
+  if (filePath && fs5.existsSync(filePath)) {
     try {
-      const raw = fs4.readFileSync(filePath, "utf-8");
+      const raw = fs5.readFileSync(filePath, "utf-8");
       const parsed = JSON.parse(raw);
       jsonArchiveMemoryCache.set(archiveId, parsed);
       return { entry, document: parsed };
@@ -7966,24 +9074,48 @@ function listHydratedDuplicateFlags(status = "open") {
 // src/server/scraperPlugin/scraperEngine.ts
 var SCRAPER_USER_AGENT = "AutoElectricLabProBot/1.0 (+https://autoelectric-lab-pro.local/compliance)";
 var MAX_FETCH_BYTES = 2 * 1024 * 1024;
+function parseIpv6Hextets(ipRaw) {
+  const zoneIdx = ipRaw.indexOf("%");
+  const ip = zoneIdx >= 0 ? ipRaw.slice(0, zoneIdx) : ipRaw;
+  if (!ip) return null;
+  const doubleColonParts = ip.split("::");
+  if (doubleColonParts.length > 2) return null;
+  const expandSide = (side) => {
+    if (!side) return [];
+    const tokens = side.split(":");
+    const out = [];
+    for (let i = 0; i < tokens.length; i++) {
+      const tok = tokens[i];
+      if (!tok) return null;
+      if (tok.includes(".")) {
+        if (i !== tokens.length - 1 || !net.isIPv4(tok)) return null;
+        const octets = tok.split(".").map((n) => Number.parseInt(n, 10));
+        if (octets.length !== 4 || octets.some((n) => n < 0 || n > 255)) return null;
+        out.push(octets[0] << 8 | octets[1], octets[2] << 8 | octets[3]);
+      } else {
+        if (!/^[0-9a-f]{1,4}$/.test(tok)) return null;
+        out.push(Number.parseInt(tok, 16));
+      }
+    }
+    return out;
+  };
+  if (doubleColonParts.length === 1) {
+    const groups = expandSide(doubleColonParts[0]);
+    return groups && groups.length === 8 ? groups : null;
+  }
+  const left = expandSide(doubleColonParts[0]);
+  const right = expandSide(doubleColonParts[1]);
+  if (!left || !right) return null;
+  const missing = 8 - (left.length + right.length);
+  if (missing < 1) return null;
+  return [...left, ...Array(missing).fill(0), ...right];
+}
+function embeddedIpv4FromHextets(hi, lo) {
+  return [hi >> 8 & 255, hi & 255, lo >> 8 & 255, lo & 255].join(".");
+}
 function isPrivateOrReservedIp(ipRaw) {
   const ip = ipRaw.trim().toLowerCase().replace(/^\[|\]$/g, "");
   if (!ip) return true;
-  if (ip.startsWith("::ffff:")) {
-    const suffix = ip.slice(7);
-    let mappedV4 = suffix;
-    if (!net.isIPv4(suffix)) {
-      const groups = suffix.split(":");
-      if (groups.length === 2 && groups.every((g) => /^[0-9a-f]{1,4}$/.test(g))) {
-        const hi = Number.parseInt(groups[0], 16);
-        const lo = Number.parseInt(groups[1], 16);
-        mappedV4 = [hi >> 8, hi & 255, lo >> 8, lo & 255].join(".");
-      } else {
-        return true;
-      }
-    }
-    return isPrivateOrReservedIp(mappedV4);
-  }
   if (net.isIPv4(ip)) {
     const parts = ip.split(".").map((n) => Number.parseInt(n, 10));
     if (parts.length !== 4 || parts.some((n) => !Number.isFinite(n))) return true;
@@ -8002,9 +9134,29 @@ function isPrivateOrReservedIp(ipRaw) {
     return false;
   }
   if (!net.isIPv6(ip)) return true;
-  if (ip === "::" || ip === "::1" || ip.startsWith("fe8") || ip.startsWith("fe9") || ip.startsWith("fea") || ip.startsWith("feb") || ip.startsWith("fc") || ip.startsWith("fd") || ip.startsWith("ff") || ip.startsWith("2001:db8:")) {
+  const h = parseIpv6Hextets(ip);
+  if (!h) return true;
+  const isAllZeroPrefix = h[0] === 0 && h[1] === 0 && h[2] === 0 && h[3] === 0 && h[4] === 0;
+  if (isAllZeroPrefix && h[5] === 0) {
+    if (h[6] === 0 && (h[7] === 0 || h[7] === 1)) return true;
+    return isPrivateOrReservedIp(embeddedIpv4FromHextets(h[6], h[7]));
+  }
+  if (isAllZeroPrefix && h[5] === 65535) {
+    return isPrivateOrReservedIp(embeddedIpv4FromHextets(h[6], h[7]));
+  }
+  if (h[0] === 100 && h[1] === 65435 && (h[2] === 0 && h[3] === 0 && h[4] === 0 && h[5] === 0 || h[2] === 1)) {
     return true;
   }
+  if (h[0] === 8193 && (h[1] === 0 || h[1] === 3512 || h[1] === 2 && h[2] === 0)) {
+    return true;
+  }
+  if (h[0] === 8194) {
+    if (isPrivateOrReservedIp(embeddedIpv4FromHextets(h[1], h[2]))) return true;
+  }
+  if ((h[0] & 65024) === 64512) return true;
+  if ((h[0] & 65472) === 65152) return true;
+  if ((h[0] & 65472) === 65216) return true;
+  if ((h[0] & 65280) === 65280) return true;
   return false;
 }
 async function assertSafePublicUrl(rawUrl, options) {
@@ -8646,7 +9798,8 @@ function enqueueScrapeJob(params) {
   };
   return saveScrapeJob(job);
 }
-async function executeScrapeJob(jobId) {
+var inFlightScrapeJobs = /* @__PURE__ */ new Map();
+async function executeScrapeJobInternal(jobId) {
   const existing = getScrapeJobById(jobId);
   if (!existing) {
     throw new Error(`Scrape job "${jobId}" not found.`);
@@ -8707,6 +9860,17 @@ async function executeScrapeJob(jobId) {
     existing.updated_at = (/* @__PURE__ */ new Date()).toISOString();
     return saveScrapeJob(existing);
   }
+}
+async function executeScrapeJob(jobId) {
+  const activePromise = inFlightScrapeJobs.get(jobId);
+  if (activePromise) {
+    return activePromise;
+  }
+  const runPromise = executeScrapeJobInternal(jobId).finally(() => {
+    inFlightScrapeJobs.delete(jobId);
+  });
+  inFlightScrapeJobs.set(jobId, runPromise);
+  return runPromise;
 }
 
 // src/server/scraperPlugin/autoSearchService.ts
@@ -10221,11 +11385,13 @@ async function runOneClickFreeTierAutoScraper(options) {
   const searchPrompt = buildOneClickSearchPrompt(activeTarget);
   const tokenStages = [];
   const modelsTried = [];
-  advanceRotationState({
-    advanceModel: true,
-    advanceTarget: !overrideQ
-  });
   const firstRoute = stage1RoutePlan.candidates[0];
+  let stage1ModelUsed = firstRoute.model;
+  let stage1Text = "";
+  let searchQueriesExecuted = [activeTarget.query];
+  let discoveredSources = [];
+  let stage1Error = null;
+  const modelDefById = new Map(DESIGNATED_FREE_TIER_SCRAPER_MODELS.map((m) => [m.model, m]));
   const preStart = Date.now();
   let preflightTokens = estimateTokensDeterministic(searchPrompt);
   let preflightSource = "deterministic_bpe_estimate";
@@ -10249,94 +11415,99 @@ async function runOneClickFreeTierAutoScraper(options) {
       latencyMs: Date.now() - preStart
     })
   );
-  let stage1ModelUsed = firstRoute.model;
-  let stage1Text = "";
-  let searchQueriesExecuted = [activeTarget.query];
-  let discoveredSources = [];
-  let stage1Error = null;
-  const modelDefById = new Map(DESIGNATED_FREE_TIER_SCRAPER_MODELS.map((m) => [m.model, m]));
-  for (let i = 0; i < stage1RoutePlan.candidates.length; i++) {
-    const route = stage1RoutePlan.candidates[i];
-    if (isProhibitedPaidModel(route.model)) continue;
-    modelsTried.push(route.model);
-    const stage1Start = Date.now();
-    const controller = new AbortController();
-    const timeoutHandle = setTimeout(() => controller.abort(), 25e3);
-    recordRouteAttemptStart(route);
-    try {
-      const routeAi = getGeminiClientForApiKey(route.apiKey);
-      const modelDef = modelDefById.get(route.model);
-      const config2 = {
-        abortSignal: controller.signal,
-        tools: [{ googleSearch: {} }],
-        systemInstruction: "You are an automotive OEM technical research engine. Search authoritative OEM portals, service manuals, and technical databases for exact electrical specifications, ECU pinouts, sensor specs, oscilloscope waveforms, and OBD-II DTC procedures. Clearly note source authority (OEM vs Aftermarket vs Unverified). Never fabricate placeholder values."
-      };
-      if (modelDef?.supports_thinking_low) {
-        config2.thinkingConfig = { thinkingLevel: ThinkingLevel3.LOW };
-      }
-      const stage1Response = await Promise.race([
-        routeAi.models.generateContent({
+  let stage1Attempted = false;
+  try {
+    for (let i = 0; i < stage1RoutePlan.candidates.length; i++) {
+      const route = stage1RoutePlan.candidates[i];
+      if (isProhibitedPaidModel(route.model)) continue;
+      stage1Attempted = true;
+      modelsTried.push(route.model);
+      const stage1Start = Date.now();
+      const controller = new AbortController();
+      const timeoutHandle = setTimeout(() => controller.abort(), 25e3);
+      recordRouteAttemptStart(route);
+      try {
+        const routeAi = getGeminiClientForApiKey(route.apiKey);
+        const modelDef = modelDefById.get(route.model);
+        const config2 = {
+          abortSignal: controller.signal,
+          tools: [{ googleSearch: {} }],
+          systemInstruction: "You are an automotive OEM technical research engine. Search authoritative OEM portals, service manuals, and technical databases for exact electrical specifications, ECU pinouts, sensor specs, oscilloscope waveforms, and OBD-II DTC procedures. Clearly note source authority (OEM vs Aftermarket vs Unverified). Never fabricate placeholder values."
+        };
+        if (modelDef?.supports_thinking_low) {
+          config2.thinkingConfig = { thinkingLevel: ThinkingLevel3.LOW };
+        }
+        const stage1Response = await Promise.race([
+          routeAi.models.generateContent({
+            model: route.model,
+            contents: searchPrompt,
+            config: config2
+          }),
+          new Promise((_resolve, reject) => {
+            controller.signal.addEventListener(
+              "abort",
+              () => reject(new Error(`One-button search timed out on ${route.model}`)),
+              { once: true }
+            );
+          })
+        ]);
+        const stage1Latency = Date.now() - stage1Start;
+        stage1Text = (stage1Response.text ?? "").trim();
+        stage1ModelUsed = route.model;
+        const stage1Usage = extractExactUsageFromGeminiResponse({
+          stage: "web_search_grounding",
           model: route.model,
-          contents: searchPrompt,
-          config: config2
-        }),
-        new Promise((_resolve, reject) => {
-          controller.signal.addEventListener(
-            "abort",
-            () => reject(new Error(`One-button search timed out on ${route.model}`)),
-            { once: true }
-          );
-        })
-      ]);
-      const stage1Latency = Date.now() - stage1Start;
-      stage1Text = (stage1Response.text ?? "").trim();
-      stage1ModelUsed = route.model;
-      const stage1Usage = extractExactUsageFromGeminiResponse({
-        stage: "web_search_grounding",
-        model: route.model,
-        usageMetadata: stage1Response.usageMetadata,
-        fallbackInputText: searchPrompt,
-        fallbackOutputText: stage1Text,
-        latencyMs: stage1Latency
-      });
-      tokenStages.push(stage1Usage);
-      recordScraperTokenBreakdown({
-        runId,
-        query: activeTarget.query,
-        breakdown: stage1Usage,
-        incrementRunCount: true
-      });
-      recordRouteSuccess(route, stage1Usage.total_tokens);
-      recordUnifiedGatewayOutcome({
-        modelId: route.model,
-        actor: "scraper:one-click",
-        outcome: "ALLOWED",
-        detail: `One-button Stage 1 search succeeded (${route.keyId}).`
-      });
-      const candidateMeta = stage1Response.candidates?.[0]?.groundingMetadata;
-      if (Array.isArray(candidateMeta?.webSearchQueries) && candidateMeta.webSearchQueries.length > 0) {
-        searchQueriesExecuted = candidateMeta.webSearchQueries.filter(Boolean);
-      }
-      discoveredSources = await sanitizeDiscoveredGroundingUrls(
-        Array.isArray(candidateMeta?.groundingChunks) ? candidateMeta.groundingChunks : [],
-        maxSources
-      );
-      stage1Error = null;
-      break;
-    } catch (err) {
-      const classified = classifyGeminiError(err, controller.signal.aborted);
-      const failure = recordRouteFailure(
-        route,
-        classified,
-        Date.now(),
-        stage1RoutePlan.candidates.length - 1 - i
-      );
-      stage1Error = err instanceof Error ? err : new Error(classified.userMessage);
-      if (!failure.shouldTryNextRoute) {
+          usageMetadata: stage1Response.usageMetadata,
+          fallbackInputText: searchPrompt,
+          fallbackOutputText: stage1Text,
+          latencyMs: stage1Latency
+        });
+        tokenStages.push(stage1Usage);
+        recordScraperTokenBreakdown({
+          runId,
+          query: activeTarget.query,
+          breakdown: stage1Usage,
+          incrementRunCount: true
+        });
+        recordRouteSuccess(route, stage1Usage.total_tokens);
+        recordUnifiedGatewayOutcome({
+          modelId: route.model,
+          actor: "scraper:one-click",
+          outcome: "ALLOWED",
+          detail: `One-button Stage 1 search succeeded (${route.keyId}).`
+        });
+        const candidateMeta = stage1Response.candidates?.[0]?.groundingMetadata;
+        if (Array.isArray(candidateMeta?.webSearchQueries) && candidateMeta.webSearchQueries.length > 0) {
+          searchQueriesExecuted = candidateMeta.webSearchQueries.filter(Boolean);
+        }
+        discoveredSources = await sanitizeDiscoveredGroundingUrls(
+          Array.isArray(candidateMeta?.groundingChunks) ? candidateMeta.groundingChunks : [],
+          maxSources
+        );
+        stage1Error = null;
         break;
+      } catch (err) {
+        const classified = classifyGeminiError(err, controller.signal.aborted);
+        const failure = recordRouteFailure(
+          route,
+          classified,
+          Date.now(),
+          stage1RoutePlan.candidates.length - 1 - i
+        );
+        stage1Error = err instanceof Error ? err : new Error(classified.userMessage);
+        if (!failure.shouldTryNextRoute) {
+          break;
+        }
+      } finally {
+        clearTimeout(timeoutHandle);
       }
-    } finally {
-      clearTimeout(timeoutHandle);
+    }
+  } finally {
+    if (stage1Attempted) {
+      advanceRotationState({
+        advanceModel: true,
+        advanceTarget: !overrideQ
+      });
     }
   }
   if (stage1Error) {
@@ -10621,6 +11792,7 @@ function createScraperPluginRouter() {
   const bulkJson = express.json({ limit: "2mb" });
   const scraperAiWindowMs = 6e4;
   const scraperAiMaxPerWindow = 12;
+  const MAX_SCRAPER_AI_BUCKETS = 1e3;
   const scraperAiHits = /* @__PURE__ */ new Map();
   const scraperAiRateGuard = (req, res, next) => {
     const actorKey = req.authUser?.uid || req.trialAccess?.trialId || req.ip || "anonymous";
@@ -10637,6 +11809,18 @@ function createScraperPluginRouter() {
     }
     recent.push(nowMs);
     scraperAiHits.set(actorKey, recent);
+    if (scraperAiHits.size > MAX_SCRAPER_AI_BUCKETS) {
+      for (const [k, ts] of scraperAiHits.entries()) {
+        const active = ts.filter((t) => nowMs - t < scraperAiWindowMs);
+        if (active.length === 0) scraperAiHits.delete(k);
+        else scraperAiHits.set(k, active);
+      }
+      while (scraperAiHits.size > MAX_SCRAPER_AI_BUCKETS) {
+        const oldestKey = scraperAiHits.keys().next().value;
+        if (!oldestKey) break;
+        scraperAiHits.delete(oldestKey);
+      }
+    }
     return next();
   };
   router.get("/overview", requireAuthOrTrialSession, (_req, res) => {
@@ -10657,80 +11841,86 @@ function createScraperPluginRouter() {
     }
     res.json({ status: "SUCCESS", records });
   });
-  router.post("/records/extract-text", requireAuthOrTrialSession, bulkJson, async (req, res) => {
-    const rawContent = typeof req.body?.rawContent === "string" ? req.body.rawContent.trim() : "";
-    if (rawContent.length < 12) {
-      return res.status(400).json({
-        error: "Provide at least 12 characters of technical specification text or HTML to extract."
-      });
-    }
-    const sourceUrl = typeof req.body?.sourceUrl === "string" && req.body.sourceUrl.trim() ? req.body.sourceUrl.trim() : null;
-    if (sourceUrl) {
-      try {
-        const parsed = new URL(sourceUrl);
-        if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
-          return res.status(400).json({ error: "Source URL must use http:// or https://." });
+  router.post(
+    "/records/extract-text",
+    requireAuthOrTrialSession,
+    requireActiveLicense,
+    bulkJson,
+    async (req, res) => {
+      const rawContent = typeof req.body?.rawContent === "string" ? req.body.rawContent.trim() : "";
+      if (rawContent.length < 12) {
+        return res.status(400).json({
+          error: "Provide at least 12 characters of technical specification text or HTML to extract."
+        });
+      }
+      const sourceUrl = typeof req.body?.sourceUrl === "string" && req.body.sourceUrl.trim() ? req.body.sourceUrl.trim() : null;
+      if (sourceUrl) {
+        try {
+          const parsed = new URL(sourceUrl);
+          if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+            return res.status(400).json({ error: "Source URL must use http:// or https://." });
+          }
+        } catch {
+          return res.status(400).json({ error: "Invalid source URL syntax." });
         }
-      } catch {
-        return res.status(400).json({ error: "Invalid source URL syntax." });
       }
-    }
-    const extractMode = req.body?.extractMode === "single_category" ? "single_category" : "all_categories";
-    const targetRecordType = SCRAPER_RECORD_TYPES.includes(
-      req.body?.targetRecordType
-    ) ? req.body.targetRecordType : void 0;
-    const sourceTier = VALID_TIERS.includes(req.body?.sourceTier) ? req.body.sourceTier : "aftermarket_reference";
-    const useAiExtraction = Boolean(req.body?.useAiExtraction);
-    const documentTitle = typeof req.body?.documentTitle === "string" ? req.body.documentTitle.trim().slice(0, 140) : null;
-    const sourceName = typeof req.body?.sourceName === "string" ? req.body.sourceName.trim().slice(0, 120) : null;
-    if (useAiExtraction) {
-      let allowed = true;
-      scraperAiRateGuard(req, res, () => {
-        allowed = true;
+      const extractMode = req.body?.extractMode === "single_category" ? "single_category" : "all_categories";
+      const targetRecordType = SCRAPER_RECORD_TYPES.includes(
+        req.body?.targetRecordType
+      ) ? req.body.targetRecordType : void 0;
+      const sourceTier = VALID_TIERS.includes(req.body?.sourceTier) ? req.body.sourceTier : "aftermarket_reference";
+      const useAiExtraction = Boolean(req.body?.useAiExtraction);
+      const documentTitle = typeof req.body?.documentTitle === "string" ? req.body.documentTitle.trim().slice(0, 140) : null;
+      const sourceName = typeof req.body?.sourceName === "string" ? req.body.sourceName.trim().slice(0, 120) : null;
+      if (useAiExtraction) {
+        let allowed = true;
+        scraperAiRateGuard(req, res, () => {
+          allowed = true;
+        });
+        if (res.headersSent || !allowed) return;
+        try {
+          const { candidates: candidates2, tokenUsage } = await extractManualContentWithAiMetered({
+            rawContent: rawContent.slice(0, 2e5),
+            sourceUrl,
+            documentTitle,
+            sourceName,
+            extractMode,
+            targetRecordType
+          });
+          const { savedRecords: savedRecords2, quarantinedItems: quarantinedItems2 } = ingestExtractedCandidates(candidates2, sourceUrl);
+          return res.status(201).json({
+            status: "SUCCESS",
+            savedRecords: savedRecords2,
+            quarantinedItems: quarantinedItems2,
+            tokenUsage,
+            tokenLedger: getTokenLedger(),
+            overview: getScraperOverviewStats()
+          });
+        } catch (err) {
+          return res.status(502).json({
+            error: err instanceof Error ? err.message : "AI-assisted manual extraction failed."
+          });
+        }
+      }
+      const candidates = extractTechnicalRecordsFromContent({
+        rawContent: rawContent.slice(0, 2e5),
+        sourceUrl,
+        documentTitle,
+        sourceName,
+        sourceTier,
+        extractMode,
+        targetRecordType
       });
-      if (res.headersSent || !allowed) return;
-      try {
-        const { candidates: candidates2, tokenUsage } = await extractManualContentWithAiMetered({
-          rawContent: rawContent.slice(0, 2e5),
-          sourceUrl,
-          documentTitle,
-          sourceName,
-          extractMode,
-          targetRecordType
-        });
-        const { savedRecords: savedRecords2, quarantinedItems: quarantinedItems2 } = ingestExtractedCandidates(candidates2, sourceUrl);
-        return res.status(201).json({
-          status: "SUCCESS",
-          savedRecords: savedRecords2,
-          quarantinedItems: quarantinedItems2,
-          tokenUsage,
-          tokenLedger: getTokenLedger(),
-          overview: getScraperOverviewStats()
-        });
-      } catch (err) {
-        return res.status(502).json({
-          error: err instanceof Error ? err.message : "AI-assisted manual extraction failed."
-        });
-      }
+      const { savedRecords, quarantinedItems } = ingestExtractedCandidates(candidates, sourceUrl);
+      return res.status(201).json({
+        status: "SUCCESS",
+        savedRecords,
+        quarantinedItems,
+        tokenUsage: null,
+        overview: getScraperOverviewStats()
+      });
     }
-    const candidates = extractTechnicalRecordsFromContent({
-      rawContent: rawContent.slice(0, 2e5),
-      sourceUrl,
-      documentTitle,
-      sourceName,
-      sourceTier,
-      extractMode,
-      targetRecordType
-    });
-    const { savedRecords, quarantinedItems } = ingestExtractedCandidates(candidates, sourceUrl);
-    return res.status(201).json({
-      status: "SUCCESS",
-      savedRecords,
-      quarantinedItems,
-      tokenUsage: null,
-      overview: getScraperOverviewStats()
-    });
-  });
+  );
   router.get("/jobs", requireAuthOrTrialSession, (_req, res) => {
     res.json({ status: "SUCCESS", jobs: listScrapeJobs(), offlineMode: getOfflineMode() });
   });
@@ -10739,7 +11929,7 @@ function createScraperPluginRouter() {
     const offlineMode = setOfflineMode(enabled);
     res.json({ status: "SUCCESS", offlineMode, overview: getScraperOverviewStats() });
   });
-  router.post("/robots-check", requireAuthOrTrialSession, standardJson, async (req, res) => {
+  router.post("/robots-check", requireAuthOrTrialSession, requireActiveLicense, standardJson, async (req, res) => {
     const rawUrl = typeof req.body?.url === "string" ? req.body.url.trim() : "";
     if (!rawUrl) {
       return res.status(400).json({ error: "URL is required for robots.txt compliance check." });
@@ -10753,7 +11943,7 @@ function createScraperPluginRouter() {
       });
     }
   });
-  router.post("/jobs", requireAuthOrTrialSession, standardJson, (req, res) => {
+  router.post("/jobs", requireAuthOrTrialSession, requireActiveLicense, standardJson, (req, res) => {
     const rawUrl = typeof req.body?.url === "string" ? req.body.url.trim() : "";
     if (!rawUrl) {
       return res.status(400).json({ error: "Target URL is required." });
@@ -10781,7 +11971,7 @@ function createScraperPluginRouter() {
       });
     }
   });
-  router.post("/jobs/bulk", requireAuthOrTrialSession, bulkJson, (req, res) => {
+  router.post("/jobs/bulk", requireAuthOrTrialSession, requireActiveLicense, bulkJson, (req, res) => {
     const rawInput = typeof req.body?.rawInput === "string" ? req.body.rawInput : "";
     const urlsFromArray = Array.isArray(req.body?.urls) ? req.body.urls.filter((u) => typeof u === "string") : [];
     const existingQueueUrls = new Set(
@@ -10814,7 +12004,7 @@ function createScraperPluginRouter() {
       overview: getScraperOverviewStats()
     });
   });
-  router.post("/jobs/run-queued", requireAuthOrTrialSession, scraperAiRateGuard, async (_req, res) => {
+  router.post("/jobs/run-queued", requireAuthOrTrialSession, requireActiveLicense, scraperAiRateGuard, async (_req, res) => {
     if (getOfflineMode()) {
       return res.status(409).json({
         error: "Offline Queue Mode is active. Turn off Offline Queue Mode to run queued URLs."
@@ -10845,7 +12035,7 @@ function createScraperPluginRouter() {
       overview: getScraperOverviewStats()
     });
   });
-  router.post("/jobs/:jobId/run", requireAuthOrTrialSession, async (req, res) => {
+  router.post("/jobs/:jobId/run", requireAuthOrTrialSession, requireActiveLicense, scraperAiRateGuard, async (req, res) => {
     try {
       const job = await executeScrapeJob(String(req.params.jobId));
       return res.json({
@@ -10866,7 +12056,7 @@ function createScraperPluginRouter() {
     }
     return res.json({ status: "SUCCESS", deleted: true, overview: getScraperOverviewStats() });
   });
-  router.post("/auto-search/estimate-tokens", requireAuthOrTrialSession, standardJson, async (req, res) => {
+  router.post("/auto-search/estimate-tokens", requireAuthOrTrialSession, requireActiveLicense, standardJson, async (req, res) => {
     const query = typeof req.body?.query === "string" ? req.body.query.trim() : "";
     if (query.length < 3) {
       return res.status(400).json({ error: "Enter at least 3 characters to estimate search tokens." });
@@ -10889,12 +12079,13 @@ function createScraperPluginRouter() {
       });
       return res.json({ status: "SUCCESS", estimate });
     } catch (err) {
+      console.error("[Scraper] /auto-search/estimate-tokens failed:", err);
       return res.status(500).json({
-        error: err instanceof Error ? err.message : "Unable to estimate prompt tokens."
+        error: "Unable to estimate prompt tokens."
       });
     }
   });
-  router.post("/auto-search", requireAuthOrTrialSession, scraperAiRateGuard, standardJson, async (req, res) => {
+  router.post("/auto-search", requireAuthOrTrialSession, requireActiveLicense, scraperAiRateGuard, standardJson, async (req, res) => {
     const query = typeof req.body?.query === "string" ? req.body.query.trim() : "";
     if (query.length < 3) {
       return res.status(400).json({ error: "Enter at least 3 characters for automated web search." });
@@ -10989,7 +12180,7 @@ function createScraperPluginRouter() {
       rotationStatus
     });
   });
-  router.post("/one-click-scrape", requireAuthOrTrialSession, scraperAiRateGuard, standardJson, async (req, res) => {
+  router.post("/one-click-scrape", requireAuthOrTrialSession, requireActiveLicense, scraperAiRateGuard, standardJson, async (req, res) => {
     if (getOfflineMode()) {
       return res.status(409).json({
         error: "Offline Queue Mode is enabled. Disable Offline Queue Mode to run the One-Button Free-Tier AI Auto-Scraper."
@@ -11149,7 +12340,7 @@ function createScraperPluginRouter() {
       ...payload
     });
   });
-  router.post("/duplicates/scan", requireAuthOrTrialSession, standardJson, (req, res) => {
+  router.post("/duplicates/scan", requireAuthOrTrialSession, requireActiveLicense, standardJson, (req, res) => {
     const thresholdRaw = Number(req.body?.threshold);
     const threshold = Number.isFinite(thresholdRaw) && thresholdRaw >= 0.5 && thresholdRaw <= 0.99 ? thresholdRaw : DEFAULT_SIMILARITY_THRESHOLD;
     const newlyFlagged = rescanDatabaseForDuplicates(threshold);
@@ -11330,8 +12521,9 @@ function createScraperPluginRouter() {
       );
       return res.send(zipBuffer);
     } catch (err) {
+      console.error("[Scraper] /csv/download-zip failed:", err);
       return res.status(500).json({
-        error: err instanceof Error ? err.message : "Unable to build CSV database ZIP."
+        error: "Unable to build CSV database ZIP."
       });
     }
   });
@@ -28356,1043 +29548,6 @@ function listAdaptiveKnowledgeQueue() {
   };
 }
 
-// src/server/services/licenseService.ts
-import crypto4 from "node:crypto";
-import fs5 from "node:fs";
-import os2 from "node:os";
-import path5 from "node:path";
-
-// src/server/services/adminMasterPinService.ts
-import crypto3 from "node:crypto";
-var MASTER_ADMIN_ACTOR_UID = "master-pin-admin:env";
-var MIN_ENV_ADMIN_PIN_LENGTH_STRICT2 = 10;
-var MIN_ENV_ADMIN_PIN_LENGTH_DEV = 4;
-var MAX_INCOMING_PIN_LENGTH = 128;
-var IP_FAILURE_WINDOW_MS = 5 * 60 * 1e3;
-var IP_FAILURE_MAX_ATTEMPTS = 8;
-var GLOBAL_FAILURE_WINDOW_MS = 15 * 60 * 1e3;
-var GLOBAL_FAILURE_MAX_ATTEMPTS = 40;
-var PROCESS_FINGERPRINT_KEY = crypto3.randomBytes(32);
-var PROOF_BRAND = Symbol("vecl:master-admin-env-proof");
-var validMasterAdminProofs = /* @__PURE__ */ new WeakSet();
-var ipFailureBuckets = /* @__PURE__ */ new Map();
-var globalFailureTimestamps = [];
-var cachedEnvRecord = null;
-var warnedWeakEnvAdminPin2 = false;
-function computeEnvFingerprint(envPin) {
-  return crypto3.createHmac("sha256", PROCESS_FINGERPRINT_KEY).update(envPin, "utf8").digest("hex");
-}
-var INVISIBLE_PIN_CHARS_REGEX2 = /[\u200B-\u200D\uFEFF]/g;
-function classifyPinFormat(value) {
-  if (!value) return "empty";
-  if (/^\d+$/.test(value)) return "digits_only";
-  if (/^\d[\d\s-]*\d$/.test(value)) return "digits_formatted";
-  return "alphanumeric_or_symbols";
-}
-function isNumericFormattedPin(value) {
-  return /^\d[\d\s-]*\d$/.test(value);
-}
-function normalizeNumericPin(value) {
-  return value.replace(/[\s-]+/g, "");
-}
-function deriveMasterPinScrypt(domain, pinValue, saltHex) {
-  return crypto3.scryptSync(`vecl:master-admin:v1:${domain}:${pinValue}`, saltHex, 32);
-}
-function emitMasterPinAuthTrace(trace) {
-  console.info("[MasterAdminPinAuthTrace]", JSON.stringify(trace));
-}
-function getOrBuildHashedEnvRecord(nowMs) {
-  const resolved = resolveConfiguredMasterAdminPin();
-  const envPin = resolved.sanitized;
-  const strict = isStrictProductionSecrets();
-  const envFormatClass = classifyPinFormat(envPin);
-  const envWasSanitized = resolved.raw !== envPin;
-  if (!envPin) {
-    cachedEnvRecord = null;
-    return {
-      ok: false,
-      statusCode: 503,
-      code: "ADMIN_ENV_PIN_NOT_CONFIGURED",
-      error: "Master Admin PIN authentication is unavailable because VECL_ADMIN_MASTER_PIN is not configured on the server.",
-      meta: {
-        sourceKey: resolved.sourceKey,
-        strictMode: strict,
-        envRawLen: resolved.raw.length,
-        envSanitizedLen: 0,
-        envWasSanitized,
-        envFormatClass
-      }
-    };
-  }
-  if (strict && envPin.length < MIN_ENV_ADMIN_PIN_LENGTH_STRICT2) {
-    cachedEnvRecord = null;
-    return {
-      ok: false,
-      statusCode: 503,
-      code: "ADMIN_ENV_PIN_TOO_WEAK",
-      error: `Server Master Admin PIN is too weak for strict production mode. Configure at least ${MIN_ENV_ADMIN_PIN_LENGTH_STRICT2} characters in VECL_ADMIN_MASTER_PIN.`,
-      meta: {
-        sourceKey: resolved.sourceKey,
-        strictMode: strict,
-        envRawLen: resolved.raw.length,
-        envSanitizedLen: envPin.length,
-        envWasSanitized,
-        envFormatClass
-      }
-    };
-  }
-  if (envPin.length < MIN_ENV_ADMIN_PIN_LENGTH_DEV) {
-    cachedEnvRecord = null;
-    return {
-      ok: false,
-      statusCode: 503,
-      code: "ADMIN_ENV_PIN_TOO_WEAK",
-      error: `Server Master Admin PIN must be at least ${MIN_ENV_ADMIN_PIN_LENGTH_DEV} characters.`,
-      meta: {
-        sourceKey: resolved.sourceKey,
-        strictMode: strict,
-        envRawLen: resolved.raw.length,
-        envSanitizedLen: envPin.length,
-        envWasSanitized,
-        envFormatClass
-      }
-    };
-  }
-  if (!strict && envPin.length < MIN_ENV_ADMIN_PIN_LENGTH_STRICT2 && !warnedWeakEnvAdminPin2) {
-    warnedWeakEnvAdminPin2 = true;
-    console.warn(
-      `[AdminMasterPin] VECL_ADMIN_MASTER_PIN is shorter than ${MIN_ENV_ADMIN_PIN_LENGTH_STRICT2} characters; this will be rejected when strict production secrets are enabled.`
-    );
-  }
-  const normalizedEnvLen = isNumericFormattedPin(envPin) ? normalizeNumericPin(envPin).length : envPin.length;
-  const fingerprint = computeEnvFingerprint(envPin);
-  if (cachedEnvRecord && cachedEnvRecord.envFingerprintHmac === fingerprint) {
-    return {
-      ok: true,
-      record: cachedEnvRecord,
-      meta: {
-        sourceKey: resolved.sourceKey,
-        strictMode: strict,
-        envRawLen: resolved.raw.length,
-        envSanitizedLen: envPin.length,
-        envWasSanitized,
-        envFormatClass,
-        envNormalizedLen: normalizedEnvLen,
-        hashCacheHit: true
-      }
-    };
-  }
-  const salt = crypto3.randomBytes(16).toString("hex");
-  const rawScryptHash = deriveMasterPinScrypt("raw", envPin, salt);
-  let normalizedNumericScryptHash = null;
-  if (isNumericFormattedPin(envPin)) {
-    const normalized = normalizeNumericPin(envPin);
-    if (normalized.length >= MIN_ENV_ADMIN_PIN_LENGTH_DEV) {
-      normalizedNumericScryptHash = deriveMasterPinScrypt("num", normalized, salt);
-    }
-  }
-  cachedEnvRecord = {
-    envFingerprintHmac: fingerprint,
-    salt,
-    rawScryptHash,
-    normalizedNumericScryptHash,
-    envPinLength: envPin.length,
-    hashedAtMs: nowMs
-  };
-  return {
-    ok: true,
-    record: cachedEnvRecord,
-    meta: {
-      sourceKey: resolved.sourceKey,
-      strictMode: strict,
-      envRawLen: resolved.raw.length,
-      envSanitizedLen: envPin.length,
-      envWasSanitized,
-      envFormatClass,
-      envNormalizedLen: normalizedEnvLen,
-      hashCacheHit: false
-    }
-  };
-}
-function checkFailureRateLimit(ipKey, nowMs) {
-  const globalWindowStart = nowMs - GLOBAL_FAILURE_WINDOW_MS;
-  globalFailureTimestamps = globalFailureTimestamps.filter((t) => t > globalWindowStart);
-  if (globalFailureTimestamps.length >= GLOBAL_FAILURE_MAX_ATTEMPTS) {
-    const oldestGlobal = globalFailureTimestamps[0];
-    const retryAfterSec = Math.max(
-      1,
-      Math.ceil((oldestGlobal + GLOBAL_FAILURE_WINDOW_MS - nowMs) / 1e3)
-    );
-    return { allowed: false, retryAfterSec };
-  }
-  const ipWindowStart = nowMs - IP_FAILURE_WINDOW_MS;
-  const ipList = (ipFailureBuckets.get(ipKey) || []).filter((t) => t > ipWindowStart);
-  if (ipList.length === 0) {
-    ipFailureBuckets.delete(ipKey);
-  } else {
-    ipFailureBuckets.set(ipKey, ipList);
-  }
-  if (ipList.length >= IP_FAILURE_MAX_ATTEMPTS) {
-    const oldestIp = ipList[0];
-    const retryAfterSec = Math.max(
-      1,
-      Math.ceil((oldestIp + IP_FAILURE_WINDOW_MS - nowMs) / 1e3)
-    );
-    return { allowed: false, retryAfterSec };
-  }
-  return { allowed: true };
-}
-function recordFailedAttempt(ipKey, nowMs) {
-  const globalWindowStart = nowMs - GLOBAL_FAILURE_WINDOW_MS;
-  globalFailureTimestamps = globalFailureTimestamps.filter((t) => t > globalWindowStart);
-  globalFailureTimestamps.push(nowMs);
-  const ipWindowStart = nowMs - IP_FAILURE_WINDOW_MS;
-  const ipList = (ipFailureBuckets.get(ipKey) || []).filter((t) => t > ipWindowStart);
-  ipList.push(nowMs);
-  ipFailureBuckets.set(ipKey, ipList);
-}
-function mintMasterAdminProof(nowMs) {
-  const proof = Object.freeze({
-    [PROOF_BRAND]: true,
-    adminUid: MASTER_ADMIN_ACTOR_UID,
-    verifiedAtMs: nowMs
-  });
-  validMasterAdminProofs.add(proof);
-  return proof;
-}
-function isValidMasterAdminProof(value) {
-  if (!value || typeof value !== "object") return false;
-  return validMasterAdminProofs.has(value);
-}
-function verifyMasterAdminPinAgainstEnvHash(rawPin, options) {
-  const startedMs = Date.now();
-  const traceId = `mpin_${crypto3.randomBytes(4).toString("hex")}`;
-  const nowMs = options?.nowMs ?? startedMs;
-  const ipKey = (options?.ipKey || "unknown").trim() || "unknown";
-  const source = options?.source || "direct";
-  const route = options?.route || "adminMasterPinService";
-  const rate = checkFailureRateLimit(ipKey, nowMs);
-  if (!rate.allowed) {
-    emitMasterPinAuthTrace({
-      traceId,
-      route,
-      source,
-      outcome: "DENY_RATE_LIMITED",
-      httpStatus: 429,
-      retryAfterSec: rate.retryAfterSec,
-      elapsedMs: Date.now() - startedMs
-    });
-    return {
-      valid: false,
-      statusCode: 429,
-      code: "ADMIN_RATE_LIMITED",
-      error: `Too many invalid Master Admin PIN attempts. Retry in ${rate.retryAfterSec}s.`,
-      retryAfterSec: rate.retryAfterSec
-    };
-  }
-  const envCheck = getOrBuildHashedEnvRecord(nowMs);
-  if (!envCheck.ok) {
-    emitMasterPinAuthTrace({
-      traceId,
-      route,
-      source,
-      envConfig: envCheck.meta,
-      outcome: `DENY_${envCheck.code}`,
-      httpStatus: envCheck.statusCode,
-      elapsedMs: Date.now() - startedMs
-    });
-    return {
-      valid: false,
-      statusCode: envCheck.statusCode,
-      code: envCheck.code,
-      error: envCheck.error
-    };
-  }
-  if (typeof rawPin !== "string") {
-    recordFailedAttempt(ipKey, nowMs);
-    emitMasterPinAuthTrace({
-      traceId,
-      route,
-      source,
-      envConfig: envCheck.meta,
-      incoming: { type: typeof rawPin },
-      outcome: "DENY_NON_STRING_PIN",
-      httpStatus: 401,
-      elapsedMs: Date.now() - startedMs
-    });
-    return {
-      valid: false,
-      statusCode: 401,
-      code: "INVALID_MASTER_PIN",
-      error: "Invalid Master Admin PIN."
-    };
-  }
-  const withoutInvisible = rawPin.replace(INVISIBLE_PIN_CHARS_REGEX2, "");
-  const hadInvisibleChars = withoutInvisible.length !== rawPin.length;
-  const trimmed = withoutInvisible.trim();
-  const hadOuterWhitespace = trimmed.length !== withoutInvisible.length;
-  const incomingFormatClass = classifyPinFormat(trimmed);
-  const incomingNormalized = isNumericFormattedPin(trimmed) ? normalizeNumericPin(trimmed) : trimmed;
-  if (trimmed.length < MIN_ENV_ADMIN_PIN_LENGTH_DEV || trimmed.length > MAX_INCOMING_PIN_LENGTH) {
-    recordFailedAttempt(ipKey, nowMs);
-    emitMasterPinAuthTrace({
-      traceId,
-      route,
-      source,
-      envConfig: envCheck.meta,
-      incoming: {
-        rawLen: rawPin.length,
-        trimmedLen: trimmed.length,
-        normalizedLen: incomingNormalized.length,
-        hadInvisibleChars,
-        hadOuterWhitespace,
-        formatClass: incomingFormatClass
-      },
-      outcome: "DENY_LENGTH_BOUNDS",
-      httpStatus: 401,
-      elapsedMs: Date.now() - startedMs
-    });
-    return {
-      valid: false,
-      statusCode: 401,
-      code: "INVALID_MASTER_PIN",
-      error: "Invalid Master Admin PIN."
-    };
-  }
-  const { record } = envCheck;
-  const candidateRawHash = deriveMasterPinScrypt("raw", trimmed, record.salt);
-  const rawHashMatched = candidateRawHash.length === record.rawScryptHash.length && crypto3.timingSafeEqual(candidateRawHash, record.rawScryptHash);
-  let normalizedHashCompareRan = false;
-  let normalizedHashMatched = false;
-  if (!rawHashMatched && record.normalizedNumericScryptHash && isNumericFormattedPin(trimmed)) {
-    const normalized = normalizeNumericPin(trimmed);
-    if (normalized.length >= MIN_ENV_ADMIN_PIN_LENGTH_DEV) {
-      normalizedHashCompareRan = true;
-      const candidateNumHash = deriveMasterPinScrypt("num", normalized, record.salt);
-      normalizedHashMatched = candidateNumHash.length === record.normalizedNumericScryptHash.length && crypto3.timingSafeEqual(candidateNumHash, record.normalizedNumericScryptHash);
-    }
-  }
-  const matched = rawHashMatched || normalizedHashMatched;
-  emitMasterPinAuthTrace({
-    traceId,
-    route,
-    source,
-    algorithm: "scrypt-timingSafeEqual",
-    envConfig: {
-      ...envCheck.meta,
-      hasNormalizedNumericHash: record.normalizedNumericScryptHash !== null,
-      hashBytes: record.rawScryptHash.length
-    },
-    incoming: {
-      rawLen: rawPin.length,
-      trimmedLen: trimmed.length,
-      normalizedLen: incomingNormalized.length,
-      hadInvisibleChars,
-      hadOuterWhitespace,
-      formatClass: incomingFormatClass,
-      lengthMatchesSanitized: trimmed.length === envCheck.meta.envSanitizedLen,
-      lengthMatchesNormalized: incomingNormalized.length === envCheck.meta.envNormalizedLen
-    },
-    comparison: {
-      rawHashCompareRan: true,
-      rawHashMatched,
-      normalizedHashCompareRan,
-      normalizedHashMatched
-    },
-    outcome: matched ? "ALLOW" : "DENY_SCRYPT_HASH_MISMATCH",
-    httpStatus: matched ? 200 : 401,
-    elapsedMs: Date.now() - startedMs
-  });
-  if (!matched) {
-    recordFailedAttempt(ipKey, nowMs);
-    return {
-      valid: false,
-      statusCode: 401,
-      code: "INVALID_MASTER_PIN",
-      error: "Invalid Master Admin PIN."
-    };
-  }
-  const proof = mintMasterAdminProof(nowMs);
-  return {
-    valid: true,
-    proof
-  };
-}
-function extractIncomingMasterPinFromHeaders(req) {
-  const xAdminPin = req.headers["x-admin-pin"];
-  if (typeof xAdminPin === "string" && xAdminPin.trim().length > 0) {
-    return { pin: xAdminPin, headerSource: "x-admin-pin", rejectedLegacyScheme: false };
-  }
-  if (Array.isArray(xAdminPin) && xAdminPin.length > 0) {
-    return { pin: null, headerSource: "x-admin-pin:array", rejectedLegacyScheme: true };
-  }
-  const xMasterPin = req.headers["x-master-pin"];
-  if (typeof xMasterPin === "string" && xMasterPin.trim().length > 0) {
-    return { pin: xMasterPin, headerSource: "x-master-pin", rejectedLegacyScheme: false };
-  }
-  if (Array.isArray(xMasterPin) && xMasterPin.length > 0) {
-    return { pin: null, headerSource: "x-master-pin:array", rejectedLegacyScheme: true };
-  }
-  const authHeader = req.headers.authorization;
-  if (typeof authHeader === "string" && authHeader.trim().length > 0) {
-    if (/^MasterPin\s+/i.test(authHeader)) {
-      const token = authHeader.replace(/^MasterPin\s+/i, "").trim();
-      return {
-        pin: token || null,
-        headerSource: "authorization:MasterPin",
-        rejectedLegacyScheme: !token
-      };
-    }
-    return { pin: null, headerSource: "authorization:non-MasterPin", rejectedLegacyScheme: true };
-  }
-  return { pin: null, headerSource: "none", rejectedLegacyScheme: false };
-}
-function requireExclusiveMasterAdminPin(req, res, next) {
-  const { pin, headerSource, rejectedLegacyScheme } = extractIncomingMasterPinFromHeaders(req);
-  if (!pin) {
-    emitMasterPinAuthTrace({
-      route: `${req.method} ${req.path}`,
-      middleware: "requireExclusiveMasterAdminPin",
-      headerSource,
-      rejectedLegacyScheme,
-      outcome: "DENY_AUTH_REQUIRED",
-      httpStatus: 401
-    });
-    res.status(401).json({
-      error: rejectedLegacyScheme ? "Exclusive Master Admin PIN authentication (X-Admin-Pin) is required; Bearer tokens and Firebase accounts are not accepted on license admin endpoints." : "Master Admin PIN authentication (X-Admin-Pin) is required.",
-      code: "AUTH_REQUIRED"
-    });
-    return;
-  }
-  const ipKey = `license-admin:${req.ip || req.socket?.remoteAddress || "unknown"}`;
-  const result = verifyMasterAdminPinAgainstEnvHash(pin, {
-    ipKey,
-    source: headerSource,
-    route: `${req.method} ${req.path}`
-  });
-  if (!result.valid || !result.proof) {
-    if (result.statusCode === 429 && result.retryAfterSec) {
-      res.setHeader("Retry-After", String(result.retryAfterSec));
-    }
-    res.status(result.statusCode || 401).json({
-      error: result.error || "Invalid Master Admin PIN.",
-      code: result.code || "INVALID_MASTER_PIN"
-    });
-    return;
-  }
-  req.masterAdminProof = result.proof;
-  req.isPinAdmin = true;
-  req.authUser = {
-    uid: result.proof.adminUid,
-    email: null,
-    emailVerified: true
-  };
-  next();
-}
-
-// src/server/services/licenseService.ts
-var PLAN_DAYS_MAP = {
-  TRIAL_1D: 1,
-  SHORT_7D: 7,
-  MONTHLY_30D: 30,
-  QUARTERLY_90D: 90,
-  SEMI_ANNUAL_180D: 180,
-  ANNUAL_365D: 365
-};
-var CODE_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
-var DEFAULT_MAX_DEVICES = 2;
-var DEFAULT_UNUSED_EXPIRY_DAYS = 90;
-var OFFLINE_LEASE_TTL_MS = 72 * 60 * 60 * 1e3;
-var licensesById = /* @__PURE__ */ new Map();
-var licenseIdByCodeHash = /* @__PURE__ */ new Map();
-var activeLicenseIdByUid = /* @__PURE__ */ new Map();
-var redemptionLocks = /* @__PURE__ */ new Set();
-var redeemAttemptsByKey = /* @__PURE__ */ new Map();
-var REDEEM_WINDOW_MS2 = 5 * 60 * 1e3;
-var REDEEM_MAX_ATTEMPTS2 = 8;
-var verifiedAdminUids = /* @__PURE__ */ new Set();
-var requireLicenseForAllUsers = false;
-var customStoreFilePath = null;
-var cachedGeneratedHmacSecret = null;
-var isStoreLoaded = false;
-var licenseSqlSyncHook = null;
-var pendingLicenseSqlSync = Promise.resolve();
-function registerLicenseSqlSyncHook(hook) {
-  licenseSqlSyncHook = hook;
-}
-function flushPendingLicenseSqlSync() {
-  return pendingLicenseSqlSync;
-}
-function hydrateLicenseStoreFromSql(rawLicenses) {
-  if (!Array.isArray(rawLicenses) || rawLicenses.length === 0) return;
-  for (const item of rawLicenses) {
-    const rec = item;
-    if (rec && typeof rec.licenseId === "string" && typeof rec.codeHash === "string") {
-      const normalized = {
-        ...rec,
-        devices: Array.isArray(rec.devices) ? rec.devices.map((d) => ({ ...d })) : [],
-        extensionHistory: Array.isArray(rec.extensionHistory) ? rec.extensionHistory.map((e) => ({ ...e })) : []
-      };
-      licensesById.set(normalized.licenseId, normalized);
-      licenseIdByCodeHash.set(normalized.codeHash, normalized.licenseId);
-      if (normalized.assignedUid) {
-        activeLicenseIdByUid.set(normalized.assignedUid, normalized.licenseId);
-      }
-    }
-  }
-  isStoreLoaded = true;
-}
-function resolveDurableDataDir2() {
-  const envDir = (process.env.VECL_DATA_DIR || "").trim();
-  if (envDir) {
-    return path5.resolve(envDir);
-  }
-  if (process.env.VERCEL === "1") {
-    return path5.join(os2.tmpdir(), "autoelectric-lab-pro-data");
-  }
-  return path5.resolve(process.cwd(), ".data");
-}
-function resolveLicenseStoreFilePath() {
-  if (customStoreFilePath) {
-    return customStoreFilePath;
-  }
-  if (process.env.VECL_LICENSE_STORE_PATH && process.env.VECL_LICENSE_STORE_PATH.trim()) {
-    return path5.resolve(process.env.VECL_LICENSE_STORE_PATH.trim());
-  }
-  return path5.join(resolveDurableDataDir2(), "vecl-licenses.store.json");
-}
-function resolveHmacKeyFilePath2() {
-  const storeDir = path5.dirname(resolveLicenseStoreFilePath());
-  return path5.join(storeDir, "vecl-license-hmac.key");
-}
-function getHmacSecret2() {
-  const envSecret = (process.env.VECL_LICENSE_HMAC_SECRET || "").trim();
-  if (isStrictProductionSecrets()) {
-    if (envSecret.length < 32) {
-      throw new Error(
-        "LICENSE_HMAC_SECRET_MISSING_OR_WEAK: VECL_LICENSE_HMAC_SECRET must be at least 32 characters in strict production mode."
-      );
-    }
-    return envSecret;
-  }
-  if (envSecret.length >= 16) {
-    return envSecret;
-  }
-  if (cachedGeneratedHmacSecret) {
-    return cachedGeneratedHmacSecret;
-  }
-  try {
-    const keyPath = resolveHmacKeyFilePath2();
-    if (fs5.existsSync(keyPath)) {
-      const existing = fs5.readFileSync(keyPath, "utf8").trim();
-      if (existing.length >= 64) {
-        cachedGeneratedHmacSecret = existing;
-        return existing;
-      }
-    }
-    fs5.mkdirSync(path5.dirname(keyPath), { recursive: true });
-    const generated = crypto4.randomBytes(32).toString("hex");
-    const tmpKeyPath = `${keyPath}.${process.pid}.tmp`;
-    fs5.writeFileSync(tmpKeyPath, generated, { encoding: "utf8", mode: 384 });
-    fs5.renameSync(tmpKeyPath, keyPath);
-    cachedGeneratedHmacSecret = generated;
-    return generated;
-  } catch {
-    if (!cachedGeneratedHmacSecret) {
-      cachedGeneratedHmacSecret = crypto4.randomBytes(32).toString("hex");
-    }
-    return cachedGeneratedHmacSecret;
-  }
-}
-function persistLicenseStoreToDisk() {
-  if (process.env.NODE_ENV !== "test" && licenseSqlSyncHook) {
-    const snapshot = Array.from(licensesById.values());
-    const syncOp = Promise.resolve(licenseSqlSyncHook(snapshot)).catch((err) => {
-      console.warn("[LicenseService] PostgreSQL sync failed (non-fatal):", err);
-    });
-    pendingLicenseSqlSync = pendingLicenseSqlSync.then(() => syncOp, () => syncOp);
-  }
-  try {
-    const filePath = resolveLicenseStoreFilePath();
-    fs5.mkdirSync(path5.dirname(filePath), { recursive: true });
-    const payload = {
-      schemaVersion: 1,
-      updatedAtMs: Date.now(),
-      licenses: Array.from(licensesById.values()),
-      activeLicenseIdByUid: Object.fromEntries(activeLicenseIdByUid.entries()),
-      verifiedAdminUids: Array.from(verifiedAdminUids.values())
-    };
-    const tmpPath = `${filePath}.${process.pid}.${Date.now()}.tmp`;
-    fs5.writeFileSync(tmpPath, JSON.stringify(payload, null, 2), {
-      encoding: "utf8",
-      mode: 384
-    });
-    fs5.renameSync(tmpPath, filePath);
-  } catch (err) {
-    console.warn("[LicenseService] Durable store write warning:", err);
-  }
-}
-function reloadLicenseStoreFromDisk() {
-  const filePath = resolveLicenseStoreFilePath();
-  licensesById.clear();
-  licenseIdByCodeHash.clear();
-  activeLicenseIdByUid.clear();
-  isStoreLoaded = true;
-  if (!fs5.existsSync(filePath)) {
-    return { loadedLicenses: 0, storeFilePath: filePath };
-  }
-  try {
-    const raw = fs5.readFileSync(filePath, "utf8");
-    const parsed = JSON.parse(raw);
-    if (Array.isArray(parsed.licenses)) {
-      for (const rec of parsed.licenses) {
-        if (rec && typeof rec.licenseId === "string" && typeof rec.codeHash === "string") {
-          licensesById.set(rec.licenseId, {
-            ...rec,
-            devices: Array.isArray(rec.devices) ? rec.devices.map((d) => ({ ...d })) : [],
-            extensionHistory: Array.isArray(rec.extensionHistory) ? rec.extensionHistory.map((e) => ({ ...e })) : []
-          });
-          licenseIdByCodeHash.set(rec.codeHash, rec.licenseId);
-        }
-      }
-    }
-    if (parsed.activeLicenseIdByUid && typeof parsed.activeLicenseIdByUid === "object") {
-      for (const [uid, licId] of Object.entries(parsed.activeLicenseIdByUid)) {
-        if (typeof uid === "string" && typeof licId === "string" && licensesById.has(licId)) {
-          activeLicenseIdByUid.set(uid, licId);
-        }
-      }
-    }
-    if (Array.isArray(parsed.verifiedAdminUids)) {
-      for (const uid of parsed.verifiedAdminUids) {
-        if (typeof uid === "string" && uid.trim()) {
-          verifiedAdminUids.add(uid.trim());
-        }
-      }
-    }
-  } catch (err) {
-    console.warn("[LicenseService] Failed to parse durable license store:", err);
-  }
-  return { loadedLicenses: licensesById.size, storeFilePath: filePath };
-}
-function ensureStoreLoaded() {
-  if (!isStoreLoaded) {
-    reloadLicenseStoreFromDisk();
-  }
-}
-function isVerifiedAdminUser(user) {
-  ensureStoreLoaded();
-  if (!user || !user.uid || !user.emailVerified) return false;
-  const envUids = (process.env.VECL_ADMIN_UIDS || "").split(",").map((s) => s.trim()).filter(Boolean);
-  for (const uid of envUids) {
-    verifiedAdminUids.add(uid);
-  }
-  if (verifiedAdminUids.has(user.uid)) {
-    return true;
-  }
-  return false;
-}
-function resolveAuthorizedAdminUid(adminUser, masterAdminProof) {
-  if (isValidMasterAdminProof(masterAdminProof)) {
-    return masterAdminProof.adminUid;
-  }
-  if (isVerifiedAdminUser(adminUser)) {
-    return adminUser.uid;
-  }
-  throw new Error("FORBIDDEN_ADMIN_ONLY");
-}
-function normalizeLicenseCode(rawCode) {
-  const cleaned = rawCode.toUpperCase().replace(/[^A-Z0-9]/g, "").trim();
-  if (cleaned.startsWith("VECL") && cleaned.length === 16) {
-    const body = cleaned.slice(4);
-    return `VECL-${body.slice(0, 4)}-${body.slice(4, 8)}-${body.slice(8, 12)}`;
-  }
-  return rawCode.toUpperCase().trim();
-}
-function isValidLicenseCodeFormat(code) {
-  const normalized = normalizeLicenseCode(code);
-  return /^VECL-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(normalized);
-}
-function hashLicenseCode(rawCode) {
-  const normalized = normalizeLicenseCode(rawCode);
-  return crypto4.createHash("sha256").update(`vecl:license:v1:${normalized}`).digest("hex");
-}
-function maskLicenseCode(rawCode) {
-  const normalized = normalizeLicenseCode(rawCode);
-  const parts = normalized.split("-");
-  if (parts.length !== 4) return "VECL-****-****-****";
-  return `VECL-${parts[1]}-****-${parts[3]}`;
-}
-function generatePlainLicenseCode() {
-  const segments = ["VECL"];
-  for (let s = 0; s < 3; s++) {
-    let seg = "";
-    const bytes = crypto4.randomBytes(4);
-    for (let i = 0; i < 4; i++) {
-      seg += CODE_ALPHABET[bytes[i] % CODE_ALPHABET.length];
-    }
-    segments.push(seg);
-  }
-  return segments.join("-");
-}
-function computeEffectiveLicenseStatus(record, nowMs = Date.now()) {
-  if (record.revokedAtMs !== null) {
-    return "REVOKED";
-  }
-  if (record.activatedAtMs === null) {
-    if (nowMs >= record.unusedExpiresAtMs) {
-      return "EXPIRED";
-    }
-    return "UNUSED";
-  }
-  if (record.expiresAtMs !== null && nowMs >= record.expiresAtMs) {
-    return "EXPIRED";
-  }
-  return "ACTIVE";
-}
-function resolvePlanDurationDays(plan, customDays) {
-  if (plan === "CUSTOM") {
-    const parsed = Number(customDays);
-    if (!Number.isFinite(parsed) || parsed < 1 || parsed > 3650) {
-      throw new Error("Custom duration must be between 1 and 3650 days.");
-    }
-    return Math.floor(parsed);
-  }
-  const days = PLAN_DAYS_MAP[plan];
-  if (!days) {
-    throw new Error(`Unsupported license duration plan: ${plan}`);
-  }
-  return days;
-}
-function createLicenseCodeRecord(params) {
-  const actorAdminUid = resolveAuthorizedAdminUid(params.adminUser, params.masterAdminProof);
-  const nowMs = params.nowMs ?? Date.now();
-  const durationDays = resolvePlanDurationDays(params.plan, params.customDays);
-  const unusedExpiryDays = typeof params.unusedExpiryDays === "number" && Number.isFinite(params.unusedExpiryDays) && params.unusedExpiryDays >= 1 && params.unusedExpiryDays <= 3650 ? Math.floor(params.unusedExpiryDays) : DEFAULT_UNUSED_EXPIRY_DAYS;
-  const maxDevices = typeof params.maxDevices === "number" && params.maxDevices >= 1 && params.maxDevices <= 5 ? Math.floor(params.maxDevices) : DEFAULT_MAX_DEVICES;
-  let plainCode = generatePlainLicenseCode();
-  let codeHash = hashLicenseCode(plainCode);
-  while (licenseIdByCodeHash.has(codeHash)) {
-    plainCode = generatePlainLicenseCode();
-    codeHash = hashLicenseCode(plainCode);
-  }
-  const licenseId = `lic_${crypto4.randomBytes(8).toString("hex")}`;
-  const record = {
-    licenseId,
-    codeHash,
-    maskedCode: maskLicenseCode(plainCode),
-    plan: params.plan,
-    durationDays,
-    maxDevices,
-    unusedExpiryDays,
-    createdAtMs: nowMs,
-    unusedExpiresAtMs: nowMs + unusedExpiryDays * 864e5,
-    activatedAtMs: null,
-    expiresAtMs: null,
-    revokedAtMs: null,
-    revokeReason: null,
-    assignedUid: null,
-    assignedEmail: null,
-    devices: [],
-    notes: typeof params.notes === "string" ? params.notes.trim().slice(0, 240) : "",
-    createdByAdminUid: actorAdminUid,
-    extensionHistory: []
-  };
-  licensesById.set(licenseId, record);
-  licenseIdByCodeHash.set(codeHash, licenseId);
-  persistLicenseStoreToDisk();
-  return { plainCode, record };
-}
-function signOfflineLeaseToken(payload) {
-  const payloadB64 = Buffer.from(JSON.stringify(payload), "utf8").toString("base64url");
-  const sig = crypto4.createHmac("sha256", getHmacSecret2()).update(payloadB64).digest("base64url");
-  return `${payloadB64}.${sig}`;
-}
-function checkRedeemRateLimit(key, nowMs = Date.now()) {
-  const windowStart = nowMs - REDEEM_WINDOW_MS2;
-  if (redeemAttemptsByKey.size > 4e3) {
-    for (const [k, ts] of redeemAttemptsByKey.entries()) {
-      const active = ts.filter((t) => t > windowStart);
-      if (active.length === 0) redeemAttemptsByKey.delete(k);
-      else redeemAttemptsByKey.set(k, active);
-    }
-  }
-  const list = (redeemAttemptsByKey.get(key) || []).filter((t) => t > windowStart);
-  if (list.length >= REDEEM_MAX_ATTEMPTS2) {
-    const oldest = list[0];
-    const retryAfterSec = Math.max(1, Math.ceil((oldest + REDEEM_WINDOW_MS2 - nowMs) / 1e3));
-    redeemAttemptsByKey.set(key, list);
-    return { allowed: false, retryAfterSec };
-  }
-  list.push(nowMs);
-  redeemAttemptsByKey.set(key, list);
-  return { allowed: true };
-}
-async function redeemLicenseCode(params) {
-  const nowMs = params.nowMs ?? Date.now();
-  const normalizedCode = normalizeLicenseCode(params.rawCode);
-  if (!isValidLicenseCodeFormat(normalizedCode)) {
-    throw new Error("INVALID_CODE_FORMAT");
-  }
-  const deviceId = (params.deviceId || "").trim().slice(0, 128);
-  if (!deviceId) {
-    throw new Error("DEVICE_ID_REQUIRED");
-  }
-  const deviceLabel = (params.deviceLabel || "Technician Workstation").trim().slice(0, 120);
-  const codeHash = hashLicenseCode(normalizedCode);
-  if (redemptionLocks.has(codeHash)) {
-    throw new Error("REDEMPTION_IN_PROGRESS");
-  }
-  redemptionLocks.add(codeHash);
-  try {
-    ensureStoreLoaded();
-    const licenseId = licenseIdByCodeHash.get(codeHash);
-    if (!licenseId) {
-      throw new Error("CODE_NOT_FOUND");
-    }
-    const record = licensesById.get(licenseId);
-    if (!record) {
-      throw new Error("CODE_NOT_FOUND");
-    }
-    const currentStatus = computeEffectiveLicenseStatus(record, nowMs);
-    if (currentStatus === "REVOKED") {
-      throw new Error("LICENSE_REVOKED");
-    }
-    if (currentStatus === "EXPIRED") {
-      throw new Error(
-        record.activatedAtMs === null ? "UNUSED_CODE_EXPIRED" : "LICENSE_EXPIRED"
-      );
-    }
-    if (record.assignedUid !== null && record.assignedUid !== params.user.uid) {
-      throw new Error("CODE_ALREADY_ASSIGNED_TO_ANOTHER_USER");
-    }
-    let newlyActivated = false;
-    if (record.activatedAtMs === null) {
-      record.activatedAtMs = nowMs;
-      record.expiresAtMs = nowMs + record.durationDays * 864e5;
-      record.assignedUid = params.user.uid;
-      record.assignedEmail = params.user.email;
-      newlyActivated = true;
-    }
-    const existingDevice = record.devices.find((d) => d.deviceId === deviceId);
-    if (existingDevice) {
-      existingDevice.lastSeenAtMs = nowMs;
-      existingDevice.deviceLabel = deviceLabel || existingDevice.deviceLabel;
-    } else {
-      if (record.devices.length >= record.maxDevices) {
-        throw new Error("DEVICE_LIMIT_REACHED");
-      }
-      record.devices.push({
-        deviceId,
-        deviceLabel,
-        firstSeenAtMs: nowMs,
-        lastSeenAtMs: nowMs
-      });
-    }
-    activeLicenseIdByUid.set(params.user.uid, record.licenseId);
-    persistLicenseStoreToDisk();
-    const licenseExpiresAtMs = record.expiresAtMs ?? nowMs + record.durationDays * 864e5;
-    const leaseExpiresAtMs = Math.min(licenseExpiresAtMs, nowMs + OFFLINE_LEASE_TTL_MS);
-    const leaseToken = signOfflineLeaseToken({
-      licenseId: record.licenseId,
-      uid: params.user.uid,
-      deviceId,
-      issuedAtMs: nowMs,
-      leaseExpiresAtMs,
-      licenseExpiresAtMs
-    });
-    return {
-      record,
-      status: computeEffectiveLicenseStatus(record, nowMs),
-      leaseToken,
-      newlyActivated
-    };
-  } finally {
-    redemptionLocks.delete(codeHash);
-  }
-}
-function extendLicenseDuration(params) {
-  const actorAdminUid = resolveAuthorizedAdminUid(params.adminUser, params.masterAdminProof);
-  const nowMs = params.nowMs ?? Date.now();
-  const addDays = Math.floor(Number(params.additionalDays));
-  if (!Number.isFinite(addDays) || addDays < 1 || addDays > 3650) {
-    throw new Error("Additional days must be between 1 and 3650.");
-  }
-  const record = licensesById.get(params.licenseId);
-  if (!record) {
-    throw new Error("LICENSE_NOT_FOUND");
-  }
-  const addMs = addDays * 864e5;
-  if (record.activatedAtMs === null) {
-    record.durationDays += addDays;
-    record.unusedExpiresAtMs = Math.max(record.unusedExpiresAtMs, nowMs) + addMs;
-  } else {
-    const baseMs = record.expiresAtMs !== null && record.expiresAtMs > nowMs ? record.expiresAtMs : nowMs;
-    record.expiresAtMs = baseMs + addMs;
-    record.durationDays += addDays;
-  }
-  record.extensionHistory.push({
-    addedDays: addDays,
-    extendedAtMs: nowMs,
-    adminUid: actorAdminUid
-  });
-  persistLicenseStoreToDisk();
-  return record;
-}
-function resetLicenseDevices(params) {
-  resolveAuthorizedAdminUid(params.adminUser, params.masterAdminProof);
-  const record = licensesById.get(params.licenseId);
-  if (!record) {
-    throw new Error("LICENSE_NOT_FOUND");
-  }
-  record.devices = [];
-  persistLicenseStoreToDisk();
-  return record;
-}
-function setLicenseRevocation(params) {
-  resolveAuthorizedAdminUid(params.adminUser, params.masterAdminProof);
-  const record = licensesById.get(params.licenseId);
-  if (!record) {
-    throw new Error("LICENSE_NOT_FOUND");
-  }
-  const nowMs = params.nowMs ?? Date.now();
-  if (params.revoked) {
-    record.revokedAtMs = nowMs;
-    record.revokeReason = (params.reason || "Revoked by administrator").trim().slice(0, 200);
-  } else {
-    record.revokedAtMs = null;
-    record.revokeReason = null;
-  }
-  persistLicenseStoreToDisk();
-  return record;
-}
-function listAllLicensesForAdmin(adminUser, nowMs = Date.now(), masterAdminProof) {
-  resolveAuthorizedAdminUid(adminUser, masterAdminProof);
-  return Array.from(licensesById.values()).sort((a, b) => b.createdAtMs - a.createdAtMs).map((rec) => ({
-    ...rec,
-    status: computeEffectiveLicenseStatus(rec, nowMs)
-  }));
-}
-function getUserLicenseStatus(user, deviceId, nowMs = Date.now()) {
-  ensureStoreLoaded();
-  const isAdmin = isVerifiedAdminUser(user);
-  const licenseId = activeLicenseIdByUid.get(user.uid);
-  if (!licenseId) {
-    return {
-      isAdmin,
-      hasLicense: isAdmin,
-      status: isAdmin ? "ADMIN_BYPASS" : "UNLICENSED",
-      license: null,
-      deviceRegistered: isAdmin,
-      leaseToken: null
-    };
-  }
-  const record = licensesById.get(licenseId) ?? null;
-  if (!record) {
-    return {
-      isAdmin,
-      hasLicense: isAdmin,
-      status: isAdmin ? "ADMIN_BYPASS" : "UNLICENSED",
-      license: null,
-      deviceRegistered: isAdmin,
-      leaseToken: null
-    };
-  }
-  const status = computeEffectiveLicenseStatus(record, nowMs);
-  const cleanDeviceId = (deviceId || "").trim();
-  const matchedDevice = cleanDeviceId ? record.devices.find((d) => d.deviceId === cleanDeviceId) : void 0;
-  if (matchedDevice && status === "ACTIVE") {
-    matchedDevice.lastSeenAtMs = nowMs;
-  }
-  let leaseToken = null;
-  if (status === "ACTIVE" && cleanDeviceId && matchedDevice && record.expiresAtMs) {
-    leaseToken = signOfflineLeaseToken({
-      licenseId: record.licenseId,
-      uid: user.uid,
-      deviceId: cleanDeviceId,
-      issuedAtMs: nowMs,
-      leaseExpiresAtMs: Math.min(record.expiresAtMs, nowMs + OFFLINE_LEASE_TTL_MS),
-      licenseExpiresAtMs: record.expiresAtMs
-    });
-  }
-  return {
-    isAdmin,
-    hasLicense: status === "ACTIVE" || isAdmin,
-    status,
-    license: { ...record, status },
-    deviceRegistered: Boolean(matchedDevice) || isAdmin,
-    leaseToken
-  };
-}
-function requireActiveLicense(req, res, next) {
-  if (req.isPinAdmin || req.trialAccess) {
-    next();
-    return;
-  }
-  const user = req.authUser;
-  if (!user) {
-    res.status(401).json({
-      error: "Authentication required.",
-      code: "AUTH_REQUIRED"
-    });
-    return;
-  }
-  if (isVerifiedAdminUser(user)) {
-    next();
-    return;
-  }
-  const nowMs = Date.now();
-  const deviceIdHeader = typeof req.headers["x-vecl-device-id"] === "string" ? req.headers["x-vecl-device-id"].trim() : "";
-  const licenseId = activeLicenseIdByUid.get(user.uid);
-  const enforceTestOptIn = process.env.NODE_ENV === "test" && req.headers["x-vecl-enforce-license"] === "1";
-  const strictEnforce = requireLicenseForAllUsers || enforceTestOptIn || process.env.VECL_ENFORCE_LICENSES === "true" || process.env.VECL_STRICT_PRODUCTION_SECRETS === "true" || (process.env.NODE_ENV === "production" || Boolean(process.env.VERCEL)) && process.env.VECL_DISABLE_LICENSE_ENFORCEMENT !== "true";
-  if (!licenseId) {
-    if (strictEnforce) {
-      res.status(403).json({
-        error: "An active AutoElectric Lab Pro license code is required to access this protected endpoint.",
-        code: "LICENSE_REQUIRED"
-      });
-      return;
-    }
-    next();
-    return;
-  }
-  const record = licensesById.get(licenseId);
-  if (!record) {
-    res.status(403).json({
-      error: "Associated AutoElectric Lab Pro license record is invalid or missing.",
-      code: "LICENSE_REQUIRED"
-    });
-    return;
-  }
-  const status = computeEffectiveLicenseStatus(record, nowMs);
-  if (status === "REVOKED") {
-    res.status(403).json({
-      error: `License access has been revoked${record.revokeReason ? `: ${record.revokeReason}` : "."}`,
-      code: "LICENSE_REVOKED"
-    });
-    return;
-  }
-  if (status === "EXPIRED") {
-    res.status(403).json({
-      error: "Your AutoElectric Lab Pro license has expired. Please contact the administrator to extend or renew your access code.",
-      code: "LICENSE_EXPIRED"
-    });
-    return;
-  }
-  if (deviceIdHeader) {
-    const existingDevice = record.devices.find((d) => d.deviceId === deviceIdHeader);
-    if (!existingDevice && record.devices.length >= record.maxDevices) {
-      res.status(403).json({
-        error: `Maximum registered device limit (${record.maxDevices} devices) reached for this license. Ask the administrator to reset device registrations.`,
-        code: "DEVICE_LIMIT_REACHED"
-      });
-      return;
-    }
-  }
-  next();
-}
-
 // src/server/services/connectionHealthService.ts
 import net2 from "node:net";
 import path6 from "node:path";
@@ -31971,7 +32126,9 @@ function createAutoelectricApiApp() {
   registerVerifiedAdminUidChecker(isVerifiedAdminUser);
   const app2 = express2();
   app2.disable("x-powered-by");
-  app2.set("trust proxy", 1);
+  const trustProxyRaw = process.env.TRUST_PROXY_HOPS?.trim().toLowerCase();
+  const trustProxyValue = trustProxyRaw === "false" || trustProxyRaw === "0" ? false : trustProxyRaw === "true" ? true : trustProxyRaw && Number.isFinite(Number(trustProxyRaw)) ? Math.max(0, Math.trunc(Number(trustProxyRaw))) : 1;
+  app2.set("trust proxy", trustProxyValue);
   app2.use((req, res, next) => {
     res.setHeader("X-Content-Type-Options", "nosniff");
     if (req.path.startsWith("/api/") || !process.env.NGINX_PORT && process.env.NODE_ENV === "production") {
@@ -32022,6 +32179,7 @@ function createAutoelectricApiApp() {
   const userBuckets = /* @__PURE__ */ new Map();
   const ipBuckets = /* @__PURE__ */ new Map();
   let activeAiRequests = 0;
+  const MAX_RATE_BUCKET_KEYS = 2e3;
   const pruneBuckets = (buckets, windowStart) => {
     if (buckets.size > 128) {
       for (const [key, list] of buckets.entries()) {
@@ -32031,6 +32189,11 @@ function createAutoelectricApiApp() {
         } else if (active.length !== list.length) {
           buckets.set(key, active);
         }
+      }
+      while (buckets.size > MAX_RATE_BUCKET_KEYS) {
+        const oldestKey = buckets.keys().next().value;
+        if (!oldestKey) break;
+        buckets.delete(oldestKey);
       }
     }
   };
@@ -32120,7 +32283,7 @@ function createAutoelectricApiApp() {
     requireFirebaseAuth,
     (req, res) => {
       const user = req.authUser;
-      const deviceId = typeof req.query.deviceId === "string" ? req.query.deviceId : typeof req.headers["x-vecl-device-id"] === "string" ? req.headers["x-vecl-device-id"] : "";
+      const deviceId = typeof req.headers["x-vecl-device-id"] === "string" ? req.headers["x-vecl-device-id"] : "";
       const licenseStatus = getUserLicenseStatus(user, deviceId);
       return res.json({
         requestStatus: "SUCCESS",

@@ -5,7 +5,12 @@
 
 import { GoogleGenAI, ThinkingLevel } from '@google/genai';
 import type { ClassifiedUpstreamError } from './geminiErrorClassifier';
-import { isProhibitedPaidModel } from './geminiFreeTierGateway';
+import {
+  GEMINI_SDK_STANDARD_FALLBACK_MODELS,
+  GEMINI_SDK_VOICE_PRIORITY_MODELS,
+  isProhibitedPaidModel,
+  resolvePrimaryGeminiApiKeyFromEnv,
+} from '../../shared/freeTierModelCatalog';
 import { resolveGeminiModelName } from './imageAnalysisNormalizer';
 import {
   buildDefaultGeminiEndpointsFromEnv,
@@ -21,19 +26,10 @@ import {
  * Always prioritizes official free-tier `@google/genai` SDK models first, then rotates
  * seamlessly across fallback Flash-Lite and ADK/AI-Studio free-tier tiers as quota is consumed.
  */
-export const GEMINI_SDK_VOICE_PRIORITY_MODELS = [
-  'gemini-2.5-flash',
-  'gemini-2.5-flash-lite',
-  'gemini-3.5-flash-lite',
-  'gemini-4-hydrogen',
-  'gemini-3.1-flash-lite',
-] as const;
-
-export const GEMINI_SDK_STANDARD_FALLBACK_MODELS = [
-  'gemini-2.5-flash',
-  'gemini-2.5-flash-lite',
-  'gemini-3.5-flash-lite',
-] as const;
+export {
+  GEMINI_SDK_STANDARD_FALLBACK_MODELS,
+  GEMINI_SDK_VOICE_PRIORITY_MODELS,
+};
 
 export interface FreeTierModelConfig {
   model: string;
@@ -72,9 +68,7 @@ function parseCooldownMs(): number {
 
 function getEnvFingerprint(): string {
   const keyParts = [
-    process.env.GEMINI_API_KEY || '',
-    process.env.GEMEMINI_API_KEY || '',
-    process.env.GEMINIAPI_KEY || '',
+    resolvePrimaryGeminiApiKeyFromEnv(process.env) || '',
     process.env.GEMINI_API_KEYS || '',
     process.env.GEMINI_VOICE_MODEL || '',
     process.env.GEMINI_SDK_PRIMARY_MODEL || '',
