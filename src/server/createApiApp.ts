@@ -7,7 +7,6 @@ import express from 'express';
 import { ThinkingLevel } from '@google/genai';
 import {
   getImageAnalysisProvider,
-  resolveImageAnalysisProviderName,
 } from './services/imageAnalysisProvider';
 import { ImageAnalysisProviderError } from './services/imageAnalysisTypes';
 import { isStrictProductionSecrets } from './services/secretsPolicy';
@@ -19,25 +18,13 @@ import {
   requireFirebaseAuth,
   requirePinOrFirebaseAdmin,
   resolveAdminActor,
-  verifyFirebaseIdToken,
 } from './services/firebaseAuthMiddleware';
-import {
-  maskUidForDiagnostics,
-  probePostgresConnection,
-} from './services/connectionHealthService';
-import { requireAuth, type AuthRequest } from '../middleware/auth.ts';
-import { isSqlConfigured } from '../db/index.ts';
-import {
-  getOrCreateUser,
-  listDiagnosticSessionsByUid,
-  upsertDiagnosticSessionForUid,
-} from '../db/users.ts';
+import { requireAuth } from '../middleware/auth.ts';
 import { classifyGeminiError } from './services/geminiErrorClassifier';
 import {
   GEMINI_SDK_STANDARD_FALLBACK_MODELS,
   getFreeTierPoolSnapshot,
   getGeminiClientForApiKey,
-  getQuotaManagerSnapshot,
   hasConfiguredGeminiKeys,
   recordRouteAttemptStart,
   recordRouteFailure,
@@ -50,23 +37,13 @@ import {
 import { scrubSensitiveDataForCloud } from '../services/ai/privacyFilter';
 import {
   evaluateUnifiedGatewayExecution,
-  executeFreeTierGatewayPrompt,
-  getGatewayAuditLog,
   getGatewayUsageSnapshot,
   isCloudShutoffActive,
-  recordAdminKnowledgeAuditEvent,
-  recordCredentialRotationAudit,
   recordUnifiedGatewayOutcome,
-  setEmergencyCloudShutoff,
-  setFreeTierModelAllowlistState,
-  setGatewayQuotaLimits,
 } from './services/geminiFreeTierGateway';
-import {
-  approveAdaptiveKnowledgeItem,
-  listAdaptiveKnowledgeQueue,
-  rejectOrSupersedeAdaptiveItem,
-} from '../services/ai/adaptiveKnowledgeEngine';
 import { createScraperPluginRouter } from './scraperPlugin/scraperPluginRouter';
+import { registerHealthAndSqlRoutes } from './routes/healthAndSqlRoutes';
+import { registerAdminAiRoutes } from './routes/adminAiRoutes';
 import { validateImagePayload } from './services/imagePayloadValidator';
 import {
   buildNhtsaProvenance,
@@ -3028,338 +3005,16 @@ Execute Google Search Grounding to retrieve ${
     }
   );
 
-  app.get('/api/health', (_req, res) => {
-    res.json({
-      status: 'ONLINE',
-      uptimeSec: Math.floor(process.uptime()),
-      persistence: {
-        durableDataDirConfigured: Boolean(process.env.VECL_DATA_DIR?.trim()),
-        strictProductionSecrets: isStrictProductionSecrets(),
-      },
-      timestamp: new Date().toISOString(),
-    });
+  // Health, Cloud SQL, Unified AI Gateway (M4), and Admin AI Control Center (M8) modular routes
+  registerHealthAndSqlRoutes(app, {
+    requireAuth,
+    smallJsonParser,
+    hasConfiguredGeminiKeys,
   });
-
-  app.get('/api/autoelectric/health', (_req, res) => {
-    const provider = resolveImageAnalysisProviderName();
-    const hasGeminiKey = hasConfiguredGeminiKeys();
-    res.json({
-      status: 'ONLINE',
-      authProtected: true,
-      serviceMode: provider === 'manual' ? 'MANUAL_REVIEW' : 'AI_IMAGE_ANALYSIS',
-      hasApiKey: hasGeminiKey,
-      hasGeminiKey,
-      imageAnalysisProvider: provider,
-      freeTierGateway: {
-        cloudShutoffActive: getGatewayUsageSnapshot().cloudShutoffActive,
-        enabledAllowlistModels: getGatewayUsageSnapshot()
-          .allowlist.filter((m) => m.enabled)
-          .map((m) => m.modelId),
-      },
-      timestamp: new Date().toISOString(),
-    });
-  });
-
-  // ==========================================================================
-  // M4: GEMINI FREE-TIER GATEWAY (Default-Disabled Allowlist, Quota Shutoff, Privacy Filter)
-  // ==========================================================================
-  app.post(
-    '/api/autoelectric/ai/gateway',
-    requireAuthOrTrialSession,
-    requireActiveLicense,
+  registerAdminAiRoutes(app, {
+    smallJsonParser,
     aiRateAndConcurrencyGuard,
-    smallJsonParser,
-    async (req: AuthenticatedRequest, res) => {
-      const { model, prompt, systemInstruction } = req.body || {};
-      if (!prompt || typeof prompt !== 'string' || !prompt.trim()) {
-        return res.status(400).json({
-          error: 'Missing or empty prompt.',
-          code: 'INVALID_REQUEST',
-        });
-      }
-      if (prompt.length > 6000) {
-        return res.status(400).json({
-          error: 'Prompt exceeds maximum length (6000 chars).',
-          code: 'INVALID_REQUEST',
-        });
-      }
-
-      const requestedModel = typeof model === 'string' ? model.trim() : '';
-      const result = await executeFreeTierGatewayPrompt({
-        modelId: requestedModel,
-        prompt,
-        systemInstruction:
-          typeof systemInstruction === 'string' ? systemInstruction.slice(0, 2000) : undefined,
-        actor: req.authUser?.uid || 'authenticated-user',
-      });
-
-      if (!result.ok) {
-        return res.status(result.statusCode).json({
-          error: result.error,
-          code: result.code,
-          fallbackToLocalAi: result.fallbackToLocalAi,
-        });
-      }
-
-      return res.json({
-        status: 'SUCCESS',
-        reply: result.reply,
-        model: result.model,
-        privacyRedactions: result.privacyRedactions ?? 0,
-        timestamp: new Date().toISOString(),
-      });
-    }
-  );
-
-  // ==========================================================================
-  // M8: ADMIN AI CONTROL CENTER ROUTES (Strictly Backend-Enforced Admin Only)
-  // ==========================================================================
-  app.get('/api/autoelectric/admin/ai/overview', requirePinOrFirebaseAdmin, (_req, res) => {
-    const gateway = getGatewayUsageSnapshot();
-    const knowledgeQueue = listAdaptiveKnowledgeQueue();
-    const auditLog = getGatewayAuditLog();
-    return res.json({
-      status: 'SUCCESS',
-      gateway,
-      knowledgeAnalytics: {
-        totalCaptured: knowledgeQueue.all.length,
-        pendingReviewCount: knowledgeQueue.pendingReview.length,
-        conflictCount: knowledgeQueue.conflicts.length,
-        trustedCount: knowledgeQueue.trusted.length,
-      },
-      knowledgeQueue,
-      auditLog,
-      timestamp: new Date().toISOString(),
-    });
   });
-
-  app.post(
-    '/api/autoelectric/admin/ai/allowlist',
-    requirePinOrFirebaseAdmin,
-    smallJsonParser,
-    (req: AuthenticatedRequest, res) => {
-      const { modelId, enabled, freeTierEligibilityVerified, verificationNotes } = req.body || {};
-      const result = setFreeTierModelAllowlistState({
-        modelId: typeof modelId === 'string' ? modelId : '',
-        enabled: Boolean(enabled),
-        freeTierEligibilityVerified: Boolean(freeTierEligibilityVerified),
-        verificationNotes: typeof verificationNotes === 'string' ? verificationNotes : undefined,
-        actor: resolveAdminActor(req),
-      });
-      if (!result.ok) {
-        return res.status(result.statusCode).json({
-          error: result.error,
-          code: result.statusCode === 403 ? 'ALLOWLIST_FORBIDDEN' : 'INVALID_REQUEST',
-        });
-      }
-      return res.json({
-        status: 'SUCCESS',
-        entry: result.entry,
-        gateway: getGatewayUsageSnapshot(),
-      });
-    }
-  );
-
-  app.post(
-    '/api/autoelectric/admin/ai/shutoff',
-    requirePinOrFirebaseAdmin,
-    smallJsonParser,
-    (req: AuthenticatedRequest, res) => {
-      const { active, reason } = req.body || {};
-      setEmergencyCloudShutoff({
-        active: Boolean(active),
-        reason: typeof reason === 'string' ? reason : undefined,
-        actor: resolveAdminActor(req),
-      });
-      return res.json({
-        status: 'SUCCESS',
-        gateway: getGatewayUsageSnapshot(),
-      });
-    }
-  );
-
-  app.post(
-    '/api/autoelectric/admin/ai/quota',
-    requirePinOrFirebaseAdmin,
-    smallJsonParser,
-    (req: AuthenticatedRequest, res) => {
-      const { dailyQuotaLimit, rpmLimit } = req.body || {};
-      setGatewayQuotaLimits({
-        dailyQuotaLimit: dailyQuotaLimit !== undefined ? Number(dailyQuotaLimit) : undefined,
-        rpmLimit: rpmLimit !== undefined ? Number(rpmLimit) : undefined,
-        actor: resolveAdminActor(req),
-      });
-      return res.json({
-        status: 'SUCCESS',
-        gateway: getGatewayUsageSnapshot(),
-      });
-    }
-  );
-
-  app.post(
-    '/api/autoelectric/admin/ai/credential-rotation',
-    requirePinOrFirebaseAdmin,
-    smallJsonParser,
-    (req: AuthenticatedRequest, res) => {
-      const { note, intervalDays } = req.body || {};
-      const rotation = recordCredentialRotationAudit({
-        actor: resolveAdminActor(req),
-        note: typeof note === 'string' ? note : '',
-        intervalDays: intervalDays !== undefined ? Number(intervalDays) : undefined,
-      });
-      return res.json({
-        status: 'SUCCESS',
-        credentialRotation: rotation,
-      });
-    }
-  );
-
-  app.post(
-    '/api/autoelectric/admin/ai/knowledge/approve',
-    requirePinOrFirebaseAdmin,
-    smallJsonParser,
-    (req: AuthenticatedRequest, res) => {
-      const { id, targetStatus, reviewNote } = req.body || {};
-      if (!id || typeof id !== 'string') {
-        return res.status(400).json({ error: 'Missing record id.', code: 'INVALID_REQUEST' });
-      }
-      const status = targetStatus === 'VERIFIED' ? 'VERIFIED' : 'TECHNICIAN_CONFIRMED';
-      const outcome = approveAdaptiveKnowledgeItem({
-        id,
-        targetStatus: status,
-        approverActor: resolveAdminActor(req),
-        approverRole: 'ADMIN',
-        reviewNote: typeof reviewNote === 'string' ? reviewNote : undefined,
-      });
-      if (!outcome.ok) {
-        return res.status(404).json({ error: outcome.error, code: 'RECORD_NOT_FOUND' });
-      }
-      recordAdminKnowledgeAuditEvent({
-        actor: resolveAdminActor(req),
-        action: 'KNOWLEDGE_APPROVED',
-        targetId: id,
-        detail: `Approved adaptive knowledge record as ${status}.`,
-      });
-      return res.json({
-        status: 'SUCCESS',
-        item: outcome.item,
-      });
-    }
-  );
-
-  app.post(
-    '/api/autoelectric/admin/ai/knowledge/reject',
-    requirePinOrFirebaseAdmin,
-    smallJsonParser,
-    (req: AuthenticatedRequest, res) => {
-      const { id, targetStatus, reason } = req.body || {};
-      if (!id || typeof id !== 'string') {
-        return res.status(400).json({ error: 'Missing record id.', code: 'INVALID_REQUEST' });
-      }
-      const status = targetStatus === 'SUPERSEDED' ? 'SUPERSEDED' : 'REJECTED';
-      const outcome = rejectOrSupersedeAdaptiveItem({
-        id,
-        targetStatus: status,
-        actor: resolveAdminActor(req),
-        reason: typeof reason === 'string' ? reason : 'Rejected by administrator.',
-      });
-      if (!outcome.ok) {
-        return res.status(404).json({ error: outcome.error, code: 'RECORD_NOT_FOUND' });
-      }
-      recordAdminKnowledgeAuditEvent({
-        actor: resolveAdminActor(req),
-        action: 'KNOWLEDGE_REJECTED',
-        targetId: id,
-        detail: `Marked adaptive knowledge record as ${status}.`,
-      });
-      return res.json({
-        status: 'SUCCESS',
-        item: outcome.item,
-      });
-    }
-  );
-
-  app.get('/api/autoelectric/admin/ai/audit-log', requirePinOrFirebaseAdmin, (_req, res) => {
-    return res.json({
-      status: 'SUCCESS',
-      auditLog: getGatewayAuditLog(),
-      timestamp: new Date().toISOString(),
-    });
-  });
-
-  app.get(
-    '/api/autoelectric/ai/quota-status',
-    requireAuthOrTrialSession,
-    (_req: AuthenticatedRequest, res) => {
-      return res.json({
-        status: 'SUCCESS',
-        pool: getFreeTierPoolSnapshot(),
-        voiceSdkCascade: resolveVoicePriorityModelCascade(),
-        quotaManager: getQuotaManagerSnapshot(),
-        checkedAt: new Date().toISOString(),
-      });
-    }
-  );
-
-  app.get(
-    '/api/autoelectric/diagnostics/connection-health',
-    requireAuthOrTrialSession,
-    async (req: AuthenticatedRequest, res) => {
-      try {
-        let authKind: 'FIREBASE_ID_TOKEN' | 'TRIAL_PIN' | 'MASTER_ADMIN_PIN' = req.isPinAdmin
-          ? 'MASTER_ADMIN_PIN'
-          : req.trialAccess
-            ? 'TRIAL_PIN'
-            : 'FIREBASE_ID_TOKEN';
-        let serverFirebaseVerified = authKind === 'FIREBASE_ID_TOKEN';
-        let uidMasked = maskUidForDiagnostics(req.authUser?.uid);
-        let emailVerified = Boolean(req.authUser?.emailVerified);
-
-        // If authenticated via Trial/Admin PIN while also signed into Firebase Google Auth,
-        // verify the accompanying Firebase ID token via RS256 JWKS as well.
-        const extraFirebaseToken =
-          typeof req.headers['x-firebase-id-token'] === 'string'
-            ? req.headers['x-firebase-id-token'].trim()
-            : '';
-        if (!serverFirebaseVerified && extraFirebaseToken) {
-          try {
-            const decoded = await verifyFirebaseIdToken(extraFirebaseToken);
-            serverFirebaseVerified = true;
-            uidMasked = maskUidForDiagnostics(decoded.uid);
-            emailVerified = Boolean(decoded.emailVerified);
-          } catch {
-            serverFirebaseVerified = false;
-          }
-        }
-
-        const cloudSqlPostgres = await probePostgresConnection();
-        const overallStatus =
-          cloudSqlPostgres.status === 'CONNECTED'
-            ? 'HEALTHY'
-            : cloudSqlPostgres.status === 'NOT_CONFIGURED'
-              ? 'POSTGRES_UNCONFIGURED'
-              : 'DEGRADED';
-
-        return res.json({
-          status: overallStatus,
-          checkedAt: new Date().toISOString(),
-          firebaseAuth: {
-            serverVerified: serverFirebaseVerified,
-            authKind,
-            uidMasked,
-            emailVerified,
-          },
-          cloudSqlPostgres,
-        });
-      } catch (err: unknown) {
-        console.error('[ConnectionHealth] Diagnostic probe error:', err);
-        return res.status(500).json({
-          error: 'Connection health diagnostic failed.',
-          code: 'CONNECTION_HEALTH_ERROR',
-        });
-      }
-    }
-  );
 
   // ============================================================================
   // OFFLINE SUBSCRIPTION PIN & ECDSA P-256 PUBLIC KEY ROUTES
@@ -3579,105 +3234,6 @@ Execute Google Search Grounding to retrieve ${
       });
     }
   });
-
-  app.get('/api/sql/me', requireAuth, async (req: AuthRequest, res) => {
-    if (!isSqlConfigured()) {
-      return res.status(503).json({
-        error: 'Cloud SQL PostgreSQL is not configured in this environment.',
-        code: 'SQL_NOT_CONFIGURED',
-      });
-    }
-    try {
-      const uid = req.user?.uid;
-      if (!uid) {
-        return res.status(401).json({ error: 'Unauthorized: Missing user identity' });
-      }
-      const user = await getOrCreateUser(
-        uid,
-        req.user?.email || '',
-        typeof req.user?.name === 'string' ? req.user.name : null
-      );
-      return res.json({ status: 'SUCCESS', user });
-    } catch (error: unknown) {
-      console.error('[CloudSQL] Failed to sync user profile:', error);
-      return res.status(500).json({
-        error: error instanceof Error ? error.message : 'Failed to sync user profile.',
-      });
-    }
-  });
-
-  app.get('/api/sql/diagnostic-sessions', requireAuth, async (req: AuthRequest, res) => {
-    if (!isSqlConfigured()) {
-      return res.status(503).json({
-        error: 'Cloud SQL PostgreSQL is not configured in this environment.',
-        code: 'SQL_NOT_CONFIGURED',
-      });
-    }
-    try {
-      const uid = req.user?.uid;
-      if (!uid) {
-        return res.status(401).json({ error: 'Unauthorized: Missing user identity' });
-      }
-      const sessions = await listDiagnosticSessionsByUid(uid);
-      return res.json({ status: 'SUCCESS', sessions });
-    } catch (error: unknown) {
-      console.error('[CloudSQL] Failed to list diagnostic sessions:', error);
-      return res.status(500).json({
-        error: error instanceof Error ? error.message : 'Failed to load diagnostic sessions.',
-      });
-    }
-  });
-
-  app.post(
-    '/api/sql/diagnostic-sessions',
-    requireAuth,
-    smallJsonParser,
-    async (req: AuthRequest, res) => {
-      if (!isSqlConfigured()) {
-        return res.status(503).json({
-          error: 'Cloud SQL PostgreSQL is not configured in this environment.',
-          code: 'SQL_NOT_CONFIGURED',
-        });
-      }
-      try {
-        const uid = req.user?.uid;
-        if (!uid) {
-          return res.status(401).json({ error: 'Unauthorized: Missing user identity' });
-        }
-        const sessionKey = typeof req.body?.sessionKey === 'string' ? req.body.sessionKey.trim() : '';
-        const vehicleMake =
-          typeof req.body?.vehicleMake === 'string' ? req.body.vehicleMake.trim() : '';
-        const vehicleModel =
-          typeof req.body?.vehicleModel === 'string' ? req.body.vehicleModel.trim() : '';
-        if (!sessionKey || !vehicleMake || !vehicleModel) {
-          return res.status(400).json({
-            error: 'sessionKey, vehicleMake, and vehicleModel are required.',
-            code: 'INVALID_SESSION_PAYLOAD',
-          });
-        }
-        const rawYear = req.body?.vehicleYear;
-        const parsedYear =
-          typeof rawYear === 'number' && Number.isInteger(rawYear) && rawYear >= 1950 && rawYear <= 2100
-            ? rawYear
-            : null;
-        const record = await upsertDiagnosticSessionForUid(uid, req.user?.email || '', {
-          sessionKey,
-          vehicleMake,
-          vehicleModel,
-          vehicleYear: parsedYear,
-          chassisCode: typeof req.body?.chassisCode === 'string' ? req.body.chassisCode : null,
-          notes: typeof req.body?.notes === 'string' ? req.body.notes : null,
-          activeDtcs: typeof req.body?.activeDtcs === 'string' ? req.body.activeDtcs : null,
-        });
-        return res.json({ status: 'SUCCESS', session: record });
-      } catch (error: unknown) {
-        console.error('[CloudSQL] Failed to save diagnostic session:', error);
-        return res.status(500).json({
-          error: error instanceof Error ? error.message : 'Failed to save diagnostic session.',
-        });
-      }
-    }
-  );
 
   app.use('/api/scraper-plugin', createScraperPluginRouter());
 

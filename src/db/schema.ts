@@ -127,3 +127,34 @@ export const geminiGatewayAuditLogs = pgTable('gemini_gateway_audit_logs', {
   detail: text('detail').notNull(),
   createdAt: timestamp('created_at').defaultNow().notNull(),
 });
+
+export const licenseRecords = pgTable('license_records', {
+  licenseId: text('license_id').primaryKey(),
+  codeHash: text('code_hash').notNull(),
+  assignedUid: text('assigned_uid'),
+  payloadJson: text('payload_json').notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+});
+
+export const trialPinRecords = pgTable('trial_pin_records', {
+  trialId: text('trial_id').primaryKey(),
+  status: text('status').notNull(),
+  payloadJson: text('payload_json').notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+});
+
+export const offlineLicenseLedger = pgTable('offline_license_ledger', {
+  licenseKey: text('license_key').primaryKey(),
+  tier: text('tier').notNull(),
+  signedActivationCode: text('signed_activation_code').notNull(),
+  payloadJson: text('payload_json').notNull(),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});
+
+export const adaptiveKnowledgeEntries = pgTable('adaptive_knowledge_entries', {
+  itemId: text('item_id').primaryKey(),
+  lifecycleStatus: text('lifecycle_status').notNull(),
+  evidenceType: text('evidence_type').notNull(),
+  payloadJson: text('payload_json').notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+});

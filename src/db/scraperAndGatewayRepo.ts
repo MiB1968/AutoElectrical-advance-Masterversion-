@@ -3,10 +3,14 @@
  * Copyright (c) 2026 RMATi- Ruben Modern Auto-motive-electrical Technology innovations
  */
 
+import { notInArray } from 'drizzle-orm';
 import { getSqlDb, isSqlConfigured } from './index';
 import {
+  adaptiveKnowledgeEntries,
   geminiGatewayAuditLogs,
   geminiGatewayState,
+  licenseRecords,
+  offlineLicenseLedger,
   scraperConflicts,
   scraperDuplicateFlags,
   scraperHistoryRuns,
@@ -15,6 +19,7 @@ import {
   scraperQuarantine,
   scraperRecords,
   scraperRuntimeState,
+  trialPinRecords,
 } from './schema';
 import type { ScraperStoreSnapshot } from '../server/scraperPlugin/scraperStore';
 import type { GatewayPersistenceSnapshot } from '../server/services/geminiFreeTierGateway';
@@ -55,147 +60,171 @@ export async function syncScraperSnapshotToSql(snapshot: ScraperStoreSnapshot): 
       },
     });
 
-  for (const r of snapshot.records) {
-    await sqlDb
-      .insert(scraperRecords)
-      .values({
-        recordId: r.record_id,
-        recordType: r.record_type,
-        informationCategory: r.data_quality?.information_category ?? 'Unverified',
-        verificationStatus: r.data_quality?.verification_status ?? 'unverified',
-        sourceDomain: r.source?.source_name ?? null,
-        payloadJson: JSON.stringify(r),
-        updatedAt: now,
-      })
-      .onConflictDoUpdate({
-        target: scraperRecords.recordId,
-        set: {
+  const recordIds = snapshot.records.map((r) => r.record_id);
+  const regDomains = snapshot.oem_registry.map((r) => r.domain);
+  const quarantineIds = snapshot.quarantine.map((q) => q.quarantine_id);
+  const conflictIds = snapshot.conflicts.map((c) => c.conflict_id);
+  const flagIds = snapshot.duplicate_flags.map((f) => f.flag_id);
+
+  // Batch upserts in parallel and propagate explicit deletions cleanly
+  await Promise.all([
+    ...snapshot.records.map((r) =>
+      sqlDb
+        .insert(scraperRecords)
+        .values({
+          recordId: r.record_id,
           recordType: r.record_type,
           informationCategory: r.data_quality?.information_category ?? 'Unverified',
           verificationStatus: r.data_quality?.verification_status ?? 'unverified',
           sourceDomain: r.source?.source_name ?? null,
           payloadJson: JSON.stringify(r),
           updatedAt: now,
-        },
-      });
-  }
+        })
+        .onConflictDoUpdate({
+          target: scraperRecords.recordId,
+          set: {
+            recordType: r.record_type,
+            informationCategory: r.data_quality?.information_category ?? 'Unverified',
+            verificationStatus: r.data_quality?.verification_status ?? 'unverified',
+            sourceDomain: r.source?.source_name ?? null,
+            payloadJson: JSON.stringify(r),
+            updatedAt: now,
+          },
+        })
+    ),
+    recordIds.length > 0
+      ? sqlDb.delete(scraperRecords).where(notInArray(scraperRecords.recordId, recordIds))
+      : sqlDb.delete(scraperRecords),
 
-  for (const run of snapshot.auto_search_runs.slice(0, 50)) {
-    await sqlDb
-      .insert(scraperHistoryRuns)
-      .values({
-        runId: run.run_id,
-        query: run.query,
-        status: run.status,
-        rotatedModel: run.rotated_model ?? null,
-        payloadJson: JSON.stringify(run),
-        startedAt: run.started_at ? new Date(run.started_at) : now,
-      })
-      .onConflictDoUpdate({
-        target: scraperHistoryRuns.runId,
-        set: {
+    ...snapshot.auto_search_runs.slice(0, 50).map((run) =>
+      sqlDb
+        .insert(scraperHistoryRuns)
+        .values({
+          runId: run.run_id,
+          query: run.query,
           status: run.status,
           rotatedModel: run.rotated_model ?? null,
           payloadJson: JSON.stringify(run),
-        },
-      });
-  }
+          startedAt: run.started_at ? new Date(run.started_at) : now,
+        })
+        .onConflictDoUpdate({
+          target: scraperHistoryRuns.runId,
+          set: {
+            status: run.status,
+            rotatedModel: run.rotated_model ?? null,
+            payloadJson: JSON.stringify(run),
+          },
+        })
+    ),
 
-  for (const arch of snapshot.json_archives.slice(0, 100)) {
-    await sqlDb
-      .insert(scraperJsonArchives)
-      .values({
-        archiveId: arch.archive_id,
-        runId: arch.run_id,
-        filename: arch.filename,
-        entryJson: JSON.stringify(arch),
-        documentJson: null,
-        createdAt: arch.created_at ? new Date(arch.created_at) : now,
-      })
-      .onConflictDoUpdate({
-        target: scraperJsonArchives.archiveId,
-        set: {
+    ...snapshot.json_archives.slice(0, 100).map((arch) =>
+      sqlDb
+        .insert(scraperJsonArchives)
+        .values({
+          archiveId: arch.archive_id,
+          runId: arch.run_id,
+          filename: arch.filename,
           entryJson: JSON.stringify(arch),
-        },
-      });
-  }
+          documentJson: null,
+          createdAt: arch.created_at ? new Date(arch.created_at) : now,
+        })
+        .onConflictDoUpdate({
+          target: scraperJsonArchives.archiveId,
+          set: {
+            entryJson: JSON.stringify(arch),
+          },
+        })
+    ),
 
-  for (const reg of snapshot.oem_registry) {
-    await sqlDb
-      .insert(scraperOemRegistry)
-      .values({
-        domain: reg.domain,
-        sourceTier: reg.source_tier,
-        enabled: reg.enabled ? 1 : 0,
-        entryJson: JSON.stringify(reg),
-        updatedAt: now,
-      })
-      .onConflictDoUpdate({
-        target: scraperOemRegistry.domain,
-        set: {
+    ...snapshot.oem_registry.map((reg) =>
+      sqlDb
+        .insert(scraperOemRegistry)
+        .values({
+          domain: reg.domain,
           sourceTier: reg.source_tier,
           enabled: reg.enabled ? 1 : 0,
           entryJson: JSON.stringify(reg),
           updatedAt: now,
-        },
-      });
-  }
+        })
+        .onConflictDoUpdate({
+          target: scraperOemRegistry.domain,
+          set: {
+            sourceTier: reg.source_tier,
+            enabled: reg.enabled ? 1 : 0,
+            entryJson: JSON.stringify(reg),
+            updatedAt: now,
+          },
+        })
+    ),
+    regDomains.length > 0
+      ? sqlDb.delete(scraperOemRegistry).where(notInArray(scraperOemRegistry.domain, regDomains))
+      : sqlDb.delete(scraperOemRegistry),
 
-  for (const q of snapshot.quarantine) {
-    await sqlDb
-      .insert(scraperQuarantine)
-      .values({
-        quarantineId: q.quarantine_id,
-        status: q.status,
-        payloadJson: JSON.stringify(q),
-        createdAt: q.created_at ? new Date(q.created_at) : now,
-      })
-      .onConflictDoUpdate({
-        target: scraperQuarantine.quarantineId,
-        set: {
+    ...snapshot.quarantine.map((q) =>
+      sqlDb
+        .insert(scraperQuarantine)
+        .values({
+          quarantineId: q.quarantine_id,
           status: q.status,
           payloadJson: JSON.stringify(q),
-        },
-      });
-  }
+          createdAt: q.created_at ? new Date(q.created_at) : now,
+        })
+        .onConflictDoUpdate({
+          target: scraperQuarantine.quarantineId,
+          set: {
+            status: q.status,
+            payloadJson: JSON.stringify(q),
+          },
+        })
+    ),
+    quarantineIds.length > 0
+      ? sqlDb.delete(scraperQuarantine).where(notInArray(scraperQuarantine.quarantineId, quarantineIds))
+      : sqlDb.delete(scraperQuarantine),
 
-  for (const c of snapshot.conflicts) {
-    await sqlDb
-      .insert(scraperConflicts)
-      .values({
-        conflictId: c.conflict_id,
-        status: c.status,
-        payloadJson: JSON.stringify(c),
-        createdAt: c.created_at ? new Date(c.created_at) : now,
-      })
-      .onConflictDoUpdate({
-        target: scraperConflicts.conflictId,
-        set: {
+    ...snapshot.conflicts.map((c) =>
+      sqlDb
+        .insert(scraperConflicts)
+        .values({
+          conflictId: c.conflict_id,
           status: c.status,
           payloadJson: JSON.stringify(c),
-        },
-      });
-  }
+          createdAt: c.created_at ? new Date(c.created_at) : now,
+        })
+        .onConflictDoUpdate({
+          target: scraperConflicts.conflictId,
+          set: {
+            status: c.status,
+            payloadJson: JSON.stringify(c),
+          },
+        })
+    ),
+    conflictIds.length > 0
+      ? sqlDb.delete(scraperConflicts).where(notInArray(scraperConflicts.conflictId, conflictIds))
+      : sqlDb.delete(scraperConflicts),
 
-  for (const flag of snapshot.duplicate_flags) {
-    await sqlDb
-      .insert(scraperDuplicateFlags)
-      .values({
-        flagId: flag.flag_id,
-        status: flag.status,
-        similarityScore: String(flag.similarity_score),
-        payloadJson: JSON.stringify(flag),
-        createdAt: flag.detected_at ? new Date(flag.detected_at) : now,
-      })
-      .onConflictDoUpdate({
-        target: scraperDuplicateFlags.flagId,
-        set: {
+    ...snapshot.duplicate_flags.map((flag) =>
+      sqlDb
+        .insert(scraperDuplicateFlags)
+        .values({
+          flagId: flag.flag_id,
           status: flag.status,
           similarityScore: String(flag.similarity_score),
           payloadJson: JSON.stringify(flag),
-        },
-      });
-  }
+          createdAt: flag.detected_at ? new Date(flag.detected_at) : now,
+        })
+        .onConflictDoUpdate({
+          target: scraperDuplicateFlags.flagId,
+          set: {
+            status: flag.status,
+            similarityScore: String(flag.similarity_score),
+            payloadJson: JSON.stringify(flag),
+          },
+        })
+    ),
+    flagIds.length > 0
+      ? sqlDb.delete(scraperDuplicateFlags).where(notInArray(scraperDuplicateFlags.flagId, flagIds))
+      : sqlDb.delete(scraperDuplicateFlags),
+  ]);
 }
 
 export async function loadScraperSnapshotFromSql(): Promise<Partial<ScraperStoreSnapshot> | null> {
@@ -286,4 +315,139 @@ export async function loadGatewaySnapshotFromSql(): Promise<Partial<GatewayPersi
   const found = rows.find((r) => r.key === GATEWAY_STATE_KEY);
   if (!found) return null;
   return JSON.parse(found.stateJson) as Partial<GatewayPersistenceSnapshot>;
+}
+
+/**
+ * Persists license records, trial PIN sessions, offline ECDSA ledger, and adaptive KB items to PostgreSQL.
+ */
+export async function syncGovernanceStoresToSql(params: {
+  licenses?: Array<{ licenseId: string; codeHash: string; assignedUid?: string | null }>;
+  trialPins?: Array<{ trialId: string; status: string }>;
+  offlineLedger?: Array<{
+    licenseKey: string;
+    signedActivationCode: string;
+    payload: { tier: string };
+  }>;
+  adaptiveItems?: Array<{
+    id: string;
+    lifecycleStatus: string;
+    evidenceType: string;
+  }>;
+}): Promise<void> {
+  if (!isSqlConfigured()) return;
+  const sqlDb = getSqlDb();
+  if (!sqlDb) return;
+
+  const now = new Date();
+  const ops: Array<Promise<unknown>> = [];
+
+  for (const lic of params.licenses ?? []) {
+    ops.push(
+      sqlDb
+        .insert(licenseRecords)
+        .values({
+          licenseId: lic.licenseId,
+          codeHash: lic.codeHash,
+          assignedUid: lic.assignedUid ?? null,
+          payloadJson: JSON.stringify(lic),
+          updatedAt: now,
+        })
+        .onConflictDoUpdate({
+          target: licenseRecords.licenseId,
+          set: {
+            assignedUid: lic.assignedUid ?? null,
+            payloadJson: JSON.stringify(lic),
+            updatedAt: now,
+          },
+        })
+    );
+  }
+
+  for (const pin of params.trialPins ?? []) {
+    ops.push(
+      sqlDb
+        .insert(trialPinRecords)
+        .values({
+          trialId: pin.trialId,
+          status: pin.status,
+          payloadJson: JSON.stringify(pin),
+          updatedAt: now,
+        })
+        .onConflictDoUpdate({
+          target: trialPinRecords.trialId,
+          set: {
+            status: pin.status,
+            payloadJson: JSON.stringify(pin),
+            updatedAt: now,
+          },
+        })
+    );
+  }
+
+  for (const entry of params.offlineLedger ?? []) {
+    ops.push(
+      sqlDb
+        .insert(offlineLicenseLedger)
+        .values({
+          licenseKey: entry.licenseKey,
+          tier: entry.payload.tier,
+          signedActivationCode: entry.signedActivationCode,
+          payloadJson: JSON.stringify(entry),
+          createdAt: now,
+        })
+        .onConflictDoNothing({ target: offlineLicenseLedger.licenseKey })
+    );
+  }
+
+  for (const item of params.adaptiveItems ?? []) {
+    ops.push(
+      sqlDb
+        .insert(adaptiveKnowledgeEntries)
+        .values({
+          itemId: item.id,
+          lifecycleStatus: item.lifecycleStatus,
+          evidenceType: item.evidenceType,
+          payloadJson: JSON.stringify(item),
+          updatedAt: now,
+        })
+        .onConflictDoUpdate({
+          target: adaptiveKnowledgeEntries.itemId,
+          set: {
+            lifecycleStatus: item.lifecycleStatus,
+            evidenceType: item.evidenceType,
+            payloadJson: JSON.stringify(item),
+            updatedAt: now,
+          },
+        })
+    );
+  }
+
+  if (ops.length > 0) {
+    await Promise.all(ops);
+  }
+}
+
+export async function loadGovernanceStoresFromSql(): Promise<{
+  licenses: unknown[];
+  trialPins: unknown[];
+  offlineLedger: unknown[];
+  adaptiveItems: unknown[];
+} | null> {
+  if (!isSqlConfigured()) return null;
+  const sqlDb = getSqlDb();
+  if (!sqlDb) return null;
+
+  const [licRows, pinRows, offRows, kbRows] = await Promise.all([
+    sqlDb.select().from(licenseRecords),
+    sqlDb.select().from(trialPinRecords),
+    sqlDb.select().from(offlineLicenseLedger),
+    sqlDb.select().from(adaptiveKnowledgeEntries),
+  ]);
+
+  return {
+    licenses: licRows.map((r) => JSON.parse(r.payloadJson)),
+    trialPins: pinRows.map((r) => JSON.parse(r.payloadJson)),
+    offlineLedger: offRows.map((r) => JSON.parse(r.payloadJson)),
+    adaptiveItems: kbRows.map((r) => JSON.parse(r.payloadJson)),
+  };
 }

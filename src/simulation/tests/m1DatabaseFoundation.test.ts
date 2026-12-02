@@ -18,6 +18,16 @@ import {
   upsertKnowledgeRecordWithProvenance,
 } from '../../services/automotiveKnowledgeService';
 import type { AutomotiveKnowledgeCatalog, RepairReferenceRecord } from '../../types/automotiveKnowledge';
+import {
+  licenseRecords,
+  trialPinRecords,
+  offlineLicenseLedger,
+  adaptiveKnowledgeEntries,
+} from '../../db/schema';
+import {
+  syncGovernanceStoresToSql,
+  loadGovernanceStoresFromSql,
+} from '../../db/scraperAndGatewayRepo';
 
 function runM1DatabaseFoundationTests(): void {
   console.log('\n=== M1 DATABASE FOUNDATION & REVERSIBLE MIGRATION TEST SUITE ===');
@@ -213,7 +223,16 @@ function runM1DatabaseFoundationTests(): void {
   resetAutomotiveKnowledgeCacheForTests();
   console.log('  PASS: 5. Record update increments version and preserves full versionHistory');
 
-  console.log('\nM1 Database Foundation Suite Summary: 5 passed, 0 failed\n');
+  // 6. Consolidated PostgreSQL Governance Schema & Fast-Fail Helpers
+  assert.ok(licenseRecords, 'license_records table must be exported from Drizzle schema');
+  assert.ok(trialPinRecords, 'trial_pin_records table must be exported from Drizzle schema');
+  assert.ok(offlineLicenseLedger, 'offline_license_ledger table must be exported from Drizzle schema');
+  assert.ok(adaptiveKnowledgeEntries, 'adaptive_knowledge_entries table must be exported from Drizzle schema');
+  assert.equal(typeof syncGovernanceStoresToSql, 'function');
+  assert.equal(typeof loadGovernanceStoresFromSql, 'function');
+  console.log('  PASS: 6. PostgreSQL Drizzle governance schema tables & SQL sync helpers verified');
+
+  console.log('\nM1 Database Foundation Suite Summary: 6 passed, 0 failed\n');
 }
 
 runM1DatabaseFoundationTests();

@@ -804,4 +804,24 @@ test('scraperAnalytics: aggregates OEM vs Aftermarket bar data and Verified vs U
   assert.equal(analytics.oem_vs_aftermarket_by_category.length, 7);
 });
 
+test('scraperEngine SSRF guard: rejects embedded credentials and non-standard internal ports', async () => {
+  await assert.rejects(
+    () => assertSafePublicUrl('https://user:pass@techinfo.toyota.com/manual', { skipDnsLookup: true }),
+    /embedded credentials/
+  );
+  await assert.rejects(
+    () => assertSafePublicUrl('https://techinfo.toyota.com:6379/', { skipDnsLookup: true }),
+    /non-standard outbound port/
+  );
+  await assert.rejects(
+    () => assertSafePublicUrl('http://8.8.8.8:5432/', { skipDnsLookup: true }),
+    /non-standard outbound port/
+  );
+  const allowed = await assertSafePublicUrl('https://techinfo.toyota.com:443/tis', {
+    skipDnsLookup: true,
+  });
+  assert.equal(allowed.hostname, 'techinfo.toyota.com');
+});
+
+
 

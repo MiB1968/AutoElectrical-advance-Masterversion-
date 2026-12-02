@@ -122,6 +122,14 @@ export async function assertSafePublicUrl(
     throw new Error(`Blocked protocol "${parsed.protocol}". Only http and https are permitted.`);
   }
 
+  if (parsed.username || parsed.password) {
+    throw new Error('Blocked URL containing embedded credentials.');
+  }
+
+  if (parsed.port && !['80', '443', '8080', '8443'].includes(parsed.port)) {
+    throw new Error(`Blocked non-standard outbound port "${parsed.port}".`);
+  }
+
   const host = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, '');
   if (
     !host ||

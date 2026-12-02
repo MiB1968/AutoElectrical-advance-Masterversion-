@@ -351,16 +351,27 @@ export function createScraperPluginRouter(): express.Router {
     }
     const queued = listScrapeJobs()
       .filter((j) => j.status === 'queued' || j.status === 'deferred_offline')
-      .slice(0, 10);
-    const executed = [];
-    for (const job of queued) {
-      try {
-        const updated = await executeScrapeJob(job.job_id);
-        executed.push(updated);
-      } catch {
-        // Continue batch cleanly
+      .slice(0, 12);
+    const MAX_CONCURRENCY = 3;
+    const executed: Awaited<ReturnType<typeof executeScrapeJob>>[] = [];
+    let cursor = 0;
+
+    async function runWorker(): Promise<void> {
+      while (cursor < queued.length) {
+        const nextJob = queued[cursor++];
+        if (!nextJob) break;
+        try {
+          const updated = await executeScrapeJob(nextJob.job_id);
+          executed.push(updated);
+        } catch {
+          // Continue batch cleanly
+        }
       }
     }
+
+    await Promise.all(
+      Array.from({ length: Math.min(MAX_CONCURRENCY, queued.length) }, () => runWorker())
+    );
     return res.json({
       status: 'SUCCESS',
       processedCount: executed.length,
