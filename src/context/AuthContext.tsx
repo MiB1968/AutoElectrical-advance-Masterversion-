@@ -411,9 +411,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setIsSigningIn(false);
       if (!hydrated || !firebaseAuth) {
         const msg =
-          'Google Sign-In is not configured on this server (missing firebase-applet-config.json or FIREBASE_APPLET_CONFIG_JSON). Please ask Admin Master to configure Firebase Web credentials or sign in using PIN.';
+          'Google Sign-In needs Firebase Web credentials on the server (set FIREBASE_WEB_API_KEY or FIREBASE_APPLET_CONFIG_JSON in Vercel Environment Variables, then redeploy).';
         setAuthError(msg);
-        setAuthErrorDetails({ code: 'auth/not-configured', message: msg });
+        setAuthErrorDetails({
+          code: 'auth/not-configured',
+          message: msg,
+          consoleAuthorizedDomainsUrl:
+            'https://console.firebase.google.com/project/gen-lang-client-0979131562/settings/general',
+        });
         return null;
       }
       setActiveAuth(firebaseAuth);

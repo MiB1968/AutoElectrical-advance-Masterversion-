@@ -428,14 +428,18 @@ process.env.VECL_DATA_DIR = dir;
   const m06FirstLine = m06Frame.split(/[\r\n>]+/).find((l) => l.startsWith('7E810')) || '';
   assert.equal(m06FirstLine.replace(/^7E8/, '').length, 16, 'Mode 06 ISO-TP First Frame must carry exactly 8 CAN bytes (16 hex chars)');
 
-  // --- Production Google Sign-In & Master Admin PIN Auth Hardening Checks ---
+  // --- Production Google Sign-In & Firebase Runtime Hydration Checks ---
   const prevFbJson = process.env.FIREBASE_APPLET_CONFIG_JSON;
+  const prevFbWebKey = process.env.FIREBASE_WEB_API_KEY;
+  const prevViteFbKey = process.env.VITE_FIREBASE_API_KEY;
   const authSrv = http.createServer(apiApp);
   await new Promise<void>((resolve) => authSrv.listen(0, '127.0.0.1', resolve));
   try {
     const addr = authSrv.address();
     assert.ok(addr && typeof addr !== 'string');
     delete process.env.FIREBASE_APPLET_CONFIG_JSON;
+    delete process.env.FIREBASE_WEB_API_KEY;
+    delete process.env.VITE_FIREBASE_API_KEY;
     const syntheticApiKey = ['AI', 'zaTestRuntimeHydrationKey123456'].join('');
     process.env.FIREBASE_APPLET_CONFIG_JSON = JSON.stringify({
       projectId: 'test-auth-proj',
@@ -447,23 +451,43 @@ process.env.VECL_DATA_DIR = dir;
     assert.equal(cfgRes.status, 200);
     const cfgBody = (await cfgRes.json()) as {
       configured?: boolean;
-      config?: { projectId?: string; apiKey?: string } | null;
+      config?: { projectId?: string; apiKey?: string; appId?: string } | null;
     };
     assert.equal(cfgBody.configured, true);
     assert.equal(cfgBody.config?.projectId, 'test-auth-proj');
     assert.equal(cfgBody.config?.apiKey, syntheticApiKey);
+
+    // Also verify single-key FIREBASE_WEB_API_KEY + legacy VITE_FIREBASE_API_KEY fallback auto-fills defaults
+    delete process.env.FIREBASE_APPLET_CONFIG_JSON;
+    process.env.VITE_FIREBASE_API_KEY = syntheticApiKey;
+    const legacyCfgRes = await fetch(`http://127.0.0.1:${addr.port}/api/autoelectric/auth/config`);
+    assert.equal(legacyCfgRes.status, 200);
+    const legacyBody = (await legacyCfgRes.json()) as {
+      configured?: boolean;
+      config?: { projectId?: string; apiKey?: string; appId?: string } | null;
+    };
+    assert.equal(legacyBody.configured, true);
+    assert.equal(legacyBody.config?.projectId, 'gen-lang-client-0979131562');
+    assert.equal(legacyBody.config?.apiKey, syntheticApiKey);
+    assert.equal(legacyBody.config?.appId, '1:525456363625:web:c5cf7867b1fd1a771ad2f8');
   } finally {
     authSrv.close();
     if (prevFbJson === undefined) delete process.env.FIREBASE_APPLET_CONFIG_JSON;
     else process.env.FIREBASE_APPLET_CONFIG_JSON = prevFbJson;
+    if (prevFbWebKey === undefined) delete process.env.FIREBASE_WEB_API_KEY;
+    else process.env.FIREBASE_WEB_API_KEY = prevFbWebKey;
+    if (prevViteFbKey === undefined) delete process.env.VITE_FIREBASE_API_KEY;
+    else process.env.VITE_FIREBASE_API_KEY = prevViteFbKey;
   }
 
   const authCtxSrc = fs.readFileSync(path.resolve('src/context/AuthContext.tsx'), 'utf8');
   assert.equal(authCtxSrc.includes('POPUP_SIGNIN_TIMEOUT_MS'), true, 'Google popup sign-in must enforce timeout guard');
   assert.equal(authCtxSrc.includes('void syncSignedInUserBench(signedInUser)'), true, 'Firestore profile sync must be non-blocking during Google Sign-In');
+  assert.equal(authCtxSrc.includes('or sign in using PIN'), false, 'Executive Edition must not suggest PIN fallback');
   const landingAuthSrc = fs.readFileSync(path.resolve('src/components/IntroductionPinLandingPage.tsx'), 'utf8');
   assert.equal(landingAuthSrc.includes('data-testid="executive-gmail-gate"'), true, 'Landing page must render Executive Gmail Sign-In console');
   assert.equal(landingAuthSrc.includes('google-signin-inline-status'), true, 'Google Sign-In button must show inline error status');
+  assert.equal(landingAuthSrc.includes('data-testid="firebase-config-recovery"'), true, 'Landing page must display Firebase config recovery guidance');
   assert.equal(landingAuthSrc.includes('data-testid="super-admin-role-policy"'), true, 'Landing page must display Super Admin governance policy');
 
   // --- Executive Gmail-Only RBAC & Super Admin Governance Checks ---

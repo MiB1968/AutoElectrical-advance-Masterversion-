@@ -916,6 +916,29 @@ export const IntroductionPinLandingPage: React.FC = () => {
                           </div>
                         </div>
                       )}
+
+                    {authErrorDetails?.code === 'auth/not-configured' && (
+                      <div
+                        data-testid="firebase-config-recovery"
+                        className="pt-2 border-t border-[#CF6464]/35 space-y-2 text-[11px]"
+                      >
+                        <div className="font-mono text-[#F0F0ED]/90">
+                          Project: <span className="text-[#7CB3FF]">gen-lang-client-0979131562</span> · Set env var{' '}
+                          <span className="text-[#20D997]">FIREBASE_WEB_API_KEY</span> in Vercel &amp; redeploy.
+                        </div>
+                        {authErrorDetails.consoleAuthorizedDomainsUrl && (
+                          <a
+                            href={authErrorDetails.consoleAuthorizedDomainsUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="min-h-[36px] px-3 py-1.5 rounded-md border border-[#6D9FC4]/55 bg-[#18222C] hover:bg-[#202B35] font-mono text-[11px] font-semibold text-[#6D9FC4] inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
+                          >
+                            <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                            <span>Copy Web API Key from Firebase Console</span>
+                          </a>
+                        )}
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
