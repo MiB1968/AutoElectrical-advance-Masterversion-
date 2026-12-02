@@ -28,7 +28,6 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react';
-import { generateSystemBlueprintPdf } from '../services/systemBlueprintPdfService';
 import {
   APP_ACADEMY_BANNER_SRC,
   APP_HERO_BANNER_SRC,
@@ -1032,7 +1031,9 @@ export const IntroductionPinLandingPage: React.FC = () => {
                   type="button"
                   data-testid="download-system-blueprint-pdf-btn"
                   onClick={() => {
-                    void generateSystemBlueprintPdf();
+                    void import('../services/systemBlueprintPdfService').then((m) =>
+                      m.generateSystemBlueprintPdf()
+                    );
                   }}
                   className="inline-flex min-h-[42px] items-center gap-2 rounded-lg border border-[#155EEF]/70 bg-[#0D162B] px-4 py-2 text-xs font-semibold text-[#F1F5FB] hover:border-[#155EEF] hover:bg-[#12203E] transition-colors cursor-pointer whitespace-nowrap"
                 >

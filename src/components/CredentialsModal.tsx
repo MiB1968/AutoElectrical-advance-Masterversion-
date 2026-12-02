@@ -25,7 +25,6 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { useTrialAccess } from '../context/TrialAccessContext';
 import { RamtiVectorEmblem } from './icons/RamtiBrandAssets';
-import { generateSystemBlueprintPdf } from '../services/systemBlueprintPdfService';
 
 export interface CredentialsModalProps {
   isOpen: boolean;
@@ -323,7 +322,9 @@ export const CredentialsModal: React.FC<CredentialsModalProps> = ({
                     type="button"
                     data-testid="credentials-download-blueprint-pdf-btn"
                     onClick={() => {
-                      void generateSystemBlueprintPdf();
+                      void import('../services/systemBlueprintPdfService').then((m) =>
+                        m.generateSystemBlueprintPdf()
+                      );
                     }}
                     className={`hw-btn inline-flex min-h-[38px] items-center gap-1.5 rounded-lg px-3 py-1.5 text-[12px] font-semibold text-[#B8C1CA] cursor-pointer whitespace-nowrap ${FOCUS_RING}`}
                   >

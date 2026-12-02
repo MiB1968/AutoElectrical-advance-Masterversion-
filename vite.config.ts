@@ -19,8 +19,9 @@ export default defineConfig(({command}) => {
               registerType: 'prompt',
               injectRegister: null,
               injectManifest: {
-                injectionPoint: undefined,
                 rollupFormat: 'iife',
+                globPatterns: ['**/*.{js,css,html,ico,png,webp,svg,webmanifest}'],
+                globIgnores: ['**/webLlmWorker-*.js'],
               },
               includeAssets: [
                 'favicon.ico',
@@ -34,7 +35,6 @@ export default defineConfig(({command}) => {
                 'assets/images/ramti_remastered_crest.webp',
                 'assets/images/ramti_remastered_hero_banner.jpg',
                 'assets/images/ramti_remastered_workshop_banner.webp',
-                'assets/images/file_0000000098d48211abb177ce752b7b0e_62980da7.png',
               ],
               manifest: {
                 id: '/',

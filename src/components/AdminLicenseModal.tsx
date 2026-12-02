@@ -43,6 +43,7 @@ import {
   AccessModalTab,
   formatTrialCountdown,
   useTrialAccess,
+  useTrialCountdown,
 } from '../context/TrialAccessContext';
 import {
   AdminPinConfigStatus,
@@ -68,7 +69,6 @@ import {
   computeRemainingPercentForTrial,
   triggerAuditCsvDownload,
 } from '../utils/auditCsvExport';
-import { generateSystemBlueprintPdf } from '../services/systemBlueprintPdfService';
 
 export interface AdminLicenseModalProps {
   isOpen: boolean;
@@ -102,11 +102,11 @@ export const AdminLicenseModal: React.FC<AdminLicenseModalProps> = ({
   initialTab,
 }) => {
   const shouldReduceMotion = useReducedMotion();
+  const remainingSeconds = useTrialCountdown();
   const {
     accessMode,
     trialRecord,
     expiresAtMs,
-    remainingSeconds,
     activeDeviceCount,
     activeTotalActivations,
     canUseAi,
@@ -589,7 +589,9 @@ export const AdminLicenseModal: React.FC<AdminLicenseModalProps> = ({
                 type="button"
                 data-testid="admin-console-download-blueprint-pdf-btn"
                 onClick={() => {
-                  void generateSystemBlueprintPdf();
+                  void import('../services/systemBlueprintPdfService').then((m) =>
+                    m.generateSystemBlueprintPdf()
+                  );
                 }}
                 className="hw-btn inline-flex h-9 items-center gap-1.5 rounded-md border border-[#B58A58]/60 bg-[#202B35] px-2.5 font-mono text-[11px] font-semibold uppercase text-[#F0F0ED] hover:border-[#B58A58] hover:bg-[#263440] cursor-pointer whitespace-nowrap"
                 title="Download Principal System Architecture Blueprint (A4 PDF) — Master Admin & Owner Only"

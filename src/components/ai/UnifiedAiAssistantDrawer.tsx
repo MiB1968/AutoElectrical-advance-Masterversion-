@@ -55,7 +55,7 @@ import {
   BILINGUAL_LANG_STORAGE_KEY,
   loadPersistedBilingualLang,
   persistBilingualLang,
-} from './AiWorkbenchControlBar';
+} from '../../utils/bilingualStorage';
 import { HandsFreeVoiceCoach } from './HandsFreeVoiceCoach';
 import { AiDiagnosticAssistantPanel } from './AiDiagnosticAssistantPanel';
 import { KnowledgeCenterPanel } from './KnowledgeCenterPanel';

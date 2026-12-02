@@ -3,7 +3,7 @@
  * Copyright (c) 2026 RMATi- Ruben Modern Auto-motive-electrical Technology innovations
  */
 
-import { useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import type {
   BenchComponent,
   DiagnosticTroubleCode,
@@ -651,11 +651,13 @@ export function useEmsTelemetrySync(
 
   // Freeze MNA electrical snapshot cleanly during Manual Review while keeping 3D inspection interactive
   const frozenSnapshotRef = useRef<BenchTelemetrySnapshot | null>(null);
-  if (twinSyncMode === 'LIVE_DATA') {
-    frozenSnapshotRef.current = null;
-  } else if (!frozenSnapshotRef.current) {
-    frozenSnapshotRef.current = liveTelemetrySnapshot;
-  }
+  useEffect(() => {
+    if (twinSyncMode === 'LIVE_DATA') {
+      frozenSnapshotRef.current = null;
+    } else if (!frozenSnapshotRef.current) {
+      frozenSnapshotRef.current = liveTelemetrySnapshot;
+    }
+  }, [twinSyncMode, liveTelemetrySnapshot]);
 
   const isManualReview = twinSyncMode === 'MANUAL_REVIEW';
 

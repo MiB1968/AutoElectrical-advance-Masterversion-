@@ -15,7 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import type { BilingualLang } from '../../types/aiAssistant';
-import { persistBilingualLang } from './AiWorkbenchControlBar';
+import { persistBilingualLang } from '../../utils/bilingualStorage';
 import {
   LocalAiCacheManagerTab,
   formatBytesCompact,

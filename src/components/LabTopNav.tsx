@@ -33,7 +33,7 @@ import { getUiStrings } from '../constants/i18nStrings';
 import { CredentialsModal } from './CredentialsModal';
 import { NavigationDrawer, type DrawerNavTabItem } from './NavigationDrawer';
 import { RamtiVectorEmblem } from './icons/RamtiBrandAssets';
-import { formatTrialCountdown, useTrialAccess } from '../context/TrialAccessContext';
+import { formatTrialCountdown, useTrialAccess, useTrialCountdown } from '../context/TrialAccessContext';
 import { useAuth } from '../context/AuthContext';
 import {
   isUiSoundEnabled,
@@ -241,7 +241,8 @@ export const LabTopNav: React.FC<LabTopNavProps> = ({
     ? (circuitSolution.nodeVoltages['bench-vbat'] ?? powerSupply?.voltageSetting ?? 0)
     : 0;
 
-  const { accessMode, remainingSeconds, openAccessModal } = useTrialAccess();
+  const { accessMode, openAccessModal } = useTrialAccess();
+  const remainingSeconds = useTrialCountdown();
   const isTrialExpiring =
     accessMode === 'TRIAL_ACTIVE' && remainingSeconds !== null && remainingSeconds < 900;
   const accessBadgeText =

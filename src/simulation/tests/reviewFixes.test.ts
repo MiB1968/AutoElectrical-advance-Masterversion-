@@ -307,7 +307,24 @@ process.env.VECL_DATA_DIR = dir;
   const o2Row = o2OpenCont.results.find((r) => r.pinId === 'ecu-pin-15');
   assert.equal(o2Row?.status, 'OPEN_CIRCUIT', 'ecu-pin-15 OPEN_CIRCUIT must fail continuity instead of bypassing via 100k shunt');
 
-  console.log('PASS Remastered Phase 0-5 + Audit Wave 1 P0 physics, AI safety, UDS & SQL checks');
+  // --- Audit Wave 2 Performance, PWA & ErrorBoundary Guards ---
+  const trialCtxSrc = fs.readFileSync(path.resolve('src/context/TrialAccessContext.tsx'), 'utf8');
+  const viteCfgSrc = fs.readFileSync(path.resolve('vite.config.ts'), 'utf8');
+  const updatedSwSrc = fs.readFileSync(path.resolve('src/sw.js'), 'utf8');
+  const updatedAppSrc = fs.readFileSync(path.resolve('src/App.tsx'), 'utf8');
+  assert.ok(trialCtxSrc.includes('useTrialCountdown'), 'TrialAccessContext must isolate 1Hz countdown ticker into useTrialCountdown');
+  assert.ok(!viteCfgSrc.includes('injectionPoint: undefined'), 'vite.config.ts must allow VitePWA manifest injection');
+  assert.ok(updatedSwSrc.includes("'/assets/'"), 'Service Worker must handle immutable /assets/ chunks via CacheFirst');
+  assert.ok(
+    updatedAppSrc.includes("handleSelectTab('REPAIR_GUIDE')"),
+    'Academy protected Repair Guide shortcut must pass through RBAC-guarded handleSelectTab'
+  );
+  assert.ok(
+    updatedAppSrc.includes('(hasOpenedUnifiedAi || showUnifiedAiDrawer)'),
+    'UnifiedAiAssistantDrawer must defer mounting until first activation'
+  );
+
+  console.log('PASS Remastered Phase 0-5 + Audit Wave 1 & Wave 2 checks');
 })().catch((e) => {
   console.error('FAIL', e);
   process.exit(1);

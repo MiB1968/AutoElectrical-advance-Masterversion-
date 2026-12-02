@@ -124,6 +124,8 @@ export function formatTrialCountdown(totalSeconds: number | null): string {
   return days > 0 ? `${days}d ${hms}` : hms;
 }
 
+const TrialCountdownContext = createContext<number | null>(null);
+
 export const TrialAccessProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user: googleUser, authReady: firebaseAuthReady } = useAuth();
   const isGoogleSignedIn = Boolean(googleUser && googleUser.emailVerified);
@@ -136,6 +138,7 @@ export const TrialAccessProvider: React.FC<{ children: React.ReactNode }> = ({ c
   const [expiresAtMs, setExpiresAtMs] = useState<number | null>(null);
   const [serverSkewMs, setServerSkewMs] = useState(0);
   const [remainingSeconds, setRemainingSeconds] = useState<number | null>(null);
+  const [liveRemainingSeconds, setLiveRemainingSeconds] = useState<number | null>(null);
   const [isAdminUnlocked, setIsAdminUnlocked] = useState<boolean>(() => Boolean(getAdminPinToken()));
   const [adminEnteredBench, setAdminEnteredBench] = useState(false);
   const [isManuallyLocked, setIsManuallyLocked] = useState(false);
@@ -239,14 +242,18 @@ export const TrialAccessProvider: React.FC<{ children: React.ReactNode }> = ({ c
     });
   }, [refreshAccessStatus]);
 
-  // 1-second live countdown ticker + automatic expiry transition when clock hits zero
+  // 1-second live countdown ticker isolated to TrialCountdownContext (prevents 1Hz root App re-renders)
   useEffect(() => {
-    if (accessMode !== 'TRIAL_ACTIVE' || !expiresAtMs) return;
+    if (accessMode !== 'TRIAL_ACTIVE' || !expiresAtMs) {
+      setLiveRemainingSeconds(null);
+      return;
+    }
 
     const tick = () => {
       const rem = computeRemaining(expiresAtMs, serverSkewMs);
-      setRemainingSeconds(rem);
+      setLiveRemainingSeconds(rem);
       if (rem !== null && rem <= 0) {
+        setRemainingSeconds(0);
         setActiveTrialToken(null);
         setAccessMode('TRIAL_EXPIRED');
         setLockNotice(
@@ -256,6 +263,8 @@ export const TrialAccessProvider: React.FC<{ children: React.ReactNode }> = ({ c
       }
     };
 
+    const initialRem = computeRemaining(expiresAtMs, serverSkewMs);
+    setRemainingSeconds(initialRem);
     tick();
     const timer = window.setInterval(tick, 1000);
     return () => window.clearInterval(timer);
@@ -476,9 +485,19 @@ export const TrialAccessProvider: React.FC<{ children: React.ReactNode }> = ({ c
     ]
   );
 
-  return <TrialAccessContext.Provider value={value}>{children}</TrialAccessContext.Provider>;
+  return (
+    <TrialAccessContext.Provider value={value}>
+      <TrialCountdownContext.Provider value={liveRemainingSeconds}>
+        {children}
+      </TrialCountdownContext.Provider>
+    </TrialAccessContext.Provider>
+  );
 };
 
 export function useTrialAccess(): TrialAccessContextValue {
   return useContext(TrialAccessContext);
+}
+
+export function useTrialCountdown(): number | null {
+  return useContext(TrialCountdownContext);
 }

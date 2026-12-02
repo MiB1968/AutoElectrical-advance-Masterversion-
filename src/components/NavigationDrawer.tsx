@@ -46,10 +46,10 @@ import {
 
 import { APP_ICON_SRC, APP_LOGO_SRC } from '../constants/branding';
 import { useAuth } from '../context/AuthContext';
-import { formatTrialCountdown, useTrialAccess } from '../context/TrialAccessContext';
+import { formatTrialCountdown, useTrialAccess, useTrialCountdown } from '../context/TrialAccessContext';
 import type { PwaStateAndActions } from '../hooks/usePWA';
 import type { BilingualLang } from '../types/aiAssistant';
-import { persistBilingualLang } from './ai/AiWorkbenchControlBar';
+import { persistBilingualLang } from '../utils/bilingualStorage';
 import { LicenseStatusBadge } from './billing/LicenseStatusBadge';
 import type { WorkspaceTab } from './workspace/workspaceTypes';
 import type { LabTab } from './LabTopNav';
@@ -275,7 +275,8 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
   const [bannerFailed, setBannerFailed] = useState(false);
   const [emblemFailed, setEmblemFailed] = useState(false);
   const [copiedAuthDomain, setCopiedAuthDomain] = useState(false);
-  const { accessMode, remainingSeconds, lockBenchSession } = useTrialAccess();
+  const { accessMode, lockBenchSession } = useTrialAccess();
+  const remainingSeconds = useTrialCountdown();
   const {
     user: googleUser,
     isSigningIn,

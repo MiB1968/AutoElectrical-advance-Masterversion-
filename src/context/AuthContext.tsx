@@ -3,7 +3,7 @@
  * Copyright (c) 2026 RMATi- Ruben Modern Auto-motive-electrical Technology innovations
  */
 
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import {
   getRedirectResult,
   onAuthStateChanged,
@@ -398,28 +398,41 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     await flushQueuedBenchSync(user.uid, true);
   }, [user?.uid]);
 
-  return (
-    <AuthContext.Provider
-      value={{
-        user,
-        authReady,
-        isSigningIn,
-        authError,
-        authErrorDetails,
-        clearAuthError,
-        workspaceToken,
-        needsWorkspaceAuth: !workspaceToken,
-        syncStatus,
-        signInWithGoogle,
-        connectGoogleWorkspace,
-        signOutUser,
-        invalidateWorkspaceToken,
-        retryCloudSync,
-      }}
-    >
-      {children}
-    </AuthContext.Provider>
+  const value = useMemo<AuthContextValue>(
+    () => ({
+      user,
+      authReady,
+      isSigningIn,
+      authError,
+      authErrorDetails,
+      clearAuthError,
+      workspaceToken,
+      needsWorkspaceAuth: !workspaceToken,
+      syncStatus,
+      signInWithGoogle,
+      connectGoogleWorkspace,
+      signOutUser,
+      invalidateWorkspaceToken,
+      retryCloudSync,
+    }),
+    [
+      user,
+      authReady,
+      isSigningIn,
+      authError,
+      authErrorDetails,
+      clearAuthError,
+      workspaceToken,
+      syncStatus,
+      signInWithGoogle,
+      connectGoogleWorkspace,
+      signOutUser,
+      invalidateWorkspaceToken,
+      retryCloudSync,
+    ]
   );
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };
 
 export function useAuth(): AuthContextValue {

@@ -5,7 +5,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { AlertTriangle, Clock, CloudOff, Pause, Play, Radio, RefreshCw } from 'lucide-react';
-import { formatTrialCountdown, useTrialAccess } from '../context/TrialAccessContext';
+import { formatTrialCountdown, useTrialAccess, useTrialCountdown } from '../context/TrialAccessContext';
 import { EcuPin, InjectedFault, PowerSupplyState, WireConnection } from '../types/ecu';
 import { CircuitSolution } from '../utils/circuitSolver';
 import type { DiagnosticPanelMode } from '../utils/diagnosticWorkflow';
@@ -303,8 +303,9 @@ export const LabStatusFooter: React.FC<LabStatusFooterProps> = ({
   onRetryCloudSync,
 }) => {
   const [syncStatus, setSyncStatus] = useState<CloudSyncStatusSnapshot>(() => getSyncStatusSnapshot());
-  const { accessMode, remainingSeconds, isLowTimeWarning, isAdminUnlocked, openAccessModal } =
+  const { accessMode, isLowTimeWarning, isAdminUnlocked, openAccessModal } =
     useTrialAccess();
+  const remainingSeconds = useTrialCountdown();
 
   useEffect(() => {
     return subscribeSyncStatus(setSyncStatus);

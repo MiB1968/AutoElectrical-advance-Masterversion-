@@ -42,7 +42,7 @@ import { getBenchAuthorizationAuditLog } from '../services/benchActionAuthorizat
 import { getKnowledgeCenterStats, subscribeVerifiedKnowledgeUpdates } from '../services/ai/localKnowledgeDB';
 import { KnowledgeCenterPanel } from './ai/KnowledgeCenterPanel';
 import { LocalAiStatusBadge } from './ai/LocalAiStatusBadge';
-import { loadPersistedBilingualLang } from './ai/AiWorkbenchControlBar';
+import { loadPersistedBilingualLang } from '../utils/bilingualStorage';
 import { EcuPin, FaultType, MultimeterState } from '../types/ecu';
 import {
   executeMacroSequence,

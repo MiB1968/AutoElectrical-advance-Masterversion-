@@ -957,7 +957,7 @@ function WorkspaceContent(props: LabWorkspaceLayoutProps) {
         setInternalManualRangeLabel(next);
       }
     },
-    [props],
+    [props.onSetManualRangeLabel],
   );
   const clearManualRange = useCallback(
     () => setManualRangeLabel(null),
@@ -1864,7 +1864,7 @@ function WorkspaceContent(props: LabWorkspaceLayoutProps) {
         setInternalVoiceLogOpen(open);
       }
     },
-    [props, voiceLogOpen],
+    [props.onSetVoiceLogOpen, props.onToggleVoiceLog, voiceLogOpen],
   );
   const toggleVoiceLog = useCallback(() => {
     if (props.onToggleVoiceLog) {
@@ -1874,7 +1874,7 @@ function WorkspaceContent(props: LabWorkspaceLayoutProps) {
     } else {
       setInternalVoiceLogOpen((previous) => !previous);
     }
-  }, [props, voiceLogOpen]);
+  }, [props.onToggleVoiceLog, props.onSetVoiceLogOpen, voiceLogOpen]);
   const openVoiceLog = useCallback(() => {
     setVoiceSidebarSection("LOG");
     setVoiceLogOpen(true);
@@ -1888,13 +1888,13 @@ function WorkspaceContent(props: LabWorkspaceLayoutProps) {
     props.onChangeDiagnosticPanelMode?.("WORKFLOW");
     onSetShowDiagnosticGuide(true);
     onChangeMobileBenchPane("GUIDE");
-  }, [onNavigateTab, props, onSetShowDiagnosticGuide, onChangeMobileBenchPane]);
+  }, [onNavigateTab, props.onChangeDiagnosticPanelMode, onSetShowDiagnosticGuide, onChangeMobileBenchPane]);
   const openLogicCheckPanel = useCallback(() => {
     onNavigateTab("BENCH_LAB");
     props.onChangeDiagnosticPanelMode?.("LOGIC_CHECK");
     onSetShowDiagnosticGuide(true);
     onChangeMobileBenchPane("GUIDE");
-  }, [onNavigateTab, props, onSetShowDiagnosticGuide, onChangeMobileBenchPane]);
+  }, [onNavigateTab, props.onChangeDiagnosticPanelMode, onSetShowDiagnosticGuide, onChangeMobileBenchPane]);
   const closeVoiceLog = useCallback(() => setVoiceLogOpen(false), [setVoiceLogOpen]);
 
   useEffect(() => {

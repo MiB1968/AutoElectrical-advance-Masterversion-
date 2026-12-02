@@ -25,17 +25,13 @@ const MAX_CACHEABLE_BYTES = 2.5 * 1024 * 1024; // 2.5 MB per static asset limit
 const MAX_WORKER_RUNTIME_CACHE_BYTES = 16 * 1024 * 1024; // Immutable WebGPU / WASM worker chunks
 const OFFICIAL_EMBLEM_PATH =
   '/assets/images/ramti_remastered_crest.webp';
-const BRAND_ICON_PATH =
-  '/assets/images/ramti_metallic_emblem.webp';
 const HERO_BANNER_PATH =
   '/assets/images/ramti_remastered_hero_banner.jpg';
 const LEGACY_BANNER_PATH =
   '/assets/images/ramti_remastered_workshop_banner.webp';
 
-// Optional Workbox manifest injection reference (populated if bundled with injectManifest)
-const INJECTED_MANIFEST = Array.isArray(self.__WB_MANIFEST)
-  ? self.__WB_MANIFEST
-  : [];
+// Workbox manifest injection reference (populated at build time via injectManifest; keep single occurrence)
+const INJECTED_MANIFEST = self.__WB_MANIFEST || [];
 
 const CORE_APP_SHELL_URLS = [
   '/',
@@ -51,7 +47,6 @@ const CORE_APP_SHELL_URLS = [
   '/pwa-maskable-192x192.png',
   '/pwa-maskable-512x512.png',
   OFFICIAL_EMBLEM_PATH,
-  BRAND_ICON_PATH,
   HERO_BANNER_PATH,
   LEGACY_BANNER_PATH,
 ];
@@ -62,7 +57,8 @@ const CORE_APP_SHELL_URLS = [
  */
 function getPrecacheUrls() {
   const urlSet = new Set(CORE_APP_SHELL_URLS);
-  for (const entry of INJECTED_MANIFEST) {
+  const entries = Array.isArray(INJECTED_MANIFEST) ? INJECTED_MANIFEST : [];
+  for (const entry of entries) {
     const rawUrl = typeof entry === 'string' ? entry : entry && entry.url;
     if (!rawUrl || typeof rawUrl !== 'string') continue;
     const normalized = rawUrl.startsWith('/') ? rawUrl : `/${rawUrl}`;
@@ -349,6 +345,13 @@ self.addEventListener('fetch', (event) => {
             : STATIC_CACHE_NAME;
           const cache = await caches.open(targetCacheName);
           const cached = await cache.match(request);
+
+          // Content-hashed /assets/* bundles are immutable: Cache-First avoids redundant network re-fetches
+          const isImmutableHashedAsset =
+            url.pathname.startsWith('/assets/') && /\.(js|css)$/i.test(url.pathname);
+          if (cached && isImmutableHashedAsset) {
+            return cached;
+          }
 
           const fetchPromise = fetch(request)
             .then((networkResponse) => {

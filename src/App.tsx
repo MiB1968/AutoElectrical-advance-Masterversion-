@@ -101,9 +101,7 @@ import {
   GaugeMonitorState,
 } from './simulation/telemetry/telemetryTypes';
 import { useBenchContext } from './hooks/useBenchContext';
-import {
-  loadPersistedBilingualLang,
-} from './components/ai/AiWorkbenchControlBar';
+import { loadPersistedBilingualLang } from './utils/bilingualStorage';
 import type { UnifiedAiSubTab } from './components/ai/UnifiedAiAssistantDrawer';
 const UnifiedAiAssistantDrawer = lazyWithRetry(() =>
   import('./components/ai/UnifiedAiAssistantDrawer').then((m) => ({
@@ -701,6 +699,10 @@ function AuthorizedBenchLabWorkspace({
     () => getSelectedVehicleContext(selectedBrandKey, selectedModelName, selectedEcuProfileId),
     [selectedBrandKey, selectedModelName, selectedEcuProfileId]
   );
+  const dynamicVehicleEcuConfig = useMemo(
+    () => resolveDynamicVehicleEcuConfiguration(selectedBrandKey, selectedModelName, selectedEcuProfileId),
+    [selectedBrandKey, selectedModelName, selectedEcuProfileId]
+  );
   const pinoutSafetyEvaluation = useMemo(
     () =>
       evaluateVehicleBenchSafety({
@@ -1176,6 +1178,12 @@ function AuthorizedBenchLabWorkspace({
     loadPersistedBilingualLang()
   );
   const [showUnifiedAiDrawer, setShowUnifiedAiDrawer] = useState(false);
+  const [hasOpenedUnifiedAi, setHasOpenedUnifiedAi] = useState(false);
+  useEffect(() => {
+    if (showUnifiedAiDrawer) {
+      setHasOpenedUnifiedAi(true);
+    }
+  }, [showUnifiedAiDrawer]);
   const [unifiedAiSubTab, setUnifiedAiSubTab] = useState<UnifiedAiSubTab>('VOICE');
   const [localAiModalState, setLocalAiModalState] = useState<{
     isOpen: boolean;
@@ -2541,131 +2549,192 @@ function AuthorizedBenchLabWorkspace({
       )}
       {/* Controlled Help Drawer (opened from NavigationDrawer -> Gabay at Tulong) */}
       {showHelpDrawer && (
-        <Suspense fallback={null}>
-          <FloatingHelpDrawer
-            isOpen={showHelpDrawer}
-            onClose={() => setShowHelpDrawer(false)}
-            hideFab={true}
-            lang={bilingualLang}
-            onAskAssistant={handleOpenAiDiagnosticPanel}
-          />
-        </Suspense>
+        <AppErrorBoundary
+          variant="modal"
+          label="Gabay at Tulong"
+          resetKey={`help-${showHelpDrawer}`}
+          onClose={() => setShowHelpDrawer(false)}
+        >
+          <Suspense fallback={null}>
+            <FloatingHelpDrawer
+              isOpen={showHelpDrawer}
+              onClose={() => setShowHelpDrawer(false)}
+              hideFab={true}
+              lang={bilingualLang}
+              onAskAssistant={handleOpenAiDiagnosticPanel}
+            />
+          </Suspense>
+        </AppErrorBoundary>
       )}
 
       {/* University Automotive Lab — 3-Tier Curriculum Matrix & Instructor QR/SHA-256 Verifier */}
       {showAcademyCurriculum && (
-        <Suspense fallback={null}>
-          <CurriculumSelectorDrawer
-            isOpen={showAcademyCurriculum}
-            onClose={() => setShowAcademyCurriculum(false)}
-            lang={bilingualLang}
-            activeModuleId={activeAcademyModuleId}
-            completedExerciseCodes={savedLogs
-              .map((l) => l.title.match(/\bLAB-\d{2}\b/i)?.[0] || '')
-              .filter(Boolean)}
-            onStartLabExercise={handleStartAcademyExercise}
-            onOpenInstructorVerifier={() => {
-              setShowAcademyCurriculum(false);
-              setShowInstructorVerifier(true);
-            }}
-            onOpenProtectedRepairGuides={() => setActiveTab('REPAIR_GUIDE')}
-            onOpenAdminUserManager={() => setShowLicenseModal(true)}
-          />
-        </Suspense>
+        <AppErrorBoundary
+          variant="modal"
+          label="Academy Curriculum"
+          resetKey={`academy-${showAcademyCurriculum}`}
+          onClose={() => setShowAcademyCurriculum(false)}
+        >
+          <Suspense fallback={null}>
+            <CurriculumSelectorDrawer
+              isOpen={showAcademyCurriculum}
+              onClose={() => setShowAcademyCurriculum(false)}
+              lang={bilingualLang}
+              activeModuleId={activeAcademyModuleId}
+              completedExerciseCodes={savedLogs
+                .map((l) => l.title.match(/\bLAB-\d{2}\b/i)?.[0] || '')
+                .filter(Boolean)}
+              onStartLabExercise={handleStartAcademyExercise}
+              onOpenInstructorVerifier={() => {
+                setShowAcademyCurriculum(false);
+                setShowInstructorVerifier(true);
+              }}
+              onOpenProtectedRepairGuides={() => handleSelectTab('REPAIR_GUIDE')}
+              onOpenAdminUserManager={() => setShowLicenseModal(true)}
+            />
+          </Suspense>
+        </AppErrorBoundary>
       )}
 
       {showInstructorVerifier && (
-        <Suspense fallback={null}>
-          <InstructorVerifierView
-            isOpen={showInstructorVerifier}
-            onClose={() => setShowInstructorVerifier(false)}
-            lang={bilingualLang}
-          />
-        </Suspense>
+        <AppErrorBoundary
+          variant="modal"
+          label="Instructor Verifier"
+          resetKey={`verifier-${showInstructorVerifier}`}
+          onClose={() => setShowInstructorVerifier(false)}
+        >
+          <Suspense fallback={null}>
+            <InstructorVerifierView
+              isOpen={showInstructorVerifier}
+              onClose={() => setShowInstructorVerifier(false)}
+              lang={bilingualLang}
+            />
+          </Suspense>
+        </AppErrorBoundary>
       )}
 
       {/* Offline E-Wallet QR Subscription & Master Admin Offline PIN / QR Manager */}
       {showSubscriptionModal && (
-        <Suspense fallback={null}>
-          <SubscriptionPricingModal
-            isOpen={showSubscriptionModal}
-            onClose={() => setShowSubscriptionModal(false)}
-            lang={bilingualLang}
-          />
-        </Suspense>
+        <AppErrorBoundary
+          variant="modal"
+          label="Subscription Pricing"
+          resetKey={`subscription-${showSubscriptionModal}`}
+          onClose={() => setShowSubscriptionModal(false)}
+        >
+          <Suspense fallback={null}>
+            <SubscriptionPricingModal
+              isOpen={showSubscriptionModal}
+              onClose={() => setShowSubscriptionModal(false)}
+              lang={bilingualLang}
+            />
+          </Suspense>
+        </AppErrorBoundary>
       )}
 
       {showAdminBillingModal && (
-        <Suspense fallback={null}>
-          <AdminPinManagerModal
-            isOpen={showAdminBillingModal}
-            onClose={() => setShowAdminBillingModal(false)}
-          />
-        </Suspense>
+        <AppErrorBoundary
+          variant="modal"
+          label="Admin Billing Manager"
+          resetKey={`admin-billing-${showAdminBillingModal}`}
+          onClose={() => setShowAdminBillingModal(false)}
+        >
+          <Suspense fallback={null}>
+            <AdminPinManagerModal
+              isOpen={showAdminBillingModal}
+              onClose={() => setShowAdminBillingModal(false)}
+            />
+          </Suspense>
+        </AppErrorBoundary>
       )}
 
       {/* Unified AI Assistant Drawer (Voice Coach · Diagnostic Assistant · Knowledge DB) */}
-      <Suspense fallback={null}>
-        <UnifiedAiAssistantDrawer
-          isOpen={showUnifiedAiDrawer}
+      {(hasOpenedUnifiedAi || showUnifiedAiDrawer) && (
+        <AppErrorBoundary
+          variant="modal"
+          label="Unified AI Assistant"
+          resetKey={`unified-ai-${showUnifiedAiDrawer}-${unifiedAiSubTab}`}
           onClose={handleCloseUnifiedAiDrawer}
-          activeSubTab={unifiedAiSubTab}
-          onChangeSubTab={setUnifiedAiSubTab}
-          lang={bilingualLang}
-          onChangeLang={setBilingualLang}
-          telemetry={liveAiBenchContext.telemetry}
-          benchSummaryText={liveAiBenchContext.summaryText}
-          quickFillPrompt={liveAiBenchContext.quickFillPrompt}
-          activeModuleId={activeAcademyModuleId}
-          activeTab={activeTab}
-          vehicleContextLabel={`${resolveDynamicVehicleEcuConfiguration(selectedBrandKey, selectedModelName, selectedEcuProfileId).manufacturer} ${selectedModelName}`}
-          ecuContextLabel={resolveDynamicVehicleEcuConfiguration(selectedBrandKey, selectedModelName, selectedEcuProfileId).ecuFamily}
-          pins={pins}
-          nodeVoltages={circuitSolution.nodeVoltages}
-          incomingVoiceCommand={handsFreeIncomingCommand}
-          onConsumedIncomingVoiceCommand={handleConsumedIncomingVoiceCommand}
-          incomingDiagnosticTranscript={aiVoiceTranscript}
-          onConsumedDiagnosticTranscript={handleConsumedDiagnosticTranscript}
-          onNavigateTab={setActiveTab}
-          onOpenModal={handleHandsFreeModalAction}
-          onVoiceTranscript={handleTopBarVoiceTranscript}
-          onBenchVoiceAction={handleBenchVoiceAction}
-        />
-      </Suspense>
+        >
+          <Suspense fallback={null}>
+            <UnifiedAiAssistantDrawer
+              isOpen={showUnifiedAiDrawer}
+              onClose={handleCloseUnifiedAiDrawer}
+              activeSubTab={unifiedAiSubTab}
+              onChangeSubTab={setUnifiedAiSubTab}
+              lang={bilingualLang}
+              onChangeLang={setBilingualLang}
+              telemetry={liveAiBenchContext.telemetry}
+              benchSummaryText={liveAiBenchContext.summaryText}
+              quickFillPrompt={liveAiBenchContext.quickFillPrompt}
+              activeModuleId={activeAcademyModuleId}
+              activeTab={activeTab}
+              vehicleContextLabel={`${dynamicVehicleEcuConfig.manufacturer} ${selectedModelName}`}
+              ecuContextLabel={dynamicVehicleEcuConfig.ecuFamily}
+              pins={pins}
+              nodeVoltages={circuitSolution.nodeVoltages}
+              incomingVoiceCommand={handsFreeIncomingCommand}
+              onConsumedIncomingVoiceCommand={handleConsumedIncomingVoiceCommand}
+              incomingDiagnosticTranscript={aiVoiceTranscript}
+              onConsumedDiagnosticTranscript={handleConsumedDiagnosticTranscript}
+              onNavigateTab={setActiveTab}
+              onOpenModal={handleHandsFreeModalAction}
+              onVoiceTranscript={handleTopBarVoiceTranscript}
+              onBenchVoiceAction={handleBenchVoiceAction}
+            />
+          </Suspense>
+        </AppErrorBoundary>
+      )}
 
       {/* Bilingual First-Time Local Llama / WebLLM Setup & Model Cache Manager Modal */}
       {localAiModalState.isOpen && (
-        <Suspense fallback={null}>
-          <LocalAiSetupModal
-            isOpen={localAiModalState.isOpen}
-            mode={localAiModalState.mode}
-            initialTab={localAiModalState.initialTab}
-            lang={bilingualLang}
-            onChangeLang={setBilingualLang}
-            onClose={() => setLocalAiModalState((prev) => ({ ...prev, isOpen: false }))}
-          />
-        </Suspense>
+        <AppErrorBoundary
+          variant="modal"
+          label="Local AI Setup"
+          resetKey={`local-ai-${localAiModalState.isOpen}-${localAiModalState.initialTab}`}
+          onClose={() => setLocalAiModalState((prev) => ({ ...prev, isOpen: false }))}
+        >
+          <Suspense fallback={null}>
+            <LocalAiSetupModal
+              isOpen={localAiModalState.isOpen}
+              mode={localAiModalState.mode}
+              initialTab={localAiModalState.initialTab}
+              lang={bilingualLang}
+              onChangeLang={setBilingualLang}
+              onClose={() => setLocalAiModalState((prev) => ({ ...prev, isOpen: false }))}
+            />
+          </Suspense>
+        </AppErrorBoundary>
       )}
 
       {/* Post-Verification Two-Phase Welcome & Creator Credentials Overlay */}
-      <WelcomeBenchOverlay
-        isOpen={showWelcomeOverlay}
-        accessLabel={
-          isAdminUnlocked
-            ? 'Admin Master Session'
-            : user
-              ? 'Google Cloud Sync Session'
-              : accessMode === 'TRIAL_ACTIVE'
-                ? 'Verified 8-Digit Trial PIN'
-                : 'Authorized Bench Session'
-        }
-        userEmail={user?.email ?? null}
-        workstationId={getOrCreateWorkstationDeviceId()}
-        onDismiss={() => {
+      <AppErrorBoundary
+        variant="modal"
+        label="Welcome Overlay"
+        resetKey={`welcome-${showWelcomeOverlay}`}
+        onClose={() => {
           setShowWelcomeOverlay(false);
           onConsumeWelcomeOverlay?.();
         }}
-      />
+      >
+        <WelcomeBenchOverlay
+          isOpen={showWelcomeOverlay}
+          accessLabel={
+            isAdminUnlocked
+              ? 'Admin Master Session'
+              : user
+                ? 'Google Cloud Sync Session'
+                : accessMode === 'TRIAL_ACTIVE'
+                  ? 'Verified 8-Digit Trial PIN'
+                  : 'Authorized Bench Session'
+          }
+          userEmail={user?.email ?? null}
+          workstationId={getOrCreateWorkstationDeviceId()}
+          onDismiss={() => {
+            setShowWelcomeOverlay(false);
+            onConsumeWelcomeOverlay?.();
+          }}
+        />
+      </AppErrorBoundary>
     </div>
   );
 }
