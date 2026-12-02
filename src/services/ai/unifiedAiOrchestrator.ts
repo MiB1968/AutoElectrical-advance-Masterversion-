@@ -24,6 +24,7 @@ import {
   type AdoptedKnowledgeItem,
 } from './localKnowledgeAdoptionEngine';
 import { getActiveLocalExplainer } from './localWebLlmService';
+import { retrieveOfflineRagContext } from './offlineRagRetriever';
 
 export type OrchestratorRequestKind =
   | 'SPEC_LOOKUP'
@@ -356,6 +357,16 @@ export async function runUnifiedAiOrchestrator(
     maxItems: 4,
   });
 
+  // 1c. BM25 Air-Gapped RAG Context Retrieval (OEM catalog, waveform library, approved adaptive fixes)
+  const ragRetrieval = retrieveOfflineRagContext({
+    query,
+    make: req.make,
+    model: req.model,
+    ecuPartNumber: req.ecuPartNumber || req.simulationContext?.ecuPartNumber,
+    topK: 4,
+    maxChars: 1600,
+  });
+
   // 2. Build deterministic database-only baseline answer
   const dbBaseline = buildDatabaseOnlyAnswer({
     query,
@@ -378,6 +389,7 @@ export async function runUnifiedAiOrchestrator(
       return `${h.reference.title} ${h.reference.summary} ${specText} ${h.reference.ecuIdentity?.partNumber || ''}`;
     }),
     ...adopted.items.map((a) => `${a.title} ${a.summary} ${a.specsText}`),
+    ...ragRetrieval.evidenceStrings,
   ];
   if (req.simulationContext) {
     evidenceTexts.push(
@@ -411,6 +423,9 @@ export async function runUnifiedAiOrchestrator(
         `Query: ${query}`,
         adopted.localLlmContextBlock
           ? `Multi-Store Adopted Context:\n${adopted.localLlmContextBlock}`
+          : '',
+        ragRetrieval.formattedContextBlock
+          ? `Air-Gapped BM25 OEM RAG Context:\n${ragRetrieval.formattedContextBlock}`
           : '',
         `Evidence:\n${dbBaseline.text}`,
       ]

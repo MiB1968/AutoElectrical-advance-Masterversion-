@@ -71,10 +71,15 @@ export class ObdCommandQueue {
 
   public enqueue(
     command: string,
-    options?: { timeoutMs?: number; allowAuthorizedMode04?: boolean }
+    options?: {
+      timeoutMs?: number;
+      allowAuthorizedMode04?: boolean;
+      allowAuthorizedUdsControl?: boolean;
+    }
   ): Promise<Elm327CommandResult> {
     const validation = validateOutboundObdCommand(command, {
       allowAuthorizedMode04: options?.allowAuthorizedMode04,
+      allowAuthorizedUdsControl: options?.allowAuthorizedUdsControl,
     });
 
     if (!validation.allowed) {

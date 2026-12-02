@@ -16,6 +16,7 @@ import {
   resetAutomotiveKnowledgeCacheForTests,
   upsertKnowledgeRecordWithProvenance,
 } from '../../services/automotiveKnowledgeService';
+import { retrieveOfflineRagContext } from '../../services/ai/offlineRagRetriever';
 
 async function runM2OrchestratorTests(): Promise<void> {
   console.log('\n=== M2 UNIFIED AI ORCHESTRATOR (DB-FIRST + NUMERIC VALIDATOR) TEST SUITE ===');
@@ -189,10 +190,41 @@ async function runM2OrchestratorTests(): Promise<void> {
   assert.equal(simRes.evidenceLevel, 'SIMULATED_RESULT');
   assert.ok(simRes.answer.includes('5. Simulated result'));
   assert.ok(simRes.answer.includes('TPS_SHORT_TO_GND'));
+
+  // 7. BM25 Air-Gapped RAG Retriever grounds WebLLM prompts with verified OEM citations
+  const ragRes = retrieveOfflineRagContext({
+    query: 'Toyota TPS P0122 sensor voltage waveform',
+    make: 'Toyota',
+    topK: 3,
+  });
+  assert.ok(ragRes.indexedCount > 100, `Expected >100 indexed RAG docs, got ${ragRes.indexedCount}`);
+  assert.ok(ragRes.matches.length >= 1, 'Expected BM25 RAG to return at least 1 match');
+  assert.ok(
+    ragRes.formattedContextBlock.includes('Source:'),
+    'Expected formatted BM25 RAG context to carry source citations'
+  );
+
+  let capturedRagPrompt = '';
+  const ragLlmRes = await runUnifiedAiOrchestrator({
+    query: 'Toyota TPS P0122 sensor voltage check',
+    make: 'Toyota',
+    allowLocalLlm: true,
+    localExplainerFn: async (prompt) => {
+      capturedRagPrompt = prompt;
+      return 'Check Toyota TPS signal voltage per OEM manual (0.5V to 4.5V sweep).';
+    },
+  });
+  assert.equal(ragLlmRes.executionMode, 'LOCAL_WEBGPU_LLM');
+  assert.ok(
+    capturedRagPrompt.includes('Air-Gapped BM25 OEM RAG Context:'),
+    'Expected WebLLM prompt to receive Air-Gapped BM25 OEM RAG Context'
+  );
+
   resetAutomotiveKnowledgeCacheForTests();
   console.log('  PASS: 6. Simulation context responses are labeled Level 5 SIMULATED');
+  console.log('  PASS: 7. Air-Gapped BM25 RAG retriever + WebLLM context injection verified');
 
-  console.log('\nM2 Unified AI Orchestrator Suite Summary: 6 passed, 0 failed\n');
+  console.log('\nM2 Unified AI Orchestrator Suite Summary: 7 passed, 0 failed\n');
 }
 
 runM2OrchestratorTests().catch((err) => {

@@ -61,6 +61,17 @@ import {
 } from './transports/ObdTransport';
 import { WebBluetoothBleTransport } from './transports/WebBluetoothBleTransport';
 import { WebSerialClassicTransport } from './transports/WebSerialClassicTransport';
+import { WebUsbJ2534BridgeTransport } from './transports/WebUsbJ2534BridgeTransport';
+import {
+  buildUdsReadDidCommand,
+  buildUdsReadDtcByStatusMaskCommand,
+  buildUdsSessionControlCommand,
+  decodeUdsDidResponse,
+  decodeUdsReadDtcResponse,
+  evaluateUdsActiveControlSafety,
+  type UdsDecodedDidResult,
+  type UdsDecodedDtcListResult,
+} from './UdsDiagnosticService';
 
 export interface ObdDiagnosticControllerSnapshot {
   connectionState: ObdConnectionState;
@@ -220,6 +231,8 @@ export class ObdDiagnosticController {
         return new WebSerialClassicTransport();
       case 'NATIVE_CLASSIC_BRIDGE':
         return new NativeClassicBridgeTransport();
+      case 'WEB_USB_J2534_BRIDGE':
+        return new WebUsbJ2534BridgeTransport();
       case 'DETERMINISTIC_SIMULATION_ADAPTER':
         return this.simulationTransport;
     }
@@ -804,6 +817,57 @@ export class ObdDiagnosticController {
     }
     simTransport.syncFromBenchState(params);
     return true;
+  }
+
+  /**
+   * Executes ISO-14229 UDS Service 0x22 (`ReadDataByIdentifier`) on the active ECU session.
+   */
+  public async readUdsDid(didHex: string): Promise<UdsDecodedDidResult> {
+    const cmd = buildUdsReadDidCommand(didHex);
+    const result = await this.commandQueue.enqueue(cmd, { timeoutMs: 2500 });
+    return decodeUdsDidResponse(didHex, result);
+  }
+
+  /**
+   * Executes ISO-14229 UDS Service 0x10 Default/Read Session + 0x19 (`ReadDTCInformation`).
+   */
+  public async scanUdsExtendedDtcs(statusMaskHex = 'FF'): Promise<UdsDecodedDtcListResult> {
+    await this.commandQueue.enqueue(buildUdsSessionControlCommand('DEFAULT'), { timeoutMs: 2000 });
+    const result = await this.commandQueue.enqueue(
+      buildUdsReadDtcByStatusMaskCommand(statusMaskHex),
+      { timeoutMs: 2500 }
+    );
+    return decodeUdsReadDtcResponse(result);
+  }
+
+  /**
+   * Safety-gated ISO-14229 active control executor (`0x14`, `0x2F`, `0x31`).
+   * Enforces KOEO stationary vehicle checks and direct UI confirmation before transmission.
+   */
+  public async executeSafeUdsControl(params: {
+    serviceIdHex: '14' | '2F' | '31';
+    payloadHex: string;
+    executionSource: 'DIRECT_UI_CONFIRMATION' | 'VOICE_COMMAND' | 'AI_ASSISTANT' | 'BACKGROUND_TASK';
+    explicitConfirmation: boolean;
+  }): Promise<Elm327CommandResult> {
+    const speedMetric = this.liveMetrics['010D'];
+    const rpmMetric = this.liveMetrics['010C'];
+    const safety = evaluateUdsActiveControlSafety({
+      serviceIdHex: params.serviceIdHex,
+      executionSource: params.executionSource,
+      explicitConfirmation: params.explicitConfirmation,
+      ignitionOn: (this.supplyVoltageV ?? 0) >= 10.5 || this.stateMachine.getState() === 'LIVE_DIAGNOSTICS',
+      vehicleSpeedKmh: speedMetric?.status === 'AVAILABLE' && typeof speedMetric.value === 'number' ? speedMetric.value : 0,
+      engineRpm: rpmMetric?.status === 'AVAILABLE' && typeof rpmMetric.value === 'number' ? rpmMetric.value : 0,
+    });
+    if (!safety.allowed) {
+      throw new Error(safety.reason);
+    }
+    const cleanCmd = `${params.serviceIdHex}${params.payloadHex.replace(/[^0-9A-Fa-f]/g, '').toUpperCase()}`;
+    return this.commandQueue.enqueue(cleanCmd, {
+      timeoutMs: 3000,
+      allowAuthorizedUdsControl: true,
+    });
   }
 }
 

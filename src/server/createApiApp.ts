@@ -1299,7 +1299,10 @@ Execute Google Search Grounding to retrieve ${
             fallbackToLocalAi: searchGatewayCheck.fallbackToLocalAi,
           });
         }
-        const plan = selectFreeTierRoutes(preferredSearchModel, ['gemini-3.1-flash-lite']);
+        const plan = selectFreeTierRoutes(preferredSearchModel, [
+          ...GEMINI_SDK_STANDARD_FALLBACK_MODELS,
+          'gemini-3.1-flash-lite',
+        ]);
 
         if (plan.allInCooldown || plan.candidates.length === 0) {
           res.setHeader('Retry-After', String(plan.earliestRetryAfterSec || 30));
@@ -1942,9 +1945,11 @@ Execute Google Search Grounding to retrieve ${
           });
         }
 
-        const plan = selectFreeTierRoutes('gemini-3.5-transcribe', []);
-        const selectedRoute = plan.selected;
-        if (plan.allInCooldown || !selectedRoute || !selectedRoute.apiKey) {
+        const plan = selectFreeTierRoutes(
+          'gemini-3.5-transcribe',
+          [...GEMINI_SDK_STANDARD_FALLBACK_MODELS]
+        );
+        if (plan.allInCooldown || plan.candidates.length === 0) {
           res.setHeader('Retry-After', String(plan.earliestRetryAfterSec || 30));
           return res.status(429).json({
             error: `Gemini transcription quota is cooling down. Retry in ${plan.earliestRetryAfterSec}s.`,
@@ -1953,62 +1958,89 @@ Execute Google Search Grounding to retrieve ${
           });
         }
 
-        recordRouteAttemptStart(selectedRoute);
-        const ai = getGeminiClientForApiKey(selectedRoute.apiKey);
+        let response: { text?: string; usageMetadata?: { totalTokenCount?: number } } | null = null;
+        let usedRoute = plan.candidates[0];
+        let lastClassified = classifyGeminiError(new Error('No transcription routes attempted'));
 
-        const controller = new AbortController();
-        const timeoutHandle = setTimeout(() => controller.abort(), 60_000);
-        try {
-          const response = await Promise.race([
-            ai.models.generateContent({
-              model: 'gemini-3.5-transcribe',
-              contents: {
-                parts: [
-                  {
-                    inlineData: {
-                      mimeType: normalizedMime,
-                      data: cleanBase64,
+        for (let i = 0; i < plan.candidates.length; i++) {
+          const currentRoute = plan.candidates[i];
+          usedRoute = currentRoute;
+          recordRouteAttemptStart(currentRoute);
+          const ai = getGeminiClientForApiKey(currentRoute.apiKey);
+
+          const controller = new AbortController();
+          const timeoutHandle = setTimeout(() => controller.abort(), 60_000);
+          try {
+            response = await Promise.race([
+              ai.models.generateContent({
+                model: currentRoute.model,
+                contents: {
+                  parts: [
+                    {
+                      inlineData: {
+                        mimeType: normalizedMime,
+                        data: cleanBase64,
+                      },
                     },
-                  },
-                  {
-                    text: 'Transcribe this automotive diagnostic audio recording clearly and accurately. Preserve vehicle terms, pin names, DTC codes, and technician measurements verbatim.',
-                  },
-                ],
-              },
-              config: {
-                abortSignal: controller.signal,
-              },
-            }),
-            new Promise<never>((_resolve, reject) => {
-              controller.signal.addEventListener(
-                'abort',
-                () => reject(new Error('Audio transcription timed out on gemini-3.5-transcribe')),
-                { once: true }
-              );
-            }),
-          ]);
-
-          recordRouteSuccess(selectedRoute, response.usageMetadata?.totalTokenCount);
-          recordUnifiedGatewayOutcome({
-            modelId: 'gemini-3.5-transcribe',
-            actor: req.authUser?.uid || 'technician',
-            outcome: 'ALLOWED',
-            detail: `Audio transcription succeeded (${selectedRoute.keyId}).`,
-          });
-          const transcription = response.text || '';
-          return res.json({
-            status: 'SUCCESS',
-            transcription: transcription.trim(),
-            model: 'gemini-3.5-transcribe',
-            activeKeyId: selectedRoute.keyId,
-            timestamp: new Date().toISOString(),
-          });
-        } catch (innerErr: unknown) {
-          recordRouteFailure(selectedRoute, classifyGeminiError(innerErr, controller.signal.aborted));
-          throw innerErr;
-        } finally {
-          clearTimeout(timeoutHandle);
+                    {
+                      text: 'Transcribe this automotive diagnostic audio recording clearly and accurately. Preserve vehicle terms, pin names, DTC codes, and technician measurements verbatim.',
+                    },
+                  ],
+                },
+                config: {
+                  abortSignal: controller.signal,
+                },
+              }),
+              new Promise<never>((_resolve, reject) => {
+                controller.signal.addEventListener(
+                  'abort',
+                  () => reject(new Error(`Audio transcription timed out on ${currentRoute.model}`)),
+                  { once: true }
+                );
+              }),
+            ]);
+            if (response) {
+              recordRouteSuccess(currentRoute, response.usageMetadata?.totalTokenCount);
+              break;
+            }
+          } catch (innerErr: unknown) {
+            const classified = classifyGeminiError(innerErr, controller.signal.aborted);
+            lastClassified = classified;
+            const failureResult = recordRouteFailure(
+              currentRoute,
+              classified,
+              Date.now(),
+              plan.candidates.length - 1 - i
+            );
+            if (!failureResult.shouldTryNextRoute) {
+              break;
+            }
+          } finally {
+            clearTimeout(timeoutHandle);
+          }
         }
+
+        if (!response) {
+          return res.status(lastClassified.statusCode).json({
+            error: lastClassified.userMessage,
+            code: lastClassified.category,
+          });
+        }
+
+        recordUnifiedGatewayOutcome({
+          modelId: usedRoute.model,
+          actor: req.authUser?.uid || 'technician',
+          outcome: 'ALLOWED',
+          detail: `Audio transcription succeeded (${usedRoute.keyId}/${usedRoute.model}).`,
+        });
+        const transcription = response.text || '';
+        return res.json({
+          status: 'SUCCESS',
+          transcription: transcription.trim(),
+          model: usedRoute.model,
+          activeKeyId: usedRoute.keyId,
+          timestamp: new Date().toISOString(),
+        });
       } catch (err: unknown) {
         const classified = classifyGeminiError(err);
         return res.status(classified.statusCode).json({
@@ -2069,9 +2101,11 @@ Execute Google Search Grounding to retrieve ${
           });
         }
 
-        const plan = selectFreeTierRoutes('gemini-4-hydrogen', []);
-        const selectedRoute = plan.selected;
-        if (plan.allInCooldown || !selectedRoute || !selectedRoute.apiKey) {
+        const plan = selectFreeTierRoutes(
+          'gemini-4-hydrogen',
+          [...GEMINI_SDK_STANDARD_FALLBACK_MODELS]
+        );
+        if (plan.allInCooldown || plan.candidates.length === 0) {
           res.setHeader('Retry-After', String(plan.earliestRetryAfterSec || 30));
           return res.status(429).json({
             error: `Gemini Maps grounding quota is cooling down. Retry in ${plan.earliestRetryAfterSec}s.`,
@@ -2080,40 +2114,64 @@ Execute Google Search Grounding to retrieve ${
           });
         }
 
-        recordRouteAttemptStart(selectedRoute);
-        const ai = getGeminiClientForApiKey(selectedRoute.apiKey);
-
         const prompt = mapsGatewayCheck.sanitizedPrompt || rawMapsPrompt;
+        let answer: string | null = null;
+        let usedRoute = plan.candidates[0];
+        let lastClassified = classifyGeminiError(new Error('No maps routes attempted'));
 
-        try {
-          const interaction = await ai.interactions.create(
-            {
-              model: 'gemini-4-hydrogen',
-              input: prompt,
-              tools: [{ type: 'google_maps' }],
-            },
-            { timeout: 45_000 }
-          );
+        for (let i = 0; i < plan.candidates.length; i++) {
+          const currentRoute = plan.candidates[i];
+          usedRoute = currentRoute;
+          recordRouteAttemptStart(currentRoute);
+          const ai = getGeminiClientForApiKey(currentRoute.apiKey);
 
-          recordRouteSuccess(selectedRoute);
-          recordUnifiedGatewayOutcome({
-            modelId: 'gemini-4-hydrogen',
-            actor: req.authUser?.uid || 'technician',
-            outcome: 'ALLOWED',
-            detail: `Maps grounding succeeded (${selectedRoute.keyId}).`,
-          });
-          const answer = interaction.output_text || 'No location results found.';
-          return res.json({
-            status: 'SUCCESS',
-            answer,
-            model: 'gemini-4-hydrogen',
-            activeKeyId: selectedRoute.keyId,
-            timestamp: new Date().toISOString(),
-          });
-        } catch (innerErr: unknown) {
-          recordRouteFailure(selectedRoute, classifyGeminiError(innerErr));
-          throw innerErr;
+          try {
+            const interaction = await ai.interactions.create(
+              {
+                model: currentRoute.model,
+                input: prompt,
+                tools: [{ type: 'google_maps' }],
+              },
+              { timeout: 45_000 }
+            );
+            recordRouteSuccess(currentRoute);
+            answer = interaction.output_text || 'No location results found.';
+            break;
+          } catch (innerErr: unknown) {
+            const classified = classifyGeminiError(innerErr);
+            lastClassified = classified;
+            const failureResult = recordRouteFailure(
+              currentRoute,
+              classified,
+              Date.now(),
+              plan.candidates.length - 1 - i
+            );
+            if (!failureResult.shouldTryNextRoute) {
+              break;
+            }
+          }
         }
+
+        if (answer === null) {
+          return res.status(lastClassified.statusCode).json({
+            error: lastClassified.userMessage,
+            code: lastClassified.category,
+          });
+        }
+
+        recordUnifiedGatewayOutcome({
+          modelId: usedRoute.model,
+          actor: req.authUser?.uid || 'technician',
+          outcome: 'ALLOWED',
+          detail: `Maps grounding succeeded (${usedRoute.keyId}/${usedRoute.model}).`,
+        });
+        return res.json({
+          status: 'SUCCESS',
+          answer,
+          model: usedRoute.model,
+          activeKeyId: usedRoute.keyId,
+          timestamp: new Date().toISOString(),
+        });
       } catch (err: unknown) {
         const classified = classifyGeminiError(err);
         return res.status(classified.statusCode).json({

@@ -19,10 +19,13 @@ import {
 import { parseElm327ProtocolResponse } from '../../services/obd/ObdProtocolDetector';
 import {
   createInitialTelemetrySnapshot,
+  decodeObdReadinessMonitors,
   decodePidCommandResult,
   decodeSupportedPidBitmap,
   evaluateObdValueFreshness,
 } from '../../services/obd/ObdPidDecoder';
+import { WebUsbJ2534BridgeTransport } from '../../services/obd/transports/WebUsbJ2534BridgeTransport';
+import { evaluateUdsActiveControlSafety } from '../../services/obd/UdsDiagnosticService';
 import {
   decodeDtcCommandResult,
   decodeTwoByteDtc,
@@ -770,6 +773,92 @@ async function main() {
     const repairedSnap = controller.getSnapshot();
     assert.equal(repairedSnap.storedDtcs.length, 0);
     assert.equal(repairedSnap.liveMetrics['010C'].value, 850);
+
+    await controller.disconnect();
+  });
+
+  await runTest('17. Extended SAE J1979 PIDs (0122/0123/0124/0151) & I/M Readiness Bitmask Decoder', () => {
+    const frpDirect = parseElm327Response('0123', '7E8 04 41 23 01 40 >', 12);
+    const decodedFrpDirect = decodePidCommandResult('0123', frpDirect);
+    assert.equal(decodedFrpDirect.status, 'AVAILABLE');
+    assert.equal(decodedFrpDirect.value, 3200);
+
+    const lambdaRes = parseElm327Response('0124', '7E8 06 41 24 80 00 80 00 >', 12);
+    const decodedLambda = decodePidCommandResult('0124', lambdaRes);
+    assert.equal(decodedLambda.status, 'AVAILABLE');
+    assert.equal(decodedLambda.value, 1);
+
+    const fuelTypeRes = parseElm327Response('0151', '7E8 03 41 51 04 >', 10);
+    const decodedFuel = decodePidCommandResult('0151', fuelTypeRes);
+    assert.equal(decodedFuel.status, 'AVAILABLE');
+    assert.equal(decodedFuel.value, 'Diesel');
+
+    const readiness = decodeObdReadinessMonitors([0x82, 0x07, 0x65, 0x01]);
+    assert.equal(readiness.milOn, true);
+    assert.equal(readiness.dtcCount, 2);
+    assert.equal(readiness.sparkOrCompression, 'SPARK');
+    assert.ok(readiness.monitors.some((m) => m.name === 'Misfire' && m.supported && m.complete));
+  });
+
+  await runTest('18. ISO-14229 UDS (0x10/0x19/0x22), KOEO Active Control Safety Interlock & WebUSB/J2534 Bridge', async () => {
+    resetObdPersistenceForTests();
+    const controller = new ObdDiagnosticController();
+    await controller.connectAndInitialize('DETERMINISTIC_SIMULATION_ADAPTER', {
+      preferredProtocolCode: '0',
+    });
+
+    // UDS 0x22 F187 OEM Part Number & F190 VIN
+    const partDid = await controller.readUdsDid('F187');
+    assert.equal(partDid.ok, true);
+    assert.equal(partDid.asciiValue, '89661-02K40');
+
+    const vinDid = await controller.readUdsDid('F190');
+    assert.equal(vinDid.ok, true);
+    assert.ok(vinDid.asciiValue && vinDid.asciiValue.length === 17);
+
+    // UDS 0x10 03 + 0x19 02 Extended Status Mask DTC Scan
+    controller.syncBenchStateToSimulatedObd({ activeDtcCodes: ['P0335', 'U0100'] });
+    const udsDtcs = await controller.scanUdsExtendedDtcs('FF');
+    assert.equal(udsDtcs.ok, true);
+    assert.equal(udsDtcs.dtcs.length, 2);
+    assert.equal(udsDtcs.dtcs[0].flags.confirmedDtc, true);
+    assert.equal(udsDtcs.dtcs[0].flags.testFailed, true);
+
+    // Strict Safety Interlock rejects AI/voice/moving vehicle, permits stationary KOEO Direct UI
+    const aiDenied = evaluateUdsActiveControlSafety({
+      serviceIdHex: '2F',
+      executionSource: 'AI_ASSISTANT',
+      explicitConfirmation: true,
+      ignitionOn: true,
+      vehicleSpeedKmh: 0,
+      engineRpm: 0,
+    });
+    assert.equal(aiDenied.allowed, false);
+
+    const movingDenied = evaluateUdsActiveControlSafety({
+      serviceIdHex: '31',
+      executionSource: 'DIRECT_UI_CONFIRMATION',
+      explicitConfirmation: true,
+      ignitionOn: true,
+      vehicleSpeedKmh: 28,
+      engineRpm: 1600,
+    });
+    assert.equal(movingDenied.allowed, false);
+
+    const koeoAllowed = evaluateUdsActiveControlSafety({
+      serviceIdHex: '2F',
+      executionSource: 'DIRECT_UI_CONFIRMATION',
+      explicitConfirmation: true,
+      ignitionOn: true,
+      vehicleSpeedKmh: 0,
+      engineRpm: 0,
+    });
+    assert.equal(koeoAllowed.allowed, true);
+
+    // J2534 Transport cleanly fails with explicit boundary notice when no host bridge / WebUSB is present
+    const j2534 = new WebUsbJ2534BridgeTransport();
+    assert.equal(j2534.transportType, 'WEB_USB_J2534_BRIDGE');
+    await assert.rejects(() => j2534.connect(), /WebUSB|J2534/);
 
     await controller.disconnect();
   });

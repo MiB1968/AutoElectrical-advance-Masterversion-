@@ -368,7 +368,8 @@ export function getSinglePrimaryGeminiApiKey(env: NodeJS.ProcessEnv = process.en
 }
 
 export function getMaskedKeyFingerprint(env: NodeJS.ProcessEnv = process.env): string {
-  const key = getSinglePrimaryGeminiApiKey(env);
+  const key =
+    getSinglePrimaryGeminiApiKey(env) || loadConfiguredGeminiKeysFromEnv(env)[0]?.apiKey || null;
   if (!key) return 'NOT_CONFIGURED';
   return `***${key.slice(-4)} (server-side only)`;
 }
@@ -573,7 +574,8 @@ export function getGatewayUsageSnapshot(env: NodeJS.ProcessEnv = process.env): G
       rotationIntervalDays: credentialRotationIntervalDays,
       lastRotatedAt: lastKeyRotatedAt,
       nextDueAt,
-      isConfigured: Boolean(getSinglePrimaryGeminiApiKey(env)),
+      isConfigured:
+        Boolean(getSinglePrimaryGeminiApiKey(env)) || loadConfiguredGeminiKeysFromEnv(env).length > 0,
       keyFingerprintMasked: getMaskedKeyFingerprint(env),
       checklistSteps: CREDENTIAL_ROTATION_CHECKLIST,
       rotationHistory: [...rotationHistory],
@@ -827,7 +829,12 @@ export async function executeFreeTierGatewayPrompt(params: {
         prompt: policy.sanitizedPrompt || '',
       });
     } else {
-      const apiKey = getSinglePrimaryGeminiApiKey(params.env)!;
+      const apiKey =
+        getSinglePrimaryGeminiApiKey(params.env) ||
+        loadConfiguredGeminiKeysFromEnv(params.env)[0]?.apiKey;
+      if (!apiKey) {
+        throw new Error('Server GEMINI_API_KEY is missing.');
+      }
       const ai = new GoogleGenAI({ apiKey });
       const res = await ai.models.generateContent({
         model: params.modelId,

@@ -92,7 +92,7 @@ export interface CommandValidationResult {
  */
 export function validateOutboundObdCommand(
   rawCommand: string,
-  options?: { allowAuthorizedMode04?: boolean }
+  options?: { allowAuthorizedMode04?: boolean; allowAuthorizedUdsControl?: boolean }
 ): CommandValidationResult {
   const normalized = rawCommand
     .replace(/[\r\n]/g, '')
@@ -134,15 +134,24 @@ export function validateOutboundObdCommand(
     };
   }
 
-  // 2. Check prohibited UDS / flashing / actuator prefixes
-  for (const prefix of PROHIBITED_SERVICE_PREFIXES) {
-    if (normalized.startsWith(prefix)) {
-      return {
-        allowed: false,
-        normalizedCommand: normalized,
-        isMode04ClearCommand: false,
-        rejectionReason: `Command "${normalized}" invokes prohibited service prefix 0x${prefix} (ECU flashing, UDS write, or actuator control is blocked).`,
-      };
+  // 2. Check prohibited UDS / flashing / actuator prefixes (unless explicit KOEO safety gate allows 1003/14/2F/31)
+  const safetyExemptUds =
+    options?.allowAuthorizedUdsControl &&
+    (normalized.startsWith('1003') ||
+      normalized.startsWith('14') ||
+      normalized.startsWith('2F') ||
+      normalized.startsWith('31'));
+
+  if (!safetyExemptUds) {
+    for (const prefix of PROHIBITED_SERVICE_PREFIXES) {
+      if (normalized.startsWith(prefix)) {
+        return {
+          allowed: false,
+          normalizedCommand: normalized,
+          isMode04ClearCommand: false,
+          rejectionReason: `Command "${normalized}" invokes prohibited service prefix 0x${prefix} (ECU flashing, UDS write, or actuator control is blocked).`,
+        };
+      }
     }
   }
 
@@ -226,6 +235,21 @@ export function validateOutboundObdCommand(
         isMode04ClearCommand: false,
       };
     }
+  }
+
+  // 5. Read-only ISO-14229 UDS Services (1001 Default Session, 1902 ReadDTC, 22 ReadDID, 3E00 TesterPresent)
+  if (
+    normalized === '1001' ||
+    normalized === '3E00' ||
+    (mode === '19' && normalized.length === 6) ||
+    (mode === '22' && normalized.length === 6) ||
+    safetyExemptUds
+  ) {
+    return {
+      allowed: true,
+      normalizedCommand: normalized,
+      isMode04ClearCommand: false,
+    };
   }
 
   return {

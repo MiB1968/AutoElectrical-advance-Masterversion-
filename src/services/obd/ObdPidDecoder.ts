@@ -8,6 +8,8 @@ import type {
   ObdPidDefinition,
   ObdPidKey,
   ObdPollingTier,
+  ObdReadinessMonitorStatus,
+  ObdReadinessSummary,
   ObdValue,
 } from './ObdTypes';
 
@@ -275,6 +277,48 @@ export const OBD_PID_CATALOG: Record<ObdPidKey, ObdPidDefinition> = {
     decode: (b) =>
       b.map((x) => x.toString(16).toUpperCase().padStart(2, '0')).join(''),
   },
+  '0122': {
+    pidHex: '22',
+    modeHex: '01',
+    key: '0122',
+    name: 'Fuel Rail Pressure (Relative to Manifold Vacuum)',
+    shortLabel: 'FRP Relative',
+    unit: 'kPa',
+    dataBytesCount: 2,
+    pollingTier: 'MEDIUM',
+    minValue: 0,
+    maxValue: 5177.265,
+    precision: 1,
+    decode: ([A, B]) => Number((0.079 * (A * 256 + B)).toFixed(1)),
+  },
+  '0123': {
+    pidHex: '23',
+    modeHex: '01',
+    key: '0123',
+    name: 'Fuel Rail Gauge Pressure (Diesel / Gasoline Direct Injection)',
+    shortLabel: 'FRP Direct',
+    unit: 'kPa',
+    dataBytesCount: 2,
+    pollingTier: 'FAST',
+    minValue: 0,
+    maxValue: 655350,
+    precision: 0,
+    decode: ([A, B]) => (A * 256 + B) * 10,
+  },
+  '0124': {
+    pidHex: '24',
+    modeHex: '01',
+    key: '0124',
+    name: 'Wideband O2 Sensor 1 Equivalence Ratio (Lambda)',
+    shortLabel: 'Wideband λ B1S1',
+    unit: 'λ',
+    dataBytesCount: 4,
+    pollingTier: 'FAST',
+    minValue: 0,
+    maxValue: 2,
+    precision: 3,
+    decode: ([A, B]) => Number((((A * 256 + B) * 2) / 65536).toFixed(3)),
+  },
   '012F': {
     pidHex: '2F',
     modeHex: '01',
@@ -346,6 +390,43 @@ export const OBD_PID_CATALOG: Record<ObdPidKey, ObdPidDefinition> = {
     precision: 0,
     decode: ([A]) => A - 40,
   },
+  '0151': {
+    pidHex: '51',
+    modeHex: '01',
+    key: '0151',
+    name: 'Fuel Type Identification',
+    shortLabel: 'Fuel Type',
+    unit: 'type',
+    dataBytesCount: 1,
+    pollingTier: 'SLOW',
+    minValue: 0,
+    maxValue: 23,
+    precision: 0,
+    decode: ([A]) => {
+      switch (A) {
+        case 0x01:
+          return 'Gasoline';
+        case 0x02:
+          return 'Methanol';
+        case 0x03:
+          return 'Ethanol / E85';
+        case 0x04:
+          return 'Diesel';
+        case 0x05:
+          return 'LPG';
+        case 0x06:
+          return 'CNG';
+        case 0x08:
+          return 'Electric (BEV)';
+        case 0x11:
+        case 0x12:
+        case 0x13:
+          return 'Hybrid EV';
+        default:
+          return `Fuel 0x${A.toString(16).toUpperCase().padStart(2, '0')}`;
+      }
+    },
+  },
   '015C': {
     pidHex: '5C',
     modeHex: '01',
@@ -382,7 +463,66 @@ export const TELEMETRY_PID_KEYS: readonly ObdPidKey[] = [
   '012F',
   '0133',
   '0146',
+  '0122',
+  '0123',
+  '0124',
+  '0151',
 ];
+
+/**
+ * Decodes Mode 01 PID 01 (4-byte I/M Readiness & MIL status payload) per SAE J1979.
+ */
+export function decodeObdReadinessMonitors(fourBytes: number[]): ObdReadinessSummary {
+  const A = (fourBytes[0] ?? 0) & 0xff;
+  const B = (fourBytes[1] ?? 0) & 0xff;
+  const C = (fourBytes[2] ?? 0) & 0xff;
+  const D = (fourBytes[3] ?? 0) & 0xff;
+
+  const isCompression = (B & 0x08) !== 0;
+  const monitors: ObdReadinessMonitorStatus[] = [
+    { name: 'Misfire', supported: (B & 0x01) !== 0, complete: (B & 0x10) === 0 },
+    { name: 'Fuel System', supported: (B & 0x02) !== 0, complete: (B & 0x20) === 0 },
+    { name: 'Comprehensive Components', supported: (B & 0x04) !== 0, complete: (B & 0x40) === 0 },
+  ];
+
+  const sparkOrCompressionNames = isCompression
+    ? [
+        'NMHC Catalyst',
+        'NOx/SCR Aftertreatment',
+        'Reserved',
+        'Boost Pressure',
+        'Reserved',
+        'Exhaust Gas Sensor',
+        'PM Filter',
+        'EGR / VVT System',
+      ]
+    : [
+        'Catalyst',
+        'Heated Catalyst',
+        'Evaporative System (EVAP)',
+        'Secondary Air System',
+        'A/C Refrigerant',
+        'Oxygen (O2) Sensor',
+        'O2 Sensor Heater',
+        'EGR / VVT System',
+      ];
+
+  for (let bit = 0; bit < 8; bit++) {
+    if (sparkOrCompressionNames[bit] === 'Reserved') continue;
+    monitors.push({
+      name: sparkOrCompressionNames[bit],
+      supported: (C & (1 << bit)) !== 0,
+      complete: (D & (1 << bit)) === 0,
+    });
+  }
+
+  return {
+    milOn: (A & 0x80) !== 0,
+    dtcCount: A & 0x7f,
+    sparkOrCompression: isCompression ? 'COMPRESSION' : 'SPARK',
+    monitors,
+  };
+}
 
 /**
  * Decodes a 4-byte supported PID bitmap (`0100`, `0120`, `0140`) into a set of supported Mode 01 PID keys.

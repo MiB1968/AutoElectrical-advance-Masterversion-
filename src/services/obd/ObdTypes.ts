@@ -20,6 +20,7 @@ export type ObdTransportType =
   | 'WEB_BLUETOOTH_BLE'
   | 'WEB_SERIAL_CLASSIC_SPP'
   | 'NATIVE_CLASSIC_BRIDGE'
+  | 'WEB_USB_J2534_BRIDGE'
   | 'DETERMINISTIC_SIMULATION_ADAPTER';
 
 export type ObdValueStatus =
@@ -152,11 +153,15 @@ export type ObdPidKey =
   | '0114'
   | '0115'
   | '0120'
+  | '0122'
+  | '0123'
+  | '0124'
   | '012F'
   | '0133'
   | '0140'
   | '0142'
   | '0146'
+  | '0151'
   | '015C';
 
 export interface ObdPidDefinition {
@@ -347,4 +352,40 @@ export interface ObdAiDiagnosticPayload {
   }>;
   availableLiveMetrics: Record<string, string>;
   unsupportedOrMissingPids: string[];
+}
+
+export interface ObdReadinessMonitorStatus {
+  name: string;
+  supported: boolean;
+  complete: boolean;
+}
+
+export interface ObdReadinessSummary {
+  milOn: boolean;
+  dtcCount: number;
+  sparkOrCompression: 'SPARK' | 'COMPRESSION';
+  monitors: ObdReadinessMonitorStatus[];
+}
+
+export type UdsSessionType = 'DEFAULT' | 'PROGRAMMING' | 'EXTENDED';
+
+export interface UdsDtcStatusFlags {
+  testFailed: boolean;
+  testFailedThisOperationCycle: boolean;
+  pendingDtc: boolean;
+  confirmedDtc: boolean;
+  warningIndicatorRequested: boolean;
+}
+
+export interface UdsDiagnosticDtcRecord {
+  code: string;
+  statusByteHex: string;
+  flags: UdsDtcStatusFlags;
+  ecuHeader: string;
+}
+
+export interface UdsSafetyDecision {
+  allowed: boolean;
+  reason: string;
+  requiresKoeoStationary: boolean;
 }

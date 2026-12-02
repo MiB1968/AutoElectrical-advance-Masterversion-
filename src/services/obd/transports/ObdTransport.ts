@@ -317,12 +317,12 @@ export class DeterministicElm327SimulationTransport implements ObdTransportAdapt
       return this.config.includeSearchingPrefix ? `SEARCHING...\r${frame}` : frame;
     }
     if (cmd === '0120') {
-      // Supports 2F, 33, 40
-      return this.formatFrame('7E8', [0x41, 0x20, 0x00, 0x02, 0x20, 0x01]);
+      // Supports 22, 23, 24, 2F, 33, 40
+      return this.formatFrame('7E8', [0x41, 0x20, 0x70, 0x02, 0x20, 0x01]);
     }
     if (cmd === '0140') {
-      // Supports 42, 46, 5C
-      return this.formatFrame('7E8', [0x41, 0x40, 0x44, 0x00, 0x00, 0x10]);
+      // Supports 42, 46, 51, 5C
+      return this.formatFrame('7E8', [0x41, 0x40, 0x44, 0x00, 0x80, 0x10]);
     }
 
     // Mode 01 Live PIDs
@@ -379,6 +379,18 @@ export class DeterministicElm327SimulationTransport implements ObdTransportAdapt
     if (cmd === '0115') {
       return this.formatFrame('7E8', [0x41, 0x15, Math.round(0.66 * 200), 0xff]);
     }
+    if (cmd === '0122') {
+      const raw = Math.round(320 / 0.079);
+      return this.formatFrame('7E8', [0x41, 0x22, (raw >> 8) & 0xff, raw & 0xff]);
+    }
+    if (cmd === '0123') {
+      const raw = Math.round(3200 / 10);
+      return this.formatFrame('7E8', [0x41, 0x23, (raw >> 8) & 0xff, raw & 0xff]);
+    }
+    if (cmd === '0124') {
+      // Lambda = 1.000 => raw = 32768 (0x8000)
+      return this.formatFrame('7E8', [0x41, 0x24, 0x80, 0x00, 0x80, 0x00]);
+    }
     if (cmd === '012F') {
       return this.formatFrame('7E8', [0x41, 0x2f, Math.round((68 * 255) / 100)]);
     }
@@ -391,6 +403,9 @@ export class DeterministicElm327SimulationTransport implements ObdTransportAdapt
     }
     if (cmd === '0146') {
       return this.formatFrame('7E8', [0x41, 0x46, 27 + 40]);
+    }
+    if (cmd === '0151') {
+      return this.formatFrame('7E8', [0x41, 0x51, 0x01]);
     }
     if (cmd === '015C') {
       return this.formatFrame('7E8', [0x41, 0x5c, Math.round(this.config.oilTempC + 40)]);
@@ -521,6 +536,44 @@ export class DeterministicElm327SimulationTransport implements ObdTransportAdapt
       const toHex = (arr: number[]) =>
         arr.map((b) => b.toString(16).toUpperCase().padStart(2, '0')).join('');
       return `7E8${toHex(ff)}\r7E8${toHex(cf1)}\r7E8${toHex(cf2)}`;
+    }
+
+    // ISO-14229 UDS Services
+    if (cmd === '1003') {
+      return this.formatFrame('7E8', [0x50, 0x03, 0x00, 0x32, 0x01, 0xf4]);
+    }
+    if (cmd === '1001') {
+      return this.formatFrame('7E8', [0x50, 0x01, 0x00, 0x32, 0x01, 0xf4]);
+    }
+    if (cmd === '3E00') {
+      return this.formatFrame('7E8', [0x7e, 0x00]);
+    }
+    if (cmd === '22F190') {
+      const vinBytes = Array.from(this.config.vin.padEnd(17, '0').slice(0, 17)).map((c) =>
+        c.charCodeAt(0)
+      );
+      const ff = [0x10, 0x14, 0x62, 0xf1, 0x90, ...vinBytes.slice(0, 3)];
+      const cf1 = [0x21, ...vinBytes.slice(3, 10)];
+      const cf2 = [0x22, ...vinBytes.slice(10, 17)];
+      const toHex = (arr: number[]) =>
+        arr.map((b) => b.toString(16).toUpperCase().padStart(2, '0')).join('');
+      return `7E8${toHex(ff)}\r7E8${toHex(cf1)}\r7E8${toHex(cf2)}`;
+    }
+    if (cmd === '22F187') {
+      const pnBytes = Array.from('89661-02K40').map((c) => c.charCodeAt(0));
+      const ff = [0x10, 0x0e, 0x62, 0xf1, 0x87, ...pnBytes.slice(0, 3)];
+      const cf1 = [0x21, ...pnBytes.slice(3, 10)];
+      const cf2 = [0x22, pnBytes[10], 0x00, 0x00, 0x00, 0x00, 0x00, 0x00];
+      const toHex = (arr: number[]) =>
+        arr.map((b) => b.toString(16).toUpperCase().padStart(2, '0')).join('');
+      return `7E8${toHex(ff)}\r7E8${toHex(cf1)}\r7E8${toHex(cf2)}`;
+    }
+    if (cmd.startsWith('1902')) {
+      const udsBytes: number[] = [0x59, 0x02, 0xff];
+      for (const pair of this.config.storedDtcs.slice(0, 3)) {
+        udsBytes.push(pair[0], pair[1], 0x00, 0x09);
+      }
+      return this.formatFrame('7E8', udsBytes);
     }
 
     return 'NO DATA';

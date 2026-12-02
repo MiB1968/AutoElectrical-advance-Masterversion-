@@ -176,6 +176,7 @@ const TRANSPORT_LABELS: Record<ObdTransportType, string> = {
   WEB_BLUETOOTH_BLE: 'Web Bluetooth BLE (GATT)',
   WEB_SERIAL_CLASSIC_SPP: 'Web Serial Classic SPP (COM)',
   NATIVE_CLASSIC_BRIDGE: 'Android Native Classic SPP Bridge',
+  WEB_USB_J2534_BRIDGE: 'WebUSB / SAE J2534 PassThru VCI',
   DETERMINISTIC_SIMULATION_ADAPTER: 'Deterministic ELM327 Software Responder',
 };
 
