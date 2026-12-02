@@ -158,6 +158,70 @@ const trialAttemptBuckets = new Map<string, number[]>();
 const adminAttemptBuckets = new Map<string, number[]>();
 const revokedAdminTokenExpiries = new Map<string, number>();
 
+export interface TrialGovernanceSqlPayload {
+  trials: TrialPinRecord[];
+  adminSecurity: {
+    auditLog: TrialAuditEvent[];
+    adminCredential: AdminPinCredentialRecord | null;
+    revokedAdminTokens: RevokedAdminTokenEntry[];
+    adminSessionMinIssuedAtMs: number;
+  };
+}
+
+let trialPinSqlSyncHook:
+  | ((payload: TrialGovernanceSqlPayload) => Promise<void> | void)
+  | null = null;
+let pendingTrialPinSqlSync: Promise<void> = Promise.resolve();
+
+export function registerTrialPinSqlSyncHook(
+  hook: ((payload: TrialGovernanceSqlPayload) => Promise<void> | void) | null
+): void {
+  trialPinSqlSyncHook = hook;
+}
+
+export function flushPendingTrialPinSqlSync(): Promise<void> {
+  return pendingTrialPinSqlSync;
+}
+
+export function hydrateTrialPinStoreFromSql(
+  rawTrials: unknown[],
+  rawAdminSecurity?: Record<string, unknown> | null
+): void {
+  if (Array.isArray(rawTrials) && rawTrials.length > 0) {
+    for (const raw of rawTrials) {
+      const rec = raw as Partial<TrialPinRecord>;
+      if (rec && typeof rec.trialId === 'string' && typeof rec.pinLookupHash === 'string') {
+        const normalized = ensureBackfilledRecordHistory(rec as TrialPinRecord);
+        trialsById.set(normalized.trialId, normalized);
+        if (!normalized.pinLookupHash.startsWith('imported:') && normalized.pinScryptHash) {
+          trialIdByLookupHash.set(normalized.pinLookupHash, normalized.trialId);
+        }
+      }
+    }
+  }
+  if (rawAdminSecurity && typeof rawAdminSecurity === 'object') {
+    const sec = rawAdminSecurity as Partial<TrialGovernanceSqlPayload['adminSecurity']>;
+    if (sec.adminCredential && typeof sec.adminCredential.salt === 'string' && typeof sec.adminCredential.scryptHash === 'string') {
+      storedAdminCredential = { ...sec.adminCredential };
+    }
+    if (Array.isArray(sec.revokedAdminTokens)) {
+      const nowMs = Date.now();
+      for (const item of sec.revokedAdminTokens) {
+        if (item && typeof item.jti === 'string' && typeof item.expiresAtMs === 'number' && item.expiresAtMs > nowMs) {
+          revokedAdminTokenExpiries.set(item.jti, item.expiresAtMs);
+        }
+      }
+    }
+    if (typeof sec.adminSessionMinIssuedAtMs === 'number' && Number.isFinite(sec.adminSessionMinIssuedAtMs)) {
+      adminSessionMinIssuedAtMs = sec.adminSessionMinIssuedAtMs;
+    }
+    if (Array.isArray(sec.auditLog) && sec.auditLog.length > 0 && auditEvents.length === 0) {
+      auditEvents.push(...sec.auditLog.slice(0, MAX_AUDIT_LOG_EVENTS));
+    }
+  }
+  isTrialStoreLoaded = true;
+}
+
 let adminSessionMinIssuedAtMs = 0;
 let storedAdminCredential: AdminPinCredentialRecord | null = null;
 let customTrialStoreFilePath: string | null = null;
@@ -324,8 +388,26 @@ function pruneExpiredRevokedAdminTokens(nowMs = Date.now()): void {
 }
 
 function persistTrialStoreToDisk(nowMs = Date.now()): void {
+  pruneExpiredRevokedAdminTokens(nowMs);
+  if (process.env.NODE_ENV !== 'test' && trialPinSqlSyncHook) {
+    const syncPayload: TrialGovernanceSqlPayload = {
+      trials: Array.from(trialsById.values()),
+      adminSecurity: {
+        auditLog: auditEvents.slice(0, MAX_AUDIT_LOG_EVENTS),
+        adminCredential: storedAdminCredential,
+        revokedAdminTokens: Array.from(revokedAdminTokenExpiries.entries()).map(([jti, expiresAtMs]) => ({
+          jti,
+          expiresAtMs,
+        })),
+        adminSessionMinIssuedAtMs,
+      },
+    };
+    const syncOp = Promise.resolve(trialPinSqlSyncHook(syncPayload)).catch((err) => {
+      console.warn('[TrialPinService] PostgreSQL sync failed (non-fatal):', err);
+    });
+    pendingTrialPinSqlSync = pendingTrialPinSqlSync.then(() => syncOp, () => syncOp);
+  }
   try {
-    pruneExpiredRevokedAdminTokens(nowMs);
     const filePath = resolveTrialStoreFilePath();
     fs.mkdirSync(path.dirname(filePath), { recursive: true });
     const payload: DurableTrialStorePayload = {

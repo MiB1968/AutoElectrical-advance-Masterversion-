@@ -452,8 +452,15 @@ function buildParsedEcuFrame(
 
   const modeHex = (responseModeByte - 0x40).toString(16).toUpperCase().padStart(2, '0');
 
-  // Modes 03, 04, 07, 0A do not echo a PID byte after the mode byte
-  if (modeHex === '03' || modeHex === '04' || modeHex === '07' || modeHex === '0A') {
+  // Modes 03, 04, 07, 0A and short UDS confirmations (0x14 -> 0x54, 0x3E -> 0x7E) may carry 0-N bytes with no PID byte
+  if (
+    modeHex === '03' ||
+    modeHex === '04' ||
+    modeHex === '07' ||
+    modeHex === '0A' ||
+    modeHex === '14' ||
+    modeHex === '3E'
+  ) {
     return {
       ecuHeader,
       ecuRoleLabel: resolveEcuRoleLabel(ecuHeader),

@@ -6,8 +6,10 @@ import { attachGeminiLiveVoiceWebSocket } from './src/server/services/geminiLive
 import { isSqlConfigured } from './src/db/index';
 import {
   loadGatewaySnapshotFromSql,
+  loadGovernanceStoresFromSql,
   loadScraperSnapshotFromSql,
   syncGatewaySnapshotToSql,
+  syncGovernanceStoresToSql,
   syncScraperSnapshotToSql,
 } from './src/db/scraperAndGatewayRepo';
 import {
@@ -18,6 +20,22 @@ import {
   hydrateGatewayStateFromSnapshot,
   registerGatewaySqlSyncHook,
 } from './src/server/services/geminiFreeTierGateway';
+import {
+  hydrateLicenseStoreFromSql,
+  registerLicenseSqlSyncHook,
+} from './src/server/services/licenseService';
+import {
+  hydrateTrialPinStoreFromSql,
+  registerTrialPinSqlSyncHook,
+} from './src/server/services/trialPinService';
+import {
+  hydrateOfflineLedgerFromSql,
+  registerOfflineLedgerSqlSyncHook,
+} from './src/server/services/offlineLicenseCrypto';
+import {
+  hydrateAdaptiveKbFromSql,
+  registerAdaptiveKbSqlSyncHook,
+} from './src/services/ai/adaptiveKnowledgeEngine';
 import dotenv from 'dotenv';
 import fs from 'node:fs';
 import http from 'node:http';
@@ -71,16 +89,36 @@ async function startServer() {
   if (isSqlConfigured()) {
     registerScraperSqlSyncHook(syncScraperSnapshotToSql);
     registerGatewaySqlSyncHook(syncGatewaySnapshotToSql);
+    registerLicenseSqlSyncHook((licenses) => syncGovernanceStoresToSql({ licenses }));
+    registerTrialPinSqlSyncHook((payload) =>
+      syncGovernanceStoresToSql({
+        trialPins: payload.trials,
+        adminSecurity: payload.adminSecurity,
+      })
+    );
+    registerOfflineLedgerSqlSyncHook((offlineLedger) =>
+      syncGovernanceStoresToSql({ offlineLedger })
+    );
+    registerAdaptiveKbSqlSyncHook((adaptiveItems) =>
+      syncGovernanceStoresToSql({ adaptiveItems })
+    );
     try {
-      const [scraperSnap, gatewaySnap] = await Promise.all([
+      const [scraperSnap, gatewaySnap, govSnap] = await Promise.all([
         loadScraperSnapshotFromSql(),
         loadGatewaySnapshotFromSql(),
+        loadGovernanceStoresFromSql(),
       ]);
       if (scraperSnap) {
         hydrateScraperStoreSnapshot(scraperSnap);
       }
       if (gatewaySnap) {
         hydrateGatewayStateFromSnapshot(gatewaySnap);
+      }
+      if (govSnap) {
+        hydrateLicenseStoreFromSql(govSnap.licenses);
+        hydrateTrialPinStoreFromSql(govSnap.trialPins, govSnap.adminSecurity);
+        hydrateOfflineLedgerFromSql(govSnap.offlineLedger);
+        hydrateAdaptiveKbFromSql(govSnap.adaptiveItems);
       }
     } catch (err) {
       console.warn(

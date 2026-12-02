@@ -280,7 +280,34 @@ process.env.VECL_DATA_DIR = dir;
     'Service Worker precache must not reference removed 2.25 MB PNG'
   );
 
-  console.log('PASS Remastered Phase 0-5 physics, AI safety, PCB MNA, RBAC UX & SQL fast-fail checks');
+  // --- Audit Wave 1 P0 Fixes: Single-pass numericValidator, UDS 0x54 1-byte ACK, ecu-pin-15 OPEN_CIRCUIT continuity ---
+  const { validateResponseNumbersAgainstEvidence } = await import('../../services/ai/numericValidator');
+  const overlapReport = validateResponseNumbersAgainstEvidence({
+    candidateText: 'Verify 15V vs unverified 5V and 15V again.',
+    evidenceTexts: ['Verified nominal reference is 15V.'],
+    mode: 'FLAG',
+  });
+  assert.ok(overlapReport.sanitizedText.includes('Verify 15V vs unverified 5V [UNVERIFIED'));
+  assert.ok(!overlapReport.sanitizedText.includes('15V [UNVERIFIED'), 'Verified 15V must not be corrupted by unverified 5V');
+
+  const { parseElm327Response } = await import('../../services/obd/Elm327Parser');
+  const uds14Res = parseElm327Response('14FFFFFF', '7E8 01 54 >', 12);
+  assert.equal(uds14Res.ecuFrames.length, 1, '1-byte UDS 0x54 ClearDiagnosticInformation ACK must not be dropped');
+  assert.equal(uds14Res.ecuFrames[0].modeHex, '14');
+
+  const { evaluateBulkPinContinuity } = await import('../../simulation/ecu/BenchCircuitSolver');
+  const o2OpenCont = evaluateBulkPinContinuity(
+    { ...psuOn, isOutputEnabled: false },
+    DEFAULT_ECU_PINS,
+    [{ pinId: 'ecu-pin-15', faultType: 'OPEN_CIRCUIT', description: 'O2 Open', timestamp: 1 }],
+    DEFAULT_WIRES,
+    DEFAULT_BENCH_COMPONENTS,
+    ['ecu-pin-15']
+  );
+  const o2Row = o2OpenCont.results.find((r) => r.pinId === 'ecu-pin-15');
+  assert.equal(o2Row?.status, 'OPEN_CIRCUIT', 'ecu-pin-15 OPEN_CIRCUIT must fail continuity instead of bypassing via 100k shunt');
+
+  console.log('PASS Remastered Phase 0-5 + Audit Wave 1 P0 physics, AI safety, UDS & SQL checks');
 })().catch((e) => {
   console.error('FAIL', e);
   process.exit(1);

@@ -43,6 +43,39 @@ let cachedServerKeys: ServerSigningKeys | null = null;
 const issuedLedger: IssuedOfflineLicenseRecord[] = [];
 let customOfflineDataDir: string | null = null;
 let isLedgerLoaded = false;
+let offlineLedgerSqlSyncHook:
+  | ((entries: IssuedOfflineLicenseRecord[]) => Promise<void> | void)
+  | null = null;
+let pendingOfflineLedgerSqlSync: Promise<void> = Promise.resolve();
+
+export function registerOfflineLedgerSqlSyncHook(
+  hook: ((entries: IssuedOfflineLicenseRecord[]) => Promise<void> | void) | null
+): void {
+  offlineLedgerSqlSyncHook = hook;
+}
+
+export function flushPendingOfflineLedgerSqlSync(): Promise<void> {
+  return pendingOfflineLedgerSqlSync;
+}
+
+export function hydrateOfflineLedgerFromSql(rawEntries: unknown[]): void {
+  if (!Array.isArray(rawEntries) || rawEntries.length === 0) return;
+  const existingKeys = new Set(issuedLedger.map((e) => e.licenseKey));
+  for (const raw of rawEntries) {
+    const item = raw as Partial<IssuedOfflineLicenseRecord>;
+    if (
+      item &&
+      typeof item.licenseKey === 'string' &&
+      typeof item.signedActivationCode === 'string' &&
+      item.payload &&
+      !existingKeys.has(item.licenseKey)
+    ) {
+      issuedLedger.push(item as IssuedOfflineLicenseRecord);
+      existingKeys.add(item.licenseKey);
+    }
+  }
+  isLedgerLoaded = true;
+}
 
 function resolveOfflineDataDir(): string {
   if (customOfflineDataDir) {
@@ -88,6 +121,13 @@ function ensureLedgerLoaded(): void {
 }
 
 function persistLedgerToDisk(): void {
+  if (process.env.NODE_ENV !== 'test' && offlineLedgerSqlSyncHook) {
+    const snapshot = issuedLedger.slice(0, 200);
+    const syncOp = Promise.resolve(offlineLedgerSqlSyncHook(snapshot)).catch((err) => {
+      console.warn('[OfflineLicenseCrypto] PostgreSQL sync failed (non-fatal):', err);
+    });
+    pendingOfflineLedgerSqlSync = pendingOfflineLedgerSqlSync.then(() => syncOp, () => syncOp);
+  }
   try {
     const ledgerPath = resolveOfflineLedgerFilePath();
     fs.mkdirSync(path.dirname(ledgerPath), { recursive: true });

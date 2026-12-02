@@ -5,7 +5,10 @@
 
 import { loadAutomotiveKnowledgeCatalog } from '../automotiveKnowledgeService';
 import { getAllOscilloscopeWaveforms } from '../oscilloscopeWaveformKnowledgeService';
-import { retrieveAdaptiveKnowledge } from './adaptiveKnowledgeEngine';
+import {
+  retrieveAdaptiveKnowledge,
+  subscribeAdaptiveKnowledgeMutations,
+} from './adaptiveKnowledgeEngine';
 
 export interface OfflineRagChunk {
   id: string;
@@ -153,6 +156,8 @@ function getCombinedRagCorpus(): OfflineRagChunk[] {
 export function invalidateOfflineRagCorpusCache(): void {
   cachedStaticCorpus = null;
 }
+
+subscribeAdaptiveKnowledgeMutations(invalidateOfflineRagCorpusCache);
 
 /**
  * Air-Gapped BM25 + Entity-Boosted RAG Retriever for Local WebLLM & Database-Only Grounding.

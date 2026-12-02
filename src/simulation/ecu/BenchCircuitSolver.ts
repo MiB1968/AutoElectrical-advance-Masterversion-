@@ -786,10 +786,11 @@ export function solveCircuit(
 
     // Evaluate LDO external draw reflection onto bench-vbat (so VREF shorts/loads reflect on PSU)
     let nextLdoReflectOhms: number | null = null;
-    if (isPowerOn && isEcuLogicAwake && effectiveSupplyVolts >= 4.0) {
+    if (isPowerOn && (isEcuLogicAwake || isSupplyCurrentTripped)) {
       const iVref = Math.abs(solution.branchCurrentsAmps['ecu-vref-ldo'] ?? 0);
       if (iVref > 0.005) {
-        nextLdoReflectOhms = Math.max(5.0, effectiveSupplyVolts / Math.min(iVref, 1.5));
+        const refVolts = Math.max(0.5, effectiveSupplyVolts);
+        nextLdoReflectOhms = Math.max(1.0, refVolts / Math.min(iVref, 25.0));
       }
     }
     if (
@@ -884,13 +885,18 @@ export function solveCircuit(
     const rawPsuDrawAmps = isPowerOn
       ? Math.abs(solution.branchCurrentsAmps['bench-vsource'] ?? 0)
       : 0.0;
-    const trippedNow = isPowerOn && rawPsuDrawAmps > powerSupply.currentLimit;
+    const rLoadTotal =
+      rawPsuDrawAmps > 1e-6 && effectiveSupplyVolts > 1e-4
+        ? effectiveSupplyVolts / rawPsuDrawAmps
+        : 1e9;
+    const projectedUnclampedAmps = vSet / Math.max(0.02, rLoadTotal);
+    const trippedNow = isPowerOn && (rawPsuDrawAmps > powerSupply.currentLimit || (isSupplyCurrentTripped && projectedUnclampedAmps > powerSupply.currentLimit));
     let nextEffectiveSupplyVolts = effectiveSupplyVolts;
-    if (trippedNow && rawPsuDrawAmps > 1e-6) {
+    if (trippedNow) {
       isSupplyCurrentTripped = true;
-      const rLoadTotal = effectiveSupplyVolts / rawPsuDrawAmps;
       nextEffectiveSupplyVolts = Math.max(0, Math.min(vSet, powerSupply.currentLimit * rLoadTotal));
-    } else if (!isSupplyCurrentTripped) {
+    } else {
+      isSupplyCurrentTripped = false;
       nextEffectiveSupplyVolts = vSet;
     }
 
@@ -1742,10 +1748,12 @@ export function evaluateBulkPinContinuity(
       expectedMaxOhms = 2.0;
       measuredOhms = passiveNet.calculateEquivalentResistance(pin.id, 'relay-85');
     } else if (pin.id === 'ecu-pin-15') {
+      const seriesFaultR = FaultManager.getSeriesFaultOhms(faults, pin.id);
       referenceNode = 'ecu-pin-6';
       referenceLabel = 'SGND Nernst Bias Return (~100kΩ)';
       expectedMaxOhms = 120000;
-      measuredOhms = passiveNet.calculateEquivalentResistance(pin.id, 'ecu-pin-6');
+      const baseR = passiveNet.calculateEquivalentResistance(pin.id, 'ecu-pin-6');
+      measuredOhms = seriesFaultR >= 1e9 ? 1e9 : baseR + seriesFaultR;
     } else if (pin.id === 'ecu-pin-16') {
       referenceNode = 'bench-vbat';
       referenceLabel = 'Fuel Pump Relay Coil (85Ω)';

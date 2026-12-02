@@ -131,7 +131,7 @@ export function createAutoelectricApiApp(): express.Express {
     res.setHeader('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
     res.setHeader(
       'Permissions-Policy',
-      'camera=(self), microphone=(self), geolocation=(), usb=(), serial=(self), bluetooth=(self), payment=()'
+      'camera=(self), microphone=(self), geolocation=(), usb=(self), serial=(self), bluetooth=(self), payment=()'
     );
     res.setHeader(
       'Content-Security-Policy',
@@ -794,7 +794,16 @@ export function createAutoelectricApiApp(): express.Express {
     }
   });
 
-  app.get('/api/autoelectric/trial/admin/config', (_req, res) => {
+  app.get('/api/autoelectric/trial/admin/config', (req, res) => {
+    const ipKey = `trial-admin-config:${req.ip || req.socket.remoteAddress || 'unknown'}`;
+    const rateCheck = checkBucket(trialStatusIpBuckets, ipKey, 45, Date.now());
+    if (!rateCheck.allowed) {
+      res.setHeader('Retry-After', String(rateCheck.retryAfterSec));
+      return res.status(429).json({
+        error: `Too many admin config checks. Retry in ${rateCheck.retryAfterSec}s.`,
+        code: 'ADMIN_RATE_LIMITED',
+      });
+    }
     const cfg = getAdminPinConfigStatus();
     return res.json({
       status: 'SUCCESS',
@@ -2405,94 +2414,17 @@ Execute Google Search Grounding to retrieve ${
           prompt,
           actor: req.authUser?.uid || 'technician',
         });
-        if (!videoGatewayCheck.allowed) {
-          return res.status(videoGatewayCheck.statusCode).json({
-            error: videoGatewayCheck.error,
-            code: videoGatewayCheck.code,
-            fallbackToLocalAi: true,
-            grounded,
-            subtitles,
-          });
-        }
-
-        const routePlan = selectFreeTierRoutes('gemini-omni-1.2-flash', []);
-        const selectedKey =
-          routePlan.selected?.apiKey ||
-          process.env.GEMINI_API_KEY ||
-          process.env.GEMEMINI_API_KEY ||
-          process.env.GEMINIAPI_KEY;
-        if (!selectedKey) {
-          return res.status(503).json({
-            error: 'Gemini API Key is not configured. Using interactive animated schematic fallback.',
-            code: 'MISSING_API_KEY',
-            grounded,
-            subtitles,
-          });
-        }
-
-        const ai = getGeminiClientForApiKey(selectedKey);
-        const interaction = await ai.interactions.create(
-          {
-            model: 'gemini-omni-1.2-flash',
-            input: [
-              {
-                type: 'text',
-                text: prompt,
-              },
-            ],
-            background: false,
-            store: false,
-            stream: false,
-            response_format: {
-              type: 'video',
-              aspect_ratio: '16:9',
-              duration: `${durationSec}s`,
-              resolution: '720p',
-            },
-          },
-          { timeout: 300_000 }
-        );
-
-        const videoPart = interaction.output_video;
-        if (videoPart && videoPart.data) {
-          const videoDataUrl = `data:${videoPart.mime_type || 'video/mp4'};base64,${videoPart.data}`;
-          return res.json({
-            status: 'SUCCESS',
-            videoUrl: videoDataUrl,
-            model: 'gemini-omni-1.2-flash',
-            aspectRatio: '16:9',
-            durationSec,
-            grounded,
-            subtitles,
-            timestamp: new Date().toISOString(),
-          });
-        }
-
-        return res.status(502).json({
-          error: 'Video generation returned no video payload. Switching to interactive schematic.',
-          code: 'VIDEO_GENERATION_FAILED',
+        return res.status(videoGatewayCheck.allowed ? 403 : videoGatewayCheck.statusCode).json({
+          error: videoGatewayCheck.allowed
+            ? 'Paid AI video generation is disabled under Free-Tier AI Only mode. Using interactive animated schematic fallback.'
+            : videoGatewayCheck.error,
+          code: videoGatewayCheck.allowed ? 'PAID_MODEL_PROHIBITED' : videoGatewayCheck.code,
+          fallbackToLocalAi: true,
           grounded,
           subtitles,
         });
       } catch (err: unknown) {
         const classified = classifyGeminiError(err);
-        const raw = classified.rawMessage.toLowerCase();
-        if (
-          classified.statusCode === 403 ||
-          classified.statusCode === 429 ||
-          raw.includes('billing') ||
-          raw.includes('quota') ||
-          raw.includes('paid')
-        ) {
-          return res.status(classified.statusCode === 429 ? 429 : 403).json({
-            error:
-              classified.statusCode === 429
-                ? 'Gemini video quota exceeded. Interactive animated schematic with voice guidance is active.'
-                : 'AI video generation requires a billing-enabled Gemini API key. Interactive schematic fallback is active.',
-            code: classified.statusCode === 429 ? 'QUOTA_EXCEEDED' : 'PAID_MODEL_REQUIRED',
-            model: 'gemini-omni-1.2-flash',
-          });
-        }
         return res.status(classified.statusCode).json({
           error: classified.userMessage,
           code: classified.category,

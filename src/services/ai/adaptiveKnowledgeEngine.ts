@@ -109,6 +109,57 @@ export interface AdaptiveCaptureResult {
 }
 
 const adaptiveStore = new Map<string, AdaptiveKnowledgeItem>();
+const adaptiveMutationListeners = new Set<() => void>();
+let adaptiveKbSqlSyncHook:
+  | ((items: AdaptiveKnowledgeItem[]) => Promise<void> | void)
+  | null = null;
+let pendingAdaptiveKbSqlSync: Promise<void> = Promise.resolve();
+
+export function registerAdaptiveKbSqlSyncHook(
+  hook: ((items: AdaptiveKnowledgeItem[]) => Promise<void> | void) | null
+): void {
+  adaptiveKbSqlSyncHook = hook;
+}
+
+export function flushPendingAdaptiveKbSqlSync(): Promise<void> {
+  return pendingAdaptiveKbSqlSync;
+}
+
+export function subscribeAdaptiveKnowledgeMutations(listener: () => void): () => void {
+  adaptiveMutationListeners.add(listener);
+  return () => {
+    adaptiveMutationListeners.delete(listener);
+  };
+}
+
+function notifyAdaptiveKbMutated(): void {
+  if (typeof process === 'undefined' || process.env?.NODE_ENV !== 'test') {
+    if (adaptiveKbSqlSyncHook) {
+      const snapshot = Array.from(adaptiveStore.values());
+      const syncOp = Promise.resolve(adaptiveKbSqlSyncHook(snapshot)).catch((err) => {
+        console.warn('[AdaptiveKB] PostgreSQL sync failed (non-fatal):', err);
+      });
+      pendingAdaptiveKbSqlSync = pendingAdaptiveKbSqlSync.then(() => syncOp, () => syncOp);
+    }
+  }
+  adaptiveMutationListeners.forEach((cb) => {
+    try {
+      cb();
+    } catch {
+      // Ignore listener failure
+    }
+  });
+}
+
+export function hydrateAdaptiveKbFromSql(rawItems: unknown[]): void {
+  if (!Array.isArray(rawItems) || rawItems.length === 0) return;
+  for (const raw of rawItems) {
+    const item = raw as Partial<AdaptiveKnowledgeItem>;
+    if (item && typeof item.id === 'string' && typeof item.title === 'string') {
+      adaptiveStore.set(item.id, item as AdaptiveKnowledgeItem);
+    }
+  }
+}
 
 function stripChainOfThoughtAndPii(raw: string): string {
   // Remove hidden chain-of-thought tags (<think>...</think>, <reasoning>...</reasoning>)
@@ -310,6 +361,7 @@ export function captureAdaptiveKnowledge(input: AdaptiveCaptureInput): AdaptiveC
   };
 
   adaptiveStore.set(item.id, item);
+  notifyAdaptiveKbMutated();
 
   return {
     captured: true,
@@ -410,6 +462,7 @@ export function approveAdaptiveKnowledgeItem(params: {
   }
 
   adaptiveStore.set(updated.id, updated);
+  notifyAdaptiveKbMutated();
   return { ok: true, item: updated };
 }
 
@@ -441,6 +494,7 @@ export function rejectOrSupersedeAdaptiveItem(params: {
     ],
   };
   adaptiveStore.set(updated.id, updated);
+  notifyAdaptiveKbMutated();
   return { ok: true, item: updated };
 }
 

@@ -27,6 +27,8 @@ import type {
   DiagnosticStepCard,
 } from '../../types/aiAssistant';
 import { queryAiDiagnosticRouter } from '../../services/ai/aiRouter';
+import { validateResponseNumbersAgainstEvidence } from '../../services/ai/numericValidator';
+import { retrieveOfflineRagContext } from '../../services/ai/offlineRagRetriever';
 import { runOfflineDiagnosticEngine } from '../../services/ai/offlineEngine';
 import { isLiveTelemetryQuery } from '../../services/ai/voiceInteractionCache';
 import {
@@ -157,6 +159,18 @@ export const AiDiagnosticAssistantPanel: React.FC<AiDiagnosticAssistantPanelProp
         const safetyBody = res.cards.find((c) => c.kind === 'SAFETY_WARNING')?.body || '';
         const rootBody = res.cards.find((c) => c.kind === 'ROOT_CAUSE_ASSESSMENT')?.body || '';
         const verifyBody = res.cards.find((c) => c.kind === 'VERIFICATION_ACTION')?.body || '';
+        const ragContext = retrieveOfflineRagContext({
+          query: cleaned,
+          topK: 3,
+          maxChars: 1100,
+        });
+        const evidenceCorpus = [
+          res.benchSnapshotSummary,
+          safetyBody,
+          rootBody,
+          verifyBody,
+          ...ragContext.evidenceStrings,
+        ];
         const groundedPrompt = [
           lang === 'TL'
             ? 'Ipaliwanag sa malinaw at maikling Taglish (2–3 pangungusap) para sa mekaniko gamit LAMANG ang beripikadong datos sa ibaba:'
@@ -166,7 +180,12 @@ export const AiDiagnosticAssistantPanel: React.FC<AiDiagnosticAssistantPanelProp
           `SAFETY: ${safetyBody}`,
           `ROOT_CAUSE: ${rootBody}`,
           `NEXT_CHECK: ${verifyBody}`,
-        ].join('\n');
+          ragContext.formattedContextBlock
+            ? `OEM_RAG_EVIDENCE:\n${ragContext.formattedContextBlock}`
+            : '',
+        ]
+          .filter(Boolean)
+          .join('\n');
 
         const streamOutcome = await streamActiveLocalExplanation({
           prompt: groundedPrompt,
@@ -184,7 +203,12 @@ export const AiDiagnosticAssistantPanel: React.FC<AiDiagnosticAssistantPanelProp
         }
         setIsLocalStreaming(false);
         if (streamOutcome.ok && streamOutcome.text) {
-          setStreamedSummary(streamOutcome.text);
+          const validated = validateResponseNumbersAgainstEvidence({
+            candidateText: streamOutcome.text,
+            evidenceTexts: evidenceCorpus,
+            mode: 'FLAG',
+          });
+          setStreamedSummary(validated.sanitizedText);
         } else if (!streamOutcome.text) {
           setStreamedSummary(null);
         }

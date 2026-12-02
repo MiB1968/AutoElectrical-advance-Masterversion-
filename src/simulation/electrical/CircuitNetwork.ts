@@ -247,7 +247,11 @@ export class CircuitNetwork {
       resistanceOhms = arg4 ?? 1e-4;
     }
 
-    const validR = Math.max(1e-4, resistanceOhms);
+    const safeR =
+      typeof resistanceOhms === 'number' && Number.isFinite(resistanceOhms)
+        ? resistanceOhms
+        : 1e9;
+    const validR = Math.max(1e-4, safeR);
     const idxA = this.getOrCreateNode(nodeA);
     const idxB = this.getOrCreateNode(nodeB);
     this.resistors.set(id, { id, nodeA, nodeB, idxA, idxB, resistanceOhms: validR });

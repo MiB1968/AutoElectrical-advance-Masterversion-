@@ -1034,8 +1034,12 @@ var GATEWAY_STATE_DIR = path.resolve(process.cwd(), "data");
 var GATEWAY_STATE_FILE = path.join(GATEWAY_STATE_DIR, "gemini_gateway_state.json");
 var gatewayPersistenceDisabled = false;
 var gatewaySqlSyncHook = null;
+var pendingGatewaySqlSync = Promise.resolve();
 function registerGatewaySqlSyncHook(hook) {
   gatewaySqlSyncHook = hook;
+}
+function flushPendingGatewaySqlSync() {
+  return pendingGatewaySqlSync;
 }
 function exportGatewayStateSnapshot() {
   return {
@@ -1116,8 +1120,9 @@ function hydrateGatewayStateFromSnapshot(snapshot) {
 function persistGatewayState() {
   const snapshot = exportGatewayStateSnapshot();
   if (gatewaySqlSyncHook) {
-    Promise.resolve(gatewaySqlSyncHook(snapshot)).catch(() => {
+    const syncOp = Promise.resolve(gatewaySqlSyncHook(snapshot)).catch(() => {
     });
+    pendingGatewaySqlSync = pendingGatewaySqlSync.then(() => syncOp, () => syncOp);
   }
   if (gatewayPersistenceDisabled || process.env.NODE_ENV === "test" || process.env.VERCEL) {
     return;
@@ -2112,6 +2117,49 @@ var trialRedemptionLocks = /* @__PURE__ */ new Set();
 var trialAttemptBuckets = /* @__PURE__ */ new Map();
 var adminAttemptBuckets = /* @__PURE__ */ new Map();
 var revokedAdminTokenExpiries = /* @__PURE__ */ new Map();
+var trialPinSqlSyncHook = null;
+var pendingTrialPinSqlSync = Promise.resolve();
+function registerTrialPinSqlSyncHook(hook) {
+  trialPinSqlSyncHook = hook;
+}
+function flushPendingTrialPinSqlSync() {
+  return pendingTrialPinSqlSync;
+}
+function hydrateTrialPinStoreFromSql(rawTrials, rawAdminSecurity) {
+  if (Array.isArray(rawTrials) && rawTrials.length > 0) {
+    for (const raw of rawTrials) {
+      const rec = raw;
+      if (rec && typeof rec.trialId === "string" && typeof rec.pinLookupHash === "string") {
+        const normalized = ensureBackfilledRecordHistory(rec);
+        trialsById.set(normalized.trialId, normalized);
+        if (!normalized.pinLookupHash.startsWith("imported:") && normalized.pinScryptHash) {
+          trialIdByLookupHash.set(normalized.pinLookupHash, normalized.trialId);
+        }
+      }
+    }
+  }
+  if (rawAdminSecurity && typeof rawAdminSecurity === "object") {
+    const sec = rawAdminSecurity;
+    if (sec.adminCredential && typeof sec.adminCredential.salt === "string" && typeof sec.adminCredential.scryptHash === "string") {
+      storedAdminCredential = { ...sec.adminCredential };
+    }
+    if (Array.isArray(sec.revokedAdminTokens)) {
+      const nowMs = Date.now();
+      for (const item of sec.revokedAdminTokens) {
+        if (item && typeof item.jti === "string" && typeof item.expiresAtMs === "number" && item.expiresAtMs > nowMs) {
+          revokedAdminTokenExpiries.set(item.jti, item.expiresAtMs);
+        }
+      }
+    }
+    if (typeof sec.adminSessionMinIssuedAtMs === "number" && Number.isFinite(sec.adminSessionMinIssuedAtMs)) {
+      adminSessionMinIssuedAtMs = sec.adminSessionMinIssuedAtMs;
+    }
+    if (Array.isArray(sec.auditLog) && sec.auditLog.length > 0 && auditEvents.length === 0) {
+      auditEvents.push(...sec.auditLog.slice(0, MAX_AUDIT_LOG_EVENTS));
+    }
+  }
+  isTrialStoreLoaded = true;
+}
 var adminSessionMinIssuedAtMs = 0;
 var storedAdminCredential = null;
 var customTrialStoreFilePath = null;
@@ -2249,8 +2297,26 @@ function pruneExpiredRevokedAdminTokens(nowMs = Date.now()) {
   }
 }
 function persistTrialStoreToDisk(nowMs = Date.now()) {
+  pruneExpiredRevokedAdminTokens(nowMs);
+  if (process.env.NODE_ENV !== "test" && trialPinSqlSyncHook) {
+    const syncPayload = {
+      trials: Array.from(trialsById.values()),
+      adminSecurity: {
+        auditLog: auditEvents.slice(0, MAX_AUDIT_LOG_EVENTS),
+        adminCredential: storedAdminCredential,
+        revokedAdminTokens: Array.from(revokedAdminTokenExpiries.entries()).map(([jti, expiresAtMs]) => ({
+          jti,
+          expiresAtMs
+        })),
+        adminSessionMinIssuedAtMs
+      }
+    };
+    const syncOp = Promise.resolve(trialPinSqlSyncHook(syncPayload)).catch((err) => {
+      console.warn("[TrialPinService] PostgreSQL sync failed (non-fatal):", err);
+    });
+    pendingTrialPinSqlSync = pendingTrialPinSqlSync.then(() => syncOp, () => syncOp);
+  }
   try {
-    pruneExpiredRevokedAdminTokens(nowMs);
     const filePath = resolveTrialStoreFilePath();
     fs2.mkdirSync(path2.dirname(filePath), { recursive: true });
     const payload = {
@@ -6726,8 +6792,12 @@ var jsonArchiveMemoryCache = /* @__PURE__ */ new Map();
 var storeState = null;
 var persistenceDisabled = false;
 var scraperSqlSyncHook = null;
+var pendingScraperSqlSync = Promise.resolve();
 function registerScraperSqlSyncHook(hook) {
   scraperSqlSyncHook = hook;
+}
+function flushPendingScraperSqlSync() {
+  return pendingScraperSqlSync;
 }
 function buildSeedState() {
   const seededRecords = INITIAL_SCRAPER_RECORDS.map(
@@ -6760,12 +6830,13 @@ function buildSeedState() {
 }
 function persistStore(state) {
   if (process.env.NODE_ENV !== "test" && scraperSqlSyncHook) {
-    Promise.resolve(scraperSqlSyncHook(state)).catch((err) => {
+    const runSync = Promise.resolve(scraperSqlSyncHook(state, jsonArchiveMemoryCache)).catch((err) => {
       console.warn(
         "[ScraperStore] PostgreSQL sync failed (non-fatal):",
         err instanceof Error ? err.message : err
       );
     });
+    pendingScraperSqlSync = pendingScraperSqlSync.then(() => runSync, () => runSync);
   }
   if (persistenceDisabled || process.env.NODE_ENV === "test" || process.env.VERCEL) {
     return;
@@ -6851,6 +6922,13 @@ function getStore() {
 }
 function hydrateScraperStoreSnapshot(snapshot) {
   if (!snapshot) return;
+  if (snapshot.archive_documents && typeof snapshot.archive_documents === "object") {
+    for (const [id, doc] of Object.entries(snapshot.archive_documents)) {
+      if (doc && typeof id === "string") {
+        jsonArchiveMemoryCache.set(id, doc);
+      }
+    }
+  }
   const fallback = buildSeedState();
   const records = Array.isArray(snapshot.records) && snapshot.records.length > 0 ? snapshot.records.map((r) => normalizeRecordInPlace(r)) : fallback.records;
   const oemRegistry = Array.isArray(snapshot.oem_registry) && snapshot.oem_registry.length > 0 ? snapshot.oem_registry : fallback.oem_registry;
@@ -7338,7 +7416,11 @@ function saveJsonArchive(entry, document) {
   } else {
     s.json_archives.unshift(storedEntry);
     if (s.json_archives.length > 100) {
+      const evicted = s.json_archives.slice(100);
       s.json_archives = s.json_archives.slice(0, 100);
+      for (const old of evicted) {
+        jsonArchiveMemoryCache.delete(old.archive_id);
+      }
     }
   }
   persistStore(s);
@@ -11267,6 +11349,7 @@ import { Pool } from "pg";
 var schema_exports = {};
 __export(schema_exports, {
   adaptiveKnowledgeEntries: () => adaptiveKnowledgeEntries,
+  adminSecurityState: () => adminSecurityState,
   diagnosticSessions: () => diagnosticSessions,
   diagnosticSessionsRelations: () => diagnosticSessionsRelations,
   geminiGatewayAuditLogs: () => geminiGatewayAuditLogs,
@@ -11417,6 +11500,11 @@ var adaptiveKnowledgeEntries = pgTable("adaptive_knowledge_entries", {
   itemId: text("item_id").primaryKey(),
   lifecycleStatus: text("lifecycle_status").notNull(),
   evidenceType: text("evidence_type").notNull(),
+  payloadJson: text("payload_json").notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull()
+});
+var adminSecurityState = pgTable("admin_security_state", {
+  key: text("key").primaryKey(),
   payloadJson: text("payload_json").notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull()
 });
@@ -28119,6 +28207,41 @@ function upsertKnowledgeRecordWithProvenance(record, actor = "system") {
 
 // src/services/ai/adaptiveKnowledgeEngine.ts
 var adaptiveStore = /* @__PURE__ */ new Map();
+var adaptiveMutationListeners = /* @__PURE__ */ new Set();
+var adaptiveKbSqlSyncHook = null;
+var pendingAdaptiveKbSqlSync = Promise.resolve();
+function registerAdaptiveKbSqlSyncHook(hook) {
+  adaptiveKbSqlSyncHook = hook;
+}
+function flushPendingAdaptiveKbSqlSync() {
+  return pendingAdaptiveKbSqlSync;
+}
+function notifyAdaptiveKbMutated() {
+  if (typeof process === "undefined" || process.env?.NODE_ENV !== "test") {
+    if (adaptiveKbSqlSyncHook) {
+      const snapshot = Array.from(adaptiveStore.values());
+      const syncOp = Promise.resolve(adaptiveKbSqlSyncHook(snapshot)).catch((err) => {
+        console.warn("[AdaptiveKB] PostgreSQL sync failed (non-fatal):", err);
+      });
+      pendingAdaptiveKbSqlSync = pendingAdaptiveKbSqlSync.then(() => syncOp, () => syncOp);
+    }
+  }
+  adaptiveMutationListeners.forEach((cb) => {
+    try {
+      cb();
+    } catch {
+    }
+  });
+}
+function hydrateAdaptiveKbFromSql(rawItems) {
+  if (!Array.isArray(rawItems) || rawItems.length === 0) return;
+  for (const raw of rawItems) {
+    const item = raw;
+    if (item && typeof item.id === "string" && typeof item.title === "string") {
+      adaptiveStore.set(item.id, item);
+    }
+  }
+}
 function approveAdaptiveKnowledgeItem(params) {
   const existing = adaptiveStore.get(params.id);
   if (!existing) {
@@ -28190,6 +28313,7 @@ function approveAdaptiveKnowledgeItem(params) {
     updated.indexedCatalogId = indexed.record.id;
   }
   adaptiveStore.set(updated.id, updated);
+  notifyAdaptiveKbMutated();
   return { ok: true, item: updated };
 }
 function rejectOrSupersedeAdaptiveItem(params) {
@@ -28215,6 +28339,7 @@ function rejectOrSupersedeAdaptiveItem(params) {
     ]
   };
   adaptiveStore.set(updated.id, updated);
+  notifyAdaptiveKbMutated();
   return { ok: true, item: updated };
 }
 function listAdaptiveKnowledgeQueue() {
@@ -28690,6 +28815,33 @@ var requireLicenseForAllUsers = false;
 var customStoreFilePath = null;
 var cachedGeneratedHmacSecret = null;
 var isStoreLoaded = false;
+var licenseSqlSyncHook = null;
+var pendingLicenseSqlSync = Promise.resolve();
+function registerLicenseSqlSyncHook(hook) {
+  licenseSqlSyncHook = hook;
+}
+function flushPendingLicenseSqlSync() {
+  return pendingLicenseSqlSync;
+}
+function hydrateLicenseStoreFromSql(rawLicenses) {
+  if (!Array.isArray(rawLicenses) || rawLicenses.length === 0) return;
+  for (const item of rawLicenses) {
+    const rec = item;
+    if (rec && typeof rec.licenseId === "string" && typeof rec.codeHash === "string") {
+      const normalized = {
+        ...rec,
+        devices: Array.isArray(rec.devices) ? rec.devices.map((d) => ({ ...d })) : [],
+        extensionHistory: Array.isArray(rec.extensionHistory) ? rec.extensionHistory.map((e) => ({ ...e })) : []
+      };
+      licensesById.set(normalized.licenseId, normalized);
+      licenseIdByCodeHash.set(normalized.codeHash, normalized.licenseId);
+      if (normalized.assignedUid) {
+        activeLicenseIdByUid.set(normalized.assignedUid, normalized.licenseId);
+      }
+    }
+  }
+  isStoreLoaded = true;
+}
 function resolveDurableDataDir2() {
   const envDir = (process.env.VECL_DATA_DIR || "").trim();
   if (envDir) {
@@ -28753,6 +28905,13 @@ function getHmacSecret2() {
   }
 }
 function persistLicenseStoreToDisk() {
+  if (process.env.NODE_ENV !== "test" && licenseSqlSyncHook) {
+    const snapshot = Array.from(licensesById.values());
+    const syncOp = Promise.resolve(licenseSqlSyncHook(snapshot)).catch((err) => {
+      console.warn("[LicenseService] PostgreSQL sync failed (non-fatal):", err);
+    });
+    pendingLicenseSqlSync = pendingLicenseSqlSync.then(() => syncOp, () => syncOp);
+  }
   try {
     const filePath = resolveLicenseStoreFilePath();
     fs5.mkdirSync(path5.dirname(filePath), { recursive: true });
@@ -28951,10 +29110,18 @@ function signOfflineLeaseToken(payload) {
 }
 function checkRedeemRateLimit(key, nowMs = Date.now()) {
   const windowStart = nowMs - REDEEM_WINDOW_MS2;
+  if (redeemAttemptsByKey.size > 4e3) {
+    for (const [k, ts] of redeemAttemptsByKey.entries()) {
+      const active = ts.filter((t) => t > windowStart);
+      if (active.length === 0) redeemAttemptsByKey.delete(k);
+      else redeemAttemptsByKey.set(k, active);
+    }
+  }
   const list = (redeemAttemptsByKey.get(key) || []).filter((t) => t > windowStart);
   if (list.length >= REDEEM_MAX_ATTEMPTS2) {
     const oldest = list[0];
     const retryAfterSec = Math.max(1, Math.ceil((oldest + REDEEM_WINDOW_MS2 - nowMs) / 1e3));
+    redeemAttemptsByKey.set(key, list);
     return { allowed: false, retryAfterSec };
   }
   list.push(nowMs);
@@ -29176,9 +29343,9 @@ function requireActiveLicense(req, res, next) {
   }
   const nowMs = Date.now();
   const deviceIdHeader = typeof req.headers["x-vecl-device-id"] === "string" ? req.headers["x-vecl-device-id"].trim() : "";
-  const enforceHeader = req.headers["x-vecl-enforce-license"] === "1";
   const licenseId = activeLicenseIdByUid.get(user.uid);
-  const strictEnforce = requireLicenseForAllUsers || enforceHeader || process.env.VECL_ENFORCE_LICENSES === "true" || process.env.VECL_STRICT_PRODUCTION_SECRETS === "true";
+  const enforceTestOptIn = process.env.NODE_ENV === "test" && req.headers["x-vecl-enforce-license"] === "1";
+  const strictEnforce = requireLicenseForAllUsers || enforceTestOptIn || process.env.VECL_ENFORCE_LICENSES === "true" || process.env.VECL_STRICT_PRODUCTION_SECRETS === "true" || (process.env.NODE_ENV === "production" || Boolean(process.env.VERCEL)) && process.env.VECL_DISABLE_LICENSE_ENFORCEMENT !== "true";
   if (!licenseId) {
     if (strictEnforce) {
       res.status(403).json({
@@ -30420,6 +30587,26 @@ var cachedServerKeys = null;
 var issuedLedger = [];
 var customOfflineDataDir = null;
 var isLedgerLoaded = false;
+var offlineLedgerSqlSyncHook = null;
+var pendingOfflineLedgerSqlSync = Promise.resolve();
+function registerOfflineLedgerSqlSyncHook(hook) {
+  offlineLedgerSqlSyncHook = hook;
+}
+function flushPendingOfflineLedgerSqlSync() {
+  return pendingOfflineLedgerSqlSync;
+}
+function hydrateOfflineLedgerFromSql(rawEntries) {
+  if (!Array.isArray(rawEntries) || rawEntries.length === 0) return;
+  const existingKeys = new Set(issuedLedger.map((e) => e.licenseKey));
+  for (const raw of rawEntries) {
+    const item = raw;
+    if (item && typeof item.licenseKey === "string" && typeof item.signedActivationCode === "string" && item.payload && !existingKeys.has(item.licenseKey)) {
+      issuedLedger.push(item);
+      existingKeys.add(item.licenseKey);
+    }
+  }
+  isLedgerLoaded = true;
+}
 function resolveOfflineDataDir() {
   if (customOfflineDataDir) {
     return customOfflineDataDir;
@@ -30460,6 +30647,13 @@ function ensureLedgerLoaded() {
   }
 }
 function persistLedgerToDisk() {
+  if (process.env.NODE_ENV !== "test" && offlineLedgerSqlSyncHook) {
+    const snapshot = issuedLedger.slice(0, 200);
+    const syncOp = Promise.resolve(offlineLedgerSqlSyncHook(snapshot)).catch((err) => {
+      console.warn("[OfflineLicenseCrypto] PostgreSQL sync failed (non-fatal):", err);
+    });
+    pendingOfflineLedgerSqlSync = pendingOfflineLedgerSqlSync.then(() => syncOp, () => syncOp);
+  }
   try {
     const ledgerPath = resolveOfflineLedgerFilePath();
     fs6.mkdirSync(path7.dirname(ledgerPath), { recursive: true });
@@ -31788,7 +31982,7 @@ function createAutoelectricApiApp() {
     res.setHeader("Cross-Origin-Opener-Policy", "same-origin-allow-popups");
     res.setHeader(
       "Permissions-Policy",
-      "camera=(self), microphone=(self), geolocation=(), usb=(), serial=(self), bluetooth=(self), payment=()"
+      "camera=(self), microphone=(self), geolocation=(), usb=(self), serial=(self), bluetooth=(self), payment=()"
     );
     res.setHeader(
       "Content-Security-Policy",
@@ -32347,7 +32541,16 @@ function createAutoelectricApiApp() {
       return res.status(mapped.http).json({ error: mapped.message, code });
     }
   });
-  app2.get("/api/autoelectric/trial/admin/config", (_req, res) => {
+  app2.get("/api/autoelectric/trial/admin/config", (req, res) => {
+    const ipKey = `trial-admin-config:${req.ip || req.socket.remoteAddress || "unknown"}`;
+    const rateCheck = checkBucket(trialStatusIpBuckets, ipKey, 45, Date.now());
+    if (!rateCheck.allowed) {
+      res.setHeader("Retry-After", String(rateCheck.retryAfterSec));
+      return res.status(429).json({
+        error: `Too many admin config checks. Retry in ${rateCheck.retryAfterSec}s.`,
+        code: "ADMIN_RATE_LIMITED"
+      });
+    }
     const cfg = getAdminPinConfigStatus();
     return res.json({
       status: "SUCCESS",
@@ -33695,77 +33898,15 @@ ${scrubbedKnowledge.sanitizedText}`
           prompt,
           actor: req.authUser?.uid || "technician"
         });
-        if (!videoGatewayCheck.allowed) {
-          return res.status(videoGatewayCheck.statusCode).json({
-            error: videoGatewayCheck.error,
-            code: videoGatewayCheck.code,
-            fallbackToLocalAi: true,
-            grounded,
-            subtitles
-          });
-        }
-        const routePlan = selectFreeTierRoutes("gemini-omni-1.2-flash", []);
-        const selectedKey = routePlan.selected?.apiKey || process.env.GEMINI_API_KEY || process.env.GEMEMINI_API_KEY || process.env.GEMINIAPI_KEY;
-        if (!selectedKey) {
-          return res.status(503).json({
-            error: "Gemini API Key is not configured. Using interactive animated schematic fallback.",
-            code: "MISSING_API_KEY",
-            grounded,
-            subtitles
-          });
-        }
-        const ai = getGeminiClientForApiKey(selectedKey);
-        const interaction = await ai.interactions.create(
-          {
-            model: "gemini-omni-1.2-flash",
-            input: [
-              {
-                type: "text",
-                text: prompt
-              }
-            ],
-            background: false,
-            store: false,
-            stream: false,
-            response_format: {
-              type: "video",
-              aspect_ratio: "16:9",
-              duration: `${durationSec}s`,
-              resolution: "720p"
-            }
-          },
-          { timeout: 3e5 }
-        );
-        const videoPart = interaction.output_video;
-        if (videoPart && videoPart.data) {
-          const videoDataUrl = `data:${videoPart.mime_type || "video/mp4"};base64,${videoPart.data}`;
-          return res.json({
-            status: "SUCCESS",
-            videoUrl: videoDataUrl,
-            model: "gemini-omni-1.2-flash",
-            aspectRatio: "16:9",
-            durationSec,
-            grounded,
-            subtitles,
-            timestamp: (/* @__PURE__ */ new Date()).toISOString()
-          });
-        }
-        return res.status(502).json({
-          error: "Video generation returned no video payload. Switching to interactive schematic.",
-          code: "VIDEO_GENERATION_FAILED",
+        return res.status(videoGatewayCheck.allowed ? 403 : videoGatewayCheck.statusCode).json({
+          error: videoGatewayCheck.allowed ? "Paid AI video generation is disabled under Free-Tier AI Only mode. Using interactive animated schematic fallback." : videoGatewayCheck.error,
+          code: videoGatewayCheck.allowed ? "PAID_MODEL_PROHIBITED" : videoGatewayCheck.code,
+          fallbackToLocalAi: true,
           grounded,
           subtitles
         });
       } catch (err) {
         const classified = classifyGeminiError(err);
-        const raw = classified.rawMessage.toLowerCase();
-        if (classified.statusCode === 403 || classified.statusCode === 429 || raw.includes("billing") || raw.includes("quota") || raw.includes("paid")) {
-          return res.status(classified.statusCode === 429 ? 429 : 403).json({
-            error: classified.statusCode === 429 ? "Gemini video quota exceeded. Interactive animated schematic with voice guidance is active." : "AI video generation requires a billing-enabled Gemini API key. Interactive schematic fallback is active.",
-            code: classified.statusCode === 429 ? "QUOTA_EXCEEDED" : "PAID_MODEL_REQUIRED",
-            model: "gemini-omni-1.2-flash"
-          });
-        }
         return res.status(classified.statusCode).json({
           error: classified.userMessage,
           code: classified.category
@@ -34466,7 +34607,8 @@ ${scrubbedKnowledge.sanitizedText}` : ""
 import { notInArray } from "drizzle-orm";
 var SCRAPER_RUNTIME_KEY = "singleton_v2";
 var GATEWAY_STATE_KEY = "singleton_v1";
-async function syncScraperSnapshotToSql(snapshot) {
+var ADMIN_SECURITY_STATE_KEY = "singleton_v1";
+async function syncScraperSnapshotToSql(snapshot, archiveDocs) {
   if (!isSqlConfigured()) return;
   const sqlDb = getSqlDb();
   if (!sqlDb) return;
@@ -34495,6 +34637,8 @@ async function syncScraperSnapshotToSql(snapshot) {
     }
   });
   const recordIds = snapshot.records.map((r) => r.record_id);
+  const runIds = snapshot.auto_search_runs.slice(0, 50).map((r) => r.run_id);
+  const archiveIds = snapshot.json_archives.slice(0, 100).map((a) => a.archive_id);
   const regDomains = snapshot.oem_registry.map((r) => r.domain);
   const quarantineIds = snapshot.quarantine.map((q) => q.quarantine_id);
   const conflictIds = snapshot.conflicts.map((c) => c.conflict_id);
@@ -34539,21 +34683,26 @@ async function syncScraperSnapshotToSql(snapshot) {
         }
       })
     ),
-    ...snapshot.json_archives.slice(0, 100).map(
-      (arch) => sqlDb.insert(scraperJsonArchives).values({
+    runIds.length > 0 ? sqlDb.delete(scraperHistoryRuns).where(notInArray(scraperHistoryRuns.runId, runIds)) : sqlDb.delete(scraperHistoryRuns),
+    ...snapshot.json_archives.slice(0, 100).map((arch) => {
+      const doc = archiveDocs?.get(arch.archive_id);
+      const serializedDoc = doc ? JSON.stringify(doc) : null;
+      return sqlDb.insert(scraperJsonArchives).values({
         archiveId: arch.archive_id,
         runId: arch.run_id,
         filename: arch.filename,
         entryJson: JSON.stringify(arch),
-        documentJson: null,
+        documentJson: serializedDoc,
         createdAt: arch.created_at ? new Date(arch.created_at) : now
       }).onConflictDoUpdate({
         target: scraperJsonArchives.archiveId,
         set: {
-          entryJson: JSON.stringify(arch)
+          entryJson: JSON.stringify(arch),
+          ...serializedDoc !== null ? { documentJson: serializedDoc } : {}
         }
-      })
-    ),
+      });
+    }),
+    archiveIds.length > 0 ? sqlDb.delete(scraperJsonArchives).where(notInArray(scraperJsonArchives.archiveId, archiveIds)) : sqlDb.delete(scraperJsonArchives),
     ...snapshot.oem_registry.map(
       (reg) => sqlDb.insert(scraperOemRegistry).values({
         domain: reg.domain,
@@ -34640,6 +34789,15 @@ async function loadScraperSnapshotFromSql() {
   }
   const runtime = runtimeRows.find((r) => r.key === SCRAPER_RUNTIME_KEY);
   const parsedRuntime = runtime ? JSON.parse(runtime.stateJson) : {};
+  const archiveDocs = {};
+  for (const row of archRows) {
+    if (row.documentJson) {
+      try {
+        archiveDocs[row.archiveId] = JSON.parse(row.documentJson);
+      } catch {
+      }
+    }
+  }
   return {
     version: parsedRuntime.version ?? 2,
     offline_mode: parsedRuntime.offline_mode ?? false,
@@ -34649,6 +34807,7 @@ async function loadScraperSnapshotFromSql() {
     records: recRows.map((row) => JSON.parse(row.payloadJson)),
     auto_search_runs: runRows.map((row) => JSON.parse(row.payloadJson)),
     json_archives: archRows.map((row) => JSON.parse(row.entryJson)),
+    archive_documents: archiveDocs,
     oem_registry: regRows.map((row) => JSON.parse(row.entryJson)),
     quarantine: qRows.map((row) => JSON.parse(row.payloadJson)),
     conflicts: cRows.map((row) => JSON.parse(row.payloadJson)),
@@ -34692,6 +34851,117 @@ async function loadGatewaySnapshotFromSql() {
   if (!found) return null;
   return JSON.parse(found.stateJson);
 }
+async function syncGovernanceStoresToSql(params) {
+  if (!isSqlConfigured()) return;
+  const sqlDb = getSqlDb();
+  if (!sqlDb) return;
+  const now = /* @__PURE__ */ new Date();
+  const ops = [];
+  if (params.adminSecurity) {
+    ops.push(
+      sqlDb.insert(adminSecurityState).values({
+        key: ADMIN_SECURITY_STATE_KEY,
+        payloadJson: JSON.stringify(params.adminSecurity),
+        updatedAt: now
+      }).onConflictDoUpdate({
+        target: adminSecurityState.key,
+        set: {
+          payloadJson: JSON.stringify(params.adminSecurity),
+          updatedAt: now
+        }
+      })
+    );
+  }
+  for (const lic of params.licenses ?? []) {
+    ops.push(
+      sqlDb.insert(licenseRecords).values({
+        licenseId: lic.licenseId,
+        codeHash: lic.codeHash,
+        assignedUid: lic.assignedUid ?? null,
+        payloadJson: JSON.stringify(lic),
+        updatedAt: now
+      }).onConflictDoUpdate({
+        target: licenseRecords.licenseId,
+        set: {
+          assignedUid: lic.assignedUid ?? null,
+          payloadJson: JSON.stringify(lic),
+          updatedAt: now
+        }
+      })
+    );
+  }
+  for (const pin of params.trialPins ?? []) {
+    const resolvedStatus = pin.status || (pin.revokedAtMs ? "REVOKED" : "ACTIVE");
+    ops.push(
+      sqlDb.insert(trialPinRecords).values({
+        trialId: pin.trialId,
+        status: resolvedStatus,
+        payloadJson: JSON.stringify(pin),
+        updatedAt: now
+      }).onConflictDoUpdate({
+        target: trialPinRecords.trialId,
+        set: {
+          status: resolvedStatus,
+          payloadJson: JSON.stringify(pin),
+          updatedAt: now
+        }
+      })
+    );
+  }
+  for (const entry of params.offlineLedger ?? []) {
+    ops.push(
+      sqlDb.insert(offlineLicenseLedger).values({
+        licenseKey: entry.licenseKey,
+        tier: entry.payload.tier,
+        signedActivationCode: entry.signedActivationCode,
+        payloadJson: JSON.stringify(entry),
+        createdAt: now
+      }).onConflictDoNothing({ target: offlineLicenseLedger.licenseKey })
+    );
+  }
+  for (const item of params.adaptiveItems ?? []) {
+    ops.push(
+      sqlDb.insert(adaptiveKnowledgeEntries).values({
+        itemId: item.id,
+        lifecycleStatus: item.lifecycleStatus,
+        evidenceType: item.evidenceType,
+        payloadJson: JSON.stringify(item),
+        updatedAt: now
+      }).onConflictDoUpdate({
+        target: adaptiveKnowledgeEntries.itemId,
+        set: {
+          lifecycleStatus: item.lifecycleStatus,
+          evidenceType: item.evidenceType,
+          payloadJson: JSON.stringify(item),
+          updatedAt: now
+        }
+      })
+    );
+  }
+  if (ops.length > 0) {
+    await Promise.all(ops);
+  }
+}
+async function loadGovernanceStoresFromSql() {
+  if (!isSqlConfigured()) return null;
+  const sqlDb = getSqlDb();
+  if (!sqlDb) return null;
+  const [licRows, pinRows, offRows, kbRows, secRows] = await Promise.all([
+    sqlDb.select().from(licenseRecords),
+    sqlDb.select().from(trialPinRecords),
+    sqlDb.select().from(offlineLicenseLedger),
+    sqlDb.select().from(adaptiveKnowledgeEntries),
+    sqlDb.select().from(adminSecurityState)
+  ]);
+  const secRow = secRows.find((r) => r.key === ADMIN_SECURITY_STATE_KEY);
+  return {
+    licenses: licRows.map((r) => JSON.parse(r.payloadJson)),
+    trialPins: pinRows.map((r) => JSON.parse(r.payloadJson)),
+    offlineLedger: offRows.map((r) => JSON.parse(r.payloadJson)),
+    adaptiveItems: kbRows.map((r) => JSON.parse(r.payloadJson)),
+    adminSecurity: secRow ? JSON.parse(secRow.payloadJson) : null
+  };
+}
 
 // src/server/vercelHandler.ts
 var config = {
@@ -34706,12 +34976,32 @@ function ensureServerlessSqlHydrated() {
   if (!sqlHydrationPromise) {
     registerScraperSqlSyncHook(syncScraperSnapshotToSql);
     registerGatewaySqlSyncHook(syncGatewaySnapshotToSql);
+    registerLicenseSqlSyncHook((licenses) => syncGovernanceStoresToSql({ licenses }));
+    registerTrialPinSqlSyncHook(
+      (payload) => syncGovernanceStoresToSql({
+        trialPins: payload.trials,
+        adminSecurity: payload.adminSecurity
+      })
+    );
+    registerOfflineLedgerSqlSyncHook(
+      (offlineLedger) => syncGovernanceStoresToSql({ offlineLedger })
+    );
+    registerAdaptiveKbSqlSyncHook(
+      (adaptiveItems) => syncGovernanceStoresToSql({ adaptiveItems })
+    );
     sqlHydrationPromise = Promise.all([
       loadScraperSnapshotFromSql(),
-      loadGatewaySnapshotFromSql()
-    ]).then(([scraperSnap, gatewaySnap]) => {
+      loadGatewaySnapshotFromSql(),
+      loadGovernanceStoresFromSql()
+    ]).then(([scraperSnap, gatewaySnap, govSnap]) => {
       if (scraperSnap) hydrateScraperStoreSnapshot(scraperSnap);
       if (gatewaySnap) hydrateGatewayStateFromSnapshot(gatewaySnap);
+      if (govSnap) {
+        hydrateLicenseStoreFromSql(govSnap.licenses);
+        hydrateTrialPinStoreFromSql(govSnap.trialPins, govSnap.adminSecurity);
+        hydrateOfflineLedgerFromSql(govSnap.offlineLedger);
+        hydrateAdaptiveKbFromSql(govSnap.adaptiveItems);
+      }
     }).catch((err) => {
       console.warn(
         "[Serverless Persistence] PostgreSQL hydration skipped:",
@@ -34720,6 +35010,17 @@ function ensureServerlessSqlHydrated() {
     });
   }
   return sqlHydrationPromise;
+}
+async function flushAllServerlessSqlSyncs() {
+  if (!isSqlConfigured()) return;
+  await Promise.allSettled([
+    flushPendingScraperSqlSync(),
+    flushPendingGatewaySqlSync(),
+    flushPendingLicenseSqlSync(),
+    flushPendingTrialPinSqlSync(),
+    flushPendingOfflineLedgerSqlSync(),
+    flushPendingAdaptiveKbSqlSync()
+  ]);
 }
 function restoreRewrittenApiUrl(req) {
   const rawUrl = req.url || "/";
@@ -34743,7 +35044,7 @@ async function handler(req, res) {
       res.off("finish", onDone);
       res.off("close", onDone);
       res.off("error", onErr);
-      resolve();
+      void flushAllServerlessSqlSyncs().finally(resolve);
     };
     const onErr = (err) => {
       res.off("finish", onDone);

@@ -112,6 +112,42 @@ interface DurableLicenseStorePayload {
 let customStoreFilePath: string | null = null;
 let cachedGeneratedHmacSecret: string | null = null;
 let isStoreLoaded = false;
+let licenseSqlSyncHook:
+  | ((licenses: LicenseRecord[]) => Promise<void> | void)
+  | null = null;
+let pendingLicenseSqlSync: Promise<void> = Promise.resolve();
+
+export function registerLicenseSqlSyncHook(
+  hook: ((licenses: LicenseRecord[]) => Promise<void> | void) | null
+): void {
+  licenseSqlSyncHook = hook;
+}
+
+export function flushPendingLicenseSqlSync(): Promise<void> {
+  return pendingLicenseSqlSync;
+}
+
+export function hydrateLicenseStoreFromSql(rawLicenses: unknown[]): void {
+  if (!Array.isArray(rawLicenses) || rawLicenses.length === 0) return;
+  for (const item of rawLicenses) {
+    const rec = item as Partial<LicenseRecord>;
+    if (rec && typeof rec.licenseId === 'string' && typeof rec.codeHash === 'string') {
+      const normalized: LicenseRecord = {
+        ...(rec as LicenseRecord),
+        devices: Array.isArray(rec.devices) ? rec.devices.map((d) => ({ ...d })) : [],
+        extensionHistory: Array.isArray(rec.extensionHistory)
+          ? rec.extensionHistory.map((e) => ({ ...e }))
+          : [],
+      };
+      licensesById.set(normalized.licenseId, normalized);
+      licenseIdByCodeHash.set(normalized.codeHash, normalized.licenseId);
+      if (normalized.assignedUid) {
+        activeLicenseIdByUid.set(normalized.assignedUid, normalized.licenseId);
+      }
+    }
+  }
+  isStoreLoaded = true;
+}
 
 function resolveDurableDataDir(): string {
   const envDir = (process.env.VECL_DATA_DIR || '').trim();
@@ -181,6 +217,13 @@ function getHmacSecret(): string {
 }
 
 function persistLicenseStoreToDisk(): void {
+  if (process.env.NODE_ENV !== 'test' && licenseSqlSyncHook) {
+    const snapshot = Array.from(licensesById.values());
+    const syncOp = Promise.resolve(licenseSqlSyncHook(snapshot)).catch((err) => {
+      console.warn('[LicenseService] PostgreSQL sync failed (non-fatal):', err);
+    });
+    pendingLicenseSqlSync = pendingLicenseSqlSync.then(() => syncOp, () => syncOp);
+  }
   try {
     const filePath = resolveLicenseStoreFilePath();
     fs.mkdirSync(path.dirname(filePath), { recursive: true });
@@ -531,10 +574,18 @@ export function checkRedeemRateLimit(key: string, nowMs = Date.now()): {
   retryAfterSec?: number;
 } {
   const windowStart = nowMs - REDEEM_WINDOW_MS;
+  if (redeemAttemptsByKey.size > 4000) {
+    for (const [k, ts] of redeemAttemptsByKey.entries()) {
+      const active = ts.filter((t) => t > windowStart);
+      if (active.length === 0) redeemAttemptsByKey.delete(k);
+      else redeemAttemptsByKey.set(k, active);
+    }
+  }
   const list = (redeemAttemptsByKey.get(key) || []).filter((t) => t > windowStart);
   if (list.length >= REDEEM_MAX_ATTEMPTS) {
     const oldest = list[0];
     const retryAfterSec = Math.max(1, Math.ceil((oldest + REDEEM_WINDOW_MS - nowMs) / 1000));
+    redeemAttemptsByKey.set(key, list);
     return { allowed: false, retryAfterSec };
   }
   list.push(nowMs);
@@ -846,14 +897,17 @@ export function requireActiveLicense(
     typeof req.headers['x-vecl-device-id'] === 'string'
       ? req.headers['x-vecl-device-id'].trim()
       : '';
-  const enforceHeader = req.headers['x-vecl-enforce-license'] === '1';
 
   const licenseId = activeLicenseIdByUid.get(user.uid);
+  const enforceTestOptIn =
+    process.env.NODE_ENV === 'test' && req.headers['x-vecl-enforce-license'] === '1';
   const strictEnforce =
     requireLicenseForAllUsers ||
-    enforceHeader ||
+    enforceTestOptIn ||
     process.env.VECL_ENFORCE_LICENSES === 'true' ||
-    process.env.VECL_STRICT_PRODUCTION_SECRETS === 'true';
+    process.env.VECL_STRICT_PRODUCTION_SECRETS === 'true' ||
+    ((process.env.NODE_ENV === 'production' || Boolean(process.env.VERCEL)) &&
+      process.env.VECL_DISABLE_LICENSE_ENFORCEMENT !== 'true');
   if (!licenseId) {
     if (strictEnforce) {
       res.status(403).json({

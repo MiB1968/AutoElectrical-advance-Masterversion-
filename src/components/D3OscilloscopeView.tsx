@@ -88,6 +88,10 @@ export const D3OscilloscopeView: React.FC<D3OscilloscopeViewProps> = ({
     startRatioX: number;
     startViewport: ScopeZoomViewport;
   } | null>(null);
+  const [containerSize, setContainerSize] = useState<{ width: number; height: number }>({
+    width: 600,
+    height: 260,
+  });
 
   const PLOT_MARGIN = { top: 15, right: 25, bottom: 25, left: 45 };
 
@@ -180,12 +184,24 @@ export const D3OscilloscopeView: React.FC<D3OscilloscopeViewProps> = ({
       const samples = [];
       const injV = nodeVoltages['ecu-pin-10'] ?? 12.6;
       const canPulse = isEcuAwake && isInjectorFiring && !hasInjectorFault && !ckpSignalLost;
+      const bucketDtMs = winSpanMs / Math.max(1, sampleCount - 1);
       for (let i = 0; i < sampleCount; i++) {
         const relMs = (i / (sampleCount - 1)) * winSpanMs;
         const tMs = winStartMs + relMs;
-        const tSec = simTimeSec + tMs / 1000;
-        const v = canPulse ? SignalGenerator.getInjectorWaveform(tSec, false, injV, rpm) : injV;
-        samples.push({ timeMs: tMs, ch1: v, ch2: canPulse && v <= 1.0 ? 5 : 0, diff: v });
+        let selectedV = injV;
+        if (canPulse) {
+          let maxDist = -1;
+          for (let sub = 0; sub < 8; sub++) {
+            const subMs = tMs + ((sub - 3.5) / 8) * bucketDtMs;
+            const candidateV = SignalGenerator.getInjectorWaveform(simTimeSec + subMs / 1000, false, injV, rpm);
+            const dist = Math.abs(candidateV - injV);
+            if (dist > maxDist) {
+              maxDist = dist;
+              selectedV = candidateV;
+            }
+          }
+        }
+        samples.push({ timeMs: tMs, ch1: selectedV, ch2: canPulse && selectedV <= 1.0 ? 5 : 0, diff: selectedV });
       }
       return {
         samples,
@@ -475,13 +491,28 @@ export const D3OscilloscopeView: React.FC<D3OscilloscopeViewProps> = ({
     setDragSelection(null);
   };
 
+  // Keep SVG plot dimensions synchronized cleanly across window & panel resizes
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+    const syncSize = () => {
+      const w = Math.max(100, container.clientWidth || 600);
+      const h = Math.max(100, container.clientHeight || 260);
+      setContainerSize((prev) => (prev.width === w && prev.height === h ? prev : { width: w, height: h }));
+    };
+    syncSize();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(syncSize);
+    observer.observe(container);
+    return () => observer.disconnect();
+  }, []);
+
   // Render D3 SVG plot
   useEffect(() => {
     if (!svgRef.current || !containerRef.current) return;
 
-    const container = containerRef.current;
-    const width = container.clientWidth || 600;
-    const height = container.clientHeight || 260;
+    const width = containerSize.width || 600;
+    const height = containerSize.height || 260;
     const margin = PLOT_MARGIN;
     const innerW = Math.max(10, width - margin.left - margin.right);
     const innerH = Math.max(10, height - margin.top - margin.bottom);
@@ -547,10 +578,11 @@ export const D3OscilloscopeView: React.FC<D3OscilloscopeViewProps> = ({
       .domain([visibleWindow.startMs, visibleWindow.endMs])
       .range([0, innerW]);
 
-    const baseYDomain: [number, number] = [
-      (waveformData.stats.vMin - 1) / voltDiv,
-      (waveformData.stats.vMax + 1) / voltDiv,
-    ];
+    const rawMin = waveformData.stats.vMin - 1;
+    const rawMax = waveformData.stats.vMax + 1;
+    const vMid = (rawMin + rawMax) / 2;
+    const halfSpan = Math.max(0.5, (rawMax - rawMin) / (2 * Math.max(0.1, voltDiv)));
+    const baseYDomain: [number, number] = [vMid - halfSpan, vMid + halfSpan];
     const zoomedYDomain = getVisibleVoltageDomain(baseYDomain, zoomViewport);
 
     const yScale = d3.scaleLinear().domain(zoomedYDomain).range([innerH, 0]);
@@ -647,7 +679,7 @@ export const D3OscilloscopeView: React.FC<D3OscilloscopeViewProps> = ({
       .attr('display', showCh2 ? null : 'none')
       .datum(data)
       .attr('d', showCh2 ? lineCh2 : '');
-  }, [waveformData, visibleWindow, voltDiv, zoomViewport, isPowerOn, signalMode]);
+  }, [waveformData, visibleWindow, voltDiv, zoomViewport, isPowerOn, signalMode, containerSize]);
 
   const formatFreq = (hz: number) => {
     if (hz <= 0) return '0.0 Hz';
@@ -780,7 +812,7 @@ export const D3OscilloscopeView: React.FC<D3OscilloscopeViewProps> = ({
           </span>
           {(signalMode === 'DUAL' || signalMode === 'CKP_CMP' || signalMode === 'CAN_BUS') && ch2Pin && (
             <span className="text-amber-300 font-bold bg-[#0c0f14]/90 px-2 py-0.5 rounded-[2px] border border-amber-500/45">
-              CH2: {signalMode === 'CKP_CMP' ? 'CMP Hall' : signalMode === 'CAN_BUS' ? 'CAN-L' : ch2Pin.label} ({ch2MnaVoltage.toFixed(2)}V)
+              CH2: {signalMode === 'CKP_CMP' ? 'CMP Hall' : signalMode === 'CAN_BUS' && ch2Pin.id === 'ecu-pin-14' ? 'CAN-L' : ch2Pin.label} ({ch2MnaVoltage.toFixed(2)}V)
             </span>
           )}
         </div>

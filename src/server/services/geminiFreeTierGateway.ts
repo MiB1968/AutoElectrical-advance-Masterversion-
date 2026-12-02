@@ -195,11 +195,16 @@ const GATEWAY_STATE_DIR = path.resolve(process.cwd(), 'data');
 const GATEWAY_STATE_FILE = path.join(GATEWAY_STATE_DIR, 'gemini_gateway_state.json');
 let gatewayPersistenceDisabled = false;
 let gatewaySqlSyncHook: ((snapshot: GatewayPersistenceSnapshot) => Promise<void> | void) | null = null;
+let pendingGatewaySqlSync: Promise<void> = Promise.resolve();
 
 export function registerGatewaySqlSyncHook(
   hook: ((snapshot: GatewayPersistenceSnapshot) => Promise<void> | void) | null
 ): void {
   gatewaySqlSyncHook = hook;
+}
+
+export function flushPendingGatewaySqlSync(): Promise<void> {
+  return pendingGatewaySqlSync;
 }
 
 export function exportGatewayStateSnapshot(): GatewayPersistenceSnapshot {
@@ -286,9 +291,10 @@ export function hydrateGatewayStateFromSnapshot(snapshot: Partial<GatewayPersist
 function persistGatewayState(): void {
   const snapshot = exportGatewayStateSnapshot();
   if (gatewaySqlSyncHook) {
-    Promise.resolve(gatewaySqlSyncHook(snapshot)).catch(() => {
+    const syncOp = Promise.resolve(gatewaySqlSyncHook(snapshot)).catch(() => {
       // Non-fatal: JSON fallback handles durability if SQL is unavailable
     });
+    pendingGatewaySqlSync = pendingGatewaySqlSync.then(() => syncOp, () => syncOp);
   }
   if (gatewayPersistenceDisabled || process.env.NODE_ENV === 'test' || process.env.VERCEL) {
     return;

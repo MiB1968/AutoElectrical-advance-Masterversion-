@@ -69,12 +69,27 @@ const jsonArchiveMemoryCache = new Map<string, ScraperJsonArchiveDocument>();
 
 let storeState: ScraperStoreSnapshot | null = null;
 let persistenceDisabled = false;
-let scraperSqlSyncHook: ((snapshot: ScraperStoreSnapshot) => Promise<void> | void) | null = null;
+let scraperSqlSyncHook:
+  | ((
+      snapshot: ScraperStoreSnapshot,
+      archiveDocs?: ReadonlyMap<string, ScraperJsonArchiveDocument>
+    ) => Promise<void> | void)
+  | null = null;
+let pendingScraperSqlSync: Promise<void> = Promise.resolve();
 
 export function registerScraperSqlSyncHook(
-  hook: ((snapshot: ScraperStoreSnapshot) => Promise<void> | void) | null
+  hook:
+    | ((
+        snapshot: ScraperStoreSnapshot,
+        archiveDocs?: ReadonlyMap<string, ScraperJsonArchiveDocument>
+      ) => Promise<void> | void)
+    | null
 ): void {
   scraperSqlSyncHook = hook;
+}
+
+export function flushPendingScraperSqlSync(): Promise<void> {
+  return pendingScraperSqlSync;
 }
 
 function buildSeedState(): ScraperStoreSnapshot {
@@ -109,12 +124,13 @@ function buildSeedState(): ScraperStoreSnapshot {
 
 function persistStore(state: ScraperStoreSnapshot): void {
   if (process.env.NODE_ENV !== 'test' && scraperSqlSyncHook) {
-    Promise.resolve(scraperSqlSyncHook(state)).catch((err) => {
+    const runSync = Promise.resolve(scraperSqlSyncHook(state, jsonArchiveMemoryCache)).catch((err) => {
       console.warn(
         '[ScraperStore] PostgreSQL sync failed (non-fatal):',
         err instanceof Error ? err.message : err
       );
     });
+    pendingScraperSqlSync = pendingScraperSqlSync.then(() => runSync, () => runSync);
   }
   if (persistenceDisabled || process.env.NODE_ENV === 'test' || process.env.VERCEL) {
     return;
@@ -228,8 +244,21 @@ export function exportScraperStoreSnapshot(): ScraperStoreSnapshot {
   return getStore();
 }
 
-export function hydrateScraperStoreSnapshot(snapshot: Partial<ScraperStoreSnapshot> | null): void {
+export function hydrateScraperStoreSnapshot(
+  snapshot:
+    | (Partial<ScraperStoreSnapshot> & {
+        archive_documents?: Record<string, ScraperJsonArchiveDocument>;
+      })
+    | null
+): void {
   if (!snapshot) return;
+  if (snapshot.archive_documents && typeof snapshot.archive_documents === 'object') {
+    for (const [id, doc] of Object.entries(snapshot.archive_documents)) {
+      if (doc && typeof id === 'string') {
+        jsonArchiveMemoryCache.set(id, doc);
+      }
+    }
+  }
   const fallback = buildSeedState();
   const records =
     Array.isArray(snapshot.records) && snapshot.records.length > 0
@@ -889,7 +918,11 @@ export function saveJsonArchive(
   } else {
     s.json_archives.unshift(storedEntry);
     if (s.json_archives.length > 100) {
+      const evicted = s.json_archives.slice(100);
       s.json_archives = s.json_archives.slice(0, 100);
+      for (const old of evicted) {
+        jsonArchiveMemoryCache.delete(old.archive_id);
+      }
     }
   }
   persistStore(s);

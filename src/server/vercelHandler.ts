@@ -8,18 +8,42 @@ import { createAutoelectricApiApp } from './createApiApp';
 import { isSqlConfigured } from '../db/index';
 import {
   loadGatewaySnapshotFromSql,
+  loadGovernanceStoresFromSql,
   loadScraperSnapshotFromSql,
   syncGatewaySnapshotToSql,
+  syncGovernanceStoresToSql,
   syncScraperSnapshotToSql,
 } from '../db/scraperAndGatewayRepo';
 import {
+  flushPendingScraperSqlSync,
   hydrateScraperStoreSnapshot,
   registerScraperSqlSyncHook,
 } from './scraperPlugin/scraperStore';
 import {
+  flushPendingGatewaySqlSync,
   hydrateGatewayStateFromSnapshot,
   registerGatewaySqlSyncHook,
 } from './services/geminiFreeTierGateway';
+import {
+  flushPendingLicenseSqlSync,
+  hydrateLicenseStoreFromSql,
+  registerLicenseSqlSyncHook,
+} from './services/licenseService';
+import {
+  flushPendingTrialPinSqlSync,
+  hydrateTrialPinStoreFromSql,
+  registerTrialPinSqlSyncHook,
+} from './services/trialPinService';
+import {
+  flushPendingOfflineLedgerSqlSync,
+  hydrateOfflineLedgerFromSql,
+  registerOfflineLedgerSqlSyncHook,
+} from './services/offlineLicenseCrypto';
+import {
+  flushPendingAdaptiveKbSqlSync,
+  hydrateAdaptiveKbFromSql,
+  registerAdaptiveKbSqlSyncHook,
+} from '../services/ai/adaptiveKnowledgeEngine';
 
 /**
  * Disable Vercel's default bodyParser so Express's route-scoped JSON parsers
@@ -41,13 +65,34 @@ function ensureServerlessSqlHydrated(): Promise<void> {
   if (!sqlHydrationPromise) {
     registerScraperSqlSyncHook(syncScraperSnapshotToSql);
     registerGatewaySqlSyncHook(syncGatewaySnapshotToSql);
+    registerLicenseSqlSyncHook((licenses) => syncGovernanceStoresToSql({ licenses }));
+    registerTrialPinSqlSyncHook((payload) =>
+      syncGovernanceStoresToSql({
+        trialPins: payload.trials,
+        adminSecurity: payload.adminSecurity,
+      })
+    );
+    registerOfflineLedgerSqlSyncHook((offlineLedger) =>
+      syncGovernanceStoresToSql({ offlineLedger })
+    );
+    registerAdaptiveKbSqlSyncHook((adaptiveItems) =>
+      syncGovernanceStoresToSql({ adaptiveItems })
+    );
+
     sqlHydrationPromise = Promise.all([
       loadScraperSnapshotFromSql(),
       loadGatewaySnapshotFromSql(),
+      loadGovernanceStoresFromSql(),
     ])
-      .then(([scraperSnap, gatewaySnap]) => {
+      .then(([scraperSnap, gatewaySnap, govSnap]) => {
         if (scraperSnap) hydrateScraperStoreSnapshot(scraperSnap);
         if (gatewaySnap) hydrateGatewayStateFromSnapshot(gatewaySnap);
+        if (govSnap) {
+          hydrateLicenseStoreFromSql(govSnap.licenses);
+          hydrateTrialPinStoreFromSql(govSnap.trialPins, govSnap.adminSecurity);
+          hydrateOfflineLedgerFromSql(govSnap.offlineLedger);
+          hydrateAdaptiveKbFromSql(govSnap.adaptiveItems);
+        }
       })
       .catch((err) => {
         console.warn(
@@ -57,6 +102,18 @@ function ensureServerlessSqlHydrated(): Promise<void> {
       });
   }
   return sqlHydrationPromise;
+}
+
+async function flushAllServerlessSqlSyncs(): Promise<void> {
+  if (!isSqlConfigured()) return;
+  await Promise.allSettled([
+    flushPendingScraperSqlSync(),
+    flushPendingGatewaySqlSync(),
+    flushPendingLicenseSqlSync(),
+    flushPendingTrialPinSqlSync(),
+    flushPendingOfflineLedgerSqlSync(),
+    flushPendingAdaptiveKbSqlSync(),
+  ]);
 }
 
 /**
@@ -87,7 +144,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
       res.off('finish', onDone);
       res.off('close', onDone);
       res.off('error', onErr);
-      resolve();
+      void flushAllServerlessSqlSyncs().finally(resolve);
     };
     const onErr = (err: Error) => {
       res.off('finish', onDone);

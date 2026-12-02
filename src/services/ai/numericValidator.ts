@@ -108,8 +108,7 @@ export function validateResponseNumbersAgainstEvidence(params: {
   const verifiedClaims: ExtractedNumericClaim[] = [];
   const unverifiedClaims: ExtractedNumericClaim[] = [];
   const seenUnverifiedRaw = new Set<string>();
-
-  let sanitizedText = params.candidateText;
+  const unverifiedSpans: Array<{ start: number; end: number; rawMatch: string }> = [];
 
   for (const spec of NUMERIC_PATTERNS) {
     const matches = Array.from(params.candidateText.matchAll(spec.regex));
@@ -128,20 +127,37 @@ export function validateResponseNumbersAgainstEvidence(params: {
       } else {
         unverifiedClaims.push(claim);
         seenUnverifiedRaw.add(rawMatch);
+        if (typeof m.index === 'number') {
+          unverifiedSpans.push({
+            start: m.index,
+            end: m.index + rawMatch.length,
+            rawMatch,
+          });
+        }
       }
     }
   }
 
-  if (unverifiedClaims.length > 0) {
-    // Replace longest raw strings first so partial overlaps don't corrupt annotations
-    const sortedRaws = Array.from(seenUnverifiedRaw).sort((a, b) => b.length - a.length);
-    for (const raw of sortedRaws) {
-      const escaped = raw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  // Single-pass non-overlapping span replacement sorted right-to-left (prevents substring corruption/double-tagging)
+  let sanitizedText = params.candidateText;
+  if (unverifiedSpans.length > 0) {
+    unverifiedSpans.sort((a, b) => b.start - a.start || b.end - a.end);
+    const mergedSpans: typeof unverifiedSpans = [];
+    for (const span of unverifiedSpans) {
+      const prev = mergedSpans[mergedSpans.length - 1];
+      if (!prev || span.end <= prev.start) {
+        mergedSpans.push(span);
+      } else if (span.start <= prev.start && span.end >= prev.end) {
+        mergedSpans[mergedSpans.length - 1] = span;
+      }
+    }
+    for (const span of mergedSpans) {
       const replacement =
         mode === 'STRIP'
           ? '[REMOVED: UNVERIFIED SPEC NOT IN DATABASE]'
-          : `${raw} [UNVERIFIED — NOT IN RETRIEVED EVIDENCE]`;
-      sanitizedText = sanitizedText.replace(new RegExp(escaped, 'g'), replacement);
+          : `${span.rawMatch} [UNVERIFIED — NOT IN RETRIEVED EVIDENCE]`;
+      sanitizedText =
+        sanitizedText.slice(0, span.start) + replacement + sanitizedText.slice(span.end);
     }
   }
 

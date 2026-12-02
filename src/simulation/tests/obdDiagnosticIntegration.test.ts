@@ -564,12 +564,12 @@ async function main() {
     );
 
     assert.ok(
-      apiAppSrc.includes('serial=(self), bluetooth=(self)'),
-      'createApiApp.ts must allow first-party Web Serial and Web Bluetooth'
+      apiAppSrc.includes('usb=(self), serial=(self), bluetooth=(self)'),
+      'createApiApp.ts must allow first-party WebUSB, Web Serial, and Web Bluetooth'
     );
     assert.ok(
-      vercelJsonSrc.includes('serial=(self), bluetooth=(self)'),
-      'vercel.json must allow first-party Web Serial and Web Bluetooth'
+      vercelJsonSrc.includes('usb=(self), serial=(self), bluetooth=(self)'),
+      'vercel.json must allow first-party WebUSB, Web Serial, and Web Bluetooth'
     );
     assert.ok(
       drawerSrc.includes('w-[316px] sm:w-[338px]'),

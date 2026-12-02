@@ -841,19 +841,35 @@ export class ObdDiagnosticController {
   }
 
   /**
-   * Safety-gated ISO-14229 active control executor (`0x14`, `0x2F`, `0x31`).
+   * Transitions the ECU into ISO-14229 Extended Diagnostic Session (`10 03`) under KOEO stationary interlock.
+   */
+  public async enterExtendedUdsSession(params: {
+    executionSource: 'DIRECT_UI_CONFIRMATION' | 'VOICE_COMMAND' | 'AI_ASSISTANT' | 'BACKGROUND_TASK';
+    explicitConfirmation: boolean;
+  }): Promise<Elm327CommandResult> {
+    return this.executeSafeUdsControl({
+      serviceIdHex: '10',
+      payloadHex: '03',
+      executionSource: params.executionSource,
+      explicitConfirmation: params.explicitConfirmation,
+    });
+  }
+
+  /**
+   * Safety-gated ISO-14229 active control executor (`0x10` extended session, `0x14`, `0x2F`, `0x31`).
    * Enforces KOEO stationary vehicle checks and direct UI confirmation before transmission.
    */
   public async executeSafeUdsControl(params: {
-    serviceIdHex: '14' | '2F' | '31';
+    serviceIdHex: '10' | '14' | '2F' | '31';
     payloadHex: string;
     executionSource: 'DIRECT_UI_CONFIRMATION' | 'VOICE_COMMAND' | 'AI_ASSISTANT' | 'BACKGROUND_TASK';
     explicitConfirmation: boolean;
   }): Promise<Elm327CommandResult> {
     const speedMetric = this.liveMetrics['010D'];
     const rpmMetric = this.liveMetrics['010C'];
+    const gateService = params.serviceIdHex === '10' ? '31' : params.serviceIdHex;
     const safety = evaluateUdsActiveControlSafety({
-      serviceIdHex: params.serviceIdHex,
+      serviceIdHex: gateService,
       executionSource: params.executionSource,
       explicitConfirmation: params.explicitConfirmation,
       ignitionOn: (this.supplyVoltageV ?? 0) >= 10.5 || this.stateMachine.getState() === 'LIVE_DIAGNOSTICS',

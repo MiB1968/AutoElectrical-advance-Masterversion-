@@ -7,6 +7,7 @@ import { notInArray } from 'drizzle-orm';
 import { getSqlDb, isSqlConfigured } from './index';
 import {
   adaptiveKnowledgeEntries,
+  adminSecurityState,
   geminiGatewayAuditLogs,
   geminiGatewayState,
   licenseRecords,
@@ -22,12 +23,17 @@ import {
   trialPinRecords,
 } from './schema';
 import type { ScraperStoreSnapshot } from '../server/scraperPlugin/scraperStore';
+import type { ScraperJsonArchiveDocument } from '../types/scraperPlugin';
 import type { GatewayPersistenceSnapshot } from '../server/services/geminiFreeTierGateway';
 
 const SCRAPER_RUNTIME_KEY = 'singleton_v2';
 const GATEWAY_STATE_KEY = 'singleton_v1';
+const ADMIN_SECURITY_STATE_KEY = 'singleton_v1';
 
-export async function syncScraperSnapshotToSql(snapshot: ScraperStoreSnapshot): Promise<void> {
+export async function syncScraperSnapshotToSql(
+  snapshot: ScraperStoreSnapshot,
+  archiveDocs?: ReadonlyMap<string, ScraperJsonArchiveDocument>
+): Promise<void> {
   if (!isSqlConfigured()) return;
   const sqlDb = getSqlDb();
   if (!sqlDb) return;
@@ -61,6 +67,8 @@ export async function syncScraperSnapshotToSql(snapshot: ScraperStoreSnapshot): 
     });
 
   const recordIds = snapshot.records.map((r) => r.record_id);
+  const runIds = snapshot.auto_search_runs.slice(0, 50).map((r) => r.run_id);
+  const archiveIds = snapshot.json_archives.slice(0, 100).map((a) => a.archive_id);
   const regDomains = snapshot.oem_registry.map((r) => r.domain);
   const quarantineIds = snapshot.quarantine.map((q) => q.quarantine_id);
   const conflictIds = snapshot.conflicts.map((c) => c.conflict_id);
@@ -117,24 +125,34 @@ export async function syncScraperSnapshotToSql(snapshot: ScraperStoreSnapshot): 
         })
     ),
 
-    ...snapshot.json_archives.slice(0, 100).map((arch) =>
-      sqlDb
+    runIds.length > 0
+      ? sqlDb.delete(scraperHistoryRuns).where(notInArray(scraperHistoryRuns.runId, runIds))
+      : sqlDb.delete(scraperHistoryRuns),
+
+    ...snapshot.json_archives.slice(0, 100).map((arch) => {
+      const doc = archiveDocs?.get(arch.archive_id);
+      const serializedDoc = doc ? JSON.stringify(doc) : null;
+      return sqlDb
         .insert(scraperJsonArchives)
         .values({
           archiveId: arch.archive_id,
           runId: arch.run_id,
           filename: arch.filename,
           entryJson: JSON.stringify(arch),
-          documentJson: null,
+          documentJson: serializedDoc,
           createdAt: arch.created_at ? new Date(arch.created_at) : now,
         })
         .onConflictDoUpdate({
           target: scraperJsonArchives.archiveId,
           set: {
             entryJson: JSON.stringify(arch),
+            ...(serializedDoc !== null ? { documentJson: serializedDoc } : {}),
           },
-        })
-    ),
+        });
+    }),
+    archiveIds.length > 0
+      ? sqlDb.delete(scraperJsonArchives).where(notInArray(scraperJsonArchives.archiveId, archiveIds))
+      : sqlDb.delete(scraperJsonArchives),
 
     ...snapshot.oem_registry.map((reg) =>
       sqlDb
@@ -227,7 +245,11 @@ export async function syncScraperSnapshotToSql(snapshot: ScraperStoreSnapshot): 
   ]);
 }
 
-export async function loadScraperSnapshotFromSql(): Promise<Partial<ScraperStoreSnapshot> | null> {
+export async function loadScraperSnapshotFromSql(): Promise<
+  (Partial<ScraperStoreSnapshot> & {
+    archive_documents?: Record<string, ScraperJsonArchiveDocument>;
+  }) | null
+> {
   if (!isSqlConfigured()) return null;
   const sqlDb = getSqlDb();
   if (!sqlDb) return null;
@@ -250,6 +272,16 @@ export async function loadScraperSnapshotFromSql(): Promise<Partial<ScraperStore
 
   const runtime = runtimeRows.find((r) => r.key === SCRAPER_RUNTIME_KEY);
   const parsedRuntime = runtime ? (JSON.parse(runtime.stateJson) as Partial<ScraperStoreSnapshot>) : {};
+  const archiveDocs: Record<string, ScraperJsonArchiveDocument> = {};
+  for (const row of archRows) {
+    if (row.documentJson) {
+      try {
+        archiveDocs[row.archiveId] = JSON.parse(row.documentJson) as ScraperJsonArchiveDocument;
+      } catch {
+        // Ignore malformed archive document
+      }
+    }
+  }
 
   return {
     version: parsedRuntime.version ?? 2,
@@ -260,6 +292,7 @@ export async function loadScraperSnapshotFromSql(): Promise<Partial<ScraperStore
     records: recRows.map((row) => JSON.parse(row.payloadJson)),
     auto_search_runs: runRows.map((row) => JSON.parse(row.payloadJson)),
     json_archives: archRows.map((row) => JSON.parse(row.entryJson)),
+    archive_documents: archiveDocs,
     oem_registry: regRows.map((row) => JSON.parse(row.entryJson)),
     quarantine: qRows.map((row) => JSON.parse(row.payloadJson)),
     conflicts: cRows.map((row) => JSON.parse(row.payloadJson)),
@@ -322,7 +355,7 @@ export async function loadGatewaySnapshotFromSql(): Promise<Partial<GatewayPersi
  */
 export async function syncGovernanceStoresToSql(params: {
   licenses?: Array<{ licenseId: string; codeHash: string; assignedUid?: string | null }>;
-  trialPins?: Array<{ trialId: string; status: string }>;
+  trialPins?: Array<{ trialId: string; status?: string; revokedAtMs?: number | null }>;
   offlineLedger?: Array<{
     licenseKey: string;
     signedActivationCode: string;
@@ -333,6 +366,7 @@ export async function syncGovernanceStoresToSql(params: {
     lifecycleStatus: string;
     evidenceType: string;
   }>;
+  adminSecurity?: Record<string, unknown>;
 }): Promise<void> {
   if (!isSqlConfigured()) return;
   const sqlDb = getSqlDb();
@@ -340,6 +374,25 @@ export async function syncGovernanceStoresToSql(params: {
 
   const now = new Date();
   const ops: Array<Promise<unknown>> = [];
+
+  if (params.adminSecurity) {
+    ops.push(
+      sqlDb
+        .insert(adminSecurityState)
+        .values({
+          key: ADMIN_SECURITY_STATE_KEY,
+          payloadJson: JSON.stringify(params.adminSecurity),
+          updatedAt: now,
+        })
+        .onConflictDoUpdate({
+          target: adminSecurityState.key,
+          set: {
+            payloadJson: JSON.stringify(params.adminSecurity),
+            updatedAt: now,
+          },
+        })
+    );
+  }
 
   for (const lic of params.licenses ?? []) {
     ops.push(
@@ -364,19 +417,20 @@ export async function syncGovernanceStoresToSql(params: {
   }
 
   for (const pin of params.trialPins ?? []) {
+    const resolvedStatus = pin.status || (pin.revokedAtMs ? 'REVOKED' : 'ACTIVE');
     ops.push(
       sqlDb
         .insert(trialPinRecords)
         .values({
           trialId: pin.trialId,
-          status: pin.status,
+          status: resolvedStatus,
           payloadJson: JSON.stringify(pin),
           updatedAt: now,
         })
         .onConflictDoUpdate({
           target: trialPinRecords.trialId,
           set: {
-            status: pin.status,
+            status: resolvedStatus,
             payloadJson: JSON.stringify(pin),
             updatedAt: now,
           },
@@ -432,22 +486,26 @@ export async function loadGovernanceStoresFromSql(): Promise<{
   trialPins: unknown[];
   offlineLedger: unknown[];
   adaptiveItems: unknown[];
+  adminSecurity: Record<string, unknown> | null;
 } | null> {
   if (!isSqlConfigured()) return null;
   const sqlDb = getSqlDb();
   if (!sqlDb) return null;
 
-  const [licRows, pinRows, offRows, kbRows] = await Promise.all([
+  const [licRows, pinRows, offRows, kbRows, secRows] = await Promise.all([
     sqlDb.select().from(licenseRecords),
     sqlDb.select().from(trialPinRecords),
     sqlDb.select().from(offlineLicenseLedger),
     sqlDb.select().from(adaptiveKnowledgeEntries),
+    sqlDb.select().from(adminSecurityState),
   ]);
 
+  const secRow = secRows.find((r) => r.key === ADMIN_SECURITY_STATE_KEY);
   return {
     licenses: licRows.map((r) => JSON.parse(r.payloadJson)),
     trialPins: pinRows.map((r) => JSON.parse(r.payloadJson)),
     offlineLedger: offRows.map((r) => JSON.parse(r.payloadJson)),
     adaptiveItems: kbRows.map((r) => JSON.parse(r.payloadJson)),
+    adminSecurity: secRow ? (JSON.parse(secRow.payloadJson) as Record<string, unknown>) : null,
   };
 }

@@ -158,3 +158,9 @@ export const adaptiveKnowledgeEntries = pgTable('adaptive_knowledge_entries', {
   payloadJson: text('payload_json').notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
 });
+
+export const adminSecurityState = pgTable('admin_security_state', {
+  key: text('key').primaryKey(),
+  payloadJson: text('payload_json').notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+});
