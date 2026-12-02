@@ -20,7 +20,13 @@ import {
   MultimeterState,
   PowerSupplyState,
 } from './types/ecu';
-import { LabTopNav, LabTab, MobileBenchPane, RackFilter } from './components/LabTopNav';
+import {
+  LabTopNav,
+  LabTab,
+  MobileBenchPane,
+  RackFilter,
+  type WorkspaceFocusMode,
+} from './components/LabTopNav';
 const LabWorkspaceLayout = lazyWithRetry(() =>
   import('./components/LabWorkspaceLayout').then((m) => ({
     default: m.LabWorkspaceLayout,
@@ -624,8 +630,51 @@ function AuthorizedBenchLabWorkspace({
     setShowSearchModal(true);
   }, []);
 
+  const academyPermissions = useMemo(
+    () =>
+      resolveAcademyPermissionsClientFallback({
+        isMasterAdminOrOwner,
+        isAdminUnlocked,
+        isSignedInWithGoogle: Boolean(user?.emailVerified || user?.uid),
+        accessMode,
+        trialDurationHours: trialRecord?.durationHours ?? null,
+      }),
+    [accessMode, isAdminUnlocked, isMasterAdminOrOwner, trialRecord?.durationHours, user?.emailVerified, user?.uid]
+  );
+
   // Navigation & Layout State
   const [activeTab, setActiveTab] = useState<LabTab>('BENCH_LAB');
+  const [workspaceFocusMode, setWorkspaceFocusMode] = useState<WorkspaceFocusMode>(() => {
+    try {
+      const saved = window.localStorage.getItem('ramti_workspace_focus_mode_v1');
+      if (saved === 'WORKSHOP' || saved === 'ENGINEERING' || saved === 'ACADEMY') return saved;
+    } catch {
+      // Ignore storage errors
+    }
+    return 'WORKSHOP';
+  });
+  const handleChangeWorkspaceFocusMode = useCallback((mode: WorkspaceFocusMode) => {
+    setWorkspaceFocusMode(mode);
+    try {
+      window.localStorage.setItem('ramti_workspace_focus_mode_v1', mode);
+    } catch {
+      // Ignore storage errors
+    }
+  }, []);
+  const handleSelectTab = useCallback(
+    (tab: LabTab) => {
+      if (tab === 'REPAIR_GUIDE' && !academyPermissions.canAccessProtectedRepairGuides) {
+        openAccessModal({
+          tab: 'TRIAL_PIN',
+          notice:
+            'Protected OEM Repair Manuals require Certified Technician (5h+ Trial Pass), Instructor, or Master Admin credentials.',
+        });
+        return;
+      }
+      setActiveTab(tab);
+    },
+    [academyPermissions.canAccessProtectedRepairGuides, openAccessModal]
+  );
   const [knowledgeSection, setKnowledgeSection] = useState<'DIRECTORY' | 'SCRAPER_PLUGINS'>('DIRECTORY');
   const [knowledgeSectionNonce, setKnowledgeSectionNonce] = useState(0);
   const handleOpenScraperPlugins = useCallback(() => {
@@ -1801,7 +1850,7 @@ function AuthorizedBenchLabWorkspace({
   );
 
   return (
-    <div className="relative isolate flex flex-col h-[100dvh] hud-shell text-slate-100 font-body select-none overflow-hidden">
+    <div className="relative isolate flex flex-col h-[100dvh] hud-shell text-slate-100 font-body overflow-hidden">
       {/* Solid Non-Glowing Obsidian & Midnight Navy Textured Engineering Surface */}
       <div
         aria-hidden="true"
@@ -1812,7 +1861,7 @@ function AuthorizedBenchLabWorkspace({
 
       <LabTopNav
         activeTab={activeTab}
-        onSelectTab={setActiveTab}
+        onSelectTab={handleSelectTab}
         simulationSpeed={simulationSpeed}
         onChangeSimulationSpeed={setSimulationSpeed}
         circuitSolution={circuitSolution}
@@ -1857,6 +1906,9 @@ function AuthorizedBenchLabWorkspace({
         isAdminUnlocked={isAdminUnlocked}
         onOpenHelpDrawer={() => setShowHelpDrawer(true)}
         onOpenScraperPlugins={handleOpenScraperPlugins}
+        canAccessRepairGuides={academyPermissions.canAccessProtectedRepairGuides}
+        workspaceFocusMode={workspaceFocusMode}
+        onChangeWorkspaceFocusMode={handleChangeWorkspaceFocusMode}
       />
 
       <BenchLaboratoryStatusBar
@@ -1876,18 +1928,10 @@ function AuthorizedBenchLabWorkspace({
           }).allowed
         }
         activeModuleId={activeAcademyModuleId}
-        roleLabel={
-          resolveAcademyPermissionsClientFallback({
-            isMasterAdminOrOwner,
-            isAdminUnlocked,
-            isSignedInWithGoogle: Boolean(user?.emailVerified || user?.uid),
-            accessMode,
-            trialDurationHours: trialRecord?.durationHours ?? null,
-          }).roleLabel
-        }
+        roleLabel={academyPermissions.roleLabel}
         savedHistoryCount={savedSessions.length + savedLogs.length}
         activeTab={activeTab}
-        onNavigateTab={setActiveTab}
+        onNavigateTab={handleSelectTab}
         onOpenAcademy={() => setShowAcademyCurriculum(true)}
         onOpenHistoryModal={() => setShowCloudModal(true)}
         onOpenAiAssistant={() => {

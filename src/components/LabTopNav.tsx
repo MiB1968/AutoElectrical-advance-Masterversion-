@@ -29,6 +29,7 @@ import type { PwaStateAndActions } from '../hooks/usePWA';
 import type { BilingualLang } from '../types/aiAssistant';
 import type { WorkspaceTab } from './workspace/workspaceTypes';
 import { APP_RAMTI_CREST_SRC, RAMTI_SUBTITLE_INLINE } from '../constants/branding';
+import { getUiStrings } from '../constants/i18nStrings';
 import { CredentialsModal } from './CredentialsModal';
 import { NavigationDrawer, type DrawerNavTabItem } from './NavigationDrawer';
 import { RamtiVectorEmblem } from './icons/RamtiBrandAssets';
@@ -56,6 +57,8 @@ export type LabTab =
 export type RackFilter = 'ALL' | 'DMM_POWER' | 'FAULT_MATRIX';
 
 export type MobileBenchPane = 'INSTRUMENTS' | 'CANVAS' | 'GUIDE';
+
+export type WorkspaceFocusMode = 'WORKSHOP' | 'ENGINEERING' | 'ACADEMY';
 
 export interface LabTopNavProps {
   activeTab: LabTab;
@@ -92,6 +95,9 @@ export interface LabTopNavProps {
   isAdminUnlocked?: boolean;
   onOpenHelpDrawer?: () => void;
   onOpenScraperPlugins?: () => void;
+  canAccessRepairGuides?: boolean;
+  workspaceFocusMode?: WorkspaceFocusMode;
+  onChangeWorkspaceFocusMode?: (mode: WorkspaceFocusMode) => void;
 }
 
 interface NavigationItem extends DrawerNavTabItem {
@@ -170,7 +176,11 @@ export const LabTopNav: React.FC<LabTopNavProps> = ({
   onOpenAdminBillingModal,
   isAdminUnlocked,
   onOpenHelpDrawer,
+  canAccessRepairGuides = true,
+  workspaceFocusMode = 'WORKSHOP',
+  onChangeWorkspaceFocusMode,
 }) => {
+  const uiStrings = getUiStrings(bilingualLang === 'TL' ? 'TL' : 'EN');
   const navigationRef = useRef<HTMLElement>(null);
   const activeButtonRef = useRef<HTMLButtonElement>(null);
   const drawerTriggerRef = useRef<HTMLButtonElement>(null);
@@ -412,7 +422,13 @@ export const LabTopNav: React.FC<LabTopNavProps> = ({
 
           {/* Full Desktop Live MNA Bus & Sync Status (Read-Only Telemetry) */}
           <div className="hidden lg:flex h-9 items-center rounded-lg border border-[#1C2E54] bg-[#080F20]/95 divide-x divide-[#1C2E54] font-mono text-[11px] tabular-nums">
-            <div className="flex items-center gap-2 px-3">
+            <div
+              title={uiStrings.simulatedBadgeTooltip}
+              className="flex items-center gap-2 px-3"
+            >
+              <span className="font-mono text-[9px] font-bold uppercase tracking-[0.12em] text-[#7CB3FF] border border-[#155EEF]/40 rounded px-1 bg-[#155EEF]/15">
+                {uiStrings.simulatedBadgeLabel}
+              </span>
               <span
                 aria-hidden="true"
                 className={`h-2 w-2 rounded-full shrink-0 ${
@@ -495,6 +511,42 @@ export const LabTopNav: React.FC<LabTopNavProps> = ({
             </div>
           </div>
 
+          {onChangeWorkspaceFocusMode && (
+            <div
+              role="group"
+              aria-label="Workspace focus mode"
+              className="hidden xl:flex h-9 items-center rounded-lg border border-[#1C2E54] bg-[#080F20]/95 p-0.5 text-[10px] font-semibold"
+            >
+              {(
+                [
+                  { id: 'WORKSHOP', label: 'Workshop' },
+                  { id: 'ENGINEERING', label: 'Engineering' },
+                  { id: 'ACADEMY', label: 'Academy' },
+                ] as const
+              ).map((modeOption) => {
+                const selected = workspaceFocusMode === modeOption.id;
+                return (
+                  <button
+                    key={modeOption.id}
+                    type="button"
+                    onClick={() => {
+                      playCockpitTabDetent();
+                      onChangeWorkspaceFocusMode(modeOption.id);
+                    }}
+                    aria-pressed={selected}
+                    className={`rounded-md px-2 py-1 transition cursor-pointer ${
+                      selected
+                        ? 'bg-[#155EEF]/30 text-white border border-[#155EEF]/60'
+                        : 'text-[#8EA2BD] hover:text-white border border-transparent'
+                    } ${FOCUS_STYLES}`}
+                  >
+                    {modeOption.label}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
           <button
             type="button"
             onClick={() => openAccessModal()}
@@ -526,12 +578,18 @@ export const LabTopNav: React.FC<LabTopNavProps> = ({
           {NAV_TABS.map((tab) => {
             const isActive = activeTab === tab.id;
             const Icon = tab.icon;
+            const isLocked = tab.id === 'REPAIR_GUIDE' && !canAccessRepairGuides;
 
             return (
               <button
                 key={tab.id}
                 ref={isActive ? activeButtonRef : undefined}
                 type="button"
+                title={
+                  isLocked
+                    ? 'Protected Repair Manuals require Technician, Instructor, or Admin access'
+                    : undefined
+                }
                 onClick={() => {
                   if (!isActive) playCockpitTabDetent();
                   onSelectTab(tab.id);
@@ -543,6 +601,7 @@ export const LabTopNav: React.FC<LabTopNavProps> = ({
                   'transition-all motion-reduce:transition-none active:scale-[0.985]',
                   FOCUS_STYLES,
                   isActive ? 'diag-tab-active' : 'diag-tab-idle',
+                  isLocked ? 'opacity-75' : '',
                 ].join(' ')}
               >
                 <Icon
@@ -552,6 +611,11 @@ export const LabTopNav: React.FC<LabTopNavProps> = ({
                 />
                 <span className="sm:hidden lg:inline xl:hidden truncate">{tab.shortLabel}</span>
                 <span className="hidden sm:inline lg:hidden xl:inline truncate">{tab.label}</span>
+                {isLocked && (
+                  <span aria-label="Locked" className="text-[10px] text-[#FFB547] shrink-0">
+                    🔒
+                  </span>
+                )}
                 {isActive && (
                   <motion.span
                     layoutId="labTopNavActiveLaser"

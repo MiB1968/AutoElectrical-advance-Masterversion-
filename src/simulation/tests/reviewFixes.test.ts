@@ -261,7 +261,26 @@ process.env.VECL_DATA_DIR = dir;
   await assert.rejects(() => getOrCreateUser('u-test', 'test@example.com'), /not configured/i);
   assert.ok(Date.now() - sqlT0 < 1000, 'Unconfigured SQL must fail fast instead of 15s TCP hang');
 
-  console.log('PASS Remastered Phase 0-5 physics, AI safety, PCB MNA & SQL fast-fail checks');
+  // --- Phase 5 UX Realignment: RBAC Repair Guide lock, 3-role Workspace Focus Mode, copyable text, & compressed assets ---
+  const labNavSrc = fs.readFileSync(path.resolve('src/components/LabTopNav.tsx'), 'utf8');
+  const appUiSrc = fs.readFileSync(path.resolve('src/App.tsx'), 'utf8');
+  const swSrc = fs.readFileSync(path.resolve('src/sw.js'), 'utf8');
+  assert.ok(labNavSrc.includes('WorkspaceFocusMode'), 'LabTopNav must expose 3-role WorkspaceFocusMode');
+  assert.ok(labNavSrc.includes('getUiStrings'), 'LabTopNav must wire externalized UI_STRINGS');
+  assert.ok(
+    appUiSrc.includes("tab === 'REPAIR_GUIDE' && !academyPermissions.canAccessProtectedRepairGuides"),
+    'App.tsx must enforce STUDENT_TRAINEE RBAC guard on REPAIR_GUIDE navigation'
+  );
+  assert.ok(
+    !appUiSrc.includes('hud-shell text-slate-100 font-body select-none'),
+    'App.tsx root container must allow copying diagnostic specs and DTC text'
+  );
+  assert.ok(
+    !swSrc.includes('file_0000000098d48211abb177ce752b7b0e_62980da7.png'),
+    'Service Worker precache must not reference removed 2.25 MB PNG'
+  );
+
+  console.log('PASS Remastered Phase 0-5 physics, AI safety, PCB MNA, RBAC UX & SQL fast-fail checks');
 })().catch((e) => {
   console.error('FAIL', e);
   process.exit(1);

@@ -30,7 +30,7 @@ const BRAND_ICON_PATH =
 const HERO_BANNER_PATH =
   '/assets/images/ramti_remastered_hero_banner.jpg';
 const LEGACY_BANNER_PATH =
-  '/assets/images/file_0000000098d48211abb177ce752b7b0e_62980da7.png';
+  '/assets/images/ramti_remastered_workshop_banner.webp';
 
 // Optional Workbox manifest injection reference (populated if bundled with injectManifest)
 const INJECTED_MANIFEST = Array.isArray(self.__WB_MANIFEST)
