@@ -12,6 +12,10 @@ import type {
   OscilloscopeWaveformCatalogManifest,
   OscilloscopeWaveformRecord,
 } from '../../src/types/oscilloscopeWaveformIngestion';
+import {
+  decodeHtmlEntitiesSinglePass,
+  stripHtmlTagsLinear,
+} from '../../src/utils/htmlSanitizer';
 
 const BASE_URL = 'https://www.picoauto.com';
 const INDEX_URL = `${BASE_URL}/library/automotive-guided-tests`;
@@ -28,29 +32,14 @@ const TARGET_CATEGORIES: OscilloscopeGuideCategory[] = [
 ];
 
 function decodeHtmlEntities(str: string): string {
-  return str
-    .replace(/&nbsp;/gi, ' ')
-    .replace(/&amp;/gi, '&')
-    .replace(/&quot;/gi, '"')
-    .replace(/&#39;|&#x27;|&apos;/gi, "'")
-    .replace(/&lt;/gi, '<')
-    .replace(/&gt;/gi, '>')
-    .replace(/&ndash;|&mdash;/gi, '-')
-    .replace(/&plusmn;/gi, '±')
-    .replace(/&micro;/gi, 'µ')
-    .replace(/&Omega;/gi, 'Ω')
-    .replace(/\s+/g, ' ')
-    .trim();
+  return decodeHtmlEntitiesSinglePass(str).replace(/\s+/g, ' ').trim();
 }
 
 function stripTagsToLines(htmlChunk: string): string[] {
-  const cleaned = htmlChunk
-    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
-    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
-    .replace(/<!--[\s\S]*?-->/g, ' ')
-    .replace(/<\/(?:p|li|div|h[1-6]|tr|br)>/gi, '\n')
-    .replace(/<br\s*\/?>/gi, '\n')
-    .replace(/<[^>]+>/g, ' ');
+  const cleaned = stripHtmlTagsLinear(htmlChunk, {
+    preserveLineBreaks: true,
+    tagSeparator: ' ',
+  });
 
   return cleaned
     .split('\n')
@@ -274,7 +263,9 @@ export async function runOscilloscopeWaveformIngestion(): Promise<OscilloscopeWa
     if (!html) return null;
 
     const h1Match = html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i);
-    const title = h1Match ? decodeHtmlEntities(h1Match[1].replace(/<[^>]+>/g, ' ')) : target.agtCode;
+    const title = h1Match
+      ? decodeHtmlEntities(stripHtmlTagsLinear(h1Match[1], { preserveLineBreaks: false, tagSeparator: ' ' }))
+      : target.agtCode;
 
     const h1Pos = h1Match ? html.indexOf(h1Match[0]) : 0;
     const bodySlice = html.slice(h1Pos);

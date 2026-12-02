@@ -142,6 +142,28 @@ async function startServer() {
   const port = resolveListenPort();
   const host = resolveListenHost();
 
+  // Lightweight per-IP sliding-window guard for static & SPA file routes
+  const staticRouteHits = new Map<string, number[]>();
+  app.use((req, res, next) => {
+    if (req.method !== 'GET' && req.method !== 'HEAD') {
+      return next();
+    }
+    const now = Date.now();
+    const ipKey = req.ip || req.socket.remoteAddress || 'unknown';
+    const hits = (staticRouteHits.get(ipKey) || []).filter((ts) => now - ts < 60_000);
+    if (hits.length >= 600) {
+      return res.status(429).send('Too many requests');
+    }
+    hits.push(now);
+    staticRouteHits.set(ipKey, hits);
+    if (staticRouteHits.size > 2000) {
+      for (const [k, v] of staticRouteHits.entries()) {
+        if (v.length === 0 || now - v[v.length - 1] >= 60_000) staticRouteHits.delete(k);
+      }
+    }
+    next();
+  });
+
   // Ensure Service Worker and Web App Manifest headers are always served with compliant MIME & cache policies
   app.use((req, res, next) => {
     if (req.path === '/sw.js') {

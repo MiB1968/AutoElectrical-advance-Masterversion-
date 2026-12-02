@@ -15,6 +15,10 @@ import { IngestionCircuitRole, IngestionVerificationTier } from '../../src/types
 import { INITIAL_AUTOMOTIVE_CATALOG } from '../../src/data/automotiveKnowledgeSeed';
 import { STARTMYCAR_PRESET_VEHICLES } from '../../src/utils/startMyCarReference';
 import { OEM_PCB_HARDWARE_SPECS } from '../../src/utils/oemKnowledgeDatabase';
+import {
+  decodeHtmlEntitiesSinglePass,
+  stripHtmlTagsLinear,
+} from '../../src/utils/htmlSanitizer';
 
 export interface FuseBoxInfoCrawlTarget {
   brand: string;
@@ -266,21 +270,7 @@ export const FUSEBOXINFO_TARGETS: FuseBoxInfoCrawlTarget[] = [
 ];
 
 export function decodeHtmlEntities(str: string): string {
-  return str
-    .replace(/&amp;/g, '&')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"')
-    .replace(/&#039;/g, "'")
-    .replace(/&#8217;/g, "'")
-    .replace(/&#8216;/g, "'")
-    .replace(/&#8220;/g, '"')
-    .replace(/&#8221;/g, '"')
-    .replace(/&#8211;/g, '-')
-    .replace(/&#8212;/g, '--')
-    .replace(/&#8230;/g, '...')
-    .replace(/&nbsp;/g, ' ')
-    .trim();
+  return decodeHtmlEntitiesSinglePass(str).trim();
 }
 
 export function classifyCircuitRole(desc: string, name = ''): IngestionCircuitRole {
@@ -390,7 +380,7 @@ export function extractBoxTitle(html: string, tableMatchIndex: number, tableIdx:
     /<span[^>]*class="[^"]*tablepress-table-description[^"]*"[^>]*>([\s\S]*?)<\/span>/i
   );
   if (spanMatch) {
-    return decodeHtmlEntities(spanMatch[1].replace(/<[^>]+>/g, '').trim());
+    return decodeHtmlEntities(stripHtmlTagsLinear(spanMatch[1], { preserveLineBreaks: false }).trim());
   }
 
   const headingMatches = [
@@ -399,7 +389,7 @@ export function extractBoxTitle(html: string, tableMatchIndex: number, tableIdx:
     ),
   ];
   for (let i = headingMatches.length - 1; i >= 0; i--) {
-    const text = decodeHtmlEntities(headingMatches[i][1].replace(/<[^>]+>/g, '').trim());
+    const text = decodeHtmlEntities(stripHtmlTagsLinear(headingMatches[i][1], { preserveLineBreaks: false }).trim());
     if (
       /fuse|relay|compartment|panel|assignment|box|engine|cabin|passenger|interior|trunk/i.test(text) &&
       text.length > 5 &&
@@ -561,7 +551,7 @@ export async function crawlFuseBoxInfoTarget(
 
       const headerCells = [
         ...rows[0][1].matchAll(/<t[dh][^>]*>([\s\S]*?)<\/t[dh]>/gi),
-      ].map((c) => c[1].replace(/<[^>]+>/g, '').trim());
+      ].map((c) => stripHtmlTagsLinear(c[1], { preserveLineBreaks: false }).trim());
 
       const mapping = resolveColumns(headerCells);
       const cavities: FuseBoxInfoCavity[] = [];
@@ -569,7 +559,7 @@ export async function crawlFuseBoxInfoTarget(
       for (let rIdx = 1; rIdx < rows.length; rIdx++) {
         const cells = [
           ...rows[rIdx][1].matchAll(/<t[dh][^>]*>([\s\S]*?)<\/t[dh]>/gi),
-        ].map((c) => decodeHtmlEntities(c[1].replace(/<[^>]+>/g, '').trim()));
+        ].map((c) => decodeHtmlEntities(stripHtmlTagsLinear(c[1], { preserveLineBreaks: false }).trim()));
 
         if (cells.length === 0) continue;
 

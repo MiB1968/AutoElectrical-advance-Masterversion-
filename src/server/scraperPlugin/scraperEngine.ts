@@ -367,12 +367,41 @@ export async function safeFetchWithPinnedDns(
       pinnedAddr = addresses[0];
     }
 
+    const protocol: 'http:' | 'https:' =
+      parsed.protocol === 'https:' ? 'https:' : 'http:';
+    const defaultPort = protocol === 'https:' ? 443 : 80;
+    const numericPort = parsed.port ? Number.parseInt(parsed.port, 10) : defaultPort;
+    if (!Number.isInteger(numericPort) || numericPort <= 0 || numericPort > 65535) {
+      throw new Error(`Blocked outbound fetch: invalid port on "${host}".`);
+    }
+    const safePath = `${parsed.pathname || '/'}${parsed.search || ''}`;
+    const safeHostHeader = /^[a-z0-9.:\[\]-]+$/i.test(parsed.host) ? parsed.host : host;
+    const requestOptions: http.RequestOptions & {
+      servername?: string;
+      autoSelectFamily?: boolean;
+    } = {
+      protocol,
+      host: pinnedAddr.address,
+      hostname: pinnedAddr.address,
+      family: pinnedAddr.family,
+      port: numericPort,
+      path: safePath,
+      method: 'GET',
+      servername: net.isIP(host) ? undefined : host,
+      headers: {
+        Host: safeHostHeader,
+        'User-Agent': SCRAPER_USER_AGENT,
+        Accept: 'text/html,application/xhtml+xml,text/plain;q=0.9,*/*;q=0.1',
+        ...(options?.headers || {}),
+      },
+      autoSelectFamily: false,
+    };
+
     const hopResult = await new Promise<{
       status: number;
       headers: Record<string, string>;
       bodyText: string;
     }>((resolve, reject) => {
-      const transport = parsed.protocol === 'https:' ? https : http;
       let settled = false;
       const fail = (err: Error) => {
         if (settled) return;
@@ -391,24 +420,8 @@ export async function safeFetchWithPinnedDns(
         resolve(val);
       };
 
-      const req = transport.request(
-        parsed,
-        {
-          method: 'GET',
-          headers: {
-            'User-Agent': SCRAPER_USER_AGENT,
-            Accept: 'text/html,application/xhtml+xml,text/plain;q=0.9,*/*;q=0.1',
-            ...(options?.headers || {}),
-          },
-          autoSelectFamily: false,
-          lookup: (_hostname, lookupOpts, cb) => {
-            if (lookupOpts && typeof lookupOpts === 'object' && lookupOpts.all) {
-              cb(null, [{ address: pinnedAddr.address, family: pinnedAddr.family }]);
-            } else {
-              cb(null, pinnedAddr.address, pinnedAddr.family);
-            }
-          },
-        } as http.RequestOptions,
+      const req = (protocol === 'https:' ? https : http).request(
+        requestOptions,
         (res) => {
           const status = res.statusCode ?? 0;
           const normalizedHeaders: Record<string, string> = {};

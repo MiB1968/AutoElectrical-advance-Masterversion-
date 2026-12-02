@@ -9,6 +9,7 @@ import type {
   RepairReferenceRecord,
   VehicleModelRecord,
 } from '../types/automotiveKnowledge';
+import { decodeHtmlEntitiesSinglePass } from './htmlSanitizer';
 
 const STARTMYCAR_PICKMODEL_URL_PATTERN =
   /^https?:\/\/(?:www\.)?startmycar\.com\/([a-z0-9-]+)\/pickmodel(?:[/?#].*)?$/i;
@@ -57,14 +58,7 @@ export interface MergeOemManufacturersResult {
 }
 
 export function decodeHtmlEntities(input: string): string {
-  return input
-    .replace(/&amp;/gi, '&')
-    .replace(/&apos;|&#39;|&#x27;/gi, "'")
-    .replace(/&quot;|&#34;/gi, '"')
-    .replace(/&lt;/gi, '<')
-    .replace(/&gt;/gi, '>')
-    .replace(/&nbsp;/gi, ' ')
-    .trim();
+  return decodeHtmlEntitiesSinglePass(input).trim();
 }
 
 export function normalizeCatalogUrl(url: string | undefined): string {

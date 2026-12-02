@@ -2043,9 +2043,11 @@ export function importHistoricalAuditCsv(params: {
       lowerCols.includes('trial id')
     ) {
       activeSection = 'AUDIT_EVENTS';
-      headerMap = {};
+      headerMap = Object.create(null) as Record<string, number>;
       lowerCols.forEach((col, idx) => {
-        if (col) headerMap[col] = idx;
+        if (col && col !== '__proto__' && col !== 'constructor' && col !== 'prototype') {
+          headerMap[col] = idx;
+        }
       });
       recognizedAtLeastOneSection = true;
       continue;
@@ -2058,9 +2060,11 @@ export function importHistoricalAuditCsv(params: {
       lowerCols.includes('created at (iso)')
     ) {
       activeSection = 'TRIAL_SUMMARY';
-      headerMap = {};
+      headerMap = Object.create(null) as Record<string, number>;
       lowerCols.forEach((col, idx) => {
-        if (col) headerMap[col] = idx;
+        if (col && col !== '__proto__' && col !== 'constructor' && col !== 'prototype') {
+          headerMap[col] = idx;
+        }
       });
       recognizedAtLeastOneSection = true;
       continue;

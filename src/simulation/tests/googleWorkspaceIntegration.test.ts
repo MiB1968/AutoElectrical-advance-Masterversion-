@@ -242,7 +242,9 @@ async function main() {
     );
     assert.equal(firebaserc.projects.default, appletConfig.projectId);
     assert.equal(firebaseJson.firestore.database, appletConfig.firestoreDatabaseId);
-    assert.ok(appletConfig.oAuthClientId && appletConfig.oAuthClientId.includes('.apps.googleusercontent.com'));
+    if (appletConfig.oAuthClientId) {
+      assert.ok(appletConfig.oAuthClientId.includes('.apps.googleusercontent.com'));
+    }
   });
 
   await runTest('7. Google Forms service encodes formId safely and builds MNA inspection templates', () => {

@@ -565,7 +565,32 @@ process.env.VECL_DATA_DIR = dir;
     /CANNOT_MODIFY_SUPER_ADMIN/
   );
 
-  console.log('PASS Remastered Phase 0-5 + Audit Waves 1-4 + Executive Gmail Super Admin RBAC checks');
+  // --- CodeQL Hardening: Linear HTML Sanitizer, Single-Pass Entity Decode, CoT Stripper, SSRF Scalar Request Options ---
+  const {
+    stripHtmlTagsLinear,
+    decodeHtmlEntitiesSinglePass,
+    stripChainOfThoughtLinear,
+  } = await import('../../utils/htmlSanitizer');
+
+  const nestedHtml = '<p>Safe</p><scri<script>pt>alert(1)</script><style>.x{}</style><br>Next';
+  const strippedHtml = stripHtmlTagsLinear(nestedHtml, { preserveLineBreaks: true });
+  assert.equal(strippedHtml.includes('<'), false, 'Linear HTML stripper must leave zero < characters');
+  assert.equal(strippedHtml.includes('>'), false, 'Linear HTML stripper must leave zero > characters');
+  assert.equal(strippedHtml.includes('alert(1)'), false, 'Nested script content must not leak');
+  assert.ok(strippedHtml.includes('Safe') && strippedHtml.includes('Next'));
+
+  assert.equal(
+    decodeHtmlEntitiesSinglePass('&amp;lt;script&amp;gt;'),
+    '&lt;script&gt;',
+    'Single-pass HTML entity decoder must not double-unescape'
+  );
+  assert.equal(stripChainOfThoughtLinear('<think>secret</think>Visible'), 'Visible');
+
+  const scraperEngineSrc = fs.readFileSync(path.resolve('src/server/scraperPlugin/scraperEngine.ts'), 'utf8');
+  assert.equal(scraperEngineSrc.includes('host: pinnedAddr.address'), true, 'SSRF fetch must connect directly to validated pinnedAddr IP');
+  assert.equal(scraperEngineSrc.includes('transport.request(\n        parsed'), false, 'Must not pass raw URL instance directly into transport.request');
+
+  console.log('PASS Remastered Phase 0-5 + Audit Waves 1-4 + Executive Gmail Super Admin RBAC + CodeQL Security Hardening checks');
 })().catch((e) => {
   console.error('FAIL', e);
   process.exit(1);

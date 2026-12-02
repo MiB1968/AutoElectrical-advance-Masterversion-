@@ -1404,7 +1404,9 @@ export function processVoiceCoachTurn(params: {
     }
   } else if (classified.intent === 'SIMPLIFY_OR_REPEAT') {
     const nextCount = currentConfusion + 1;
-    nextConfusionMap[stepKey] = nextCount;
+    if (stepKey && stepKey !== '__proto__' && stepKey !== 'constructor' && stepKey !== 'prototype') {
+      nextConfusionMap[stepKey] = nextCount;
+    }
     // If last topic was a system module (not academy step), simplify that module explanation!
     if (
       memory.lastTopicType === 'SYSTEM_MODULE' &&

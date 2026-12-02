@@ -13,6 +13,10 @@ import type {
   ArchiveOrgToyotaCatalogManifest,
 } from '../../src/types/archiveOrgIngestion';
 import type { SystemCategoryId } from '../../src/types/automotiveKnowledge';
+import {
+  decodeHtmlEntitiesSinglePass,
+  stripHtmlTagsLinear,
+} from '../../src/utils/htmlSanitizer';
 
 const SOURCE_QUERY = 'Toyota manual pdf';
 const SOURCE_PAGE = 2;
@@ -145,12 +149,8 @@ function toStringArray(val: string | string[] | undefined): string[] {
 }
 
 function stripHtmlAndTruncate(raw: string, maxLen = 320): string {
-  const clean = raw
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/&nbsp;/gi, ' ')
-    .replace(/&amp;/gi, '&')
-    .replace(/&quot;/gi, '"')
-    .replace(/&#39;/gi, "'")
+  const textOnly = stripHtmlTagsLinear(raw, { preserveLineBreaks: false, tagSeparator: ' ' });
+  const clean = decodeHtmlEntitiesSinglePass(textOnly)
     .replace(/\s+/g, ' ')
     .trim();
   if (!clean) return 'Internet Archive cataloged Toyota reference PDF (see archive.org details URL for full document).';

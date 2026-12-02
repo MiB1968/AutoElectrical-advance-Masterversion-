@@ -9,6 +9,10 @@ import {
   GoogleWorkspaceAuthError,
   parseGoogleWorkspaceHttpError,
 } from './googleDocsService';
+import {
+  decodeHtmlEntitiesSinglePass,
+  stripHtmlTagsLinear,
+} from '../utils/htmlSanitizer';
 
 const GMAIL_API_BASE = 'https://gmail.googleapis.com/gmail/v1/users/me';
 
@@ -175,19 +179,8 @@ function getHeader(headers: RawGmailHeader[] | undefined, target: string): strin
 }
 
 function decodeHtmlEntitiesToText(html: string): string {
-  const withoutScripts = html
-    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
-    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
-    .replace(/<br\s*\/?>/gi, '\n')
-    .replace(/<\/(p|div|li|tr|h[1-6])>/gi, '\n')
-    .replace(/<[^>]+>/g, '');
-  return withoutScripts
-    .replace(/&nbsp;/gi, ' ')
-    .replace(/&amp;/gi, '&')
-    .replace(/&lt;/gi, '<')
-    .replace(/&gt;/gi, '>')
-    .replace(/&quot;/gi, '"')
-    .replace(/&#39;/gi, "'")
+  const withoutTags = stripHtmlTagsLinear(html, { preserveLineBreaks: true });
+  return decodeHtmlEntitiesSinglePass(withoutTags)
     .replace(/\n{3,}/g, '\n\n')
     .trim();
 }

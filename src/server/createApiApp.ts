@@ -1560,7 +1560,8 @@ Execute Google Search Grounding to retrieve ${
             if (chunk.web && chunk.web.uri) {
               let domain = '';
               try {
-                domain = new URL(chunk.web.uri).hostname.replace('www.', '');
+                const rawHost = new URL(chunk.web.uri).hostname;
+                domain = rawHost.startsWith('www.') ? rawHost.slice(4) : rawHost;
               } catch {
                 domain = 'web';
               }

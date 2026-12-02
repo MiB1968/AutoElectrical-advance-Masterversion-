@@ -16,6 +16,7 @@ import {
 } from '../automotiveKnowledgeService';
 import { extractNormalizedNumericSet } from './numericValidator';
 import { scrubSensitiveDataForCloud } from './privacyFilter';
+import { stripChainOfThoughtLinear } from '../../utils/htmlSanitizer';
 
 /**
  * Adaptive Knowledge Engine (Master Developer Instruction v1.1, Section 8).
@@ -162,10 +163,8 @@ export function hydrateAdaptiveKbFromSql(rawItems: unknown[]): void {
 }
 
 function stripChainOfThoughtAndPii(raw: string): string {
-  // Remove hidden chain-of-thought tags (<think>...</think>, <reasoning>...</reasoning>)
-  const withoutCot = raw
-    .replace(/<(?:think|reasoning|thought)[^>]*>[\s\S]*?<\/(?:think|reasoning|thought)>/gi, '')
-    .trim();
+  // Remove hidden chain-of-thought tags (<think>...</think>, <reasoning>...</reasoning>) in O(n) linear pass
+  const withoutCot = stripChainOfThoughtLinear(raw).trim();
   return scrubSensitiveDataForCloud(withoutCot).sanitizedText;
 }
 

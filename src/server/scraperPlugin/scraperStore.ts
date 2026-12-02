@@ -652,11 +652,15 @@ export function resolveSpecConflict(
   if (resolution === 'resolved_use_incoming') {
     const rec = s.records.find((r) => r.record_id === conflict.existing_record_id);
     if (rec && conflict.field_path.startsWith('technical_specifications.')) {
-      const key = conflict.field_path.replace(
-        'technical_specifications.',
-        ''
-      ) as keyof AutomotiveScraperRecord['technical_specifications'];
-      if (key !== 'normalized_units' && key !== 'communication_buses') {
+      const key = conflict.field_path.slice('technical_specifications.'.length);
+      if (
+        key !== '__proto__' &&
+        key !== 'constructor' &&
+        key !== 'prototype' &&
+        key !== 'normalized_units' &&
+        key !== 'communication_buses' &&
+        Object.prototype.hasOwnProperty.call(rec.technical_specifications, key)
+      ) {
         (rec.technical_specifications as unknown as Record<string, string | null>)[key] =
           conflict.incoming_value;
         normalizeRecordInPlace(rec);

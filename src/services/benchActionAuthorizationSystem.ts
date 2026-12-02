@@ -199,7 +199,7 @@ export function buildBenchActionProposalFromCommand(params: {
   } else if (/\b(?:reset\s+(?:the\s+)?(?:lab|bench|workstation)|i-reset\s+ang\s+bench)\b/i.test(lower)) {
     actionType = 'BENCH_RESET';
   } else if (
-    /\b(?:clear\s+(?:all\s+)?faults?|remove\s+(?:all\s+|the\s+)?.*faults?|alisin\s+ang\s+fault)\b/i.test(lower)
+    /\b(?:clear\s+(?:all\s+)?faults?|remove\s+(?:all\s+|the\s+)?(?:[\w'-]+\s+){0,4}faults?|alisin\s+ang\s+fault)\b/i.test(lower)
   ) {
     actionType = 'FAULT_REMOVAL';
   } else if (
@@ -464,7 +464,7 @@ export function authorizeBenchAction(
       (proposal.targetDmmMode === 'RESISTANCE' ||
         proposal.targetDmmMode === 'CONTINUITY' ||
         proposal.targetDmmMode === 'DIODE')) ||
-    /\b(?:set|switch|change|ilagay|gawing)\b.*\b(?:multimeter|dmm|meter)\b.*\b(?:ohm|ohms|resistance|continuity|diode)\b/i.test(
+    /\b(?:set|switch|change|ilagay|gawing)\b(?:\s+[\w'-]+){0,5}\s+\b(?:multimeter|dmm|meter)\b(?:\s+[\w'-]+){0,5}\s+\b(?:ohm|ohms|resistance|continuity|diode)\b/i.test(
       lower
     );
 

@@ -3984,18 +3984,22 @@ function importHistoricalAuditCsv(params) {
     const lowerCols = trimmedCols.map((c) => stripCsvFormulaGuard(c).toLowerCase());
     if (lowerCols.includes("timestamp (iso)") && lowerCols.includes("event id") && lowerCols.includes("event type") && lowerCols.includes("trial id")) {
       activeSection = "AUDIT_EVENTS";
-      headerMap = {};
+      headerMap = /* @__PURE__ */ Object.create(null);
       lowerCols.forEach((col, idx) => {
-        if (col) headerMap[col] = idx;
+        if (col && col !== "__proto__" && col !== "constructor" && col !== "prototype") {
+          headerMap[col] = idx;
+        }
       });
       recognizedAtLeastOneSection = true;
       continue;
     }
     if (lowerCols.includes("trial id") && lowerCols.includes("masked pin") && lowerCols.includes("status") && lowerCols.includes("created at (iso)")) {
       activeSection = "TRIAL_SUMMARY";
-      headerMap = {};
+      headerMap = /* @__PURE__ */ Object.create(null);
       lowerCols.forEach((col, idx) => {
-        if (col) headerMap[col] = idx;
+        if (col && col !== "__proto__" && col !== "constructor" && col !== "prototype") {
+          headerMap[col] = idx;
+        }
       });
       recognizedAtLeastOneSection = true;
       continue;
@@ -8709,11 +8713,8 @@ function resolveSpecConflict(conflictId, resolution) {
   if (resolution === "resolved_use_incoming") {
     const rec = s.records.find((r) => r.record_id === conflict.existing_record_id);
     if (rec && conflict.field_path.startsWith("technical_specifications.")) {
-      const key = conflict.field_path.replace(
-        "technical_specifications.",
-        ""
-      );
-      if (key !== "normalized_units" && key !== "communication_buses") {
+      const key = conflict.field_path.slice("technical_specifications.".length);
+      if (key !== "__proto__" && key !== "constructor" && key !== "prototype" && key !== "normalized_units" && key !== "communication_buses" && Object.prototype.hasOwnProperty.call(rec.technical_specifications, key)) {
         rec.technical_specifications[key] = conflict.incoming_value;
         normalizeRecordInPlace(rec);
       }
@@ -9705,8 +9706,32 @@ async function safeFetchWithPinnedDns(rawUrl, options) {
       }
       pinnedAddr = addresses[0];
     }
+    const protocol = parsed.protocol === "https:" ? "https:" : "http:";
+    const defaultPort = protocol === "https:" ? 443 : 80;
+    const numericPort = parsed.port ? Number.parseInt(parsed.port, 10) : defaultPort;
+    if (!Number.isInteger(numericPort) || numericPort <= 0 || numericPort > 65535) {
+      throw new Error(`Blocked outbound fetch: invalid port on "${host}".`);
+    }
+    const safePath = `${parsed.pathname || "/"}${parsed.search || ""}`;
+    const safeHostHeader = /^[a-z0-9.:\[\]-]+$/i.test(parsed.host) ? parsed.host : host;
+    const requestOptions = {
+      protocol,
+      host: pinnedAddr.address,
+      hostname: pinnedAddr.address,
+      family: pinnedAddr.family,
+      port: numericPort,
+      path: safePath,
+      method: "GET",
+      servername: net.isIP(host) ? void 0 : host,
+      headers: {
+        Host: safeHostHeader,
+        "User-Agent": SCRAPER_USER_AGENT,
+        Accept: "text/html,application/xhtml+xml,text/plain;q=0.9,*/*;q=0.1",
+        ...options?.headers || {}
+      },
+      autoSelectFamily: false
+    };
     const hopResult = await new Promise((resolve, reject) => {
-      const transport = parsed.protocol === "https:" ? https : http;
       let settled = false;
       const fail = (err) => {
         if (settled) return;
@@ -9720,24 +9745,8 @@ async function safeFetchWithPinnedDns(rawUrl, options) {
         clearTimeout(timer);
         resolve(val);
       };
-      const req = transport.request(
-        parsed,
-        {
-          method: "GET",
-          headers: {
-            "User-Agent": SCRAPER_USER_AGENT,
-            Accept: "text/html,application/xhtml+xml,text/plain;q=0.9,*/*;q=0.1",
-            ...options?.headers || {}
-          },
-          autoSelectFamily: false,
-          lookup: (_hostname, lookupOpts, cb) => {
-            if (lookupOpts && typeof lookupOpts === "object" && lookupOpts.all) {
-              cb(null, [{ address: pinnedAddr.address, family: pinnedAddr.family }]);
-            } else {
-              cb(null, pinnedAddr.address, pinnedAddr.family);
-            }
-          }
-        },
+      const req = (protocol === "https:" ? https : http).request(
+        requestOptions,
         (res) => {
           const status = res.statusCode ?? 0;
           const normalizedHeaders = {};
@@ -18447,6 +18456,55 @@ var unifiedOemCompiledKnowledge_default = {
   }
 };
 
+// src/utils/htmlSanitizer.ts
+var NAMED_HTML_ENTITIES = {
+  amp: "&",
+  lt: "<",
+  gt: ">",
+  quot: '"',
+  apos: "'",
+  nbsp: " ",
+  ndash: "-",
+  mdash: "-",
+  plusmn: "\xB1",
+  micro: "\xB5",
+  omega: "\u03A9",
+  hellip: "...",
+  lsquo: "'",
+  rsquo: "'",
+  ldquo: '"',
+  rdquo: '"'
+};
+function decodeHtmlEntitiesSinglePass(input) {
+  if (!input) return "";
+  return input.replace(
+    /&(?:#(\d{1,6})|#x([0-9a-f]{1,5})|([a-z0-9]{2,12}));/gi,
+    (full, decStr, hexStr, named) => {
+      if (decStr) {
+        const cp = Number.parseInt(decStr, 10);
+        if (cp > 0 && cp <= 1114111) {
+          return cp === 160 ? " " : String.fromCodePoint(cp);
+        }
+        return full;
+      }
+      if (hexStr) {
+        const cp = Number.parseInt(hexStr, 16);
+        if (cp > 0 && cp <= 1114111) {
+          return cp === 160 ? " " : String.fromCodePoint(cp);
+        }
+        return full;
+      }
+      if (named) {
+        const key = named.toLowerCase();
+        if (Object.prototype.hasOwnProperty.call(NAMED_HTML_ENTITIES, key)) {
+          return NAMED_HTML_ENTITIES[key];
+        }
+      }
+      return full;
+    }
+  );
+}
+
 // src/utils/oemManufacturerCsvImporter.ts
 var CANONICAL_OEM_DISPLAY_NAMES = {
   "alfa-romeo": "Alfa Romeo",
@@ -18474,7 +18532,7 @@ var CANONICAL_OEM_DISPLAY_NAMES = {
   swm: "SWM"
 };
 function decodeHtmlEntities(input) {
-  return input.replace(/&amp;/gi, "&").replace(/&apos;|&#39;|&#x27;/gi, "'").replace(/&quot;|&#34;/gi, '"').replace(/&lt;/gi, "<").replace(/&gt;/gi, ">").replace(/&nbsp;/gi, " ").trim();
+  return decodeHtmlEntitiesSinglePass(input).trim();
 }
 function normalizeCatalogUrl(url) {
   if (!url) return "";
@@ -33873,7 +33931,8 @@ Execute Google Search Grounding to retrieve ${isFuseRelayContext ? "StartMyCar f
           if (chunk.web && chunk.web.uri) {
             let domain = "";
             try {
-              domain = new URL(chunk.web.uri).hostname.replace("www.", "");
+              const rawHost = new URL(chunk.web.uri).hostname;
+              domain = rawHost.startsWith("www.") ? rawHost.slice(4) : rawHost;
             } catch {
               domain = "web";
             }
