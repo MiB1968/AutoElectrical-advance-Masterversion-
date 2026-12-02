@@ -703,61 +703,61 @@ export function createAutoelectricApiApp(): express.Express {
     };
 
     const projectId = pick(
-      fileCfg.projectId,
       envJsonCfg.projectId,
       process.env.FIREBASE_PROJECT_ID,
       process.env.VITE_FIREBASE_PROJECT_ID,
       process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
+      fileCfg.projectId,
       rcProjectId,
       'gen-lang-client-0979131562'
     );
     const apiKey = pick(
-      fileCfg.apiKey,
       envJsonCfg.apiKey,
       process.env.FIREBASE_WEB_API_KEY,
       process.env.FIREBASE_API_KEY,
       process.env.VITE_FIREBASE_API_KEY,
-      process.env.NEXT_PUBLIC_FIREBASE_API_KEY
+      process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
+      fileCfg.apiKey
     );
     const authDomain = pick(
-      fileCfg.authDomain,
       envJsonCfg.authDomain,
       process.env.FIREBASE_AUTH_DOMAIN,
       process.env.VITE_FIREBASE_AUTH_DOMAIN,
       process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
+      fileCfg.authDomain,
       projectId ? `${projectId}.firebaseapp.com` : ''
     );
     const firestoreDatabaseId = pick(
-      fileCfg.firestoreDatabaseId,
       envJsonCfg.firestoreDatabaseId,
       process.env.FIREBASE_DATABASE_ID,
       process.env.VITE_FIREBASE_DATABASE_ID,
       process.env.NEXT_PUBLIC_FIREBASE_DATABASE_ID,
+      fileCfg.firestoreDatabaseId,
       fjDatabaseId,
       '(default)'
     );
     const appId = pick(
-      fileCfg.appId,
       envJsonCfg.appId,
       process.env.FIREBASE_APP_ID,
       process.env.VITE_FIREBASE_APP_ID,
       process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
+      fileCfg.appId,
       projectId === 'gen-lang-client-0979131562' ? '1:525456363625:web:c5cf7867b1fd1a771ad2f8' : ''
     );
     const storageBucket = pick(
-      fileCfg.storageBucket,
       envJsonCfg.storageBucket,
       process.env.FIREBASE_STORAGE_BUCKET,
       process.env.VITE_FIREBASE_STORAGE_BUCKET,
       process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
+      fileCfg.storageBucket,
       projectId ? `${projectId}.firebasestorage.app` : ''
     );
     const messagingSenderId = pick(
-      fileCfg.messagingSenderId,
       envJsonCfg.messagingSenderId,
       process.env.FIREBASE_MESSAGING_SENDER_ID,
       process.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
       process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
+      fileCfg.messagingSenderId,
       projectId === 'gen-lang-client-0979131562' ? '525456363625' : ''
     );
 
