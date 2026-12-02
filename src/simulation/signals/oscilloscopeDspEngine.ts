@@ -336,7 +336,13 @@ export function computeCycleMetrics(
   const highCount = samples.filter((v) => v >= midThresh).length;
   const positiveDutyPct = Number(((highCount / n) * 100).toFixed(1));
 
-  // Measure first full positive pulse width & 10%->90% rise time
+  const interpolateCrossMs = (idx: number, threshold: number, vPrev: number, vCurr: number): number => {
+    const dv = vCurr - vPrev;
+    const frac = Math.abs(dv) > 1e-9 ? Math.max(0, Math.min(1, (threshold - vPrev) / dv)) : 0;
+    return (idx - 1 + frac) * sampleDtMs;
+  };
+
+  // Measure first full positive pulse width & 10%->90% rise time with linear threshold interpolation
   let firstRiseStartMs: number | null = null;
   let firstRiseEndMs: number | null = null;
   let pulseEnterMs: number | null = null;
@@ -348,19 +354,19 @@ export function computeCycleMetrics(
   for (let i = 1; i < n; i++) {
     const prev = samples[i - 1];
     const curr = samples[i];
-    const tMs = i * sampleDtMs;
 
     if (firstRiseStartMs === null && prev < v10 && curr >= v10) {
-      firstRiseStartMs = tMs;
+      firstRiseStartMs = interpolateCrossMs(i, v10, prev, curr);
     }
     if (firstRiseStartMs !== null && firstRiseEndMs === null && prev < v90 && curr >= v90) {
-      firstRiseEndMs = tMs;
+      firstRiseEndMs = interpolateCrossMs(i, v90, prev, curr);
     }
     if (pulseEnterMs === null && prev < midThresh && curr >= midThresh) {
-      pulseEnterMs = tMs;
+      pulseEnterMs = interpolateCrossMs(i, midThresh, prev, curr);
     } else if (pulseEnterMs !== null && prev >= midThresh && curr < midThresh) {
-      pulseWidthMs = Number((tMs - pulseEnterMs).toFixed(3));
-      break;
+      const pulseExitMs = interpolateCrossMs(i, midThresh, prev, curr);
+      pulseWidthMs = Number(Math.max(0, pulseExitMs - pulseEnterMs).toFixed(3));
+      if (firstRiseEndMs !== null) break;
     }
   }
 

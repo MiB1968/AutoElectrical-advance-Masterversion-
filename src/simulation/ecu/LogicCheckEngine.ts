@@ -499,7 +499,14 @@ export function evaluateLogicCheck(params: {
       continue;
     }
 
-    if (isOpenCircuit && (outOfRangeLow || outOfRangeHigh || activeFault?.faultType === 'OPEN_CIRCUIT' || allWiresCut)) {
+    if (
+      isOpenCircuit &&
+      (isFloatingUnresolved ||
+        outOfRangeLow ||
+        outOfRangeHigh ||
+        activeFault?.faultType === 'OPEN_CIRCUIT' ||
+        allWiresCut)
+    ) {
       const severity = rule.expectedState === 'HIGH_12V' || rule.expectedState === 'HIGH_5V' ? 'CRITICAL' : 'WARNING';
       if (severity === 'CRITICAL') criticalCount += 1;
       else warningCount += 1;

@@ -492,10 +492,11 @@ export class DeterministicElm327SimulationTransport implements ObdTransportAdapt
       return this.formatFrame('7E8', [0x44]);
     }
 
-    // Mode 06 Monitor Test Results
+    // Mode 06 Monitor Test Results (ISO-TP 10-byte payload: 6 bytes in First Frame + 4 bytes + pad in CF 21)
     if (cmd === '0601' || cmd === '0621') {
       const mid = Number.parseInt(cmd.slice(2, 4), 16);
-      return `7E8100A46${mid.toString(16).toUpperCase().padStart(2, '0')}010A01900064\r7E82103E80000000000`;
+      const midHex = mid.toString(16).toUpperCase().padStart(2, '0');
+      return `7E8100A46${midHex}010A0190\r7E821006403E8000000`;
     }
 
     // Mode 09 PID 02 (17-character VIN ISO-TP Multiframe)

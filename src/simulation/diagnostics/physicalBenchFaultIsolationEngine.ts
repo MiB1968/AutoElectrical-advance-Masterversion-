@@ -378,7 +378,9 @@ export function evaluatePhysicalBenchMeasurement(params: {
       : 12.6;
 
   const condSpec = spec.expectedByCondition[params.condition];
-  const actual = Number(params.actualMeasured);
+  const rawActual = Number(params.actualMeasured);
+  const isInvalidReading = !Number.isFinite(rawActual);
+  const actual = isInvalidReading ? 0 : rawActual;
 
   // Adjust expected nominal for KL30/KL15/INJ_1 when bench supply voltage is custom
   const scaleWithSupply =
@@ -389,16 +391,23 @@ export function evaluatePhysicalBenchMeasurement(params: {
   const expectedNominal = scaleWithSupply
     ? Number((supplyV - (spec.pinId === 'KL15' || spec.pinId === 'INJ_1_LSD' ? 0.1 : 0)).toFixed(2))
     : condSpec.nominal;
-  const expectedMin = scaleWithSupply ? Math.max(9.5, Number((supplyV - 0.8).toFixed(2))) : condSpec.min;
+  const crankFloor = params.condition === 'ENGINE_CRANKING_RUNNING' ? 8.5 : 9.5;
+  const expectedMin = scaleWithSupply
+    ? Math.min(supplyV, Math.max(crankFloor, Number((supplyV - 0.8).toFixed(2))))
+    : condSpec.min;
   const expectedMax = scaleWithSupply ? Number((supplyV + 0.3).toFixed(2)) : condSpec.max;
 
   const deltaFromNominal = Number((actual - expectedNominal).toFixed(3));
   const denom = Math.max(0.1, Math.abs(expectedNominal));
-  const deviationPercent = Number(((Math.abs(deltaFromNominal) / denom) * 100).toFixed(1));
-  const withinSpec = actual >= expectedMin && actual <= expectedMax;
+  const deviationPercent = isInvalidReading
+    ? 100
+    : Number(((Math.abs(deltaFromNominal) / denom) * 100).toFixed(1));
+  const withinSpec = !isInvalidReading && actual >= expectedMin && actual <= expectedMax;
 
   let severity: PhysicalMeasurementDiagnosisResult['severity'] = 'NORMAL';
-  if (!withinSpec) {
+  if (isInvalidReading) {
+    severity = 'CRITICAL_FAULT';
+  } else if (!withinSpec) {
     const margin = Math.max(Math.abs(actual - expectedMin), Math.abs(actual - expectedMax));
     severity = margin > 0.6 || (spec.unit === 'OHM' && margin > 15) ? 'CRITICAL_FAULT' : 'WARNING';
   }

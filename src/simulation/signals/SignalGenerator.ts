@@ -28,7 +28,8 @@ export class SignalGenerator {
     const revsPerSec = rpm / 60.0;
     // 60 teeth per revolution (each tooth is 1/60th of a revolution)
     const teethPerSec = revsPerSec * 60.0;
-    const currentToothCycle = (t * teethPerSec) % 60;
+    const rawTooth = (t * teethPerSec) % 60;
+    const currentToothCycle = rawTooth < 0 ? rawTooth + 60 : rawTooth;
 
     // Missing 2 teeth (teeth 58 and 59 are absent for Top-Dead-Center cylinder 1 sync)
     if (currentToothCycle >= 58) {
@@ -68,16 +69,17 @@ export class SignalGenerator {
     // Firing interval: 1 cycle per revolution scaled cleanly (20Hz at 1200 RPM)
     const firingHz = Math.max(4, rpm / 60.0);
     const cyclePeriod = 1.0 / firingHz;
-    const tCycle = t % cyclePeriod;
+    const rawCycle = t % cyclePeriod;
+    const tCycle = rawCycle < 0 ? rawCycle + cyclePeriod : rawCycle;
     const pulseWidth = 0.0025; // 2.5ms injection dwell time
 
     if (tCycle < pulseWidth) {
       // MOSFET turns ON and grounds the injector: voltage drops to ~0.2V (Vce sat)
       return 0.2;
     } else if (tCycle < pulseWidth + 0.0004) {
-      // MOSFET turns OFF: Inductor collapses, producing high-voltage flyback spike clamped at 65V
+      // MOSFET turns OFF: Inductor collapses, decaying smoothly back onto battery rail from 65V clamp
       const spikePhase = (tCycle - pulseWidth) / 0.0004;
-      return 65.0 * Math.exp(-spikePhase * 3.5);
+      return vBat + Math.max(0, 65.0 - vBat) * Math.exp(-spikePhase * 4.5);
     } else {
       // Quiescent state: injector is held high at battery voltage through coil
       return vBat;
@@ -258,7 +260,8 @@ export class SignalGenerator {
           const firingHz = Math.max(4, safeRpm / 60.0);
           const period = 1.0 / firingHz;
           // Compression-TDC ignition dwell occurs ~135° (0.375 cycle) after intake injection pulse
-          const phase = (t + period * 0.625) % period;
+          const rawPhase = (t + period * 0.625) % period;
+          const phase = rawPhase < 0 ? rawPhase + period : rawPhase;
           // 3.0ms 5V logic ignition dwell trigger per firing cycle
           voltage = phase < 0.003 ? 5.0 : Math.max(0, mnaNodeVoltage);
         }
@@ -612,6 +615,8 @@ export class SignalGenerator {
   }
 
   private static evaluatePinSignalKind(pinId: string): string {
+    if (pinId === 'ecu-pin-ckp') return 'CKP_VR';
+    if (pinId === 'ecu-pin-cmp') return 'CMP_HALL';
     if (pinId === 'ecu-pin-13' || pinId === 'ecu-pin-14') return 'CAN_DIFF';
     if (pinId === 'ecu-pin-10') return 'INJECTOR_PWM';
     if (pinId === 'ecu-pin-11') return 'IGNITION_TRIGGER';

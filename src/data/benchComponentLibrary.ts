@@ -561,7 +561,7 @@ export const BENCH_COMPONENT_LIBRARY: LibraryComponentTemplate[] = [
       { idSuffix: 'pin85', label: 'PIN 85 (COIL −)', type: 'input', nominalVoltage: 0.2, description: 'Coil ground control from ECU' },
     ],
     defaultState: {
-      isLatched: true,
+      isLatched: false,
       coilResistanceOhms: 85,
     },
     specs: {

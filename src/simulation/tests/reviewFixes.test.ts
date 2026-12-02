@@ -378,7 +378,57 @@ process.env.VECL_DATA_DIR = dir;
     await localLlmMod.resetLocalAiServiceForTests();
   }
 
-  console.log('PASS Remastered Phase 0-5 + Audit Wave 1, Wave 2 & Wave 3A checks');
+  // --- Audit Wave 3B Physics, DMM, SignalGenerator, EMS Twin & OBD Frame Checks ---
+  const { SignalGenerator } = await import('../signals/SignalGenerator');
+  const negInjV = SignalGenerator.getInjectorWaveform(-0.01, false, 12.6, 1200);
+  assert.ok(Number.isFinite(negInjV) && negInjV >= 0.2, 'Negative-t injector phase wraps cleanly');
+  const postSpikeInjV = SignalGenerator.getInjectorWaveform(0.00289, false, 12.6, 1200);
+  assert.ok(postSpikeInjV >= 12.6, 'Injector flyback decay must settle smoothly onto vBat rather than dipping below 12.6V');
+
+  const { evaluatePhysicalBenchMeasurement } = await import('../diagnostics/physicalBenchFaultIsolationEngine');
+  const nanDiag = evaluatePhysicalBenchMeasurement({
+    pinId: 'KL30',
+    condition: 'KEY_ON_ENGINE_OFF',
+    actualMeasured: Number.NaN,
+    supplyVoltageV: 12.6,
+  });
+  assert.equal(nanDiag.severity, 'CRITICAL_FAULT', 'NaN measurement must fail as CRITICAL_FAULT');
+  assert.equal(nanDiag.withinSpec, false);
+
+  const { evaluateEmsDigitalTwinState, resolveEmsEcuSyncProfile } = await import('../telemetry/emsDigitalTwinSync');
+  const twinStateCc = evaluateEmsDigitalTwinState({
+    profile: resolveEmsEcuSyncProfile(null, null, DEFAULT_ECU_PINS),
+    powerSupply: psuOn,
+    nodeVoltages: { 'ecu-pin-3': 4.5, 'ecu-pin-4': 4.5, 'ecu-pin-5': 0 },
+    wireCurrentsMa: {},
+    components: DEFAULT_BENCH_COMPONENTS,
+    faults: [],
+    wires: DEFAULT_WIRES,
+    rpm: 0,
+    isRpmRunning: false,
+    ckpSignalLost: false,
+    isSupplyCurrentTripped: true,
+  });
+  const mainFuseCc = twinStateCc.fuses.find((f) => f.id === 'fuse-main-50a');
+  assert.equal(mainFuseCc?.isBlown, false, 'Reversible PSU CC foldback must not blow 50A blade fuse');
+
+  const { DeterministicElm327SimulationTransport } = await import('../../services/obd/transports/ObdTransport');
+  const mockTransport = new DeterministicElm327SimulationTransport();
+  await mockTransport.connect({ preferredProtocolCode: '6' });
+  let m06Frame = '';
+  const unsub = mockTransport.onData((chunk) => {
+    m06Frame += chunk;
+  });
+  await mockTransport.write('ATE0\r');
+  await new Promise((r) => setTimeout(r, 15));
+  m06Frame = '';
+  await mockTransport.write('0601\r');
+  await new Promise((r) => setTimeout(r, 15));
+  unsub();
+  const m06FirstLine = m06Frame.split(/[\r\n>]+/).find((l) => l.startsWith('7E810')) || '';
+  assert.equal(m06FirstLine.replace(/^7E8/, '').length, 16, 'Mode 06 ISO-TP First Frame must carry exactly 8 CAN bytes (16 hex chars)');
+
+  console.log('PASS Remastered Phase 0-5 + Audit Wave 1, Wave 2, Wave 3A & Wave 3B checks');
 })().catch((e) => {
   console.error('FAIL', e);
   process.exit(1);

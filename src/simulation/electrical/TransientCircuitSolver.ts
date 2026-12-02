@@ -154,7 +154,7 @@ export class TransientCircuitSolver {
       const clampActive = new Map<string, boolean>();
       let solvedX: number[] = new Array(totalUnknowns).fill(0);
 
-      for (let nrPass = 0; nrPass < 6; nrPass++) {
+      for (let nrPass = 0; nrPass < 8; nrPass++) {
         const A: number[][] = Array.from({ length: totalUnknowns }, () =>
           new Array(totalUnknowns).fill(0)
         );
@@ -165,11 +165,13 @@ export class TransientCircuitSolver {
         }
 
         for (const r of resistors) {
+          const safeR =
+            Number.isFinite(r.resistanceOhms) && r.resistanceOhms > 0 ? r.resistanceOhms : 1e9;
           stampConductance(
             A,
             ensureNode(r.nodeA),
             ensureNode(r.nodeB),
-            1.0 / Math.max(1e-6, r.resistanceOhms)
+            1.0 / Math.max(1e-6, safeR)
           );
         }
 

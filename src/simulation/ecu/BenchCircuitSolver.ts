@@ -5,6 +5,7 @@
 
 import {
   EcuPin,
+  FaultType,
   InjectedFault,
   WireConnection,
   BenchComponent,
@@ -258,8 +259,23 @@ function estimateWaveformMetrics(
     blackPin?.id === 'ecu-pin-15';
   const windowMs = hasSlowSignal ? 160 : 20;
 
-  const redFault = redPin ? faults.find((f) => f.pinId === redPin.id)?.faultType ?? 'NONE' : 'NONE';
-  const blackFault = blackPin ? faults.find((f) => f.pinId === blackPin.id)?.faultType ?? 'NONE' : 'NONE';
+  const resolvePrimaryPinFault = (pinId: string): FaultType => {
+    const matches = faults.filter((f) => f.pinId === pinId && f.faultType !== 'NONE');
+    if (matches.length === 0) return 'NONE';
+    const rank: Record<FaultType, number> = {
+      SHORT_TO_GND: 6,
+      SHORT_TO_VBAT: 5,
+      OPEN_CIRCUIT: 4,
+      HIGH_RESISTANCE_1K: 3,
+      HIGH_RESISTANCE_250R: 2,
+      HIGH_RESISTANCE_50R: 1,
+      NONE: 0,
+    };
+    return matches.reduce((best, cur) => (rank[cur.faultType] > rank[best.faultType] ? cur : best), matches[0])
+      .faultType;
+  };
+  const redFault = redPin ? resolvePrimaryPinFault(redPin.id) : 'NONE';
+  const blackFault = blackPin ? resolvePrimaryPinFault(blackPin.id) : 'NONE';
 
   const sRed = redPin
     ? SignalGenerator.samplePinWaveformSeries({
@@ -1058,6 +1074,20 @@ export function solveCircuit(
       }
 
       case 'V_AC': {
+        if (!redKnown || !blackKnown) {
+          dmmDisplay = 'UNRESOLVED';
+          dmmVal = NaN;
+          dmmUnit = 'V AC';
+          dmmWarning = true;
+          dmmWarningMsg = `UNRESOLVED NODE: Probe attached to unreferenced node (${!redKnown ? redNode : blackNode}).`;
+          dmmEvidenceStatus = 'UNRESOLVED';
+          break;
+        }
+        if (redUnresolved || blackUnresolved) {
+          dmmWarning = true;
+          dmmWarningMsg = `FLOATING / UNRESOLVED NODE (${redUnresolved ? redNode : blackNode}): No ground reference path to KL31.`;
+          dmmEvidenceStatus = 'UNRESOLVED';
+        }
         const { acRms } = estimateWaveformMetrics(
           redNode,
           blackNode,
@@ -1255,12 +1285,22 @@ export function solveCircuit(
               dmmUnit = 'V';
               dmmOverLimit = true;
             } else if (redIsEcuPin && blackIsGnd) {
-              // Forward-probed ECU pin protection junction against ground under 1.0 mA test current:
-              // Coupled Shockley junction (Is = 1e-12 A, n*Vt = 0.032 V) in parallel with R_eq
-              const vPassive = iTestAmps * rEq;
-              const vJunction = 0.032 * Math.log(1 + iTestAmps / 1e-12) * 0.72; // ~0.636V at 1mA
-              const vTotal = (vPassive * vJunction) / (vPassive + vJunction) + 0.08;
-              const vf = Math.min(0.78, Math.max(0.52, vTotal));
+              // Forward-probed ECU pin ESD protection junction against ground under 1.0 mA test current:
+              // Solve exact KCL: V/rEq + Is*(exp(V/nVt) - 1) = I_test via 24-iteration monotonic bisection
+              const isSat = 1e-13;
+              const nVt = 0.030;
+              let lo = 0.0;
+              let hi = Math.min(vCompliance, iTestAmps * rEq);
+              for (let step = 0; step < 24; step++) {
+                const mid = 0.5 * (lo + hi);
+                const iEst = mid / rEq + isSat * (Math.exp(Math.min(40, mid / nVt)) - 1);
+                if (iEst > iTestAmps) {
+                  hi = mid;
+                } else {
+                  lo = mid;
+                }
+              }
+              const vf = Math.min(0.78, 0.5 * (lo + hi));
               dmmVal = Number(vf.toFixed(3));
               dmmDisplay = vf.toFixed(3);
               dmmUnit = 'V';
@@ -1298,6 +1338,20 @@ export function solveCircuit(
       }
 
       case 'FREQUENCY': {
+        if (!redKnown || !blackKnown) {
+          dmmDisplay = 'UNRESOLVED';
+          dmmVal = NaN;
+          dmmUnit = 'Hz';
+          dmmWarning = true;
+          dmmWarningMsg = `UNRESOLVED NODE: Probe attached to unreferenced node (${!redKnown ? redNode : blackNode}).`;
+          dmmEvidenceStatus = 'UNRESOLVED';
+          break;
+        }
+        if (redUnresolved || blackUnresolved) {
+          dmmWarning = true;
+          dmmWarningMsg = `FLOATING / UNRESOLVED NODE (${redUnresolved ? redNode : blackNode}): No ground reference path to KL31.`;
+          dmmEvidenceStatus = 'UNRESOLVED';
+        }
         const { freqHz } = estimateWaveformMetrics(
           redNode,
           blackNode,

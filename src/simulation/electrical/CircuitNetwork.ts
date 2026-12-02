@@ -267,6 +267,11 @@ export class CircuitNetwork {
     voltageVolts: number,
     internalResistanceOhms = 0.05
   ): void {
+    const safeV = typeof voltageVolts === 'number' && Number.isFinite(voltageVolts) ? voltageVolts : 0;
+    const safeR =
+      typeof internalResistanceOhms === 'number' && Number.isFinite(internalResistanceOhms)
+        ? Math.max(1e-4, internalResistanceOhms)
+        : 0.05;
     const idxPos = this.getOrCreateNode(posNode);
     const idxNeg = this.getOrCreateNode(negNode);
     this.voltageSources.set(id, {
@@ -275,8 +280,8 @@ export class CircuitNetwork {
       negNode,
       idxPos,
       idxNeg,
-      voltageVolts,
-      internalResistanceOhms: Math.max(1e-4, internalResistanceOhms),
+      voltageVolts: safeV,
+      internalResistanceOhms: safeR,
     });
   }
 
@@ -286,7 +291,8 @@ export class CircuitNetwork {
   public updateVoltageSource(id: string, voltageVolts: number): boolean {
     const existing = this.voltageSources.get(id);
     if (!existing) return false;
-    existing.voltageVolts = voltageVolts;
+    existing.voltageVolts =
+      typeof voltageVolts === 'number' && Number.isFinite(voltageVolts) ? voltageVolts : 0;
     return true;
   }
 

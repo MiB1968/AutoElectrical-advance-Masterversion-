@@ -349,7 +349,7 @@ export function evaluateEmsDigitalTwinState(params: {
     }
   }
 
-  const isPowerActive = Boolean(powerSupply.isOutputEnabled) && !isSupplyCurrentTripped;
+  const isPowerActive = Boolean(powerSupply.isOutputEnabled);
   const kl30V = isPowerActive ? Number(nodeVoltages['ecu-pin-3'] ?? powerSupply.voltageSetting) : 0;
   const kl15V = isPowerActive ? Number(nodeVoltages['ecu-pin-4'] ?? kl30V) : 0;
   const vrefV = isPowerActive ? Number(nodeVoltages['ecu-pin-5'] ?? 0) : 0;
@@ -437,6 +437,7 @@ export function evaluateEmsDigitalTwinState(params: {
       : 0;
   const ecuLogicAmps = isPowerActive && !ecuShort ? 0.45 : 0;
 
+  const isMainFuseBlown = kl30Fault?.faultType === 'SHORT_TO_GND';
   const fuses: EmsFuseTelemetry[] = [
     {
       id: 'fuse-main-50a',
@@ -446,10 +447,10 @@ export function evaluateEmsDigitalTwinState(params: {
       colorHex: 0xef4444,
       mappedPinId: 'ecu-pin-3',
       voltageInV: powerSupply.isOutputEnabled ? powerSupply.voltageSetting : 0,
-      voltageOutV: isSupplyCurrentTripped ? 0 : kl30V,
+      voltageOutV: isMainFuseBlown ? 0 : kl30V,
       currentAmps: Number((injBranchAmps + ignBranchAmps + pumpCurrentAmps + ecuLogicAmps).toFixed(2)),
-      isEnergized: isPowerActive && !isSupplyCurrentTripped,
-      isBlown: isSupplyCurrentTripped,
+      isEnergized: isPowerActive && !isMainFuseBlown && kl30V > 0.5,
+      isBlown: isMainFuseBlown,
     },
     {
       id: 'fuse-inj-20a',

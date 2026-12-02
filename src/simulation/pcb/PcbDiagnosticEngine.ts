@@ -197,6 +197,30 @@ export function resolvePcbNetToMnaNode(
     };
   }
 
+  if (upper.includes('MAP_SIG')) {
+    const vMap =
+      nodeVoltages && typeof nodeVoltages['ecu-pin-8'] === 'number'
+        ? nodeVoltages['ecu-pin-8']
+        : fallbackNominal;
+    return {
+      voltage: vMap,
+      mnaNodeId: 'ecu-pin-8 (MAP_SIG Analog Input)',
+      simPinId: 'ecu-pin-8',
+    };
+  }
+
+  if (upper.includes('TPS_SIG')) {
+    const vTps =
+      nodeVoltages && typeof nodeVoltages['ecu-pin-7'] === 'number'
+        ? nodeVoltages['ecu-pin-7']
+        : fallbackNominal;
+    return {
+      voltage: vTps,
+      mnaNodeId: 'ecu-pin-7 (TPS_SIG Analog Input)',
+      simPinId: 'ecu-pin-7',
+    };
+  }
+
   if (
     upper.includes('5V') ||
     upper.includes('VREF_5V') ||
@@ -403,7 +427,11 @@ export function computePcbThermalMap(params: {
 
   const map: Record<string, ComponentThermalProfile> = {};
   const isPowered = powerSupply?.isOutputEnabled ?? true;
-  const vBatRaw = isPowered ? (powerSupply?.voltageSetting ?? 12.6) : 0.0;
+  const vBatRaw = isPowered
+    ? typeof nodeVoltages?.['bench-vbat'] === 'number'
+      ? nodeVoltages['bench-vbat']
+      : (powerSupply?.voltageSetting ?? 12.6)
+    : 0.0;
   const iLoadAmps = isPowered ? Math.max(0.04, supplyCurrentDrawAmps ?? 0.18) : 0.0;
 
   for (const comp of components) {
@@ -798,9 +826,20 @@ export function measureDualProbePcb(params: {
         .map((ps) => ps.connectedNetId)
         .filter((nid): nid is string => Boolean(nid && nid !== 'NET_UNASSIGNED'));
       if (pinNets.length >= 2 && pinNets[0] !== pinNets[1]) {
-        const ohms = cat.includes('FUSE') ? 0.03 : parsePassiveOhms(comp);
-        if (ohms !== null) {
-          pcbNet.addResistor(`pcb-passive-${comp.refDes}`, pinNets[0], pinNets[1], ohms);
+        const baseOhms = cat.includes('FUSE') ? 0.03 : parsePassiveOhms(comp);
+        if (baseOhms !== null) {
+          const compFault = findFaultForComponent(comp, faults, nodeVoltages, powerSupply);
+          let effectiveOhms = baseOhms;
+          if (compFault?.faultType === 'OPEN_CIRCUIT') {
+            effectiveOhms = 1e9;
+          } else if (compFault?.faultType === 'HIGH_RESISTANCE_1K') {
+            effectiveOhms = baseOhms + 1000;
+          } else if (compFault?.faultType === 'HIGH_RESISTANCE_250R') {
+            effectiveOhms = baseOhms + 250;
+          } else if (compFault?.faultType === 'HIGH_RESISTANCE_50R') {
+            effectiveOhms = baseOhms + 50;
+          }
+          pcbNet.addResistor(`pcb-passive-${comp.refDes}`, pinNets[0], pinNets[1], effectiveOhms);
           stampedBranches += 1;
         }
       }
