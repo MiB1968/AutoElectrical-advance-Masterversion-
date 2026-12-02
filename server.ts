@@ -36,6 +36,10 @@ import {
   hydrateAdaptiveKbFromSql,
   registerAdaptiveKbSqlSyncHook,
 } from './src/services/ai/adaptiveKnowledgeEngine';
+import {
+  hydrateExecutiveDirectoryFromSql,
+  registerExecutiveDirectorySqlSyncHook,
+} from './src/server/services/executiveAdminRegistryService';
 import dotenv from 'dotenv';
 import fs from 'node:fs';
 import http from 'node:http';
@@ -102,6 +106,9 @@ async function startServer() {
     registerAdaptiveKbSqlSyncHook((adaptiveItems) =>
       syncGovernanceStoresToSql({ adaptiveItems })
     );
+    registerExecutiveDirectorySqlSyncHook((executiveDirectory) =>
+      syncGovernanceStoresToSql({ executiveDirectory: executiveDirectory as unknown as Record<string, unknown> })
+    );
     try {
       const [scraperSnap, gatewaySnap, govSnap] = await Promise.all([
         loadScraperSnapshotFromSql(),
@@ -119,6 +126,7 @@ async function startServer() {
         hydrateTrialPinStoreFromSql(govSnap.trialPins, govSnap.adminSecurity);
         hydrateOfflineLedgerFromSql(govSnap.offlineLedger);
         hydrateAdaptiveKbFromSql(govSnap.adaptiveItems);
+        hydrateExecutiveDirectoryFromSql(govSnap.executiveDirectory);
       }
     } catch (err) {
       console.warn(

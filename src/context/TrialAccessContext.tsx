@@ -26,7 +26,11 @@ import {
   subscribeTrialLockEvents,
 } from '../services/trialPinClientService';
 import { useAuth } from './AuthContext';
-import { isVerifiedOwnerEmail } from '../constants/branding';
+import { isVerifiedOwnerEmail, isVerifiedSuperAdminEmail } from '../constants/branding';
+import {
+  type ExecutiveUserProfile,
+  fetchExecutiveMe,
+} from '../services/executiveAuthClientService';
 
 export type AccessCapabilityMode =
   | 'ADMIN'
@@ -53,6 +57,9 @@ interface TrialAccessContextValue {
   canUseExports: boolean;
   isAdminUnlocked: boolean;
   isMasterAdminOrOwner: boolean;
+  isSuperAdmin: boolean;
+  executiveProfile: ExecutiveUserProfile | null;
+  refreshExecutiveRole: () => Promise<void>;
   adminAuditTrials: ClientTrialPinRecord[];
   adminAuditLog: ClientTrialAuditEvent[];
   adminAuditSummary: AdminTrialAuditSummary | null;
@@ -92,6 +99,9 @@ const TrialAccessContext = createContext<TrialAccessContextValue>({
   canUseExports: false,
   isAdminUnlocked: false,
   isMasterAdminOrOwner: false,
+  isSuperAdmin: false,
+  executiveProfile: null,
+  refreshExecutiveRole: async () => {},
   adminAuditTrials: [],
   adminAuditLog: [],
   adminAuditSummary: null,
@@ -130,8 +140,12 @@ export const TrialAccessProvider: React.FC<{ children: React.ReactNode }> = ({ c
   const { user: googleUser, authReady: firebaseAuthReady } = useAuth();
   const isGoogleSignedIn = Boolean(googleUser && googleUser.emailVerified);
   const isOwnerGoogleAccount = Boolean(
-    googleUser && googleUser.emailVerified && isVerifiedOwnerEmail(googleUser.email)
+    googleUser &&
+      googleUser.emailVerified &&
+      (isVerifiedOwnerEmail(googleUser.email) || isVerifiedSuperAdminEmail(googleUser.email))
   );
+  const [executiveProfile, setExecutiveProfile] = useState<ExecutiveUserProfile | null>(null);
+  const [executiveRoleReady, setExecutiveRoleReady] = useState<boolean>(false);
   const [accessReady, setAccessReady] = useState(false);
   const [accessMode, setAccessMode] = useState<AccessCapabilityMode>('UNLICENSED');
   const [trialRecord, setTrialRecord] = useState<ClientTrialPinRecord | null>(null);
@@ -384,38 +398,86 @@ export const TrialAccessProvider: React.FC<{ children: React.ReactNode }> = ({ c
     [trialRecord?.usageHistory]
   );
 
-  useEffect(() => {
-    if (isGoogleSignedIn) {
-      setIsManuallyLocked(false);
-      setLockNotice(null);
+  const refreshExecutiveRole = useCallback(async () => {
+    if (!isGoogleSignedIn) {
+      setExecutiveProfile(null);
+      setExecutiveRoleReady(true);
+      return;
+    }
+    try {
+      const profile = await fetchExecutiveMe();
+      setExecutiveProfile(profile);
+    } catch {
+      // Offline / transient network tolerance: preserve existing role snapshot
+    } finally {
+      setExecutiveRoleReady(true);
     }
   }, [isGoogleSignedIn]);
 
-  const hasActiveProAccess =
-    isGoogleSignedIn ||
-    accessMode === 'ADMIN' ||
-    (accessMode === 'TRIAL_ACTIVE' && (remainingSeconds === null || remainingSeconds > 0));
+  useEffect(() => {
+    setExecutiveRoleReady(!isGoogleSignedIn);
+    void refreshExecutiveRole();
+  }, [isGoogleSignedIn, googleUser?.uid, refreshExecutiveRole]);
 
-  // Authorize Bench Lab entry via verified Google Sign-In, Admin-issued Trial PIN, or Master Admin PIN
+  useEffect(() => {
+    if (isGoogleSignedIn && executiveProfile?.accessStatus !== 'SUSPENDED') {
+      setIsManuallyLocked(false);
+      setLockNotice(null);
+    } else if (isGoogleSignedIn && executiveProfile?.accessStatus === 'SUSPENDED') {
+      setLockNotice(
+        'Access for this Gmail account has been suspended by the Super Admin. Sign in with an approved Gmail account.'
+      );
+    }
+  }, [isGoogleSignedIn, executiveProfile?.accessStatus]);
+
+  const isSuperAdmin = Boolean(
+    isGoogleSignedIn &&
+      (executiveProfile?.isSuperAdmin || isVerifiedSuperAdminEmail(googleUser?.email))
+  );
+  const isExecutiveSuspended = Boolean(
+    isGoogleSignedIn && executiveProfile?.accessStatus === 'SUSPENDED' && !isSuperAdmin
+  );
+  const isPromotedGmailAdmin = Boolean(
+    isGoogleSignedIn && !isExecutiveSuspended && executiveProfile?.isAdmin
+  );
+
+  const effectiveIsAdmin = Boolean(isAdminUnlocked || isSuperAdmin || isPromotedGmailAdmin);
+  const effectiveAccessMode: AccessCapabilityMode = isExecutiveSuspended
+    ? 'TRIAL_REVOKED'
+    : effectiveIsAdmin
+      ? 'ADMIN'
+      : isGoogleSignedIn
+        ? 'TRIAL_ACTIVE'
+        : accessMode;
+
+  const hasActiveProAccess =
+    (isGoogleSignedIn && !isExecutiveSuspended) ||
+    effectiveAccessMode === 'ADMIN' ||
+    (effectiveAccessMode === 'TRIAL_ACTIVE' && (remainingSeconds === null || remainingSeconds > 0));
+
+  // Executive Edition: Verified personal Gmail sign-in enters directly (no PIN required) unless suspended by Super Admin
   const isBenchEntryAuthorized =
     !isManuallyLocked &&
+    !isExecutiveSuspended &&
     (isGoogleSignedIn ||
-      (accessMode === 'ADMIN' && adminEnteredBench) ||
-      (accessMode === 'TRIAL_ACTIVE' && (remainingSeconds === null || remainingSeconds > 0)));
+      (effectiveAccessMode === 'ADMIN' && adminEnteredBench) ||
+      (effectiveAccessMode === 'TRIAL_ACTIVE' && (remainingSeconds === null || remainingSeconds > 0)));
 
   const isMasterAdminOrOwner = Boolean(
-    isAdminUnlocked || accessMode === 'ADMIN' || isOwnerGoogleAccount
+    !isExecutiveSuspended &&
+      (isSuperAdmin || effectiveIsAdmin || effectiveAccessMode === 'ADMIN' || isOwnerGoogleAccount)
   );
 
   // Lock AI & Exports strictly when not holding active verified account or PIN access
   const canUseAi = hasActiveProAccess;
   const canUseExports = hasActiveProAccess;
-  const effectiveAccessReady = accessReady && firebaseAuthReady;
+  const effectiveAccessReady =
+    accessReady && firebaseAuthReady && (!isGoogleSignedIn || executiveRoleReady);
 
   const value = useMemo<TrialAccessContextValue>(
     () => ({
       accessReady: effectiveAccessReady,
-      accessMode,
+      accessMode: effectiveAccessMode,
       trialRecord,
       expiresAtMs,
       remainingSeconds,
@@ -427,8 +489,11 @@ export const TrialAccessProvider: React.FC<{ children: React.ReactNode }> = ({ c
       isBenchEntryAuthorized,
       canUseAi,
       canUseExports,
-      isAdminUnlocked,
+      isAdminUnlocked: effectiveIsAdmin,
       isMasterAdminOrOwner,
+      isSuperAdmin,
+      executiveProfile,
+      refreshExecutiveRole,
       adminAuditTrials,
       adminAuditLog,
       adminAuditSummary,
@@ -450,7 +515,7 @@ export const TrialAccessProvider: React.FC<{ children: React.ReactNode }> = ({ c
     }),
     [
       effectiveAccessReady,
-      accessMode,
+      effectiveAccessMode,
       trialRecord,
       expiresAtMs,
       remainingSeconds,
@@ -462,8 +527,11 @@ export const TrialAccessProvider: React.FC<{ children: React.ReactNode }> = ({ c
       isBenchEntryAuthorized,
       canUseAi,
       canUseExports,
-      isAdminUnlocked,
+      effectiveIsAdmin,
       isMasterAdminOrOwner,
+      isSuperAdmin,
+      executiveProfile,
+      refreshExecutiveRole,
       adminAuditTrials,
       adminAuditLog,
       adminAuditSummary,

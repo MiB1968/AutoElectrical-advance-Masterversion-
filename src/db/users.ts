@@ -4,8 +4,8 @@
  */
 
 import { desc, eq } from 'drizzle-orm';
-import { db, isSqlConfigured } from './index.ts';
-import { diagnosticSessions, users } from './schema.ts';
+import { db, isSqlConfigured } from './index';
+import { diagnosticSessions, users } from './schema';
 
 function assertSqlConfigured(): void {
   if (!isSqlConfigured()) {

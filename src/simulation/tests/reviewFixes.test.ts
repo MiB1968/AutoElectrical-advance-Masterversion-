@@ -462,11 +462,86 @@ process.env.VECL_DATA_DIR = dir;
   assert.equal(authCtxSrc.includes('POPUP_SIGNIN_TIMEOUT_MS'), true, 'Google popup sign-in must enforce timeout guard');
   assert.equal(authCtxSrc.includes('void syncSignedInUserBench(signedInUser)'), true, 'Firestore profile sync must be non-blocking during Google Sign-In');
   const landingAuthSrc = fs.readFileSync(path.resolve('src/components/IntroductionPinLandingPage.tsx'), 'utf8');
-  assert.equal(landingAuthSrc.includes('master-pin-indicator'), true, 'Master PIN form must expose visual entry indicator strip');
+  assert.equal(landingAuthSrc.includes('data-testid="executive-gmail-gate"'), true, 'Landing page must render Executive Gmail Sign-In console');
   assert.equal(landingAuthSrc.includes('google-signin-inline-status'), true, 'Google Sign-In button must show inline error status');
-  assert.equal(landingAuthSrc.includes('master-pin-inline-error'), true, 'Master PIN form must show inline error feedback');
+  assert.equal(landingAuthSrc.includes('data-testid="super-admin-role-policy"'), true, 'Landing page must display Super Admin governance policy');
 
-  console.log('PASS Remastered Phase 0-5 + Audit Wave 1, Wave 2, Wave 3A, Wave 3B & Production Auth checks');
+  // --- Executive Gmail-Only RBAC & Super Admin Governance Checks ---
+  const execReg = await import('../../server/services/executiveAdminRegistryService');
+  execReg.setExecutiveDirectoryPathForTests(path.join(dir, 'exec-dir.json'));
+  execReg.resetExecutiveDirectoryForTests();
+
+  const superRes = execReg.resolveExecutiveUserAccess({
+    uid: 'uid-super-1',
+    email: 'RubenLlego12@gmail.com',
+    emailVerified: true,
+  });
+  assert.equal(superRes.role, 'SUPER_ADMIN');
+  assert.equal(superRes.isSuperAdmin, true);
+  assert.equal(superRes.isAdmin, true);
+  assert.equal(superRes.canAccessBench, true);
+
+  const superResAlt = execReg.resolveExecutiveUserAccess({
+    uid: 'uid-super-2',
+    email: 'rubenlleg12@gmail.com',
+    emailVerified: true,
+  });
+  assert.equal(superResAlt.role, 'SUPER_ADMIN');
+  assert.equal(superResAlt.isSuperAdmin, true);
+
+  const techRes = execReg.resolveExecutiveUserAccess({
+    uid: 'uid-tech-1',
+    email: 'technician@gmail.com',
+    emailVerified: true,
+    displayName: 'Bay 1 Tech',
+  });
+  assert.equal(techRes.role, 'MEMBER');
+  assert.equal(techRes.isSuperAdmin, false);
+  assert.equal(techRes.isAdmin, false);
+  assert.equal(techRes.canAccessBench, true);
+  assert.equal(execReg.isEmailPromotedAdmin('technician@gmail.com'), false);
+
+  execReg.setExecutiveMemberRole({
+    targetEmail: 'technician@gmail.com',
+    role: 'ADMIN',
+    accessStatus: 'ALLOWED',
+    actorEmail: 'rubenllego12@gmail.com',
+  });
+  assert.equal(execReg.isEmailPromotedAdmin('technician@gmail.com'), true);
+  const promotedRes = execReg.resolveExecutiveUserAccess({
+    uid: 'uid-tech-1',
+    email: 'technician@gmail.com',
+    emailVerified: true,
+  });
+  assert.equal(promotedRes.role, 'ADMIN');
+  assert.equal(promotedRes.isAdmin, true);
+  assert.equal(promotedRes.isSuperAdmin, false);
+
+  execReg.setExecutiveMemberRole({
+    targetEmail: 'technician@gmail.com',
+    role: 'ADMIN',
+    accessStatus: 'SUSPENDED',
+    actorEmail: 'rubenllego12@gmail.com',
+  });
+  const suspendedRes = execReg.resolveExecutiveUserAccess({
+    uid: 'uid-tech-1',
+    email: 'technician@gmail.com',
+    emailVerified: true,
+  });
+  assert.equal(suspendedRes.canAccessBench, false);
+  assert.equal(suspendedRes.isAdmin, false);
+
+  assert.throws(
+    () =>
+      execReg.setExecutiveMemberRole({
+        targetEmail: 'rubenllego12@gmail.com',
+        role: 'MEMBER',
+        actorEmail: 'someone@gmail.com',
+      }),
+    /CANNOT_MODIFY_SUPER_ADMIN/
+  );
+
+  console.log('PASS Remastered Phase 0-5 + Audit Waves 1-4 + Executive Gmail Super Admin RBAC checks');
 })().catch((e) => {
   console.error('FAIL', e);
   process.exit(1);

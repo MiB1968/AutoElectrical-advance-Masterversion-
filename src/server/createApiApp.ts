@@ -21,7 +21,7 @@ import {
   requirePinOrFirebaseAdmin,
   resolveAdminActor,
 } from './services/firebaseAuthMiddleware';
-import { requireAuth } from '../middleware/auth.ts';
+import { requireAuth } from '../middleware/auth';
 import { classifyGeminiError } from './services/geminiErrorClassifier';
 import {
   GEMINI_SDK_STANDARD_FALLBACK_MODELS,
@@ -46,6 +46,7 @@ import {
 import { createScraperPluginRouter } from './scraperPlugin/scraperPluginRouter';
 import { registerHealthAndSqlRoutes } from './routes/healthAndSqlRoutes';
 import { registerAdminAiRoutes } from './routes/adminAiRoutes';
+import { registerExecutiveAuthRoutes } from './routes/executiveAuthRoutes';
 import { validateImagePayload } from './services/imagePayloadValidator';
 import {
   buildNhtsaProvenance,
@@ -3294,6 +3295,8 @@ Execute Google Search Grounding to retrieve ${
       });
     }
   });
+
+  registerExecutiveAuthRoutes(app, smallJsonParser);
 
   app.use('/api/scraper-plugin', createScraperPluginRouter());
 

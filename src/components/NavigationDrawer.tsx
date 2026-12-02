@@ -130,6 +130,7 @@ export interface NavigationDrawerProps {
   onOpenAcademyCurriculum?: () => void;
   onOpenSubscriptionModal?: () => void;
   onOpenAdminBillingModal?: () => void;
+  onOpenSuperAdminModal?: () => void;
   isAdminUnlocked?: boolean;
   onOpenHelpDrawer?: () => void;
   onOpenScraperPlugins?: () => void;
@@ -266,6 +267,7 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
   onOpenAcademyCurriculum,
   onOpenSubscriptionModal,
   onOpenAdminBillingModal,
+  onOpenSuperAdminModal,
   isAdminUnlocked = false,
   onOpenHelpDrawer,
 }) => {
@@ -275,7 +277,7 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
   const [bannerFailed, setBannerFailed] = useState(false);
   const [emblemFailed, setEmblemFailed] = useState(false);
   const [copiedAuthDomain, setCopiedAuthDomain] = useState(false);
-  const { accessMode, lockBenchSession } = useTrialAccess();
+  const { accessMode, isSuperAdmin, lockBenchSession } = useTrialAccess();
   const remainingSeconds = useTrialCountdown();
   const {
     user: googleUser,
@@ -624,6 +626,21 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
               metaText: pwa?.isInstalled ? 'Installed' : undefined,
               showChevron: true,
               onClick: onOpenPwaGuideModal,
+            },
+          ]
+        : []),
+      ...(isSuperAdmin && onOpenSuperAdminModal
+        ? [
+            {
+              id: 'super-admin-gmail-governance',
+              label: 'Manage Gmail Admins',
+              description: 'Super Admin exclusive: appoint or revoke Admins by Gmail account',
+              icon: ShieldCheck,
+              ramtiIcon: 'user_profile' as RamtiModuleIconName,
+              metaText: 'Super Admin',
+              tone: 'emerald' as const,
+              showChevron: true,
+              onClick: onOpenSuperAdminModal,
             },
           ]
         : []),

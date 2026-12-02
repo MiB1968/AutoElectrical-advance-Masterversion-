@@ -2190,8 +2190,9 @@ async function main() {
       assert.ok(modalSrc.includes('role="progressbar"'));
       assert.ok(modalSrc.includes('audit-revoke-btn-'));
       assert.ok(modalSrc.includes('Export Logs'));
-      assert.ok(landingSrc.includes('TRIAL_DURATION_PRESETS'));
-      assert.ok(landingSrc.includes('formatTrialDurationLabel'));
+      assert.ok(landingSrc.includes('executive-gmail-gate'));
+      assert.ok(landingSrc.includes('executive-google-signin-btn'));
+      assert.ok(landingSrc.includes('super-admin-role-policy'));
     } finally {
       resetTrialStoreForTests();
       setTrialStoreFilePathForTests(null);

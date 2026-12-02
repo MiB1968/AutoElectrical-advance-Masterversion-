@@ -44,6 +44,11 @@ import {
   hydrateAdaptiveKbFromSql,
   registerAdaptiveKbSqlSyncHook,
 } from '../services/ai/adaptiveKnowledgeEngine';
+import {
+  flushPendingExecutiveDirectorySqlSync,
+  hydrateExecutiveDirectoryFromSql,
+  registerExecutiveDirectorySqlSyncHook,
+} from './services/executiveAdminRegistryService';
 
 /**
  * Disable Vercel's default bodyParser so Express's route-scoped JSON parsers
@@ -78,6 +83,9 @@ function ensureServerlessSqlHydrated(): Promise<void> {
     registerAdaptiveKbSqlSyncHook((adaptiveItems) =>
       syncGovernanceStoresToSql({ adaptiveItems })
     );
+    registerExecutiveDirectorySqlSyncHook((executiveDirectory) =>
+      syncGovernanceStoresToSql({ executiveDirectory: executiveDirectory as unknown as Record<string, unknown> })
+    );
 
     sqlHydrationPromise = Promise.all([
       loadScraperSnapshotFromSql(),
@@ -92,6 +100,7 @@ function ensureServerlessSqlHydrated(): Promise<void> {
           hydrateTrialPinStoreFromSql(govSnap.trialPins, govSnap.adminSecurity);
           hydrateOfflineLedgerFromSql(govSnap.offlineLedger);
           hydrateAdaptiveKbFromSql(govSnap.adaptiveItems);
+          hydrateExecutiveDirectoryFromSql(govSnap.executiveDirectory);
         }
       })
       .catch((err) => {
@@ -113,6 +122,7 @@ async function flushAllServerlessSqlSyncs(): Promise<void> {
     flushPendingTrialPinSqlSync(),
     flushPendingOfflineLedgerSqlSync(),
     flushPendingAdaptiveKbSqlSync(),
+    flushPendingExecutiveDirectorySqlSync(),
   ]);
 }
 

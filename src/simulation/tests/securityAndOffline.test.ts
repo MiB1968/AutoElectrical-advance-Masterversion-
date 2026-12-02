@@ -3027,7 +3027,7 @@ async function main() {
     assert.ok(landingSrc.includes('data-testid="unauthorized-domain-recovery"'));
     assert.ok(landingSrc.includes('data-testid="copy-unauthorized-domain-btn"'));
     assert.ok(landingSrc.includes('rel="noopener noreferrer"'));
-    assert.ok(landingSrc.includes('autoComplete="one-time-code"'));
+    assert.ok(landingSrc.includes('data-testid="executive-gmail-gate"'));
 
     const navDrawerSrc = fs.readFileSync(
       path.join(process.cwd(), 'src/components/NavigationDrawer.tsx'),

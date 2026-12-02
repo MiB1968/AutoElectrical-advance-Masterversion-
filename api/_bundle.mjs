@@ -5,8 +5,8 @@ var __export = (target, all) => {
 };
 
 // src/server/createApiApp.ts
-import fs7 from "node:fs";
-import path8 from "node:path";
+import fs8 from "node:fs";
+import path9 from "node:path";
 import express2 from "express";
 import { ThinkingLevel as ThinkingLevel4 } from "@google/genai";
 
@@ -2100,12 +2100,344 @@ function getImageAnalysisProvider() {
 }
 
 // src/server/services/firebaseAuthMiddleware.ts
-import crypto2 from "node:crypto";
-import fs3 from "node:fs";
-import path3 from "node:path";
+import crypto3 from "node:crypto";
+import fs4 from "node:fs";
+import path4 from "node:path";
+
+// src/server/services/executiveAdminRegistryService.ts
+import crypto from "node:crypto";
+import fs2 from "node:fs";
+import os from "node:os";
+import path2 from "node:path";
+var DEFAULT_SUPER_ADMIN_EMAILS = [
+  "rubenllego12@gmail.com",
+  "rubenlleg12@gmail.com"
+];
+var EMAIL_VALIDATION_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+var MAX_EXECUTIVE_MEMBERS = 500;
+var MAX_EXECUTIVE_AUDIT_EVENTS = 500;
+var membersByEmail = /* @__PURE__ */ new Map();
+var executiveAuditEvents = [];
+var isExecutiveStoreLoaded = false;
+var customExecutiveStorePath = null;
+var executiveSqlSyncHook = null;
+var pendingExecutiveSqlSync = Promise.resolve();
+function normalizeGmailAddress(raw) {
+  return String(raw || "").trim().toLowerCase();
+}
+function getSuperAdminEmails(env = process.env) {
+  const combined = new Set(DEFAULT_SUPER_ADMIN_EMAILS);
+  const extra = (env.VECL_SUPER_ADMIN_EMAILS || "").split(",").map((s) => normalizeGmailAddress(s)).filter((s) => s.length > 3 && EMAIL_VALIDATION_REGEX.test(s));
+  for (const email of extra) {
+    combined.add(email);
+  }
+  return Array.from(combined);
+}
+function isSuperAdminEmail(email, env = process.env) {
+  const clean = normalizeGmailAddress(email);
+  if (!clean) return false;
+  return getSuperAdminEmails(env).includes(clean);
+}
+function resolveExecutiveStoreFilePath() {
+  if (customExecutiveStorePath) return customExecutiveStorePath;
+  if (process.env.VECL_EXECUTIVE_DIRECTORY_PATH?.trim()) {
+    return path2.resolve(process.env.VECL_EXECUTIVE_DIRECTORY_PATH.trim());
+  }
+  const baseDir = process.env.VECL_DATA_DIR?.trim() ? path2.resolve(process.env.VECL_DATA_DIR.trim()) : process.env.VERCEL === "1" ? path2.join(os.tmpdir(), "autoelectric-lab-pro-data") : path2.resolve(process.cwd(), ".data");
+  return path2.join(baseDir, "executive-gmail-directory.json");
+}
+function buildSnapshotPayload(nowMs = Date.now()) {
+  return {
+    schemaVersion: 1,
+    updatedAtMs: nowMs,
+    members: Array.from(membersByEmail.values()).sort((a, b) => b.updatedAtMs - a.updatedAtMs),
+    auditLog: executiveAuditEvents.slice(0, MAX_EXECUTIVE_AUDIT_EVENTS)
+  };
+}
+function persistExecutiveStore(nowMs = Date.now()) {
+  const payload = buildSnapshotPayload(nowMs);
+  if (process.env.NODE_ENV !== "test" && executiveSqlSyncHook) {
+    const syncOp = Promise.resolve(executiveSqlSyncHook(payload)).catch((err) => {
+      console.warn("[ExecutiveDirectory] PostgreSQL sync failed (non-fatal):", err);
+    });
+    pendingExecutiveSqlSync = pendingExecutiveSqlSync.then(() => syncOp, () => syncOp);
+  }
+  try {
+    const filePath = resolveExecutiveStoreFilePath();
+    fs2.mkdirSync(path2.dirname(filePath), { recursive: true });
+    const tmpPath = `${filePath}.${process.pid}.${nowMs}.tmp`;
+    fs2.writeFileSync(tmpPath, JSON.stringify(payload, null, 2), { encoding: "utf8", mode: 384 });
+    fs2.renameSync(tmpPath, filePath);
+  } catch (err) {
+    console.warn("[ExecutiveDirectory] Local store write warning:", err);
+  }
+}
+function applySnapshotData(parsed) {
+  if (!parsed || typeof parsed !== "object") return;
+  if (Array.isArray(parsed.members)) {
+    for (const item of parsed.members) {
+      const email = normalizeGmailAddress(item?.email);
+      if (!email || !EMAIL_VALIDATION_REGEX.test(email)) continue;
+      if (isSuperAdminEmail(email)) continue;
+      membersByEmail.set(email, {
+        email,
+        role: item.role === "ADMIN" ? "ADMIN" : "MEMBER",
+        accessStatus: item.accessStatus === "SUSPENDED" ? "SUSPENDED" : "ALLOWED",
+        displayName: typeof item.displayName === "string" && item.displayName.trim() ? item.displayName.trim().slice(0, 120) : null,
+        note: typeof item.note === "string" ? item.note.trim().slice(0, 160) : "",
+        lastSignInUid: typeof item.lastSignInUid === "string" ? item.lastSignInUid : null,
+        lastSignInAtMs: typeof item.lastSignInAtMs === "number" ? item.lastSignInAtMs : null,
+        signInCount: typeof item.signInCount === "number" && Number.isFinite(item.signInCount) ? Math.max(0, Math.trunc(item.signInCount)) : 0,
+        updatedBy: typeof item.updatedBy === "string" && item.updatedBy.trim() ? item.updatedBy.trim() : "Super Admin",
+        updatedAtMs: typeof item.updatedAtMs === "number" ? item.updatedAtMs : Date.now(),
+        createdAtMs: typeof item.createdAtMs === "number" ? item.createdAtMs : Date.now()
+      });
+    }
+  }
+  if (Array.isArray(parsed.auditLog)) {
+    executiveAuditEvents.length = 0;
+    for (const evt of parsed.auditLog) {
+      if (evt && typeof evt.eventId === "string" && typeof evt.targetEmail === "string") {
+        executiveAuditEvents.push(evt);
+      }
+    }
+    executiveAuditEvents.sort((a, b) => b.timestampMs - a.timestampMs);
+    if (executiveAuditEvents.length > MAX_EXECUTIVE_AUDIT_EVENTS) {
+      executiveAuditEvents.length = MAX_EXECUTIVE_AUDIT_EVENTS;
+    }
+  }
+}
+function ensureExecutiveStoreLoaded() {
+  if (isExecutiveStoreLoaded) return;
+  isExecutiveStoreLoaded = true;
+  const filePath = resolveExecutiveStoreFilePath();
+  if (!fs2.existsSync(filePath)) return;
+  try {
+    const parsed = JSON.parse(fs2.readFileSync(filePath, "utf8"));
+    applySnapshotData(parsed);
+  } catch (err) {
+    console.warn("[ExecutiveDirectory] Unable to parse directory snapshot:", err);
+  }
+}
+function registerExecutiveDirectorySqlSyncHook(hook) {
+  executiveSqlSyncHook = hook;
+}
+function hydrateExecutiveDirectoryFromSql(snapshot) {
+  ensureExecutiveStoreLoaded();
+  if (!snapshot) return;
+  applySnapshotData(snapshot);
+  isExecutiveStoreLoaded = true;
+}
+async function flushPendingExecutiveDirectorySqlSync() {
+  await pendingExecutiveSqlSync.catch(() => {
+  });
+}
+function appendAuditEvent(evt) {
+  executiveAuditEvents.unshift({
+    ...evt,
+    eventId: `exec_evt_${crypto.randomBytes(6).toString("hex")}`
+  });
+  if (executiveAuditEvents.length > MAX_EXECUTIVE_AUDIT_EVENTS) {
+    executiveAuditEvents.length = MAX_EXECUTIVE_AUDIT_EVENTS;
+  }
+}
+function resolveExecutiveUserAccess(user, nowMs = Date.now()) {
+  ensureExecutiveStoreLoaded();
+  const cleanEmail = normalizeGmailAddress(user.email);
+  const uid = typeof user.uid === "string" && user.uid.trim() ? user.uid.trim() : null;
+  if (!uid || !cleanEmail || !user.emailVerified) {
+    return {
+      authenticated: false,
+      email: cleanEmail || null,
+      uid,
+      role: "MEMBER",
+      isSuperAdmin: false,
+      isAdmin: false,
+      accessStatus: "SUSPENDED",
+      canAccessBench: false
+    };
+  }
+  if (isSuperAdminEmail(cleanEmail)) {
+    return {
+      authenticated: true,
+      email: cleanEmail,
+      uid,
+      role: "SUPER_ADMIN",
+      isSuperAdmin: true,
+      isAdmin: true,
+      accessStatus: "ALLOWED",
+      canAccessBench: true
+    };
+  }
+  let rec = membersByEmail.get(cleanEmail);
+  let changed = false;
+  if (!rec) {
+    if (membersByEmail.size < MAX_EXECUTIVE_MEMBERS) {
+      rec = {
+        email: cleanEmail,
+        role: "MEMBER",
+        accessStatus: "ALLOWED",
+        displayName: user.displayName ? user.displayName.trim().slice(0, 120) : null,
+        note: "Self-registered Gmail account",
+        lastSignInUid: uid,
+        lastSignInAtMs: nowMs,
+        signInCount: 1,
+        updatedBy: "Google Sign-In",
+        updatedAtMs: nowMs,
+        createdAtMs: nowMs
+      };
+      membersByEmail.set(cleanEmail, rec);
+      appendAuditEvent({
+        timestampMs: nowMs,
+        action: "REGISTER_MEMBER",
+        targetEmail: cleanEmail,
+        actorEmail: cleanEmail,
+        detail: "Signed in via verified Gmail account (Member role)."
+      });
+      changed = true;
+    } else {
+      return {
+        authenticated: true,
+        email: cleanEmail,
+        uid,
+        role: "MEMBER",
+        isSuperAdmin: false,
+        isAdmin: false,
+        accessStatus: "ALLOWED",
+        canAccessBench: true
+      };
+    }
+  } else {
+    const recentSignIn = rec.lastSignInAtMs !== null && nowMs - rec.lastSignInAtMs < 6e4;
+    if (!recentSignIn || rec.lastSignInUid !== uid) {
+      rec.lastSignInUid = uid;
+      rec.lastSignInAtMs = nowMs;
+      rec.signInCount += 1;
+      if (user.displayName?.trim() && !rec.displayName) {
+        rec.displayName = user.displayName.trim().slice(0, 120);
+      }
+      changed = true;
+    }
+  }
+  if (changed) {
+    persistExecutiveStore(nowMs);
+  }
+  const allowed = rec.accessStatus === "ALLOWED";
+  const role = rec.role === "ADMIN" ? "ADMIN" : "MEMBER";
+  return {
+    authenticated: true,
+    email: cleanEmail,
+    uid,
+    role,
+    isSuperAdmin: false,
+    isAdmin: allowed && role === "ADMIN",
+    accessStatus: rec.accessStatus,
+    canAccessBench: allowed
+  };
+}
+function isEmailPromotedAdmin(email) {
+  ensureExecutiveStoreLoaded();
+  const clean = normalizeGmailAddress(email);
+  if (!clean) return false;
+  if (isSuperAdminEmail(clean)) return true;
+  const rec = membersByEmail.get(clean);
+  return Boolean(rec && rec.role === "ADMIN" && rec.accessStatus === "ALLOWED");
+}
+function setExecutiveMemberRole(params) {
+  ensureExecutiveStoreLoaded();
+  const nowMs = params.nowMs ?? Date.now();
+  const targetEmail = normalizeGmailAddress(params.targetEmail);
+  const actorEmail = normalizeGmailAddress(params.actorEmail) || "super-admin";
+  if (!targetEmail || targetEmail.length > 254 || !EMAIL_VALIDATION_REGEX.test(targetEmail)) {
+    throw new Error("INVALID_EMAIL_ADDRESS");
+  }
+  if (isSuperAdminEmail(targetEmail)) {
+    throw new Error("CANNOT_MODIFY_SUPER_ADMIN");
+  }
+  const existing = membersByEmail.get(targetEmail);
+  const nextRole = params.role === "ADMIN" ? "ADMIN" : "MEMBER";
+  const nextStatus = params.accessStatus === "SUSPENDED" ? "SUSPENDED" : "ALLOWED";
+  const nextNote = typeof params.note === "string" ? params.note.trim().slice(0, 160) : existing?.note || (nextRole === "ADMIN" ? "Promoted by Super Admin" : "");
+  const updated = existing ? {
+    ...existing,
+    role: nextRole,
+    accessStatus: nextStatus,
+    note: nextNote,
+    updatedBy: actorEmail,
+    updatedAtMs: nowMs
+  } : {
+    email: targetEmail,
+    role: nextRole,
+    accessStatus: nextStatus,
+    displayName: null,
+    note: nextNote,
+    lastSignInUid: null,
+    lastSignInAtMs: null,
+    signInCount: 0,
+    updatedBy: actorEmail,
+    updatedAtMs: nowMs,
+    createdAtMs: nowMs
+  };
+  membersByEmail.set(targetEmail, updated);
+  if (existing && existing.accessStatus !== nextStatus) {
+    appendAuditEvent({
+      timestampMs: nowMs,
+      action: nextStatus === "SUSPENDED" ? "SUSPEND_ACCESS" : "RESTORE_ACCESS",
+      targetEmail,
+      actorEmail,
+      detail: `${targetEmail} access ${nextStatus === "SUSPENDED" ? "suspended" : "restored"} by Super Admin.`
+    });
+  }
+  if (!existing || existing.role !== nextRole) {
+    appendAuditEvent({
+      timestampMs: nowMs,
+      action: nextRole === "ADMIN" ? "PROMOTE_ADMIN" : "DEMOTE_ADMIN",
+      targetEmail,
+      actorEmail,
+      detail: nextRole === "ADMIN" ? `Promoted ${targetEmail} to Executive Admin.` : existing ? `Changed ${targetEmail} to standard Gmail Member.` : `Pre-registered ${targetEmail} as Gmail Member.`
+    });
+  }
+  persistExecutiveStore(nowMs);
+  return updated;
+}
+function removeExecutiveMember(params) {
+  ensureExecutiveStoreLoaded();
+  const nowMs = params.nowMs ?? Date.now();
+  const targetEmail = normalizeGmailAddress(params.targetEmail);
+  const actorEmail = normalizeGmailAddress(params.actorEmail) || "super-admin";
+  if (!targetEmail || !EMAIL_VALIDATION_REGEX.test(targetEmail)) {
+    throw new Error("INVALID_EMAIL_ADDRESS");
+  }
+  if (isSuperAdminEmail(targetEmail)) {
+    throw new Error("CANNOT_MODIFY_SUPER_ADMIN");
+  }
+  const existed = membersByEmail.delete(targetEmail);
+  if (existed) {
+    appendAuditEvent({
+      timestampMs: nowMs,
+      action: "REMOVE_ENTRY",
+      targetEmail,
+      actorEmail,
+      detail: `Removed ${targetEmail} from Executive team directory.`
+    });
+    persistExecutiveStore(nowMs);
+  }
+  return { removed: existed };
+}
+function getExecutiveDirectorySnapshot() {
+  ensureExecutiveStoreLoaded();
+  const nowMs = Date.now();
+  const snap = buildSnapshotPayload(nowMs);
+  return {
+    superAdminEmails: getSuperAdminEmails(),
+    members: snap.members,
+    auditLog: snap.auditLog,
+    serverNowMs: nowMs
+  };
+}
 
 // src/server/services/trialPinService.ts
-import crypto from "node:crypto";
+import crypto2 from "node:crypto";
 
 // src/server/services/secretsPolicy.ts
 function isStrictProductionSecrets(env = process.env) {
@@ -2143,9 +2475,9 @@ function resolveConfiguredMasterAdminPin(env = process.env) {
 }
 
 // src/server/services/trialPinService.ts
-import fs2 from "node:fs";
-import os from "node:os";
-import path2 from "node:path";
+import fs3 from "node:fs";
+import os2 from "node:os";
+import path3 from "node:path";
 var VALID_TRIAL_DURATIONS = /* @__PURE__ */ new Set([3, 4, 5, 6, 720, 2160, 4320, 8760]);
 var DEFAULT_UNUSED_EXPIRY_HOURS = 72;
 var ADMIN_SESSION_TTL_MS = 12 * 60 * 60 * 1e3;
@@ -2213,7 +2545,7 @@ var customTrialStoreFilePath = null;
 var cachedHmacSecret = null;
 var isTrialStoreLoaded = false;
 function hashDeviceIdentifier(deviceId) {
-  return crypto.createHash("sha256").update(`vecl:dev:v1:${deviceId.trim()}`).digest("hex");
+  return crypto2.createHash("sha256").update(`vecl:dev:v1:${deviceId.trim()}`).digest("hex");
 }
 function maskDeviceIdentifier(deviceId) {
   const clean = (deviceId || "").trim();
@@ -2227,9 +2559,9 @@ function sanitizeAuditActor(actor, fallback = "Master Admin") {
   const clean = (actor || "").replace(/[\r\n\t]+/g, " ").trim().slice(0, 80);
   return clean || fallback;
 }
-function appendAuditEvent(params) {
+function appendAuditEvent2(params) {
   const entry = {
-    eventId: `evt_${crypto.randomBytes(6).toString("hex")}`,
+    eventId: `evt_${crypto2.randomBytes(6).toString("hex")}`,
     timestampMs: params.timestampMs,
     eventType: params.eventType,
     trialId: params.record.trialId,
@@ -2274,28 +2606,28 @@ function ensureBackfilledRecordHistory(rec) {
 function resolveDurableDataDir() {
   const envDir = (process.env.VECL_DATA_DIR || "").trim();
   if (envDir) {
-    return path2.resolve(envDir);
+    return path3.resolve(envDir);
   }
   if (process.env.VERCEL === "1") {
-    return path2.join(os.tmpdir(), "autoelectric-lab-pro-data");
+    return path3.join(os2.tmpdir(), "autoelectric-lab-pro-data");
   }
-  return path2.resolve(process.cwd(), ".data");
+  return path3.resolve(process.cwd(), ".data");
 }
 function resolveTrialStoreFilePath() {
   if (customTrialStoreFilePath) {
     return customTrialStoreFilePath;
   }
   if (process.env.VECL_TRIAL_STORE_PATH && process.env.VECL_TRIAL_STORE_PATH.trim()) {
-    return path2.resolve(process.env.VECL_TRIAL_STORE_PATH.trim());
+    return path3.resolve(process.env.VECL_TRIAL_STORE_PATH.trim());
   }
   if (process.env.VECL_LICENSE_STORE_PATH && process.env.VECL_LICENSE_STORE_PATH.trim()) {
-    return path2.join(path2.dirname(path2.resolve(process.env.VECL_LICENSE_STORE_PATH.trim())), "vecl-trials.store.json");
+    return path3.join(path3.dirname(path3.resolve(process.env.VECL_LICENSE_STORE_PATH.trim())), "vecl-trials.store.json");
   }
-  return path2.join(resolveDurableDataDir(), "vecl-trials.store.json");
+  return path3.join(resolveDurableDataDir(), "vecl-trials.store.json");
 }
 function resolveHmacKeyFilePath() {
-  const storeDir = path2.dirname(resolveTrialStoreFilePath());
-  return path2.join(storeDir, "vecl-license-hmac.key");
+  const storeDir = path3.dirname(resolveTrialStoreFilePath());
+  return path3.join(storeDir, "vecl-license-hmac.key");
 }
 function getHmacSecret() {
   const envSecret = (process.env.VECL_LICENSE_HMAC_SECRET || "").trim();
@@ -2315,23 +2647,23 @@ function getHmacSecret() {
   }
   try {
     const keyPath = resolveHmacKeyFilePath();
-    if (fs2.existsSync(keyPath)) {
-      const existing = fs2.readFileSync(keyPath, "utf8").trim();
+    if (fs3.existsSync(keyPath)) {
+      const existing = fs3.readFileSync(keyPath, "utf8").trim();
       if (existing.length >= 64) {
         cachedHmacSecret = existing;
         return existing;
       }
     }
-    fs2.mkdirSync(path2.dirname(keyPath), { recursive: true });
-    const generated = crypto.randomBytes(32).toString("hex");
+    fs3.mkdirSync(path3.dirname(keyPath), { recursive: true });
+    const generated = crypto2.randomBytes(32).toString("hex");
     const tmpKeyPath = `${keyPath}.${process.pid}.tmp`;
-    fs2.writeFileSync(tmpKeyPath, generated, { encoding: "utf8", mode: 384 });
-    fs2.renameSync(tmpKeyPath, keyPath);
+    fs3.writeFileSync(tmpKeyPath, generated, { encoding: "utf8", mode: 384 });
+    fs3.renameSync(tmpKeyPath, keyPath);
     cachedHmacSecret = generated;
     return generated;
   } catch {
     if (!cachedHmacSecret) {
-      cachedHmacSecret = crypto.randomBytes(32).toString("hex");
+      cachedHmacSecret = crypto2.randomBytes(32).toString("hex");
     }
     return cachedHmacSecret;
   }
@@ -2365,7 +2697,7 @@ function persistTrialStoreToDisk(nowMs = Date.now()) {
   }
   try {
     const filePath = resolveTrialStoreFilePath();
-    fs2.mkdirSync(path2.dirname(filePath), { recursive: true });
+    fs3.mkdirSync(path3.dirname(filePath), { recursive: true });
     const payload = {
       schemaVersion: 2,
       updatedAtMs: nowMs,
@@ -2379,11 +2711,11 @@ function persistTrialStoreToDisk(nowMs = Date.now()) {
       adminSessionMinIssuedAtMs
     };
     const tmpPath = `${filePath}.${process.pid}.${nowMs}.tmp`;
-    fs2.writeFileSync(tmpPath, JSON.stringify(payload, null, 2), {
+    fs3.writeFileSync(tmpPath, JSON.stringify(payload, null, 2), {
       encoding: "utf8",
       mode: 384
     });
-    fs2.renameSync(tmpPath, filePath);
+    fs3.renameSync(tmpPath, filePath);
   } catch (err) {
     console.warn("[TrialPinService] Durable store write warning:", err);
   }
@@ -2397,11 +2729,11 @@ function reloadTrialStoreFromDisk() {
   adminSessionMinIssuedAtMs = 0;
   storedAdminCredential = null;
   isTrialStoreLoaded = true;
-  if (!fs2.existsSync(filePath)) {
+  if (!fs3.existsSync(filePath)) {
     return { loadedTrials: 0, storeFilePath: filePath };
   }
   try {
-    const raw = fs2.readFileSync(filePath, "utf8");
+    const raw = fs3.readFileSync(filePath, "utf8");
     const parsed = JSON.parse(raw);
     if (Array.isArray(parsed.trials)) {
       for (const rec of parsed.trials) {
@@ -2538,22 +2870,22 @@ function isValidTrialPinFormat(rawPin) {
   return /^\d{8}$/.test(normalizeTrialPin(rawPin));
 }
 function computePinLookupHash(normalizedPin) {
-  return crypto.createHash("sha256").update(`vecl:trial-lookup:v1:${normalizedPin}`).digest("hex");
+  return crypto2.createHash("sha256").update(`vecl:trial-lookup:v1:${normalizedPin}`).digest("hex");
 }
 function derivePinScryptDigest(normalizedPin, saltHex) {
-  return crypto.scryptSync(`vecl:trial:v1:${normalizedPin}`, saltHex, 32).toString("hex");
+  return crypto2.scryptSync(`vecl:trial:v1:${normalizedPin}`, saltHex, 32).toString("hex");
 }
 function constantTimeHexEquals(aHex, bHex) {
   if (!aHex || !bHex || aHex.length !== bHex.length) return false;
   const aBuf = Buffer.from(aHex, "hex");
   const bBuf = Buffer.from(bHex, "hex");
   if (aBuf.length !== bBuf.length) return false;
-  return crypto.timingSafeEqual(aBuf, bBuf);
+  return crypto2.timingSafeEqual(aBuf, bBuf);
 }
 function constantTimeUtf8DigestEquals(a, b) {
-  const aDigest = crypto.createHash("sha256").update(a, "utf8").digest();
-  const bDigest = crypto.createHash("sha256").update(b, "utf8").digest();
-  return crypto.timingSafeEqual(aDigest, bDigest);
+  const aDigest = crypto2.createHash("sha256").update(a, "utf8").digest();
+  const bDigest = crypto2.createHash("sha256").update(b, "utf8").digest();
+  return crypto2.timingSafeEqual(aDigest, bDigest);
 }
 function isTrivialPinSequence(pin) {
   if (/^(\d)\1{7}$/.test(pin)) return true;
@@ -2564,13 +2896,13 @@ function isTrivialPinSequence(pin) {
 }
 function generatePlainTrialPin() {
   for (let i = 0; i < 32; i++) {
-    const num = crypto.randomInt(1e7, 1e8);
+    const num = crypto2.randomInt(1e7, 1e8);
     const digits = String(num).padStart(8, "0");
     if (!isTrivialPinSequence(digits)) {
       return digits;
     }
   }
-  return String(crypto.randomInt(1e7, 1e8)).padStart(8, "0");
+  return String(crypto2.randomInt(1e7, 1e8)).padStart(8, "0");
 }
 function computeEffectiveTrialStatus(record, nowMs = Date.now()) {
   if (record.revokedAtMs !== null) {
@@ -2633,7 +2965,7 @@ function toPublicTrialPinRecord(record, nowMs = Date.now()) {
 }
 function signHmacToken(prefix, payload) {
   const payloadB64 = Buffer.from(JSON.stringify(payload), "utf8").toString("base64url");
-  const sig = crypto.createHmac("sha256", getHmacSecret()).update(`${prefix}.${payloadB64}`).digest("base64url");
+  const sig = crypto2.createHmac("sha256", getHmacSecret()).update(`${prefix}.${payloadB64}`).digest("base64url");
   return `${prefix}.${payloadB64}.${sig}`;
 }
 function verifyHmacToken(token, expectedPrefix) {
@@ -2645,10 +2977,10 @@ function verifyHmacToken(token, expectedPrefix) {
     return { valid: false, reason: "Invalid token structure" };
   }
   const [, payloadB64, sig] = parts;
-  const expectedSig = crypto.createHmac("sha256", getHmacSecret()).update(`${expectedPrefix}.${payloadB64}`).digest("base64url");
+  const expectedSig = crypto2.createHmac("sha256", getHmacSecret()).update(`${expectedPrefix}.${payloadB64}`).digest("base64url");
   const sigBuf = Buffer.from(sig, "utf8");
   const expectedBuf = Buffer.from(expectedSig, "utf8");
-  if (sigBuf.length !== expectedBuf.length || !crypto.timingSafeEqual(sigBuf, expectedBuf)) {
+  if (sigBuf.length !== expectedBuf.length || !crypto2.timingSafeEqual(sigBuf, expectedBuf)) {
     return { valid: false, reason: "Invalid token cryptographic signature" };
   }
   try {
@@ -2709,8 +3041,8 @@ function setupFirstRunAdminPin(rawPin, nowMs = Date.now()) {
   if (!/^\d{6,12}$/.test(cleaned)) {
     throw new Error("INVALID_ADMIN_PIN_FORMAT");
   }
-  const salt = crypto.randomBytes(16).toString("hex");
-  const scryptHash = crypto.scryptSync(`vecl:admin:v1:${cleaned}`, salt, 32).toString("hex");
+  const salt = crypto2.randomBytes(16).toString("hex");
+  const scryptHash = crypto2.scryptSync(`vecl:admin:v1:${cleaned}`, salt, 32).toString("hex");
   storedAdminCredential = {
     salt,
     scryptHash,
@@ -2721,7 +3053,7 @@ function setupFirstRunAdminPin(rawPin, nowMs = Date.now()) {
   const adminToken = signHmacToken("vecl_admin_v1", {
     kind: "admin_v1",
     adminId: "master_pin_admin",
-    jti: crypto.randomBytes(12).toString("hex"),
+    jti: crypto2.randomBytes(12).toString("hex"),
     issuedAtMs: nowMs,
     expiresAtMs
   });
@@ -2740,7 +3072,7 @@ function changeClaimedAdminPin(currentRawPin, newRawPin, nowMs = Date.now()) {
   if (!cleanedCurrent || cleanedCurrent.length < 4 || cleanedCurrent.length > 64) {
     throw new Error("INVALID_MASTER_PIN");
   }
-  const candidateHash = crypto.scryptSync(`vecl:admin:v1:${cleanedCurrent}`, storedAdminCredential.salt, 32).toString("hex");
+  const candidateHash = crypto2.scryptSync(`vecl:admin:v1:${cleanedCurrent}`, storedAdminCredential.salt, 32).toString("hex");
   if (!constantTimeHexEquals(candidateHash, storedAdminCredential.scryptHash)) {
     throw new Error("INVALID_MASTER_PIN");
   }
@@ -2748,8 +3080,8 @@ function changeClaimedAdminPin(currentRawPin, newRawPin, nowMs = Date.now()) {
   if (!/^\d{6,12}$/.test(cleanedNew)) {
     throw new Error("INVALID_ADMIN_PIN_FORMAT");
   }
-  const salt = crypto.randomBytes(16).toString("hex");
-  const scryptHash = crypto.scryptSync(`vecl:admin:v1:${cleanedNew}`, salt, 32).toString("hex");
+  const salt = crypto2.randomBytes(16).toString("hex");
+  const scryptHash = crypto2.scryptSync(`vecl:admin:v1:${cleanedNew}`, salt, 32).toString("hex");
   storedAdminCredential = {
     salt,
     scryptHash,
@@ -2762,7 +3094,7 @@ function changeClaimedAdminPin(currentRawPin, newRawPin, nowMs = Date.now()) {
   const adminToken = signHmacToken("vecl_admin_v1", {
     kind: "admin_v1",
     adminId: "master_pin_admin",
-    jti: crypto.randomBytes(12).toString("hex"),
+    jti: crypto2.randomBytes(12).toString("hex"),
     issuedAtMs,
     expiresAtMs
   });
@@ -2779,7 +3111,7 @@ function emitTrialAdminAuthTrace(trace) {
 }
 function verifyMasterAdminPinAndIssueToken(rawPin, nowMs = Date.now()) {
   const startedMs = Date.now();
-  const traceId = `tpin_${crypto.randomBytes(4).toString("hex")}`;
+  const traceId = `tpin_${crypto2.randomBytes(4).toString("hex")}`;
   ensureTrialStoreLoaded();
   const rawString = String(rawPin || "");
   const withoutInvisible = rawString.replace(/[\u200B-\u200D\uFEFF]/g, "");
@@ -2887,7 +3219,7 @@ function verifyMasterAdminPinAndIssueToken(rawPin, nowMs = Date.now()) {
       });
       throw new Error("ADMIN_PIN_NOT_INITIALIZED");
     }
-    const candidateHash = crypto.scryptSync(`vecl:admin:v1:${cleaned}`, storedAdminCredential.salt, 32).toString("hex");
+    const candidateHash = crypto2.scryptSync(`vecl:admin:v1:${cleaned}`, storedAdminCredential.salt, 32).toString("hex");
     const scryptMatched = constantTimeHexEquals(candidateHash, storedAdminCredential.scryptHash);
     comparisonTrace = {
       mode: "claimed_scrypt",
@@ -2920,7 +3252,7 @@ function verifyMasterAdminPinAndIssueToken(rawPin, nowMs = Date.now()) {
     const adminToken = signHmacToken("vecl_admin_v1", {
       kind: "admin_v1",
       adminId: "master_pin_admin",
-      jti: crypto.randomBytes(12).toString("hex"),
+      jti: crypto2.randomBytes(12).toString("hex"),
       issuedAtMs: nowMs,
       expiresAtMs
     });
@@ -3071,9 +3403,9 @@ function createTrialPinRecord(params) {
     plainPin = generatePlainTrialPin();
     lookupHash = computePinLookupHash(plainPin);
   }
-  const salt = crypto.randomBytes(16).toString("hex");
+  const salt = crypto2.randomBytes(16).toString("hex");
   const scryptHash = derivePinScryptDigest(plainPin, salt);
-  const trialId = `trial_${crypto.randomBytes(8).toString("hex")}`;
+  const trialId = `trial_${crypto2.randomBytes(8).toString("hex")}`;
   const cleanNotes = typeof params.notes === "string" ? params.notes.trim().slice(0, 200) : "";
   const record = {
     trialId,
@@ -3099,7 +3431,7 @@ function createTrialPinRecord(params) {
   };
   trialsById.set(trialId, record);
   trialIdByLookupHash.set(lookupHash, trialId);
-  appendAuditEvent({
+  appendAuditEvent2({
     eventType: "GENERATED",
     record,
     timestampMs: nowMs,
@@ -3199,7 +3531,7 @@ async function redeemTrialPin(params) {
     }
     record.deviceHistory = history;
     if (newlyActivated) {
-      appendAuditEvent({
+      appendAuditEvent2({
         eventType: "ACTIVATED",
         record,
         timestampMs: nowMs,
@@ -3209,7 +3541,7 @@ async function redeemTrialPin(params) {
         detail: `Activated ${formatDurLabel(record.durationHours)} trial window & bound device #${history.length}`
       });
     } else if (wasUnboundBeforeRedeem) {
-      appendAuditEvent({
+      appendAuditEvent2({
         eventType: "DEVICE_BIND",
         record,
         timestampMs: nowMs,
@@ -3219,7 +3551,7 @@ async function redeemTrialPin(params) {
         detail: isNewUniqueDevice ? `Bound new workstation (unique device #${history.length}) after device reset` : `Re-bound previously seen workstation after device reset`
       });
     } else {
-      appendAuditEvent({
+      appendAuditEvent2({
         eventType: "REVERIFIED",
         record,
         timestampMs: nowMs,
@@ -3443,7 +3775,7 @@ function setTrialPinRevocation(params) {
   if (params.revoked) {
     record.revokedAtMs = nowMs;
     record.revokeReason = (params.reason || "Revoked by administrator").trim().slice(0, 200);
-    appendAuditEvent({
+    appendAuditEvent2({
       eventType: "REVOKED",
       record,
       timestampMs: nowMs,
@@ -3455,7 +3787,7 @@ function setTrialPinRevocation(params) {
   } else {
     record.revokedAtMs = null;
     record.revokeReason = null;
-    appendAuditEvent({
+    appendAuditEvent2({
       eventType: "RESTORED",
       record,
       timestampMs: nowMs,
@@ -3478,7 +3810,7 @@ function resetTrialPinDevice(trialId, nowMs = Date.now(), actor) {
   const prevDeviceId = record.boundDeviceId;
   record.boundDeviceId = null;
   record.boundDeviceLabel = null;
-  appendAuditEvent({
+  appendAuditEvent2({
     eventType: "DEVICE_RESET",
     record,
     timestampMs: nowMs,
@@ -3784,7 +4116,7 @@ function importHistoricalAuditCsv(params) {
   if (importedEvents > 0 || importedTrials > 0) {
     const cleanFilename = (params.filename || "audit-log.csv").replace(/[\r\n\t]+/g, " ").trim().slice(0, 80);
     auditEvents.push({
-      eventId: `evt_${crypto.randomBytes(6).toString("hex")}`,
+      eventId: `evt_${crypto2.randomBytes(6).toString("hex")}`,
       timestampMs: nowMs,
       eventType: "IMPORTED",
       trialId: "audit_restore",
@@ -3909,14 +4241,14 @@ function parseJsonSegment(segment) {
 }
 function readLocalFirebaseConfig() {
   try {
-    const configPath = path3.resolve(process.cwd(), "firebase-applet-config.json");
-    if (fs3.existsSync(configPath)) {
-      const raw = fs3.readFileSync(configPath, "utf8");
+    const configPath = path4.resolve(process.cwd(), "firebase-applet-config.json");
+    if (fs4.existsSync(configPath)) {
+      const raw = fs4.readFileSync(configPath, "utf8");
       return JSON.parse(raw);
     }
-    const firebasercPath = path3.resolve(process.cwd(), ".firebaserc");
-    if (fs3.existsSync(firebasercPath)) {
-      const rc = JSON.parse(fs3.readFileSync(firebasercPath, "utf8"));
+    const firebasercPath = path4.resolve(process.cwd(), ".firebaserc");
+    if (fs4.existsSync(firebasercPath)) {
+      const rc = JSON.parse(fs4.readFileSync(firebasercPath, "utf8"));
       const defaultProj = rc?.projects?.default?.trim();
       if (defaultProj) {
         return { projectId: defaultProj };
@@ -4002,11 +4334,11 @@ async function verifyFirebaseIdToken(token, expectedProjectId = resolveFirebaseP
   }
   let signatureValid = false;
   try {
-    const publicKey = crypto2.createPublicKey({
+    const publicKey = crypto3.createPublicKey({
       key: jwk,
       format: "jwk"
     });
-    const verifier = crypto2.createVerify("RSA-SHA256");
+    const verifier = crypto3.createVerify("RSA-SHA256");
     verifier.update(`${headerSeg}.${payloadSeg}`);
     verifier.end();
     signatureValid = verifier.verify(publicKey, decodeBase64UrlToBuffer(sigSeg));
@@ -4184,8 +4516,18 @@ function parseCsvEnvSet(raw) {
     raw.split(",").map((s) => s.trim()).filter(Boolean)
   );
 }
+function isSuperAdminFirebaseUser(user) {
+  if (!user || !user.emailVerified || !user.email) return false;
+  return isSuperAdminEmail(user.email);
+}
 function isVerifiedFirebaseAdminUser(user) {
   if (!user || !user.emailVerified) return false;
+  if (user.email && isSuperAdminEmail(user.email)) {
+    return true;
+  }
+  if (user.email && isEmailPromotedAdmin(user.email)) {
+    return true;
+  }
   const adminUids = parseCsvEnvSet(process.env.VECL_ADMIN_UIDS);
   if (adminUids.has(user.uid)) {
     return true;
@@ -4210,6 +4552,52 @@ function isVerifiedFirebaseAdminUser(user) {
     }
   }
   return false;
+}
+async function requireSuperAdmin(req, res, next) {
+  const authHeader = req.headers.authorization;
+  if (!authHeader || typeof authHeader !== "string" || !authHeader.startsWith("Bearer ")) {
+    res.status(401).json({
+      error: "Super Admin Google Sign-In required.",
+      code: "AUTH_REQUIRED"
+    });
+    return;
+  }
+  const token = authHeader.slice("Bearer ".length).trim();
+  if (!token || token.startsWith("vecl_")) {
+    res.status(403).json({
+      error: "Only the Executive Super Admin Google account can manage Admin privileges.",
+      code: "SUPER_ADMIN_ONLY"
+    });
+    return;
+  }
+  try {
+    const user = await verifyFirebaseIdToken(token);
+    if (!user.emailVerified) {
+      res.status(403).json({
+        error: "Verified Gmail account required for Super Admin governance.",
+        code: "EMAIL_NOT_VERIFIED"
+      });
+      return;
+    }
+    if (!isSuperAdminFirebaseUser(user)) {
+      res.status(403).json({
+        error: "Restricted: Only the Super Admin can assign or revoke Admin privileges.",
+        code: "SUPER_ADMIN_ONLY"
+      });
+      return;
+    }
+    req.authUser = user;
+    next();
+  } catch (err) {
+    if (err instanceof FirebaseTokenVerificationError) {
+      res.status(err.statusCode).json({ error: err.message, code: err.code });
+      return;
+    }
+    res.status(401).json({
+      error: "Unable to verify Super Admin credentials.",
+      code: "INVALID_TOKEN"
+    });
+  }
 }
 function resolveAdminActor(req) {
   if (req.isPinAdmin) return "Master Admin";
@@ -4999,13 +5387,13 @@ function exportTokenLedgerToCsv(ledger) {
 }
 
 // src/server/services/licenseService.ts
-import crypto4 from "node:crypto";
-import fs4 from "node:fs";
-import os2 from "node:os";
-import path4 from "node:path";
+import crypto5 from "node:crypto";
+import fs5 from "node:fs";
+import os3 from "node:os";
+import path5 from "node:path";
 
 // src/server/services/adminMasterPinService.ts
-import crypto3 from "node:crypto";
+import crypto4 from "node:crypto";
 var MASTER_ADMIN_ACTOR_UID = "master-pin-admin:env";
 var MIN_ENV_ADMIN_PIN_LENGTH_STRICT2 = 10;
 var MIN_ENV_ADMIN_PIN_LENGTH_DEV = 4;
@@ -5014,7 +5402,7 @@ var IP_FAILURE_WINDOW_MS = 5 * 60 * 1e3;
 var IP_FAILURE_MAX_ATTEMPTS = 8;
 var GLOBAL_FAILURE_WINDOW_MS = 15 * 60 * 1e3;
 var GLOBAL_FAILURE_MAX_ATTEMPTS = 40;
-var PROCESS_FINGERPRINT_KEY = crypto3.randomBytes(32);
+var PROCESS_FINGERPRINT_KEY = crypto4.randomBytes(32);
 var PROOF_BRAND = Symbol("vecl:master-admin-env-proof");
 var validMasterAdminProofs = /* @__PURE__ */ new WeakSet();
 var MAX_IP_FAILURE_BUCKETS = 2e3;
@@ -5023,7 +5411,7 @@ var globalFailureTimestamps = [];
 var cachedEnvRecord = null;
 var warnedWeakEnvAdminPin2 = false;
 function computeEnvFingerprint(envPin) {
-  return crypto3.createHmac("sha256", PROCESS_FINGERPRINT_KEY).update(envPin, "utf8").digest("hex");
+  return crypto4.createHmac("sha256", PROCESS_FINGERPRINT_KEY).update(envPin, "utf8").digest("hex");
 }
 var INVISIBLE_PIN_CHARS_REGEX2 = /[\u200B-\u200D\uFEFF]/g;
 function classifyPinFormat(value) {
@@ -5039,7 +5427,7 @@ function normalizeNumericPin(value) {
   return value.replace(/[\s-]+/g, "");
 }
 function deriveMasterPinScrypt(domain, pinValue, saltHex) {
-  return crypto3.scryptSync(`vecl:master-admin:v1:${domain}:${pinValue}`, saltHex, 32);
+  return crypto4.scryptSync(`vecl:master-admin:v1:${domain}:${pinValue}`, saltHex, 32);
 }
 function emitMasterPinAuthTrace(trace) {
   console.info("[MasterAdminPinAuthTrace]", JSON.stringify(trace));
@@ -5125,7 +5513,7 @@ function getOrBuildHashedEnvRecord(nowMs) {
       }
     };
   }
-  const salt = crypto3.randomBytes(16).toString("hex");
+  const salt = crypto4.randomBytes(16).toString("hex");
   const rawScryptHash = deriveMasterPinScrypt("raw", envPin, salt);
   let normalizedNumericScryptHash = null;
   if (isNumericFormattedPin(envPin)) {
@@ -5224,7 +5612,7 @@ function isValidMasterAdminProof(value) {
 }
 function verifyMasterAdminPinAgainstEnvHash(rawPin, options) {
   const startedMs = Date.now();
-  const traceId = `mpin_${crypto3.randomBytes(4).toString("hex")}`;
+  const traceId = `mpin_${crypto4.randomBytes(4).toString("hex")}`;
   const nowMs = options?.nowMs ?? startedMs;
   const ipKey = (options?.ipKey || "unknown").trim() || "unknown";
   const source = options?.source || "direct";
@@ -5319,7 +5707,7 @@ function verifyMasterAdminPinAgainstEnvHash(rawPin, options) {
   }
   const { record } = envCheck;
   const candidateRawHash = deriveMasterPinScrypt("raw", trimmed, record.salt);
-  const rawHashMatched = candidateRawHash.length === record.rawScryptHash.length && crypto3.timingSafeEqual(candidateRawHash, record.rawScryptHash);
+  const rawHashMatched = candidateRawHash.length === record.rawScryptHash.length && crypto4.timingSafeEqual(candidateRawHash, record.rawScryptHash);
   let normalizedHashCompareRan = false;
   let normalizedHashMatched = false;
   if (!rawHashMatched && record.normalizedNumericScryptHash && isNumericFormattedPin(trimmed)) {
@@ -5327,7 +5715,7 @@ function verifyMasterAdminPinAgainstEnvHash(rawPin, options) {
     if (normalized.length >= MIN_ENV_ADMIN_PIN_LENGTH_DEV) {
       normalizedHashCompareRan = true;
       const candidateNumHash = deriveMasterPinScrypt("num", normalized, record.salt);
-      normalizedHashMatched = candidateNumHash.length === record.normalizedNumericScryptHash.length && crypto3.timingSafeEqual(candidateNumHash, record.normalizedNumericScryptHash);
+      normalizedHashMatched = candidateNumHash.length === record.normalizedNumericScryptHash.length && crypto4.timingSafeEqual(candidateNumHash, record.normalizedNumericScryptHash);
     }
   }
   const matched = rawHashMatched || normalizedHashMatched;
@@ -5503,25 +5891,25 @@ function hydrateLicenseStoreFromSql(rawLicenses) {
 function resolveDurableDataDir2() {
   const envDir = (process.env.VECL_DATA_DIR || "").trim();
   if (envDir) {
-    return path4.resolve(envDir);
+    return path5.resolve(envDir);
   }
   if (process.env.VERCEL === "1") {
-    return path4.join(os2.tmpdir(), "autoelectric-lab-pro-data");
+    return path5.join(os3.tmpdir(), "autoelectric-lab-pro-data");
   }
-  return path4.resolve(process.cwd(), ".data");
+  return path5.resolve(process.cwd(), ".data");
 }
 function resolveLicenseStoreFilePath() {
   if (customStoreFilePath) {
     return customStoreFilePath;
   }
   if (process.env.VECL_LICENSE_STORE_PATH && process.env.VECL_LICENSE_STORE_PATH.trim()) {
-    return path4.resolve(process.env.VECL_LICENSE_STORE_PATH.trim());
+    return path5.resolve(process.env.VECL_LICENSE_STORE_PATH.trim());
   }
-  return path4.join(resolveDurableDataDir2(), "vecl-licenses.store.json");
+  return path5.join(resolveDurableDataDir2(), "vecl-licenses.store.json");
 }
 function resolveHmacKeyFilePath2() {
-  const storeDir = path4.dirname(resolveLicenseStoreFilePath());
-  return path4.join(storeDir, "vecl-license-hmac.key");
+  const storeDir = path5.dirname(resolveLicenseStoreFilePath());
+  return path5.join(storeDir, "vecl-license-hmac.key");
 }
 function getHmacSecret2() {
   const envSecret = (process.env.VECL_LICENSE_HMAC_SECRET || "").trim();
@@ -5541,23 +5929,23 @@ function getHmacSecret2() {
   }
   try {
     const keyPath = resolveHmacKeyFilePath2();
-    if (fs4.existsSync(keyPath)) {
-      const existing = fs4.readFileSync(keyPath, "utf8").trim();
+    if (fs5.existsSync(keyPath)) {
+      const existing = fs5.readFileSync(keyPath, "utf8").trim();
       if (existing.length >= 64) {
         cachedGeneratedHmacSecret = existing;
         return existing;
       }
     }
-    fs4.mkdirSync(path4.dirname(keyPath), { recursive: true });
-    const generated = crypto4.randomBytes(32).toString("hex");
+    fs5.mkdirSync(path5.dirname(keyPath), { recursive: true });
+    const generated = crypto5.randomBytes(32).toString("hex");
     const tmpKeyPath = `${keyPath}.${process.pid}.tmp`;
-    fs4.writeFileSync(tmpKeyPath, generated, { encoding: "utf8", mode: 384 });
-    fs4.renameSync(tmpKeyPath, keyPath);
+    fs5.writeFileSync(tmpKeyPath, generated, { encoding: "utf8", mode: 384 });
+    fs5.renameSync(tmpKeyPath, keyPath);
     cachedGeneratedHmacSecret = generated;
     return generated;
   } catch {
     if (!cachedGeneratedHmacSecret) {
-      cachedGeneratedHmacSecret = crypto4.randomBytes(32).toString("hex");
+      cachedGeneratedHmacSecret = crypto5.randomBytes(32).toString("hex");
     }
     return cachedGeneratedHmacSecret;
   }
@@ -5572,7 +5960,7 @@ function persistLicenseStoreToDisk() {
   }
   try {
     const filePath = resolveLicenseStoreFilePath();
-    fs4.mkdirSync(path4.dirname(filePath), { recursive: true });
+    fs5.mkdirSync(path5.dirname(filePath), { recursive: true });
     const payload = {
       schemaVersion: 1,
       updatedAtMs: Date.now(),
@@ -5581,11 +5969,11 @@ function persistLicenseStoreToDisk() {
       verifiedAdminUids: Array.from(verifiedAdminUids.values())
     };
     const tmpPath = `${filePath}.${process.pid}.${Date.now()}.tmp`;
-    fs4.writeFileSync(tmpPath, JSON.stringify(payload, null, 2), {
+    fs5.writeFileSync(tmpPath, JSON.stringify(payload, null, 2), {
       encoding: "utf8",
       mode: 384
     });
-    fs4.renameSync(tmpPath, filePath);
+    fs5.renameSync(tmpPath, filePath);
   } catch (err) {
     console.warn("[LicenseService] Durable store write warning:", err);
   }
@@ -5596,11 +5984,11 @@ function reloadLicenseStoreFromDisk() {
   licenseIdByCodeHash.clear();
   activeLicenseIdByUid.clear();
   isStoreLoaded = true;
-  if (!fs4.existsSync(filePath)) {
+  if (!fs5.existsSync(filePath)) {
     return { loadedLicenses: 0, storeFilePath: filePath };
   }
   try {
-    const raw = fs4.readFileSync(filePath, "utf8");
+    const raw = fs5.readFileSync(filePath, "utf8");
     const parsed = JSON.parse(raw);
     if (Array.isArray(parsed.licenses)) {
       for (const rec of parsed.licenses) {
@@ -5673,7 +6061,7 @@ function isValidLicenseCodeFormat(code) {
 }
 function hashLicenseCode(rawCode) {
   const normalized = normalizeLicenseCode(rawCode);
-  return crypto4.createHash("sha256").update(`vecl:license:v1:${normalized}`).digest("hex");
+  return crypto5.createHash("sha256").update(`vecl:license:v1:${normalized}`).digest("hex");
 }
 function maskLicenseCode(rawCode) {
   const normalized = normalizeLicenseCode(rawCode);
@@ -5685,7 +6073,7 @@ function generatePlainLicenseCode() {
   const segments = ["VECL"];
   for (let s = 0; s < 3; s++) {
     let seg = "";
-    const bytes = crypto4.randomBytes(4);
+    const bytes = crypto5.randomBytes(4);
     for (let i = 0; i < 4; i++) {
       seg += CODE_ALPHABET[bytes[i] % CODE_ALPHABET.length];
     }
@@ -5734,7 +6122,7 @@ function createLicenseCodeRecord(params) {
     plainCode = generatePlainLicenseCode();
     codeHash = hashLicenseCode(plainCode);
   }
-  const licenseId = `lic_${crypto4.randomBytes(8).toString("hex")}`;
+  const licenseId = `lic_${crypto5.randomBytes(8).toString("hex")}`;
   const record = {
     licenseId,
     codeHash,
@@ -5763,7 +6151,7 @@ function createLicenseCodeRecord(params) {
 }
 function signOfflineLeaseToken(payload) {
   const payloadB64 = Buffer.from(JSON.stringify(payload), "utf8").toString("base64url");
-  const sig = crypto4.createHmac("sha256", getHmacSecret2()).update(payloadB64).digest("base64url");
+  const sig = crypto5.createHmac("sha256", getHmacSecret2()).update(payloadB64).digest("base64url");
   return `${payloadB64}.${sig}`;
 }
 function checkRedeemRateLimit(key, nowMs = Date.now()) {
@@ -6270,8 +6658,8 @@ import net from "node:net";
 import * as cheerio from "cheerio";
 
 // src/server/scraperPlugin/scraperStore.ts
-import fs5 from "node:fs";
-import path5 from "node:path";
+import fs6 from "node:fs";
+import path6 from "node:path";
 
 // src/data/scraperPluginSeed.ts
 var SEED_TIMESTAMP = "2026-11-28T08:00:00Z";
@@ -7890,9 +8278,9 @@ function buildJsonArchiveDocument(params) {
 }
 
 // src/server/scraperPlugin/scraperStore.ts
-var DATA_DIR = path5.resolve(process.cwd(), "data");
-var STORE_PATH = path5.join(DATA_DIR, "scraper_plugin_store.json");
-var JSON_ARCHIVE_DIR = path5.resolve(DATA_DIR, "scraper_json_archives");
+var DATA_DIR = path6.resolve(process.cwd(), "data");
+var STORE_PATH = path6.join(DATA_DIR, "scraper_plugin_store.json");
+var JSON_ARCHIVE_DIR = path6.resolve(DATA_DIR, "scraper_json_archives");
 var ARCHIVE_ID_REGEX = /^[a-z0-9_-]{4,64}$/i;
 var jsonArchiveMemoryCache = /* @__PURE__ */ new Map();
 var storeState = null;
@@ -7948,12 +8336,12 @@ function persistStore(state) {
     return;
   }
   try {
-    if (!fs5.existsSync(DATA_DIR)) {
-      fs5.mkdirSync(DATA_DIR, { recursive: true });
+    if (!fs6.existsSync(DATA_DIR)) {
+      fs6.mkdirSync(DATA_DIR, { recursive: true });
     }
     const tmpPath = `${STORE_PATH}.tmp`;
-    fs5.writeFileSync(tmpPath, JSON.stringify(state, null, 2), "utf-8");
-    fs5.renameSync(tmpPath, STORE_PATH);
+    fs6.writeFileSync(tmpPath, JSON.stringify(state, null, 2), "utf-8");
+    fs6.renameSync(tmpPath, STORE_PATH);
   } catch {
     persistenceDisabled = true;
   }
@@ -7962,8 +8350,8 @@ function getStore() {
   if (storeState) return storeState;
   if (!process.env.VERCEL && process.env.NODE_ENV !== "test") {
     try {
-      if (fs5.existsSync(STORE_PATH)) {
-        const raw = fs5.readFileSync(STORE_PATH, "utf-8");
+      if (fs6.existsSync(STORE_PATH)) {
+        const raw = fs6.readFileSync(STORE_PATH, "utf-8");
         const parsed = JSON.parse(raw);
         if (parsed && Array.isArray(parsed.records) && Array.isArray(parsed.oem_registry)) {
           const prevVersion = typeof parsed.version === "number" ? parsed.version : 1;
@@ -8487,8 +8875,8 @@ function resolveSafeJsonArchiveFilePath(archiveId) {
     return null;
   }
   const safeFileName = `${archiveId}.json`;
-  const resolved = path5.resolve(JSON_ARCHIVE_DIR, safeFileName);
-  if (!resolved.startsWith(JSON_ARCHIVE_DIR + path5.sep)) {
+  const resolved = path6.resolve(JSON_ARCHIVE_DIR, safeFileName);
+  if (!resolved.startsWith(JSON_ARCHIVE_DIR + path6.sep)) {
     return null;
   }
   return resolved;
@@ -8502,12 +8890,12 @@ function saveJsonArchive(entry, document) {
     const filePath = resolveSafeJsonArchiveFilePath(entry.archive_id);
     if (filePath) {
       try {
-        if (!fs5.existsSync(JSON_ARCHIVE_DIR)) {
-          fs5.mkdirSync(JSON_ARCHIVE_DIR, { recursive: true });
+        if (!fs6.existsSync(JSON_ARCHIVE_DIR)) {
+          fs6.mkdirSync(JSON_ARCHIVE_DIR, { recursive: true });
         }
         const tmpPath = `${filePath}.tmp`;
-        fs5.writeFileSync(tmpPath, serialized, "utf-8");
-        fs5.renameSync(tmpPath, filePath);
+        fs6.writeFileSync(tmpPath, serialized, "utf-8");
+        fs6.renameSync(tmpPath, filePath);
         savedToDisk = true;
       } catch {
         savedToDisk = false;
@@ -8551,9 +8939,9 @@ function getJsonArchiveById(archiveId) {
     return { entry, document: cached };
   }
   const filePath = resolveSafeJsonArchiveFilePath(archiveId);
-  if (filePath && fs5.existsSync(filePath)) {
+  if (filePath && fs6.existsSync(filePath)) {
     try {
-      const raw = fs5.readFileSync(filePath, "utf-8");
+      const raw = fs6.readFileSync(filePath, "utf-8");
       const parsed = JSON.parse(raw);
       jsonArchiveMemoryCache.set(archiveId, parsed);
       return { entry, document: parsed };
@@ -29552,7 +29940,7 @@ function listAdaptiveKnowledgeQueue() {
 
 // src/server/services/connectionHealthService.ts
 import net2 from "node:net";
-import path6 from "node:path";
+import path7 from "node:path";
 var DEFAULT_PG_PROBE_TIMEOUT_MS = 3e3;
 var PG_SSL_REQUEST_PACKET = Buffer.from([
   0,
@@ -29601,7 +29989,7 @@ async function probePostgresConnection(options) {
   const startedAt = Date.now();
   return new Promise((resolve) => {
     let settled = false;
-    const socketPath = isUnixSocket ? sqlHost.includes(".s.PGSQL.") ? sqlHost : path6.join(sqlHost, `.s.PGSQL.${port}`) : null;
+    const socketPath = isUnixSocket ? sqlHost.includes(".s.PGSQL.") ? sqlHost : path7.join(sqlHost, `.s.PGSQL.${port}`) : null;
     const socket = socketPath ? net2.createConnection({ path: socketPath }) : net2.createConnection({ host: sqlHost, port });
     const finish = (result) => {
       if (settled) return;
@@ -29934,6 +30322,118 @@ function registerAdminAiRoutes(app2, deps) {
         return res.status(500).json({
           error: "Connection health diagnostic failed.",
           code: "CONNECTION_HEALTH_ERROR"
+        });
+      }
+    }
+  );
+}
+
+// src/server/routes/executiveAuthRoutes.ts
+function registerExecutiveAuthRoutes(app2, smallJsonParser) {
+  app2.get("/api/autoelectric/executive/me", requireFirebaseAuth, (req, res) => {
+    const authUser = req.authUser;
+    if (!authUser) {
+      return res.status(401).json({
+        error: "Verified Google Sign-In required.",
+        code: "AUTH_REQUIRED"
+      });
+    }
+    const resolution = resolveExecutiveUserAccess({
+      uid: authUser.uid,
+      email: authUser.email,
+      emailVerified: authUser.emailVerified
+    });
+    return res.json({
+      status: "SUCCESS",
+      profile: resolution
+    });
+  });
+  app2.get("/api/autoelectric/executive/users", requireSuperAdmin, (_req, res) => {
+    const snapshot = getExecutiveDirectorySnapshot();
+    return res.json({
+      status: "SUCCESS",
+      ...snapshot
+    });
+  });
+  app2.post(
+    "/api/autoelectric/executive/users/role",
+    requireSuperAdmin,
+    smallJsonParser,
+    (req, res) => {
+      try {
+        const { email, role, accessStatus, note } = req.body || {};
+        if (!email || typeof email !== "string") {
+          return res.status(400).json({
+            error: "Valid Gmail address is required.",
+            code: "INVALID_EMAIL_ADDRESS"
+          });
+        }
+        const record = setExecutiveMemberRole({
+          targetEmail: email,
+          role: role === "ADMIN" ? "ADMIN" : "MEMBER",
+          accessStatus: accessStatus === "SUSPENDED" ? "SUSPENDED" : "ALLOWED",
+          note: typeof note === "string" ? note : void 0,
+          actorEmail: req.authUser?.email || "super-admin"
+        });
+        return res.json({
+          status: "SUCCESS",
+          member: record,
+          ...getExecutiveDirectorySnapshot()
+        });
+      } catch (err) {
+        const code = err instanceof Error ? err.message : "ROLE_UPDATE_FAILED";
+        if (code === "CANNOT_MODIFY_SUPER_ADMIN") {
+          return res.status(403).json({
+            error: "Super Admin owner role cannot be demoted or suspended.",
+            code
+          });
+        }
+        if (code === "INVALID_EMAIL_ADDRESS") {
+          return res.status(400).json({
+            error: "Enter a valid Gmail / Google email address.",
+            code
+          });
+        }
+        return res.status(400).json({
+          error: "Failed to update Gmail account role.",
+          code
+        });
+      }
+    }
+  );
+  app2.post(
+    "/api/autoelectric/executive/users/remove",
+    requireSuperAdmin,
+    smallJsonParser,
+    (req, res) => {
+      try {
+        const { email } = req.body || {};
+        if (!email || typeof email !== "string") {
+          return res.status(400).json({
+            error: "Valid Gmail address is required.",
+            code: "INVALID_EMAIL_ADDRESS"
+          });
+        }
+        const out = removeExecutiveMember({
+          targetEmail: email,
+          actorEmail: req.authUser?.email || "super-admin"
+        });
+        return res.json({
+          status: "SUCCESS",
+          removed: out.removed,
+          ...getExecutiveDirectorySnapshot()
+        });
+      } catch (err) {
+        const code = err instanceof Error ? err.message : "REMOVE_FAILED";
+        if (code === "CANNOT_MODIFY_SUPER_ADMIN") {
+          return res.status(403).json({
+            error: "Super Admin owner account cannot be removed.",
+            code
+          });
+        }
+        return res.status(400).json({
+          error: "Failed to remove Gmail account entry.",
+          code
         });
       }
     }
@@ -30736,10 +31236,10 @@ async function fetchVehicleMakesAndWmiViaNhtsa(params) {
 }
 
 // src/server/services/offlineLicenseCrypto.ts
-import crypto5 from "node:crypto";
-import fs6 from "node:fs";
-import os3 from "node:os";
-import path7 from "node:path";
+import crypto6 from "node:crypto";
+import fs7 from "node:fs";
+import os4 from "node:os";
+import path8 from "node:path";
 var cachedServerKeys = null;
 var issuedLedger = [];
 var customOfflineDataDir = null;
@@ -30770,27 +31270,27 @@ function resolveOfflineDataDir() {
   }
   const envDir = (process.env.VECL_DATA_DIR || "").trim();
   if (envDir) {
-    return path7.resolve(envDir);
+    return path8.resolve(envDir);
   }
   if (process.env.VERCEL === "1") {
-    return path7.join(os3.tmpdir(), "autoelectric-lab-pro-data");
+    return path8.join(os4.tmpdir(), "autoelectric-lab-pro-data");
   }
-  return path7.resolve(process.cwd(), ".data");
+  return path8.resolve(process.cwd(), ".data");
 }
 function resolveSigningKeyFilePath() {
-  return path7.join(resolveOfflineDataDir(), "aelp-offline-signing-key.jwk");
+  return path8.join(resolveOfflineDataDir(), "aelp-offline-signing-key.jwk");
 }
 function resolveOfflineLedgerFilePath() {
-  return path7.join(resolveOfflineDataDir(), "aelp-offline-licenses.store.json");
+  return path8.join(resolveOfflineDataDir(), "aelp-offline-licenses.store.json");
 }
 function ensureLedgerLoaded() {
   if (isLedgerLoaded) return;
   isLedgerLoaded = true;
   issuedLedger.length = 0;
   const ledgerPath = resolveOfflineLedgerFilePath();
-  if (!fs6.existsSync(ledgerPath)) return;
+  if (!fs7.existsSync(ledgerPath)) return;
   try {
-    const raw = fs6.readFileSync(ledgerPath, "utf8");
+    const raw = fs7.readFileSync(ledgerPath, "utf8");
     const parsed = JSON.parse(raw);
     if (Array.isArray(parsed.issuedLedger)) {
       for (const item of parsed.issuedLedger.slice(0, 200)) {
@@ -30813,18 +31313,18 @@ function persistLedgerToDisk() {
   }
   try {
     const ledgerPath = resolveOfflineLedgerFilePath();
-    fs6.mkdirSync(path7.dirname(ledgerPath), { recursive: true });
+    fs7.mkdirSync(path8.dirname(ledgerPath), { recursive: true });
     const payload = {
       schemaVersion: 1,
       updatedAtMs: Date.now(),
       issuedLedger: issuedLedger.slice(0, 200)
     };
     const tmpPath = `${ledgerPath}.${process.pid}.${Date.now()}.tmp`;
-    fs6.writeFileSync(tmpPath, JSON.stringify(payload, null, 2), {
+    fs7.writeFileSync(tmpPath, JSON.stringify(payload, null, 2), {
       encoding: "utf8",
       mode: 384
     });
-    fs6.renameSync(tmpPath, ledgerPath);
+    fs7.renameSync(tmpPath, ledgerPath);
   } catch (err) {
     console.warn("[OfflineLicenseCrypto] Durable ledger write warning:", err);
   }
@@ -30835,8 +31335,8 @@ function parseP256PrivateKeyFromEnv(envJwkRaw) {
     if (!parsedPrivate || typeof parsedPrivate !== "object" || Array.isArray(parsedPrivate)) {
       throw new Error("NOT_AN_OBJECT");
     }
-    const privateKey = crypto5.createPrivateKey({ key: parsedPrivate, format: "jwk" });
-    const publicKey = crypto5.createPublicKey(privateKey);
+    const privateKey = crypto6.createPrivateKey({ key: parsedPrivate, format: "jwk" });
+    const publicKey = crypto6.createPublicKey(privateKey);
     const publicKeyJwk = publicKey.export({ format: "jwk" });
     if (privateKey.asymmetricKeyType !== "ec" || publicKeyJwk.crv !== "P-256") {
       throw new Error("UNSUPPORTED_CURVE");
@@ -30866,29 +31366,29 @@ function getOrInitializeServerSigningKeys() {
   }
   const keyFilePath = resolveSigningKeyFilePath();
   try {
-    if (fs6.existsSync(keyFilePath)) {
-      const storedJwk = JSON.parse(fs6.readFileSync(keyFilePath, "utf8"));
-      const privateKey2 = crypto5.createPrivateKey({ key: storedJwk, format: "jwk" });
-      const publicKey2 = crypto5.createPublicKey(privateKey2);
+    if (fs7.existsSync(keyFilePath)) {
+      const storedJwk = JSON.parse(fs7.readFileSync(keyFilePath, "utf8"));
+      const privateKey2 = crypto6.createPrivateKey({ key: storedJwk, format: "jwk" });
+      const publicKey2 = crypto6.createPublicKey(privateKey2);
       const publicKeyJwk2 = publicKey2.export({ format: "jwk" });
       cachedServerKeys = { privateKey: privateKey2, publicKeyJwk: publicKeyJwk2 };
       return cachedServerKeys;
     }
   } catch {
   }
-  const { privateKey, publicKey } = crypto5.generateKeyPairSync("ec", {
+  const { privateKey, publicKey } = crypto6.generateKeyPairSync("ec", {
     namedCurve: "prime256v1"
   });
   const publicKeyJwk = publicKey.export({ format: "jwk" });
   try {
     const privateKeyJwk = privateKey.export({ format: "jwk" });
-    fs6.mkdirSync(path7.dirname(keyFilePath), { recursive: true });
+    fs7.mkdirSync(path8.dirname(keyFilePath), { recursive: true });
     const tmpKeyPath = `${keyFilePath}.${process.pid}.tmp`;
-    fs6.writeFileSync(tmpKeyPath, JSON.stringify(privateKeyJwk), {
+    fs7.writeFileSync(tmpKeyPath, JSON.stringify(privateKeyJwk), {
       encoding: "utf8",
       mode: 384
     });
-    fs6.renameSync(tmpKeyPath, keyFilePath);
+    fs7.renameSync(tmpKeyPath, keyFilePath);
   } catch {
   }
   cachedServerKeys = { privateKey, publicKeyJwk };
@@ -30900,7 +31400,7 @@ function base64UrlEncode(buf) {
 }
 function generateReadableSegment(length = 4) {
   const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-  const bytes = crypto5.randomBytes(length);
+  const bytes = crypto6.randomBytes(length);
   let out = "";
   for (let i = 0; i < length; i++) {
     out += alphabet[bytes[i] % alphabet.length];
@@ -30935,7 +31435,7 @@ function generateSignedOfflineLicense(params) {
     technicianNote: cleanNote
   };
   const payloadB64 = base64UrlEncode(JSON.stringify(payload));
-  const sigBuf = crypto5.sign("sha256", Buffer.from(payloadB64, "utf8"), {
+  const sigBuf = crypto6.sign("sha256", Buffer.from(payloadB64, "utf8"), {
     key: privateKey,
     dsaEncoding: "ieee-p1363"
   });
@@ -30959,7 +31459,7 @@ function labReportSigningInput(sha256Hash, signedAtMs) {
   return `${LAB_REPORT_SIGNATURE_DOMAIN}|${sha256Hash.toLowerCase()}|${signedAtMs}`;
 }
 function computeKeyId(publicKeyJwk) {
-  return crypto5.createHash("sha256").update(`${publicKeyJwk.crv}|${publicKeyJwk.x}|${publicKeyJwk.y}`).digest("hex").slice(0, 16);
+  return crypto6.createHash("sha256").update(`${publicKeyJwk.crv}|${publicKeyJwk.x}|${publicKeyJwk.y}`).digest("hex").slice(0, 16);
 }
 function signLabReportHash(sha256Hash, nowMs = Date.now()) {
   if (!/^[a-f0-9]{64}$/i.test(sha256Hash)) {
@@ -30967,7 +31467,7 @@ function signLabReportHash(sha256Hash, nowMs = Date.now()) {
   }
   const { privateKey, publicKeyJwk } = getOrInitializeServerSigningKeys();
   const normalized = sha256Hash.toLowerCase();
-  const sigBuf = crypto5.sign("sha256", Buffer.from(labReportSigningInput(normalized, nowMs), "utf8"), {
+  const sigBuf = crypto6.sign("sha256", Buffer.from(labReportSigningInput(normalized, nowMs), "utf8"), {
     key: privateKey,
     dsaEncoding: "ieee-p1363"
   });
@@ -32579,9 +33079,9 @@ function createAutoelectricApiApp() {
     }
     let fileCfg = {};
     try {
-      const cfgPath = path8.resolve(process.cwd(), "firebase-applet-config.json");
-      if (fs7.existsSync(cfgPath)) {
-        fileCfg = JSON.parse(fs7.readFileSync(cfgPath, "utf8"));
+      const cfgPath = path9.resolve(process.cwd(), "firebase-applet-config.json");
+      if (fs8.existsSync(cfgPath)) {
+        fileCfg = JSON.parse(fs8.readFileSync(cfgPath, "utf8"));
       }
     } catch {
       fileCfg = {};
@@ -32596,9 +33096,9 @@ function createAutoelectricApiApp() {
     }
     let rcProjectId = "";
     try {
-      const rcPath = path8.resolve(process.cwd(), ".firebaserc");
-      if (fs7.existsSync(rcPath)) {
-        const rc = JSON.parse(fs7.readFileSync(rcPath, "utf8"));
+      const rcPath = path9.resolve(process.cwd(), ".firebaserc");
+      if (fs8.existsSync(rcPath)) {
+        const rc = JSON.parse(fs8.readFileSync(rcPath, "utf8"));
         rcProjectId = String(rc?.projects?.default || "").trim();
       }
     } catch {
@@ -32606,9 +33106,9 @@ function createAutoelectricApiApp() {
     }
     let fjDatabaseId = "";
     try {
-      const fjPath = path8.resolve(process.cwd(), "firebase.json");
-      if (fs7.existsSync(fjPath)) {
-        const fj = JSON.parse(fs7.readFileSync(fjPath, "utf8"));
+      const fjPath = path9.resolve(process.cwd(), "firebase.json");
+      if (fs8.existsSync(fjPath)) {
+        const fj = JSON.parse(fs8.readFileSync(fjPath, "utf8"));
         fjDatabaseId = String(fj?.firestore?.database || "").trim();
       }
     } catch {
@@ -34827,6 +35327,7 @@ ${scrubbedKnowledge.sanitizedText}` : ""
       });
     }
   });
+  registerExecutiveAuthRoutes(app2, smallJsonParser);
   app2.use("/api/scraper-plugin", createScraperPluginRouter());
   app2.use("/api", (req, res) => {
     const safePath = String(req.path || "").replace(/[\u0000-\u001F\u007F]/g, "").slice(0, 120);
@@ -34874,6 +35375,7 @@ import { notInArray } from "drizzle-orm";
 var SCRAPER_RUNTIME_KEY = "singleton_v2";
 var GATEWAY_STATE_KEY = "singleton_v1";
 var ADMIN_SECURITY_STATE_KEY = "singleton_v1";
+var EXECUTIVE_DIRECTORY_KEY = "executive_gmail_directory_v1";
 async function syncScraperSnapshotToSql(snapshot, archiveDocs) {
   if (!isSqlConfigured()) return;
   const sqlDb = getSqlDb();
@@ -35138,6 +35640,21 @@ async function syncGovernanceStoresToSql(params) {
       })
     );
   }
+  if (params.executiveDirectory) {
+    ops.push(
+      sqlDb.insert(adminSecurityState).values({
+        key: EXECUTIVE_DIRECTORY_KEY,
+        payloadJson: JSON.stringify(params.executiveDirectory),
+        updatedAt: now
+      }).onConflictDoUpdate({
+        target: adminSecurityState.key,
+        set: {
+          payloadJson: JSON.stringify(params.executiveDirectory),
+          updatedAt: now
+        }
+      })
+    );
+  }
   for (const lic of params.licenses ?? []) {
     ops.push(
       sqlDb.insert(licenseRecords).values({
@@ -35220,12 +35737,14 @@ async function loadGovernanceStoresFromSql() {
     sqlDb.select().from(adminSecurityState)
   ]);
   const secRow = secRows.find((r) => r.key === ADMIN_SECURITY_STATE_KEY);
+  const execRow = secRows.find((r) => r.key === EXECUTIVE_DIRECTORY_KEY);
   return {
     licenses: licRows.map((r) => JSON.parse(r.payloadJson)),
     trialPins: pinRows.map((r) => JSON.parse(r.payloadJson)),
     offlineLedger: offRows.map((r) => JSON.parse(r.payloadJson)),
     adaptiveItems: kbRows.map((r) => JSON.parse(r.payloadJson)),
-    adminSecurity: secRow ? JSON.parse(secRow.payloadJson) : null
+    adminSecurity: secRow ? JSON.parse(secRow.payloadJson) : null,
+    executiveDirectory: execRow ? JSON.parse(execRow.payloadJson) : null
   };
 }
 
@@ -35255,6 +35774,9 @@ function ensureServerlessSqlHydrated() {
     registerAdaptiveKbSqlSyncHook(
       (adaptiveItems) => syncGovernanceStoresToSql({ adaptiveItems })
     );
+    registerExecutiveDirectorySqlSyncHook(
+      (executiveDirectory) => syncGovernanceStoresToSql({ executiveDirectory })
+    );
     sqlHydrationPromise = Promise.all([
       loadScraperSnapshotFromSql(),
       loadGatewaySnapshotFromSql(),
@@ -35267,6 +35789,7 @@ function ensureServerlessSqlHydrated() {
         hydrateTrialPinStoreFromSql(govSnap.trialPins, govSnap.adminSecurity);
         hydrateOfflineLedgerFromSql(govSnap.offlineLedger);
         hydrateAdaptiveKbFromSql(govSnap.adaptiveItems);
+        hydrateExecutiveDirectoryFromSql(govSnap.executiveDirectory);
       }
     }).catch((err) => {
       console.warn(
@@ -35285,7 +35808,8 @@ async function flushAllServerlessSqlSyncs() {
     flushPendingLicenseSqlSync(),
     flushPendingTrialPinSqlSync(),
     flushPendingOfflineLedgerSqlSync(),
-    flushPendingAdaptiveKbSqlSync()
+    flushPendingAdaptiveKbSqlSync(),
+    flushPendingExecutiveDirectorySqlSync()
   ]);
 }
 function restoreRewrittenApiUrl(req) {

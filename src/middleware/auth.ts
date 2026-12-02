@@ -5,7 +5,7 @@
 
 import type { NextFunction, Request, Response } from 'express';
 import type { DecodedIdToken } from 'firebase-admin/auth';
-import { getAdminAuth } from '../lib/firebase-admin.ts';
+import { getAdminAuth } from '../lib/firebase-admin';
 import { verifyFirebaseIdToken } from '../server/services/firebaseAuthMiddleware';
 
 export interface AuthRequest extends Request {

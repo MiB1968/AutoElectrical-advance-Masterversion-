@@ -71,9 +71,20 @@ export const VERIFIED_OWNER_EMAILS = [
   'rubenllego12@gmail.com',
 ] as const;
 
+export const EXECUTIVE_SUPER_ADMIN_EMAILS = [
+  'rubenllego12@gmail.com',
+  'rubenlleg12@gmail.com',
+] as const;
+
 export function isVerifiedOwnerEmail(email: string | null | undefined): boolean {
   if (!email) return false;
   const normalized = email.trim().toLowerCase();
   return (VERIFIED_OWNER_EMAILS as readonly string[]).includes(normalized);
+}
+
+export function isVerifiedSuperAdminEmail(email: string | null | undefined): boolean {
+  if (!email) return false;
+  const normalized = email.trim().toLowerCase();
+  return (EXECUTIVE_SUPER_ADMIN_EMAILS as readonly string[]).includes(normalized);
 }
 

@@ -172,6 +172,11 @@ const GoogleWorkspaceModal = lazyWithRetry(() =>
 const AdminLicenseModal = lazyWithRetry(() =>
   import('./components/AdminLicenseModal').then((m) => ({ default: m.AdminLicenseModal }))
 );
+const SuperAdminAccessModal = lazyWithRetry(() =>
+  import('./components/executive/SuperAdminAccessModal').then((m) => ({
+    default: m.SuperAdminAccessModal,
+  }))
+);
 const PhysicalMeasurementFaultPanel = lazyWithRetry(() =>
   import('./components/PhysicalMeasurementFaultPanel').then((m) => ({
     default: m.PhysicalMeasurementFaultPanel,
@@ -1211,6 +1216,7 @@ function AuthorizedBenchLabWorkspace({
   const [showInstructorVerifier, setShowInstructorVerifier] = useState(false);
   const [showSubscriptionModal, setShowSubscriptionModal] = useState(false);
   const [showAdminBillingModal, setShowAdminBillingModal] = useState(false);
+  const [showSuperAdminModal, setShowSuperAdminModal] = useState(false);
   const [activeAcademyModuleId, setActiveAcademyModuleId] = useState<string | null>(null);
   const [academyLaunchRequest, setAcademyLaunchRequest] = useState<{
     moduleId: string;
@@ -1919,6 +1925,7 @@ function AuthorizedBenchLabWorkspace({
         onOpenAcademyCurriculum={() => setShowAcademyCurriculum(true)}
         onOpenSubscriptionModal={() => setShowSubscriptionModal(true)}
         onOpenAdminBillingModal={() => setShowAdminBillingModal(true)}
+        onOpenSuperAdminModal={() => setShowSuperAdminModal(true)}
         isAdminUnlocked={isAdminUnlocked}
         onOpenHelpDrawer={() => setShowHelpDrawer(true)}
         onOpenScraperPlugins={handleOpenScraperPlugins}
@@ -2650,6 +2657,22 @@ function AuthorizedBenchLabWorkspace({
             <AdminPinManagerModal
               isOpen={showAdminBillingModal}
               onClose={() => setShowAdminBillingModal(false)}
+            />
+          </Suspense>
+        </AppErrorBoundary>
+      )}
+
+      {showSuperAdminModal && (
+        <AppErrorBoundary
+          variant="modal"
+          label="Super Admin Gmail Governance"
+          resetKey={`super-admin-${showSuperAdminModal}`}
+          onClose={() => setShowSuperAdminModal(false)}
+        >
+          <Suspense fallback={null}>
+            <SuperAdminAccessModal
+              isOpen={showSuperAdminModal}
+              onClose={() => setShowSuperAdminModal(false)}
             />
           </Suspense>
         </AppErrorBoundary>

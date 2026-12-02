@@ -12,6 +12,7 @@ import {
   Cable,
   Cloud,
   Cpu,
+  Crown,
   FileText,
   Menu,
   Radio,
@@ -98,6 +99,7 @@ export interface LabTopNavProps {
   canAccessRepairGuides?: boolean;
   workspaceFocusMode?: WorkspaceFocusMode;
   onChangeWorkspaceFocusMode?: (mode: WorkspaceFocusMode) => void;
+  onOpenSuperAdminModal?: () => void;
 }
 
 interface NavigationItem extends DrawerNavTabItem {
@@ -179,6 +181,7 @@ export const LabTopNav: React.FC<LabTopNavProps> = ({
   canAccessRepairGuides = true,
   workspaceFocusMode = 'WORKSHOP',
   onChangeWorkspaceFocusMode,
+  onOpenSuperAdminModal,
 }) => {
   const uiStrings = getUiStrings(bilingualLang === 'TL' ? 'TL' : 'EN');
   const navigationRef = useRef<HTMLElement>(null);
@@ -241,30 +244,36 @@ export const LabTopNav: React.FC<LabTopNavProps> = ({
     ? (circuitSolution.nodeVoltages['bench-vbat'] ?? powerSupply?.voltageSetting ?? 0)
     : 0;
 
-  const { accessMode, openAccessModal } = useTrialAccess();
+  const { accessMode, isSuperAdmin, executiveProfile, openAccessModal } = useTrialAccess();
   const remainingSeconds = useTrialCountdown();
   const isTrialExpiring =
     accessMode === 'TRIAL_ACTIVE' && remainingSeconds !== null && remainingSeconds < 900;
-  const accessBadgeText =
-    accessMode === 'ADMIN'
+  const accessBadgeText = isSuperAdmin
+    ? 'SUPER ADMIN'
+    : executiveProfile?.isAdmin || accessMode === 'ADMIN'
       ? 'ADMIN'
-      : accessMode === 'TRIAL_ACTIVE'
-        ? formatTrialCountdown(remainingSeconds)
-        : accessMode === 'TRIAL_EXPIRED'
-          ? 'EXPIRED'
-          : accessMode === 'TRIAL_REVOKED'
-            ? 'REVOKED'
-            : 'TRIAL PIN';
-  const accessBadgeToneClass =
-    accessMode === 'ADMIN'
+      : googleUser
+        ? 'GMAIL MEMBER'
+        : accessMode === 'TRIAL_ACTIVE'
+          ? formatTrialCountdown(remainingSeconds)
+          : accessMode === 'TRIAL_EXPIRED'
+            ? 'EXPIRED'
+            : accessMode === 'TRIAL_REVOKED'
+              ? 'SUSPENDED'
+              : 'GMAIL AUTH';
+  const accessBadgeToneClass = isSuperAdmin
+    ? 'border-[#20D997]/75 text-[#20D997] hover:border-[#20D997] bg-[#0A2620]/60'
+    : executiveProfile?.isAdmin || accessMode === 'ADMIN'
       ? 'border-[#155EEF]/75 text-[#7CB3FF] hover:border-[#155EEF]'
-      : accessMode === 'TRIAL_ACTIVE'
-        ? isTrialExpiring
-          ? 'border-[#FFB547]/70 text-[#FFB547] hover:border-[#FFB547]'
-          : 'border-[#20D997]/55 text-[#20D997] hover:border-[#155EEF]'
-        : accessMode === 'TRIAL_EXPIRED' || accessMode === 'TRIAL_REVOKED'
-          ? 'border-[#FF4D62]/70 text-[#FF4D62] hover:border-[#FF4D62]'
-          : 'border-[#C5D0E0]/45 text-[#C5D0E0] hover:border-[#155EEF]';
+      : googleUser
+        ? 'border-[#20D997]/55 text-[#20D997] hover:border-[#155EEF]'
+        : accessMode === 'TRIAL_ACTIVE'
+          ? isTrialExpiring
+            ? 'border-[#FFB547]/70 text-[#FFB547] hover:border-[#FFB547]'
+            : 'border-[#20D997]/55 text-[#20D997] hover:border-[#155EEF]'
+          : accessMode === 'TRIAL_EXPIRED' || accessMode === 'TRIAL_REVOKED'
+            ? 'border-[#FF4D62]/70 text-[#FF4D62] hover:border-[#FF4D62]'
+            : 'border-[#C5D0E0]/45 text-[#C5D0E0] hover:border-[#155EEF]';
 
   return (
     <header className="hud-header relative z-40 w-full min-w-0 shrink-0 text-[#F1F5FB]">
@@ -548,24 +557,32 @@ export const LabTopNav: React.FC<LabTopNavProps> = ({
             </div>
           )}
 
-          <button
-            type="button"
-            onClick={() => openAccessModal()}
-            aria-label={`Access status: ${accessBadgeText}. Open Trial PIN console`}
-            title="Enter 8-digit Trial PIN or open Admin Trial Generator"
-            className={`hidden lg:flex h-9 items-center gap-1.5 rounded-lg border bg-[#080F20]/95 px-3 font-mono text-[11px] font-bold tabular-nums transition cursor-pointer ${accessBadgeToneClass} ${FOCUS_STYLES}`}
-          >
-            <span>
-              {accessMode === 'TRIAL_EXPIRED' || accessMode === 'TRIAL_REVOKED'
-                ? '✖'
-                : accessMode === 'UNLICENSED'
-                  ? '🔑'
-                  : '●'}
-            </span>
-            <span>
-              {accessMode === 'TRIAL_ACTIVE' ? `TRIAL ${accessBadgeText}` : accessBadgeText}
-            </span>
-          </button>
+          {isSuperAdmin && onOpenSuperAdminModal ? (
+            <button
+              type="button"
+              onClick={onOpenSuperAdminModal}
+              data-testid="topnav-super-admin-btn"
+              aria-label="Open Super Admin Gmail Admin Governance Console"
+              title="Super Admin: Appoint or revoke Gmail Admins"
+              className={`hidden lg:flex h-9 items-center gap-1.5 rounded-lg border px-3 font-mono text-[11px] font-bold tabular-nums transition cursor-pointer ${accessBadgeToneClass} ${FOCUS_STYLES}`}
+            >
+              <Crown className="h-3.5 w-3.5 text-[#20D997]" aria-hidden="true" />
+              <span>SUPER ADMIN · MANAGE</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => openAccessModal()}
+              aria-label={`Access status: ${accessBadgeText}`}
+              title="Account Access & Role Status"
+              className={`hidden lg:flex h-9 items-center gap-1.5 rounded-lg border bg-[#080F20]/95 px-3 font-mono text-[11px] font-bold tabular-nums transition cursor-pointer ${accessBadgeToneClass} ${FOCUS_STYLES}`}
+            >
+              <span>
+                {accessMode === 'TRIAL_EXPIRED' || accessMode === 'TRIAL_REVOKED' ? '✖' : '●'}
+              </span>
+              <span>{accessBadgeText}</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -668,6 +685,7 @@ export const LabTopNav: React.FC<LabTopNavProps> = ({
         onOpenSubscriptionModal={onOpenSubscriptionModal}
         onOpenAdminBillingModal={onOpenAdminBillingModal}
         isAdminUnlocked={isAdminUnlocked}
+        onOpenSuperAdminModal={onOpenSuperAdminModal}
         onOpenHelpDrawer={onOpenHelpDrawer}
         onOpenScraperPlugins={onOpenScraperPlugins}
       />

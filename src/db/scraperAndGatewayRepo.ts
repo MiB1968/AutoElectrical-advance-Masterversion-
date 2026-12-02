@@ -29,6 +29,7 @@ import type { GatewayPersistenceSnapshot } from '../server/services/geminiFreeTi
 const SCRAPER_RUNTIME_KEY = 'singleton_v2';
 const GATEWAY_STATE_KEY = 'singleton_v1';
 const ADMIN_SECURITY_STATE_KEY = 'singleton_v1';
+const EXECUTIVE_DIRECTORY_KEY = 'executive_gmail_directory_v1';
 
 export async function syncScraperSnapshotToSql(
   snapshot: ScraperStoreSnapshot,
@@ -367,6 +368,7 @@ export async function syncGovernanceStoresToSql(params: {
     evidenceType: string;
   }>;
   adminSecurity?: Record<string, unknown>;
+  executiveDirectory?: Record<string, unknown>;
 }): Promise<void> {
   if (!isSqlConfigured()) return;
   const sqlDb = getSqlDb();
@@ -388,6 +390,25 @@ export async function syncGovernanceStoresToSql(params: {
           target: adminSecurityState.key,
           set: {
             payloadJson: JSON.stringify(params.adminSecurity),
+            updatedAt: now,
+          },
+        })
+    );
+  }
+
+  if (params.executiveDirectory) {
+    ops.push(
+      sqlDb
+        .insert(adminSecurityState)
+        .values({
+          key: EXECUTIVE_DIRECTORY_KEY,
+          payloadJson: JSON.stringify(params.executiveDirectory),
+          updatedAt: now,
+        })
+        .onConflictDoUpdate({
+          target: adminSecurityState.key,
+          set: {
+            payloadJson: JSON.stringify(params.executiveDirectory),
             updatedAt: now,
           },
         })
@@ -487,6 +508,7 @@ export async function loadGovernanceStoresFromSql(): Promise<{
   offlineLedger: unknown[];
   adaptiveItems: unknown[];
   adminSecurity: Record<string, unknown> | null;
+  executiveDirectory: Record<string, unknown> | null;
 } | null> {
   if (!isSqlConfigured()) return null;
   const sqlDb = getSqlDb();
@@ -501,11 +523,13 @@ export async function loadGovernanceStoresFromSql(): Promise<{
   ]);
 
   const secRow = secRows.find((r) => r.key === ADMIN_SECURITY_STATE_KEY);
+  const execRow = secRows.find((r) => r.key === EXECUTIVE_DIRECTORY_KEY);
   return {
     licenses: licRows.map((r) => JSON.parse(r.payloadJson)),
     trialPins: pinRows.map((r) => JSON.parse(r.payloadJson)),
     offlineLedger: offRows.map((r) => JSON.parse(r.payloadJson)),
     adaptiveItems: kbRows.map((r) => JSON.parse(r.payloadJson)),
     adminSecurity: secRow ? (JSON.parse(secRow.payloadJson) as Record<string, unknown>) : null,
+    executiveDirectory: execRow ? (JSON.parse(execRow.payloadJson) as Record<string, unknown>) : null,
   };
 }

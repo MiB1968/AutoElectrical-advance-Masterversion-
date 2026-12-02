@@ -96,16 +96,17 @@ const pricingModalSrc = fs.readFileSync(path.join(root, 'src/components/billing/
 assert.ok(!pricingModalSrc.includes('PHP 499'), 'Old PHP 499 price label must be removed');
 console.log('  PASS: 5. Subscription pricing plans verified (starts at PHP 2,000 / Month across 4 tiers)');
 
-// 6. Cinematic Splash Screen, Welcome Audio Fallback, Skip Intro & Voice-Assisted PIN Security
+// 6. Cinematic Splash Screen, Welcome Audio Fallback, Skip Intro & Executive Gmail Sign-In
 assert.ok(
   landingSrc.includes('data-testid="play-welcome-audio-btn"') &&
     landingSrc.includes('data-testid="skip-introduction-btn"') &&
-    landingSrc.includes('data-testid="toggle-show-technician-pin-btn"') &&
-    landingSrc.includes('speakSafeLandingPrompt') &&
-    landingSrc.includes('pinCooldownRemainingSec'),
-  'Splash screen must include Welcome Audio fallback, Skip Intro, Show/Hide PIN, safe voice prompts, and failed-attempt cooldown'
+    landingSrc.includes('data-testid="executive-gmail-gate"') &&
+    landingSrc.includes('data-testid="executive-google-signin-btn"') &&
+    landingSrc.includes('data-testid="super-admin-role-policy"') &&
+    landingSrc.includes('speakSafeLandingPrompt'),
+  'Splash screen must include Welcome Audio fallback, Skip Intro, safe voice prompts, and Executive Gmail Sign-In gate'
 );
-console.log('  PASS: 6. Splash welcome audio fallback, Skip Intro, Show/Hide PIN & voice-assisted cooldown verified');
+console.log('  PASS: 6. Splash welcome audio fallback, Skip Intro, safe voice prompts & Executive Gmail Sign-In verified');
 
 // 7. Dynamic 10-Field Vehicle & ECU Configuration Engine (Zero Fabrication)
 const uniSpec = resolveDynamicVehicleEcuConfiguration(UNIVERSAL_BRAND_KEY, 'Generic 16-Pin Bench', null);

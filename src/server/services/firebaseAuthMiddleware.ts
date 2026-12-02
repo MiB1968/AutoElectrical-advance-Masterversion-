@@ -9,6 +9,10 @@ import path from 'node:path';
 import type { NextFunction, Request, Response } from 'express';
 import type { MasterAdminProof } from './adminMasterPinService';
 import {
+  isEmailPromotedAdmin,
+  isSuperAdminEmail,
+} from './executiveAdminRegistryService';
+import {
   type PublicTrialPinRecord,
   verifyAdminSessionToken,
   verifyTrialBearerToken,
@@ -552,8 +556,19 @@ function parseCsvEnvSet(raw: string | undefined): Set<string> {
   );
 }
 
+export function isSuperAdminFirebaseUser(user: VerifiedFirebaseUser | undefined | null): boolean {
+  if (!user || !user.emailVerified || !user.email) return false;
+  return isSuperAdminEmail(user.email);
+}
+
 export function isVerifiedFirebaseAdminUser(user: VerifiedFirebaseUser | undefined | null): boolean {
   if (!user || !user.emailVerified) return false;
+  if (user.email && isSuperAdminEmail(user.email)) {
+    return true;
+  }
+  if (user.email && isEmailPromotedAdmin(user.email)) {
+    return true;
+  }
   const adminUids = parseCsvEnvSet(process.env.VECL_ADMIN_UIDS);
   if (adminUids.has(user.uid)) {
     return true;
@@ -578,6 +593,57 @@ export function isVerifiedFirebaseAdminUser(user: VerifiedFirebaseUser | undefin
     }
   }
   return false;
+}
+
+export async function requireSuperAdmin(
+  req: AuthenticatedRequest,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  const authHeader = req.headers.authorization;
+  if (!authHeader || typeof authHeader !== 'string' || !authHeader.startsWith('Bearer ')) {
+    res.status(401).json({
+      error: 'Super Admin Google Sign-In required.',
+      code: 'AUTH_REQUIRED',
+    });
+    return;
+  }
+  const token = authHeader.slice('Bearer '.length).trim();
+  if (!token || token.startsWith('vecl_')) {
+    res.status(403).json({
+      error: 'Only the Executive Super Admin Google account can manage Admin privileges.',
+      code: 'SUPER_ADMIN_ONLY',
+    });
+    return;
+  }
+  try {
+    const user = await verifyFirebaseIdToken(token);
+    if (!user.emailVerified) {
+      res.status(403).json({
+        error: 'Verified Gmail account required for Super Admin governance.',
+        code: 'EMAIL_NOT_VERIFIED',
+      });
+      return;
+    }
+    if (!isSuperAdminFirebaseUser(user)) {
+      res.status(403).json({
+        error: 'Restricted: Only the Super Admin can assign or revoke Admin privileges.',
+        code: 'SUPER_ADMIN_ONLY',
+      });
+      return;
+    }
+    req.authUser = user;
+    next();
+  } catch (err) {
+    if (err instanceof FirebaseTokenVerificationError) {
+      res.status(err.statusCode).json({ error: err.message, code: err.code });
+      return;
+    }
+    res.status(401).json({
+      error: 'Unable to verify Super Admin credentials.',
+      code: 'INVALID_TOKEN',
+    });
+  }
 }
 
 export function resolveAdminActor(req: AuthenticatedRequest): string {
