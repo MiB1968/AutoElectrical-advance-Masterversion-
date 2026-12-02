@@ -13,8 +13,10 @@ import {
   Lock,
   MoreHorizontal,
   Plus,
+  Redo2,
   ShieldAlert,
   Sparkles,
+  Undo2,
   Upload,
   Zap,
 } from 'lucide-react';
@@ -54,6 +56,10 @@ interface PcbToolbarProps {
   onExportJson: () => void;
   onAddCustomComponent: (template: PartTemplateId) => void;
   onSetInspectorTab?: (tab: InspectorSubTab) => void;
+  canUndo?: boolean;
+  canRedo?: boolean;
+  onUndo?: () => void;
+  onRedo?: () => void;
 }
 
 const PART_TEMPLATES: readonly { id: PartTemplateId; label: string }[] = [
@@ -92,6 +98,10 @@ export const PcbToolbar: React.FC<PcbToolbarProps> = ({
   onImportJsonFile,
   onExportJson,
   onAddCustomComponent,
+  canUndo = false,
+  canRedo = false,
+  onUndo,
+  onRedo,
 }) => {
   const [showMobileActions, setShowMobileActions] = useState(false);
   const mobileMenuRef = useRef<HTMLDivElement | null>(null);
@@ -244,8 +254,34 @@ export const PcbToolbar: React.FC<PcbToolbarProps> = ({
           </button>
         </div>
 
-        {/* Right Actions: Primary Upload CTA + Inline Desktop Tools / Compact Mobile Popover */}
+        {/* Right Actions: Undo/Redo + Primary Upload CTA + Inline Desktop Tools */}
         <div className="flex items-center gap-1.5 shrink-0 font-mono">
+          {onUndo && onRedo && (
+            <div className="hidden sm:flex items-center gap-1 mr-0.5">
+              <button
+                type="button"
+                onClick={onUndo}
+                disabled={!canUndo}
+                data-testid="pcb-undo-btn"
+                title="Undo last PCB edit (Ctrl+Z)"
+                aria-label="Undo last PCB edit"
+                className="h-8 w-8 rounded-lg border border-[#384550] bg-[#111820] hover:border-[#B58A58]/70 text-[#F0F0ED] inline-flex items-center justify-center transition disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
+              >
+                <Undo2 className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={onRedo}
+                disabled={!canRedo}
+                data-testid="pcb-redo-btn"
+                title="Redo PCB edit (Ctrl+Y / Ctrl+Shift+Z)"
+                aria-label="Redo PCB edit"
+                className="h-8 w-8 rounded-lg border border-[#384550] bg-[#111820] hover:border-[#B58A58]/70 text-[#F0F0ED] inline-flex items-center justify-center transition disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
+              >
+                <Redo2 className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
           {/* Desktop Inline Secondary Actions */}
           <div className="hidden lg:flex items-center gap-1.5">
             {uploadedImageUrl && (

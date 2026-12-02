@@ -277,16 +277,14 @@ const ThreeDViewportComponent: React.FC<ThreeDViewportProps> = ({
   }, [displayedEmsState]);
 
   const handleToggleAudio = useCallback(() => {
-    setAudioEnabled((prev) => {
-      const next = !prev;
-      if (!audioSynthRef.current) {
-        audioSynthRef.current = new EmsAudioSynthesizer();
-      }
-      audioSynthRef.current.setEnabled(next);
-      audioSynthRef.current.update(displayedEmsState);
-      return next;
-    });
-  }, [displayedEmsState]);
+    const next = !audioEnabled;
+    if (!audioSynthRef.current) {
+      audioSynthRef.current = new EmsAudioSynthesizer();
+    }
+    audioSynthRef.current.setEnabled(next);
+    audioSynthRef.current.update(displayedEmsState);
+    setAudioEnabled(next);
+  }, [audioEnabled, displayedEmsState]);
 
   // Respond directly to hands-free voice simulation commands
   useEffect(() => {

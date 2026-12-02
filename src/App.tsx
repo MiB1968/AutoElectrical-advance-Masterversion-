@@ -653,6 +653,14 @@ function AuthorizedBenchLabWorkspace({
   });
   const handleChangeWorkspaceFocusMode = useCallback((mode: WorkspaceFocusMode) => {
     setWorkspaceFocusMode(mode);
+    if (mode === 'WORKSHOP') {
+      setRackFilter('DMM_POWER');
+    } else if (mode === 'ENGINEERING') {
+      setRackFilter('ALL');
+    } else if (mode === 'ACADEMY') {
+      setRackFilter('ALL');
+      setShowDiagnosticGuide(true);
+    }
     try {
       window.localStorage.setItem('ramti_workspace_focus_mode_v1', mode);
     } catch {

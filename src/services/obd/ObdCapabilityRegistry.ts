@@ -73,6 +73,7 @@ export function findBleProfileByServiceUuid(serviceUuid: string): ObdBleGattProf
 export interface BrowserObdTransportSupportMatrix {
   webBluetoothBleAvailable: boolean;
   webSerialClassicAvailable: boolean;
+  webUsbJ2534Available: boolean;
   nativeClassicBridgeAvailable: boolean;
   deterministicSimulationAvailable: true;
   platformSummary: string;
@@ -92,6 +93,12 @@ export function detectBrowserObdTransportSupport(): BrowserObdTransportSupportMa
     'serial' in navigator &&
     typeof (navigator as unknown as { serial?: { requestPort?: unknown } }).serial
       ?.requestPort === 'function';
+
+  const webUsbJ2534Available =
+    hasNavigator &&
+    'usb' in navigator &&
+    typeof (navigator as unknown as { usb?: { requestDevice?: unknown } }).usb
+      ?.requestDevice === 'function';
 
   const hasWindow = typeof window !== 'undefined';
   const nativeClassicBridgeAvailable =
@@ -113,9 +120,16 @@ export function detectBrowserObdTransportSupport(): BrowserObdTransportSupportMa
       'Web Serial (Bluetooth Classic virtual COM port) is unavailable in this browser context. On Android browsers, Web Serial does not expose RFCOMM Bluetooth Classic SPP without a native bridge.'
     );
   }
+  if (!webUsbJ2534Available) {
+    limitations.push(
+      'WebUSB (SAE J2534 PassThru VCI Bridge) is unavailable in this browser context or blocked by Permissions-Policy.'
+    );
+  }
 
   let platformSummary = 'Standard Browser Environment';
-  if (webBluetoothBleAvailable && webSerialClassicAvailable) {
+  if (webBluetoothBleAvailable && webSerialClassicAvailable && webUsbJ2534Available) {
+    platformSummary = 'Desktop Chromium (Web Bluetooth BLE + Web Serial COM + WebUSB J2534)';
+  } else if (webBluetoothBleAvailable && webSerialClassicAvailable) {
     platformSummary = 'Desktop Chromium (Web Bluetooth BLE + Web Serial Bluetooth Classic COM)';
   } else if (webBluetoothBleAvailable && !webSerialClassicAvailable) {
     platformSummary = nativeClassicBridgeAvailable
@@ -126,6 +140,7 @@ export function detectBrowserObdTransportSupport(): BrowserObdTransportSupportMa
   return {
     webBluetoothBleAvailable,
     webSerialClassicAvailable,
+    webUsbJ2534Available,
     nativeClassicBridgeAvailable,
     deterministicSimulationAvailable: true,
     platformSummary,

@@ -87,6 +87,20 @@ function resolveStandardizedConfig() {
     base = { ...base, ...parsedEnv };
   }
 
+  // Also allow explicit server/CI Firebase Web SDK env fields when firebase-applet-config.json is absent
+  const envOverlay = {
+    apiKey: (process.env.FIREBASE_WEB_API_KEY || process.env.FIREBASE_API_KEY || '').trim(),
+    appId: (process.env.FIREBASE_APP_ID || '').trim(),
+    authDomain: (process.env.FIREBASE_AUTH_DOMAIN || '').trim(),
+    storageBucket: (process.env.FIREBASE_STORAGE_BUCKET || '').trim(),
+    messagingSenderId: (process.env.FIREBASE_MESSAGING_SENDER_ID || '').trim(),
+  };
+  for (const [k, v] of Object.entries(envOverlay)) {
+    if (!base[k] && v) {
+      base[k] = v;
+    }
+  }
+
   if (fromCli) {
     console.log(`Fetching Web SDK config from Firebase CLI for project ${TARGET_PROJECT_ID}...`);
     const cliResult = fetchSdkConfigFromFirebaseCli(TARGET_PROJECT_ID, getArgValue('--app-id') || TARGET_APP_ID);

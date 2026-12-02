@@ -3,7 +3,7 @@
  * Copyright (c) 2026 RMATi- Ruben Modern Auto-motive-electrical Technology innovations
  */
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { analyzePcbImage } from '../services/pcbImageAnalysisService';
 import {
   ImageAnalysisComponent,
@@ -45,6 +45,7 @@ import {
   removePcbComponentCleanly,
   decodePcbBoardJson,
   serializePcbBoardJson,
+  reducePcbBoardHistory,
   type TracePoint,
   type PcbBoardPreset,
   type ComponentThermalProfile,
@@ -134,9 +135,80 @@ export const SchematicPcbScanner: React.FC<SchematicPcbScannerProps> = ({
   const [analysisSummary, setAnalysisSummary] = useState<string>(SAMPLE_BOARDS[0].summary);
   const [analysisModel, setAnalysisModel] = useState<string>('preset-reference');
 
-  const [components, setComponents] = useState<DetailedPcbComponent[]>(SAMPLE_BOARDS[0].components);
-  const [nets, setNets] = useState<ExtendedImageAnalysisNet[]>(SAMPLE_BOARDS[0].nets);
-  const [hotspots, setHotspots] = useState<ImageAnalysisHotspot[]>(SAMPLE_BOARDS[0].hotspots);
+  type PcbBoardHistorySnap = {
+    components: DetailedPcbComponent[];
+    nets: ExtendedImageAnalysisNet[];
+    hotspots: ImageAnalysisHotspot[];
+  };
+  const [boardHistory, dispatchBoardHistory] = useReducer(
+    (
+      state: import('../simulation/pcb/PcbDiagnosticEngine').PcbHistoryState<PcbBoardHistorySnap>,
+      action: import('../simulation/pcb/PcbDiagnosticEngine').PcbHistoryAction<PcbBoardHistorySnap>
+    ) => reducePcbBoardHistory(state, action),
+    {
+      past: [],
+      present: {
+        components: SAMPLE_BOARDS[0].components,
+        nets: SAMPLE_BOARDS[0].nets,
+        hotspots: SAMPLE_BOARDS[0].hotspots,
+      },
+      future: [],
+      draftBase: null,
+    }
+  );
+  const { components, nets, hotspots } = boardHistory.present;
+  const boardPresentRef = useRef(boardHistory.present);
+  boardPresentRef.current = boardHistory.present;
+
+  const setComponents = useCallback(
+    (action: React.SetStateAction<DetailedPcbComponent[]>, preview = false) => {
+      const curr = boardPresentRef.current;
+      const nextComps = typeof action === 'function' ? action(curr.components) : action;
+      const next = { ...curr, components: nextComps };
+      boardPresentRef.current = next;
+      dispatchBoardHistory({ type: preview ? 'preview' : 'commit', next });
+    },
+    []
+  );
+  const setNets = useCallback(
+    (action: React.SetStateAction<ExtendedImageAnalysisNet[]>, preview = false) => {
+      const curr = boardPresentRef.current;
+      const nextNets = typeof action === 'function' ? action(curr.nets) : action;
+      const next = { ...curr, nets: nextNets };
+      boardPresentRef.current = next;
+      dispatchBoardHistory({ type: preview ? 'preview' : 'commit', next });
+    },
+    []
+  );
+  const setHotspots = useCallback(
+    (action: React.SetStateAction<ImageAnalysisHotspot[]>, preview = false) => {
+      const curr = boardPresentRef.current;
+      const nextHotspots = typeof action === 'function' ? action(curr.hotspots) : action;
+      const next = { ...curr, hotspots: nextHotspots };
+      boardPresentRef.current = next;
+      dispatchBoardHistory({ type: preview ? 'preview' : 'commit', next });
+    },
+    []
+  );
+  const resetBoardSnapshot = useCallback(
+    (next: {
+      components: DetailedPcbComponent[];
+      nets: ExtendedImageAnalysisNet[];
+      hotspots: ImageAnalysisHotspot[];
+    }) => {
+      boardPresentRef.current = next;
+      dispatchBoardHistory({ type: 'reset', next });
+    },
+    []
+  );
+  const handleUndoBoard = useCallback(() => {
+    dispatchBoardHistory({ type: 'undo' });
+    setStatusMessage('Undid last PCB board edit.');
+  }, []);
+  const handleRedoBoard = useCallback(() => {
+    dispatchBoardHistory({ type: 'redo' });
+    setStatusMessage('Redid PCB board edit.');
+  }, []);
 
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string>(
@@ -432,9 +504,11 @@ export const SchematicPcbScanner: React.FC<SchematicPcbScannerProps> = ({
     setBoardType(board.type);
     setAnalysisSummary(board.summary);
     setAnalysisModel(board.imageSrc ? 'oem-board-reference' : 'preset-reference');
-    setComponents(board.components);
-    setNets(board.nets);
-    setHotspots(board.hotspots);
+    resetBoardSnapshot({
+      components: board.components,
+      nets: board.nets,
+      hotspots: board.hotspots,
+    });
     setUploadedImageUrl(board.imageSrc || null);
     setMobileTab('CANVAS');
     setBoardAspect(1.5);
@@ -582,6 +656,7 @@ export const SchematicPcbScanner: React.FC<SchematicPcbScannerProps> = ({
   // Re-run deterministic Local CV hotspot & cluster scan on current uploaded image
   const handleRerunLocalCv = async () => {
     if (!uploadedImageUrl) return;
+    const generation = ++uploadGenerationRef.current;
     setIsAnalyzing(true);
     setStatusMessage('Running local Sobel/thermal hotspot CV scan...');
     try {
@@ -591,17 +666,19 @@ export const SchematicPcbScanner: React.FC<SchematicPcbScannerProps> = ({
         ymax: 1000,
         xmax: 1000,
       });
+      if (!isMountedRef.current || uploadGenerationRef.current !== generation) return;
       lastLocalCvRef.current = localCv;
+      const snap = boardPresentRef.current;
       const fused = fusePcbVisionResults(
         {
           documentType: 'pcb',
           confidenceScore: 0.85,
           detectionMethod: 'AI_ANALYZED',
           analysisSummary,
-          components,
+          components: snap.components,
           terminals: [],
-          nets,
-          hotspots,
+          nets: snap.nets,
+          hotspots: snap.hotspots,
           warnings: [],
           model: analysisModel,
           provider: 'hybrid',
@@ -615,10 +692,13 @@ export const SchematicPcbScanner: React.FC<SchematicPcbScannerProps> = ({
         `LOCAL CV REFRESHED: ${fused.hotspots?.length || 0} hotspot(s) & ${fused.components.length} components mapped.`
       );
     } catch (err) {
+      if (!isMountedRef.current || uploadGenerationRef.current !== generation) return;
       console.warn('Local CV refresh failed:', err);
       setStatusMessage('Local CV refresh failed on current board.');
     } finally {
-      setIsAnalyzing(false);
+      if (isMountedRef.current && uploadGenerationRef.current === generation) {
+        setIsAnalyzing(false);
+      }
     }
   };
 
@@ -626,6 +706,7 @@ export const SchematicPcbScanner: React.FC<SchematicPcbScannerProps> = ({
   const executeMacroCropScan = useCallback(
     async (cropBox: PcbNormalizedBox) => {
       if (!uploadedImageUrl) return;
+      const generation = ++uploadGenerationRef.current;
       setIsAnalyzing(true);
       setStatusMessage(
         `MACRO CROP SCAN: Zooming region [${cropBox.xmin},${cropBox.ymin}]–[${cropBox.xmax},${cropBox.ymax}]...`
@@ -635,6 +716,7 @@ export const SchematicPcbScanner: React.FC<SchematicPcbScannerProps> = ({
           uploadedImageUrl,
           cropBox
         );
+        if (!isMountedRef.current || uploadGenerationRef.current !== generation) return;
 
         let aiCrop: ImageAnalysisResult | null = null;
         let aiCropFallbackReason: string | null = null;
@@ -651,13 +733,16 @@ export const SchematicPcbScanner: React.FC<SchematicPcbScannerProps> = ({
           console.warn('Macro crop AI fallback to local CV:', err);
         }
 
+        if (!isMountedRef.current || uploadGenerationRef.current !== generation) return;
+
         const fusedCrop = fusePcbVisionResults(
           aiCrop && aiCrop.detectionMethod === 'AI_ANALYZED' ? aiCrop : null,
           localCv
         );
 
+        const snap = boardPresentRef.current;
         const merged = mergeMacroCropResults(
-          { components, nets, hotspots },
+          { components: snap.components, nets: snap.nets, hotspots: snap.hotspots },
           cropBox,
           fusedCrop
         );
@@ -673,13 +758,16 @@ export const SchematicPcbScanner: React.FC<SchematicPcbScannerProps> = ({
             : `MACRO CROP MERGED: +${merged.addedCount} new parts, ${merged.updatedCount} refined markings`
         );
       } catch (err) {
+        if (!isMountedRef.current || uploadGenerationRef.current !== generation) return;
         console.warn('Macro crop error:', err);
         setStatusMessage('Macro crop scan failed. Try drawing a slightly larger box.');
       } finally {
-        setIsAnalyzing(false);
+        if (isMountedRef.current && uploadGenerationRef.current === generation) {
+          setIsAnalyzing(false);
+        }
       }
     },
-    [uploadedImageUrl, boardTitle, components, nets, hotspots]
+    [uploadedImageUrl, boardTitle, setComponents, setNets, setHotspots]
   );
 
   useEffect(() => {
@@ -709,7 +797,8 @@ export const SchematicPcbScanner: React.FC<SchematicPcbScannerProps> = ({
           xmax: xmin + w,
         };
         setComponents((prev) =>
-          prev.map((c) => (c.refDes === drag.refDes ? { ...c, bbox: nextBox } : c))
+          prev.map((c) => (c.refDes === drag.refDes ? { ...c, bbox: nextBox } : c)),
+          true
         );
       } else if (drag.type === 'RESIZE') {
         const dxNorm = ((e.clientX - drag.startClientX) / Math.max(1, drag.boardRect.width)) * 1000;
@@ -723,7 +812,8 @@ export const SchematicPcbScanner: React.FC<SchematicPcbScannerProps> = ({
           xmax,
         };
         setComponents((prev) =>
-          prev.map((c) => (c.refDes === drag.refDes ? { ...c, bbox: nextBox } : c))
+          prev.map((c) => (c.refDes === drag.refDes ? { ...c, bbox: nextBox } : c)),
+          true
         );
       } else if (drag.type === 'CROP') {
         const currX = clampCoord(((e.clientX - drag.boardRect.left) / Math.max(1, drag.boardRect.width)) * 1000);
@@ -750,26 +840,28 @@ export const SchematicPcbScanner: React.FC<SchematicPcbScannerProps> = ({
         const currY = Math.round(
           clampCoord(((e.clientY - drag.boardRect.top) / Math.max(1, drag.boardRect.height)) * 1000)
         );
-        setNets((prevNets) =>
-          prevNets.map((net) => {
-            if (net.name !== drag.netName) return net;
-            if (typeof drag.branchIndex === 'number' && net.traceBranches) {
-              const nextBranches = net.traceBranches.map((branch, bIdx) =>
-                bIdx === drag.branchIndex
-                  ? branch.map((pt, pIdx) => (pIdx === drag.pointIndex ? { x: currX, y: currY } : pt))
-                  : branch
+        setNets(
+          (prevNets) =>
+            prevNets.map((net) => {
+              if (net.name !== drag.netName) return net;
+              if (typeof drag.branchIndex === 'number' && net.traceBranches) {
+                const nextBranches = net.traceBranches.map((branch, bIdx) =>
+                  bIdx === drag.branchIndex
+                    ? branch.map((pt, pIdx) => (pIdx === drag.pointIndex ? { x: currX, y: currY } : pt))
+                    : branch
+                );
+                return {
+                  ...net,
+                  traceBranches: nextBranches,
+                  tracePoints: nextBranches.flat(),
+                };
+              }
+              const nextPts = net.tracePoints.map((pt, idx) =>
+                idx === drag.pointIndex ? { x: currX, y: currY } : pt
               );
-              return {
-                ...net,
-                traceBranches: nextBranches,
-                tracePoints: nextBranches.flat(),
-              };
-            }
-            const nextPts = net.tracePoints.map((pt, idx) =>
-              idx === drag.pointIndex ? { x: currX, y: currY } : pt
-            );
-            return { ...net, tracePoints: nextPts };
-          })
+              return { ...net, tracePoints: nextPts };
+            }),
+          true
         );
       }
     };
@@ -787,32 +879,37 @@ export const SchematicPcbScanner: React.FC<SchematicPcbScannerProps> = ({
           const deltaX = newCenter.x - oldCenter.x;
           const deltaY = newCenter.y - oldCenter.y;
           if (Math.abs(deltaX) > 2 || Math.abs(deltaY) > 2) {
-            setNets((prevNets) =>
-              prevNets.map((net) => {
-                if (!net.connectedComponentRefs.includes(drag.refDes)) return net;
-                let movedAny = false;
-                const moveNearPoint = (pt: TracePoint): TracePoint => {
-                  const dist = Math.hypot(pt.x - oldCenter.x, pt.y - oldCenter.y);
-                  if (dist < 125) {
-                    movedAny = true;
-                    return {
-                      x: clampCoord(pt.x + deltaX),
-                      y: clampCoord(pt.y + deltaY),
-                    };
-                  }
-                  return pt;
-                };
-                const updatedPts = net.tracePoints.map(moveNearPoint);
-                const updatedBranches = net.traceBranches
-                  ? net.traceBranches.map((branch) => branch.map(moveNearPoint))
-                  : undefined;
-                return movedAny
-                  ? { ...net, tracePoints: updatedPts, traceBranches: updatedBranches }
-                  : net;
-              })
+            setNets(
+              (prevNets) =>
+                prevNets.map((net) => {
+                  if (!net.connectedComponentRefs.includes(drag.refDes)) return net;
+                  let movedAny = false;
+                  const moveNearPoint = (pt: TracePoint): TracePoint => {
+                    const dist = Math.hypot(pt.x - oldCenter.x, pt.y - oldCenter.y);
+                    if (dist < 125) {
+                      movedAny = true;
+                      return {
+                        x: clampCoord(pt.x + deltaX),
+                        y: clampCoord(pt.y + deltaY),
+                      };
+                    }
+                    return pt;
+                  };
+                  const updatedPts = net.tracePoints.map(moveNearPoint);
+                  const updatedBranches = net.traceBranches
+                    ? net.traceBranches.map((branch) => branch.map(moveNearPoint))
+                    : undefined;
+                  return movedAny
+                    ? { ...net, tracePoints: updatedPts, traceBranches: updatedBranches }
+                    : net;
+                }),
+              true
             );
           }
         }
+        dispatchBoardHistory({ type: 'finish', commit: true });
+      } else if (drag.type === 'RESIZE' || drag.type === 'MOVE_TRACE_NODE') {
+        dispatchBoardHistory({ type: 'finish', commit: true });
       } else if (drag.type === 'CROP') {
         const box = cropMarqueeRef.current;
         cropMarqueeRef.current = null;
@@ -825,12 +922,56 @@ export const SchematicPcbScanner: React.FC<SchematicPcbScannerProps> = ({
       }
     };
 
+    const handleKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT')
+      ) {
+        return;
+      }
+      if (e.key === 'Escape' && dragRef.current) {
+        dragRef.current = null;
+        dispatchBoardHistory({ type: 'finish', commit: false });
+        return;
+      }
+      if ((e.ctrlKey || e.metaKey) && !e.altKey) {
+        const lower = e.key.toLowerCase();
+        if (lower === 'z' && !e.shiftKey) {
+          e.preventDefault();
+          dispatchBoardHistory({ type: 'undo' });
+          setStatusMessage('Undid last PCB board edit.');
+        } else if ((lower === 'z' && e.shiftKey) || lower === 'y') {
+          e.preventDefault();
+          dispatchBoardHistory({ type: 'redo' });
+          setStatusMessage('Redid PCB board edit.');
+        }
+      }
+    };
+
     window.addEventListener('pointermove', handlePointerMove);
     window.addEventListener('pointerup', handlePointerUp);
+    window.addEventListener('keydown', handleKeyDown);
     return () => {
       window.removeEventListener('pointermove', handlePointerMove);
       window.removeEventListener('pointerup', handlePointerUp);
+      window.removeEventListener('keydown', handleKeyDown);
     };
+  }, [setNets]);
+
+  // Imperative non-passive wheel listener so Ctrl/Meta+Wheel zooms smoothly without passive warnings
+  useEffect(() => {
+    const vp = viewportScrollRef.current;
+    if (!vp) return;
+    const handleWheel = (e: WheelEvent) => {
+      if (e.ctrlKey || e.metaKey) {
+        e.preventDefault();
+        const delta = e.deltaY < 0 ? 0.12 : -0.12;
+        setZoomLevel((prev) => Math.min(2.4, Math.max(0.38, +(prev + delta).toFixed(2))));
+      }
+    };
+    vp.addEventListener('wheel', handleWheel, { passive: false });
+    return () => vp.removeEventListener('wheel', handleWheel);
   }, []);
 
   // ============================================================================
@@ -1279,7 +1420,7 @@ export const SchematicPcbScanner: React.FC<SchematicPcbScannerProps> = ({
     a.href = url;
     a.download = `autoelectric-pcb-${boardTitle.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${Date.now()}.json`;
     a.click();
-    URL.revokeObjectURL(url);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
   const handleImportJsonFile = async (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -1298,9 +1439,11 @@ export const SchematicPcbScanner: React.FC<SchematicPcbScannerProps> = ({
       setAnalysisSummary(decoded.analysisSummary);
       setAnalysisModel(decoded.model);
       setBoardAspect(decoded.aspect);
-      setComponents(decoded.components);
-      setNets(decoded.nets);
-      setHotspots(decoded.hotspots);
+      resetBoardSnapshot({
+        components: decoded.components,
+        nets: decoded.nets,
+        hotspots: decoded.hotspots,
+      });
       if (decoded.imageDataUrl) {
         setUploadedImageUrl(decoded.imageDataUrl);
       }
@@ -1462,6 +1605,10 @@ export const SchematicPcbScanner: React.FC<SchematicPcbScannerProps> = ({
         onImportJsonFile={handleImportJsonFile}
         onExportJson={exportProjectJson}
         onAddCustomComponent={handleAddCustomComponent}
+        canUndo={boardHistory.past.length > 0}
+        canRedo={boardHistory.future.length > 0}
+        onUndo={handleUndoBoard}
+        onRedo={handleRedoBoard}
       />
 
       {showSavedScansPanel && (
@@ -1916,13 +2063,6 @@ export const SchematicPcbScanner: React.FC<SchematicPcbScannerProps> = ({
           {/* Aspect-Locked 0..1000 Normalized PCB Viewport */}
           <div
             ref={viewportScrollRef}
-            onWheel={(e) => {
-              if (e.ctrlKey || e.metaKey) {
-                e.preventDefault();
-                const delta = e.deltaY < 0 ? 0.12 : -0.12;
-                setZoomLevel((prev) => Math.min(2.4, Math.max(0.38, +(prev + delta).toFixed(2))));
-              }
-            }}
             className="flex-1 overflow-auto p-2 sm:p-4 flex items-start justify-start hud-blueprint-grid"
           >
             <div

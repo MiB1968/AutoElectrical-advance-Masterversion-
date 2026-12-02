@@ -3,22 +3,25 @@
  * Copyright (c) 2026 RMATi- Ruben Modern Auto-motive-electrical Technology innovations
  */
 
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import {
   getRedirectResult,
   onAuthStateChanged,
   signInWithPopup,
   signInWithRedirect,
   signOut,
+  type Auth,
   type User,
 } from 'firebase/auth';
 import { doc, getDoc, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
 import {
   db,
+  ensureFirebaseInitializedFromServer,
   firebaseAuth,
   googleAuthProvider,
   isFirebaseConfigured,
   resolvedFirebaseConfig,
+  subscribeFirebaseInit,
 } from '../lib/firebase';
 import {
   cancelScheduledBenchSyncRetries,
@@ -194,6 +197,26 @@ export function formatFirebaseAuthErrorDetails(
       message: 'Firebase client API key or OAuth origin was rejected. Verify firebase-applet-config.json and authorized origins.',
     };
   }
+  if (code === 'auth/internal-error' || code === 'auth/web-storage-unsupported') {
+    return {
+      code,
+      hostname,
+      message: 'Browser blocked cross-origin sign-in storage or Firebase returned an internal error. Allow third-party cookies/popups for Google Sign-In or sign in with your PIN.',
+    };
+  }
+  if (code === 'auth/timeout') {
+    return {
+      code,
+      hostname,
+      message: 'Google Sign-In popup timed out or did not finish. Allow popups for this site and click Sign in with Google again.',
+    };
+  }
+  if (code === 'auth/user-disabled') {
+    return {
+      code,
+      message: 'This Google account has been disabled in Firebase Authentication.',
+    };
+  }
   return {
     code: code || 'auth/unknown',
     message: err instanceof Error ? err.message : 'Google Sign-In failed.',
@@ -204,13 +227,38 @@ export function formatFirebaseAuthError(err: unknown, hostnameOverride?: string)
   return formatFirebaseAuthErrorDetails(err, hostnameOverride).message;
 }
 
+const REDIRECT_PENDING_STORAGE_KEY = 'vecl_google_redirect_pending';
+const POPUP_SIGNIN_TIMEOUT_MS = 45_000;
+const REDIRECT_RESULT_TIMEOUT_MS = 8_000;
+
+function raceTimeout<T>(promise: Promise<T>, timeoutMs: number, timeoutErrorCode: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = window.setTimeout(() => {
+      const err = new Error(`Authentication timed out (${timeoutErrorCode}).`) as Error & { code?: string };
+      err.code = timeoutErrorCode;
+      reject(err);
+    }, timeoutMs);
+    promise.then(
+      (val) => {
+        window.clearTimeout(timer);
+        resolve(val);
+      },
+      (err) => {
+        window.clearTimeout(timer);
+        reject(err);
+      }
+    );
+  });
+}
+
 /**
  * Firebase Authentication, Firestore Cloud Sync & In-Memory Google Workspace OAuth Context.
  * Supports Google Sign-In alongside Trial PIN / Master Admin PIN modes.
  */
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
-  const [authReady, setAuthReady] = useState<boolean>(() => !firebaseAuth);
+  const [activeAuth, setActiveAuth] = useState<Auth | null>(() => firebaseAuth);
+  const [authReady, setAuthReady] = useState<boolean>(false);
   const [isSigningIn, setIsSigningIn] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const [authErrorDetails, setAuthErrorDetails] = useState<AuthErrorDetails | null>(null);
@@ -218,10 +266,38 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     getCachedWorkspaceAccessToken()
   );
   const [syncStatus, setSyncStatus] = useState<CloudSyncStatusSnapshot>(() => getSyncStatusSnapshot());
+  const inFlightSyncByUidRef = useRef<Map<string, Promise<void>>>(new Map());
 
   useEffect(() => {
     const unsubSync = subscribeSyncStatus(setSyncStatus);
     return () => unsubSync();
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    const unsubInit = subscribeFirebaseInit((nextAuth) => {
+      if (!cancelled && nextAuth) {
+        setActiveAuth(nextAuth);
+      }
+    });
+
+    if (firebaseAuth) {
+      setActiveAuth(firebaseAuth);
+    } else {
+      void ensureFirebaseInitializedFromServer().then((ok) => {
+        if (cancelled) return;
+        if (ok && firebaseAuth) {
+          setActiveAuth(firebaseAuth);
+        } else {
+          setAuthReady(true);
+        }
+      });
+    }
+
+    return () => {
+      cancelled = true;
+      unsubInit();
+    };
   }, []);
 
   const syncSignedInUserBench = useCallback(async (signedInUser: User): Promise<void> => {
@@ -232,37 +308,77 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setAuthErrorDetails({ code: 'auth/email-not-verified', message: msg });
       return;
     }
+    const existingInFlight = inFlightSyncByUidRef.current.get(signedInUser.uid);
+    if (existingInFlight) {
+      return existingInFlight;
+    }
     setAuthError(null);
     setAuthErrorDetails(null);
-    await ensureUserProfileDocument(signedInUser).catch(() => {});
-    await promoteLocalWorkstationFaultSequencesToUser(signedInUser.uid).catch(() => 0);
-    await flushQueuedBenchSync(signedInUser.uid).catch(() => {});
+    const run = (async () => {
+      await ensureUserProfileDocument(signedInUser).catch(() => {});
+      await promoteLocalWorkstationFaultSequencesToUser(signedInUser.uid).catch(() => 0);
+      await flushQueuedBenchSync(signedInUser.uid).catch(() => {});
+    })().finally(() => {
+      inFlightSyncByUidRef.current.delete(signedInUser.uid);
+    });
+    inFlightSyncByUidRef.current.set(signedInUser.uid, run);
+    return run;
   }, []);
 
   useEffect(() => {
-    if (!firebaseAuth) {
-      setAuthReady(true);
+    if (!activeAuth) {
       return;
     }
 
-    // Complete any pending mobile/PWA redirect sign-in cleanly on mount
-    void getRedirectResult(firebaseAuth)
+    let cancelled = false;
+    let redirectPending = false;
+    try {
+      const rawPending = window.sessionStorage.getItem(REDIRECT_PENDING_STORAGE_KEY);
+      if (rawPending) {
+        const ts = Number(rawPending);
+        if (Number.isFinite(ts) && Date.now() - ts < 5 * 60_000) {
+          redirectPending = true;
+          setIsSigningIn(true);
+        }
+        window.sessionStorage.removeItem(REDIRECT_PENDING_STORAGE_KEY);
+      }
+    } catch {
+      // Ignore sessionStorage restrictions
+    }
+
+    // Complete any pending mobile/PWA redirect sign-in cleanly on mount without hanging
+    void raceTimeout(getRedirectResult(activeAuth), REDIRECT_RESULT_TIMEOUT_MS, 'auth/timeout')
       .then((redirectCred) => {
+        if (cancelled) return;
         if (redirectCred?.user) {
           setUser(redirectCred.user);
           void syncSignedInUserBench(redirectCred.user);
         }
       })
       .catch((err: unknown) => {
+        if (cancelled) return;
+        const errCode =
+          err && typeof err === 'object' && 'code' in err ? String((err as { code?: unknown }).code || '') : '';
+        // Ignore redirect timeout unless we explicitly knew a redirect was in progress
+        if (errCode === 'auth/timeout' && !redirectPending) {
+          return;
+        }
         const details = formatFirebaseAuthErrorDetails(err);
         setAuthError(details.message);
         setAuthErrorDetails(details);
+      })
+      .finally(() => {
+        if (!cancelled && redirectPending) {
+          setIsSigningIn(false);
+        }
       });
 
-    const unsubscribe = onAuthStateChanged(firebaseAuth, (nextUser) => {
+    const unsubscribe = onAuthStateChanged(activeAuth, (nextUser) => {
+      if (cancelled) return;
       setUser(nextUser);
       setAuthReady(true);
       if (nextUser) {
+        setIsSigningIn(false);
         void syncSignedInUserBench(nextUser);
       } else {
         clearCachedWorkspaceAccessToken();
@@ -270,8 +386,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
     });
 
-    return () => unsubscribe();
-  }, [syncSignedInUserBench]);
+    return () => {
+      cancelled = true;
+      unsubscribe();
+    };
+  }, [activeAuth, syncSignedInUserBench]);
 
   useEffect(() => {
     if (!user?.uid || typeof window === 'undefined') return;
@@ -283,22 +402,44 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, [user?.uid]);
 
   const signInWithGoogle = useCallback(async (): Promise<string | null> => {
+    setAuthError(null);
+    setAuthErrorDetails(null);
+
     if (!isFirebaseConfigured || !firebaseAuth) {
+      setIsSigningIn(true);
+      const hydrated = await ensureFirebaseInitializedFromServer();
+      setIsSigningIn(false);
+      if (!hydrated || !firebaseAuth) {
+        const msg =
+          'Google Sign-In is not configured on this server (missing firebase-applet-config.json or FIREBASE_APPLET_CONFIG_JSON). Please ask Admin Master to configure Firebase Web credentials or sign in using PIN.';
+        setAuthError(msg);
+        setAuthErrorDetails({ code: 'auth/not-configured', message: msg });
+        return null;
+      }
+      setActiveAuth(firebaseAuth);
+    }
+
+    const authClient = firebaseAuth;
+    if (!authClient) {
       const msg =
-        'Cloud sign-in is not configured in this environment. Offline local bench mode is active.';
+        'Google Sign-In client could not be initialized. Offline local bench mode remains available.';
       setAuthError(msg);
       setAuthErrorDetails({ code: 'auth/not-configured', message: msg });
       return null;
     }
+
     setIsSigningIn(true);
-    setAuthError(null);
-    setAuthErrorDetails(null);
     try {
-      const credential = await signInWithPopup(firebaseAuth, googleAuthProvider);
+      const credential = await raceTimeout(
+        signInWithPopup(authClient, googleAuthProvider),
+        POPUP_SIGNIN_TIMEOUT_MS,
+        'auth/timeout'
+      );
       const signedInUser = credential.user;
       setUser(signedInUser);
-      await syncSignedInUserBench(signedInUser);
-      const idToken = await signedInUser.getIdToken();
+      // Sync Firestore profile non-blocking so slow/offline Firestore long-polling never stalls sign-in UI
+      void syncSignedInUserBench(signedInUser);
+      const idToken = await raceTimeout(signedInUser.getIdToken(), 10_000, 'auth/timeout').catch(() => null);
       return idToken;
     } catch (err: unknown) {
       const errCode =
@@ -309,9 +450,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         errCode === 'auth/operation-not-supported-in-this-environment'
       ) {
         try {
-          await signInWithRedirect(firebaseAuth, googleAuthProvider);
+          try {
+            window.sessionStorage.setItem(REDIRECT_PENDING_STORAGE_KEY, String(Date.now()));
+          } catch {
+            // Ignore sessionStorage restrictions
+          }
+          await signInWithRedirect(authClient, googleAuthProvider);
           return null;
         } catch (redirectErr: unknown) {
+          try {
+            window.sessionStorage.removeItem(REDIRECT_PENDING_STORAGE_KEY);
+          } catch {
+            // Ignore
+          }
           const redirectDetails = formatFirebaseAuthErrorDetails(redirectErr);
           setAuthError(redirectDetails.message);
           setAuthErrorDetails(redirectDetails);
@@ -330,20 +481,24 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const connectGoogleWorkspace = useCallback(
     async (forceConsent = false): Promise<string | null> => {
       if (!isFirebaseConfigured || !firebaseAuth) {
+        await ensureFirebaseInitializedFromServer();
+      }
+      if (!isFirebaseConfigured || !firebaseAuth) {
         const msg =
           'Google Workspace OAuth is not configured in this environment. Offline local exports remain active.';
         setAuthError(msg);
         setAuthErrorDetails({ code: 'auth/not-configured', message: msg });
         return null;
       }
+      setActiveAuth(firebaseAuth);
       setIsSigningIn(true);
       setAuthError(null);
       setAuthErrorDetails(null);
       try {
         const result = await signInForGoogleWorkspace(forceConsent);
         setUser(result.user);
+        void syncSignedInUserBench(result.user);
         setWorkspaceToken(result.accessToken);
-        await syncSignedInUserBench(result.user);
         if (!result.accessToken) {
           const msg =
             'Signed in with Google, but no Workspace OAuth access token was returned. Please retry and approve Workspace permissions.';

@@ -114,11 +114,11 @@ export function resolveFirebaseClientConfig(fileCfg: FirebaseAppletConfigShape) 
   };
 }
 
-export const resolvedFirebaseConfig = resolveFirebaseClientConfig(
+export let resolvedFirebaseConfig = resolveFirebaseClientConfig(
   firebaseAppletConfig as FirebaseAppletConfigShape
 );
 
-export const isFirebaseConfigured = Boolean(
+export let isFirebaseConfigured = Boolean(
   resolvedFirebaseConfig.apiKey && resolvedFirebaseConfig.projectId
 );
 
@@ -126,30 +126,12 @@ let app: FirebaseApp | null = null;
 let firestoreInstance: Firestore | null = null;
 let authInstance: Auth | null = null;
 
-if (isFirebaseConfigured && typeof window !== 'undefined') {
-  app = getApps().length ? getApps()[0] : initializeApp(resolvedFirebaseConfig);
-  try {
-    authInstance = getAuth(app);
-  } catch {
-    authInstance = null;
-  }
-  try {
-    firestoreInstance = initializeFirestore(
-      app,
-      { experimentalForceLongPolling: true },
-      resolvedFirebaseConfig.firestoreDatabaseId
-    );
-  } catch {
-    firestoreInstance = getFirestore(app, resolvedFirebaseConfig.firestoreDatabaseId);
-  }
-}
-
-export const db = firestoreInstance as Firestore;
+export let db = firestoreInstance as unknown as Firestore;
 
 /**
  * Live Firebase Auth instance when running in a configured browser environment.
  */
-export const firebaseAuth: Auth | null = authInstance;
+export let firebaseAuth: Auth | null = authInstance;
 
 export const googleAuthProvider = new GoogleAuthProvider();
 googleAuthProvider.setCustomParameters({ prompt: 'select_account' });
@@ -158,7 +140,110 @@ googleAuthProvider.setCustomParameters({ prompt: 'select_account' });
  * Typed auth snapshot handle (backed by live Firebase Auth when available,
  * with a safe null-user fallback for headless tests).
  */
-export const auth: Auth | FirebaseAuthHandle = authInstance ?? { currentUser: null };
+export let auth: Auth | FirebaseAuthHandle = authInstance ?? { currentUser: null };
+
+const firebaseInitListeners = new Set<(authInst: Auth | null) => void>();
+
+export function subscribeFirebaseInit(listener: (authInst: Auth | null) => void): () => void {
+  firebaseInitListeners.add(listener);
+  return () => {
+    firebaseInitListeners.delete(listener);
+  };
+}
+
+function initializeBrowserFirebaseInstances(): void {
+  if (!isFirebaseConfigured || typeof window === 'undefined') return;
+  if (!app) {
+    app = getApps().length ? getApps()[0] : initializeApp(resolvedFirebaseConfig);
+  }
+  if (!authInstance) {
+    try {
+      authInstance = getAuth(app);
+    } catch {
+      authInstance = null;
+    }
+  }
+  if (!firestoreInstance) {
+    try {
+      firestoreInstance = initializeFirestore(
+        app,
+        { experimentalForceLongPolling: true },
+        resolvedFirebaseConfig.firestoreDatabaseId
+      );
+    } catch {
+      firestoreInstance = getFirestore(app, resolvedFirebaseConfig.firestoreDatabaseId);
+    }
+  }
+  db = firestoreInstance as Firestore;
+  firebaseAuth = authInstance;
+  auth = authInstance ?? { currentUser: null };
+}
+
+initializeBrowserFirebaseInstances();
+
+let runtimeConfigFetchPromise: Promise<boolean> | null = null;
+
+/**
+ * Applies a public Firebase Web SDK configuration fetched at runtime (for git-driven deploys
+ * where firebase-applet-config.json was supplied via server configuration) and initializes Auth + Firestore.
+ */
+export function applyRuntimeFirebaseConfig(cfg: FirebaseAppletConfigShape | null | undefined): boolean {
+  if (!cfg || typeof cfg !== 'object') return isFirebaseConfigured;
+  const candidate = resolveFirebaseClientConfig(cfg);
+  if (!candidate.apiKey || !candidate.projectId) {
+    return isFirebaseConfigured;
+  }
+  if (isFirebaseConfigured && firebaseAuth) {
+    return true;
+  }
+  resolvedFirebaseConfig = candidate;
+  isFirebaseConfigured = true;
+  initializeBrowserFirebaseInstances();
+  for (const listener of firebaseInitListeners) {
+    try {
+      listener(firebaseAuth);
+    } catch {
+      // Ignore subscriber failure
+    }
+  }
+  return Boolean(isFirebaseConfigured && firebaseAuth);
+}
+
+/**
+ * Ensures Firebase Web SDK is initialized in the browser by loading public client config from
+ * `/api/autoelectric/auth/config` if build-time `firebase-applet-config.json` was unavailable.
+ */
+export async function ensureFirebaseInitializedFromServer(): Promise<boolean> {
+  if (isFirebaseConfigured && firebaseAuth) return true;
+  if (typeof window === 'undefined' || typeof fetch !== 'function') {
+    return isFirebaseConfigured;
+  }
+  if (!runtimeConfigFetchPromise) {
+    runtimeConfigFetchPromise = (async () => {
+      try {
+        const res = await fetch('/api/autoelectric/auth/config', {
+          method: 'GET',
+          headers: { Accept: 'application/json' },
+          cache: 'no-store',
+        });
+        if (!res.ok) return isFirebaseConfigured;
+        const data = (await res.json().catch(() => ({}))) as {
+          configured?: boolean;
+          config?: FirebaseAppletConfigShape | null;
+        };
+        if (data?.configured && data.config) {
+          return applyRuntimeFirebaseConfig(data.config);
+        }
+      } catch {
+        // Non-fatal in offline mode
+      }
+      return isFirebaseConfigured;
+    })().finally(() => {
+      runtimeConfigFetchPromise = null;
+    });
+  }
+  return runtimeConfigFetchPromise;
+}
 
 export interface FirestoreConnectionCheckResult {
   reachable: boolean;

@@ -33,6 +33,7 @@ const DEFAULT_LIVE_URL = 'https://autoelectriclab-pro.vercel.app';
 const SYNC_ENV_KEYS = [
   'VECL_ADMIN_MASTER_PIN',
   'VECL_LICENSE_HMAC_SECRET',
+  'FIREBASE_APPLET_CONFIG_JSON',
   'GEMINI_API_KEY',
   'IMAGE_ANALYSIS_PROVIDER',
 ];
@@ -677,6 +678,9 @@ async function cmdFix() {
   const firebaseClientProjectId =
     firebaseCfg.projectId || readJsonSafe('.firebaserc')?.projects?.default || '(unset)';
   if (firebaseCfg.apiKey && firebaseCfg.projectId) {
+    if (!merged.FIREBASE_APPLET_CONFIG_JSON) {
+      merged.FIREBASE_APPLET_CONFIG_JSON = JSON.stringify(firebaseCfg);
+    }
     console.log(
       `  [PASS] firebase-applet-config.json ready (projectId=${firebaseClientProjectId}, authDomain=${firebaseCfg.authDomain}, db=${firebaseCfg.firestoreDatabaseId || '(default)'}).`
     );

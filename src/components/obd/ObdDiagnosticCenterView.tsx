@@ -3,7 +3,7 @@
  * Copyright (c) 2026 RMATi- Ruben Modern Auto-motive-electrical Technology innovations
  */
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Activity,
   AlertTriangle,
@@ -31,6 +31,10 @@ import { useAuth } from '../../context/AuthContext';
 import { useTrialAccess } from '../../context/TrialAccessContext';
 import { maskVinForPersistence } from '../../services/ai/privacyFilter';
 import { detectBrowserObdTransportSupport } from '../../services/obd/ObdCapabilityRegistry';
+import type {
+  UdsDecodedDidResult,
+  UdsDecodedDtcListResult,
+} from '../../services/obd/UdsDiagnosticService';
 import {
   sharedObdDiagnosticController,
   type ObdDiagnosticControllerSnapshot,
@@ -222,6 +226,14 @@ export const ObdDiagnosticCenterView: React.FC<ObdDiagnosticCenterViewProps> = (
   const [auditRecords, setAuditRecords] = useState<Mode04ClearAuditRecord[]>([]);
   const [statusFeedback, setStatusFeedback] = useState<string | null>(null);
   const [isBusy, setIsBusy] = useState<boolean>(false);
+  const opSeqRef = useRef<number>(0);
+
+  // UDS ISO-14229 Enhanced Diagnostics State (0x22 DID / 0x19 Ext DTC / 0x2F Safe KOEO Control)
+  const [udsDidHex, setUdsDidHex] = useState<string>('F190');
+  const [udsDidResult, setUdsDidResult] = useState<UdsDecodedDidResult | null>(null);
+  const [udsDtcResult, setUdsDtcResult] = useState<UdsDecodedDtcListResult | null>(null);
+  const [udsControlConfirmed, setUdsControlConfirmed] = useState<boolean>(false);
+  const [udsControlFeedback, setUdsControlFeedback] = useState<string | null>(null);
 
   // Mode 04 Safety Gate Modal State
   const [isMode04ModalOpen, setIsMode04ModalOpen] = useState<boolean>(false);
@@ -270,6 +282,7 @@ export const ObdDiagnosticCenterView: React.FC<ObdDiagnosticCenterViewProps> = (
     snapshot.connectionState === 'ADAPTER_READY';
 
   const handleConnect = async () => {
+    const myOp = ++opSeqRef.current;
     setIsBusy(true);
     setStatusFeedback(null);
     try {
@@ -277,30 +290,42 @@ export const ObdDiagnosticCenterView: React.FC<ObdDiagnosticCenterViewProps> = (
         selectedTransport,
         { preferredProtocolCode: preferredProtocol }
       );
+      if (myOp !== opSeqRef.current) return;
       await refreshLocalPersistenceLists();
+      if (myOp !== opSeqRef.current) return;
       setStatusFeedback(
         `Connected via ${TRANSPORT_LABELS[selectedTransport]} · Protocol ${
           nextSnap.protocolInfo?.name || 'Auto'
         }`
       );
     } catch (error) {
+      if (myOp !== opSeqRef.current) return;
       setStatusFeedback(
         error instanceof Error ? error.message : 'Failed to connect to OBD-II adapter.'
       );
     } finally {
-      setIsBusy(false);
+      if (myOp === opSeqRef.current) {
+        setIsBusy(false);
+      }
     }
   };
 
   const handleDisconnect = async () => {
+    const myOp = ++opSeqRef.current;
     setIsBusy(true);
     try {
       await sharedObdDiagnosticController.disconnect();
+      if (myOp !== opSeqRef.current) return;
+      setUdsDidResult(null);
+      setUdsDtcResult(null);
+      setUdsControlFeedback(null);
       setStatusFeedback(
         'Adapter disconnected. Any active Mode 04 authorization tokens invalidated.'
       );
     } finally {
-      setIsBusy(false);
+      if (myOp === opSeqRef.current) {
+        setIsBusy(false);
+      }
     }
   };
 
@@ -318,36 +343,119 @@ export const ObdDiagnosticCenterView: React.FC<ObdDiagnosticCenterViewProps> = (
 
   const handleRefreshDtcsAndFreezeFrame = async () => {
     if (!isConnected) return;
+    const myOp = ++opSeqRef.current;
     setIsBusy(true);
     try {
       await sharedObdDiagnosticController.refreshAllDtcs();
+      if (myOp !== opSeqRef.current) return;
       await sharedObdDiagnosticController.queryFreezeFrame(selectedFreezeFrameNumber);
+      if (myOp !== opSeqRef.current) return;
       setStatusFeedback(
         'Refreshed Mode 03 Stored, Mode 07 Pending, Mode 0A Permanent & Mode 02 Freeze-Frame.'
       );
     } catch (error) {
+      if (myOp !== opSeqRef.current) return;
       setStatusFeedback(
         error instanceof Error ? error.message : 'Failed to refresh DTCs.'
       );
     } finally {
-      setIsBusy(false);
+      if (myOp === opSeqRef.current) {
+        setIsBusy(false);
+      }
     }
   };
 
   const handleRefreshVehicleInfoAndMonitors = async () => {
     if (!isConnected) return;
+    const myOp = ++opSeqRef.current;
     setIsBusy(true);
     try {
       await sharedObdDiagnosticController.queryVehicleInfo();
+      if (myOp !== opSeqRef.current) return;
       setStatusFeedback(
         'Refreshed Mode 09 Vehicle Info (VIN / CALID / CVN / ECU Name) & Mode 06 Monitors.'
       );
     } catch (error) {
+      if (myOp !== opSeqRef.current) return;
       setStatusFeedback(
         error instanceof Error ? error.message : 'Failed to refresh Mode 06/09 telemetry.'
       );
     } finally {
-      setIsBusy(false);
+      if (myOp === opSeqRef.current) {
+        setIsBusy(false);
+      }
+    }
+  };
+
+  const handleReadUdsDid = async (overrideDid?: string) => {
+    if (!isConnected) return;
+    const targetDid = (overrideDid ?? udsDidHex).trim().toUpperCase();
+    const myOp = ++opSeqRef.current;
+    setIsBusy(true);
+    try {
+      const res = await sharedObdDiagnosticController.readUdsDid(targetDid);
+      if (myOp !== opSeqRef.current) return;
+      setUdsDidHex(targetDid);
+      setUdsDidResult(res);
+      setStatusFeedback(`UDS 0x22 DID ${res.didHex}: ${res.asciiValue || res.rawHex}`);
+    } catch (error) {
+      if (myOp !== opSeqRef.current) return;
+      setStatusFeedback(
+        error instanceof Error ? error.message : `UDS 0x22 DID ${targetDid} query failed.`
+      );
+    } finally {
+      if (myOp === opSeqRef.current) {
+        setIsBusy(false);
+      }
+    }
+  };
+
+  const handleScanUdsExtendedDtcs = async () => {
+    if (!isConnected) return;
+    const myOp = ++opSeqRef.current;
+    setIsBusy(true);
+    try {
+      const res = await sharedObdDiagnosticController.scanUdsExtendedDtcs('FF');
+      if (myOp !== opSeqRef.current) return;
+      setUdsDtcResult(res);
+      setStatusFeedback(`UDS 0x19 ReadDTCInformation complete (${res.dtcs.length} entries).`);
+    } catch (error) {
+      if (myOp !== opSeqRef.current) return;
+      setStatusFeedback(
+        error instanceof Error ? error.message : 'UDS 0x19 extended DTC scan failed.'
+      );
+    } finally {
+      if (myOp === opSeqRef.current) {
+        setIsBusy(false);
+      }
+    }
+  };
+
+  const handleExecuteSafeUdsIoControl = async (payloadHex: string, label: string) => {
+    if (!isConnected) return;
+    const myOp = ++opSeqRef.current;
+    setIsBusy(true);
+    setUdsControlFeedback(null);
+    try {
+      const res = await sharedObdDiagnosticController.executeSafeUdsControl({
+        serviceIdHex: '2F',
+        payloadHex,
+        executionSource: 'DIRECT_UI_CONFIRMATION',
+        explicitConfirmation: udsControlConfirmed,
+      });
+      if (myOp !== opSeqRef.current) return;
+      setUdsControlFeedback(
+        `${label} executed (${res.statusToken}) · Raw: ${res.cleanedLines.join(' ') || 'OK'}`
+      );
+    } catch (error) {
+      if (myOp !== opSeqRef.current) return;
+      setUdsControlFeedback(
+        error instanceof Error ? error.message : `${label} blocked by KOEO safety interlock.`
+      );
+    } finally {
+      if (myOp === opSeqRef.current) {
+        setIsBusy(false);
+      }
     }
   };
 
@@ -786,6 +894,9 @@ export const ObdDiagnosticCenterView: React.FC<ObdDiagnosticCenterViewProps> = (
                   <option value="NATIVE_CLASSIC_BRIDGE">
                     Android Native Bluetooth Classic SPP Bridge
                   </option>
+                  <option value="WEB_USB_J2534_BRIDGE">
+                    WebUSB / SAE J2534 PassThru VCI Bridge
+                  </option>
                 </select>
               </div>
 
@@ -940,6 +1051,23 @@ export const ObdDiagnosticCenterView: React.FC<ObdDiagnosticCenterViewProps> = (
                   {browserCapabilities.nativeClassicBridgeAvailable
                     ? 'BRIDGED'
                     : 'HOOK READY'}
+                </span>
+              </div>
+
+              <div className="flex items-center justify-between rounded border border-[#384550] bg-[#18222C] px-2.5 py-1.5">
+                <span className="flex items-center gap-1.5 text-[#AEB9C4]">
+                  <Usb className="h-3.5 w-3.5 text-[#4D9A78]" />
+                  <span>WebUSB J2534 Bridge</span>
+                </span>
+                <span
+                  data-testid="obd-webusb-capability-status"
+                  className={
+                    browserCapabilities.webUsbJ2534Available
+                      ? 'text-[#4D9A78] font-bold'
+                      : 'text-[#8795A2]'
+                  }
+                >
+                  {browserCapabilities.webUsbJ2534Available ? 'AVAILABLE' : 'UNAVAILABLE'}
                 </span>
               </div>
             </div>
@@ -1560,6 +1688,105 @@ export const ObdDiagnosticCenterView: React.FC<ObdDiagnosticCenterViewProps> = (
                     ))}
                   </div>
                 )}
+              </div>
+
+              {/* ISO-14229 UDS Enhanced Services (0x22 DID / 0x19 Ext DTC / 0x2F Safe KOEO Control) */}
+              <div
+                data-testid="obd-uds-services-panel"
+                className="rounded-xl border border-[#B58A58]/50 bg-[#18222C] p-3.5 space-y-3"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#384550] pb-2">
+                  <span className="font-hud text-[11.5px] font-bold uppercase tracking-[0.12em] text-[#B58A58]">
+                    ISO-14229 UDS Enhanced Services (0x22 / 0x19 / 0x2F)
+                  </span>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <button
+                      type="button"
+                      data-testid="obd-uds-read-vin-btn"
+                      disabled={isBusy || !isConnected}
+                      onClick={() => void handleReadUdsDid('F190')}
+                      className="rounded border border-[#384550] bg-[#202B35] px-2.5 py-1 text-[10px] font-bold text-[#F0F0ED] hover:border-[#B58A58] disabled:opacity-50 cursor-pointer"
+                    >
+                      Read DID F190 (VIN)
+                    </button>
+                    <button
+                      type="button"
+                      data-testid="obd-uds-read-part-btn"
+                      disabled={isBusy || !isConnected}
+                      onClick={() => void handleReadUdsDid('F187')}
+                      className="rounded border border-[#384550] bg-[#202B35] px-2.5 py-1 text-[10px] font-bold text-[#F0F0ED] hover:border-[#B58A58] disabled:opacity-50 cursor-pointer"
+                    >
+                      Read DID F187 (ECU Part#)
+                    </button>
+                    <button
+                      type="button"
+                      data-testid="obd-uds-scan-19-btn"
+                      disabled={isBusy || !isConnected}
+                      onClick={() => void handleScanUdsExtendedDtcs()}
+                      className="rounded border border-[#6D9FC4]/60 bg-[#1B2A38] px-2.5 py-1 text-[10px] font-bold text-[#B9D6EC] hover:border-[#6D9FC4] disabled:opacity-50 cursor-pointer"
+                    >
+                      Scan UDS 0x19 Ext DTCs
+                    </button>
+                  </div>
+                </div>
+
+                {udsDidResult && (
+                  <div className="rounded border border-[#384550] bg-[#202B35] px-3 py-2 text-[10.5px]">
+                    <span className="text-[#8795A2]">DID 0x{udsDidResult.didHex} ({udsDidResult.label}): </span>
+                    <strong className="text-[#4D9A78]">{udsDidResult.asciiValue || udsDidResult.rawHex}</strong>
+                  </div>
+                )}
+
+                {udsDtcResult && (
+                  <div className="rounded border border-[#384550] bg-[#202B35] px-3 py-2 text-[10.5px] space-y-1">
+                    <div className="text-[#B8C1CA] font-bold">
+                      UDS 0x19 Sub-Function Results ({udsDtcResult.dtcs.length}):
+                    </div>
+                    {udsDtcResult.dtcs.length === 0 ? (
+                      <div className="text-[#8795A2]">No extended UDS DTC status entries reported.</div>
+                    ) : (
+                      <div className="flex flex-wrap gap-1.5">
+                        {udsDtcResult.dtcs.map((d, idx) => (
+                          <span
+                            key={`${d.code}-${idx}`}
+                            className="rounded border border-[#D2A052]/50 bg-[#2A2318] px-2 py-0.5 text-[10px] text-[#E8C98C]"
+                          >
+                            {d.code} · {d.statusByteHex}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                <div className="rounded border border-[#384550] bg-[#202B35] p-2.5 space-y-2">
+                  <label className="flex items-center gap-2 text-[10.5px] text-[#F0F0ED] cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={udsControlConfirmed}
+                      onChange={(e) => setUdsControlConfirmed(e.target.checked)}
+                    />
+                    <span>
+                      Confirm KOEO Stationary Interlock (0 km/h, 0 RPM) before Service 0x2F Output Control
+                    </span>
+                  </label>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      data-testid="obd-uds-2f-control-btn"
+                      disabled={isBusy || !isConnected || !udsControlConfirmed}
+                      onClick={() =>
+                        void handleExecuteSafeUdsIoControl('010103FF', '0x2F Output Test Pulse')
+                      }
+                      className="rounded border border-[#D2A052]/70 bg-[#2A2318] px-2.5 py-1 text-[10px] font-bold text-[#E8C98C] hover:border-[#D2A052] disabled:opacity-45 cursor-pointer"
+                    >
+                      Trigger Safe 0x2F KOEO Test
+                    </button>
+                    {udsControlFeedback && (
+                      <span className="text-[10px] text-[#AEB9C4]">{udsControlFeedback}</span>
+                    )}
+                  </div>
+                </div>
               </div>
             </div>
           )}

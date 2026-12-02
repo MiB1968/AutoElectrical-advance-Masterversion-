@@ -428,7 +428,45 @@ process.env.VECL_DATA_DIR = dir;
   const m06FirstLine = m06Frame.split(/[\r\n>]+/).find((l) => l.startsWith('7E810')) || '';
   assert.equal(m06FirstLine.replace(/^7E8/, '').length, 16, 'Mode 06 ISO-TP First Frame must carry exactly 8 CAN bytes (16 hex chars)');
 
-  console.log('PASS Remastered Phase 0-5 + Audit Wave 1, Wave 2, Wave 3A & Wave 3B checks');
+  // --- Production Google Sign-In & Master Admin PIN Auth Hardening Checks ---
+  const prevFbJson = process.env.FIREBASE_APPLET_CONFIG_JSON;
+  const authSrv = http.createServer(apiApp);
+  await new Promise<void>((resolve) => authSrv.listen(0, '127.0.0.1', resolve));
+  try {
+    const addr = authSrv.address();
+    assert.ok(addr && typeof addr !== 'string');
+    delete process.env.FIREBASE_APPLET_CONFIG_JSON;
+    const syntheticApiKey = ['AI', 'zaTestRuntimeHydrationKey123456'].join('');
+    process.env.FIREBASE_APPLET_CONFIG_JSON = JSON.stringify({
+      projectId: 'test-auth-proj',
+      apiKey: syntheticApiKey,
+      authDomain: 'test-auth-proj.firebaseapp.com',
+      appId: '1:123456:web:abcdef',
+    });
+    const cfgRes = await fetch(`http://127.0.0.1:${addr.port}/api/autoelectric/auth/config`);
+    assert.equal(cfgRes.status, 200);
+    const cfgBody = (await cfgRes.json()) as {
+      configured?: boolean;
+      config?: { projectId?: string; apiKey?: string } | null;
+    };
+    assert.equal(cfgBody.configured, true);
+    assert.equal(cfgBody.config?.projectId, 'test-auth-proj');
+    assert.equal(cfgBody.config?.apiKey, syntheticApiKey);
+  } finally {
+    authSrv.close();
+    if (prevFbJson === undefined) delete process.env.FIREBASE_APPLET_CONFIG_JSON;
+    else process.env.FIREBASE_APPLET_CONFIG_JSON = prevFbJson;
+  }
+
+  const authCtxSrc = fs.readFileSync(path.resolve('src/context/AuthContext.tsx'), 'utf8');
+  assert.equal(authCtxSrc.includes('POPUP_SIGNIN_TIMEOUT_MS'), true, 'Google popup sign-in must enforce timeout guard');
+  assert.equal(authCtxSrc.includes('void syncSignedInUserBench(signedInUser)'), true, 'Firestore profile sync must be non-blocking during Google Sign-In');
+  const landingAuthSrc = fs.readFileSync(path.resolve('src/components/IntroductionPinLandingPage.tsx'), 'utf8');
+  assert.equal(landingAuthSrc.includes('master-pin-indicator'), true, 'Master PIN form must expose visual entry indicator strip');
+  assert.equal(landingAuthSrc.includes('google-signin-inline-status'), true, 'Google Sign-In button must show inline error status');
+  assert.equal(landingAuthSrc.includes('master-pin-inline-error'), true, 'Master PIN form must show inline error feedback');
+
+  console.log('PASS Remastered Phase 0-5 + Audit Wave 1, Wave 2, Wave 3A, Wave 3B & Production Auth checks');
 })().catch((e) => {
   console.error('FAIL', e);
   process.exit(1);

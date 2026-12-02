@@ -5,6 +5,8 @@ var __export = (target, all) => {
 };
 
 // src/server/createApiApp.ts
+import fs7 from "node:fs";
+import path8 from "node:path";
 import express2 from "express";
 import { ThinkingLevel as ThinkingLevel4 } from "@google/genai";
 
@@ -32565,6 +32567,107 @@ function createAutoelectricApiApp() {
     );
   };
   const trialStatusIpBuckets = /* @__PURE__ */ new Map();
+  app2.get("/api/autoelectric/auth/config", (req, res) => {
+    const ipKey = `auth-config:${req.ip || req.socket.remoteAddress || "unknown"}`;
+    const rateCheck = checkBucket(trialStatusIpBuckets, ipKey, 45, Date.now());
+    if (!rateCheck.allowed) {
+      res.setHeader("Retry-After", String(rateCheck.retryAfterSec));
+      return res.status(429).json({
+        error: `Too many auth config checks. Retry in ${rateCheck.retryAfterSec}s.`,
+        code: "AUTH_CONFIG_RATE_LIMITED"
+      });
+    }
+    let fileCfg = {};
+    try {
+      const cfgPath = path8.resolve(process.cwd(), "firebase-applet-config.json");
+      if (fs7.existsSync(cfgPath)) {
+        fileCfg = JSON.parse(fs7.readFileSync(cfgPath, "utf8"));
+      }
+    } catch {
+      fileCfg = {};
+    }
+    let envJsonCfg = {};
+    if (process.env.FIREBASE_APPLET_CONFIG_JSON) {
+      try {
+        envJsonCfg = JSON.parse(process.env.FIREBASE_APPLET_CONFIG_JSON);
+      } catch {
+        envJsonCfg = {};
+      }
+    }
+    let rcProjectId = "";
+    try {
+      const rcPath = path8.resolve(process.cwd(), ".firebaserc");
+      if (fs7.existsSync(rcPath)) {
+        const rc = JSON.parse(fs7.readFileSync(rcPath, "utf8"));
+        rcProjectId = String(rc?.projects?.default || "").trim();
+      }
+    } catch {
+      rcProjectId = "";
+    }
+    let fjDatabaseId = "";
+    try {
+      const fjPath = path8.resolve(process.cwd(), "firebase.json");
+      if (fs7.existsSync(fjPath)) {
+        const fj = JSON.parse(fs7.readFileSync(fjPath, "utf8"));
+        fjDatabaseId = String(fj?.firestore?.database || "").trim();
+      }
+    } catch {
+      fjDatabaseId = "";
+    }
+    const pick = (...vals) => {
+      for (const v of vals) {
+        if (typeof v === "string" && v.trim()) return v.trim();
+      }
+      return "";
+    };
+    const projectId = pick(fileCfg.projectId, envJsonCfg.projectId, process.env.FIREBASE_PROJECT_ID, rcProjectId);
+    const apiKey = pick(
+      fileCfg.apiKey,
+      envJsonCfg.apiKey,
+      process.env.FIREBASE_WEB_API_KEY,
+      process.env.FIREBASE_API_KEY
+    );
+    const authDomain = pick(
+      fileCfg.authDomain,
+      envJsonCfg.authDomain,
+      process.env.FIREBASE_AUTH_DOMAIN,
+      projectId ? `${projectId}.firebaseapp.com` : ""
+    );
+    const firestoreDatabaseId = pick(
+      fileCfg.firestoreDatabaseId,
+      envJsonCfg.firestoreDatabaseId,
+      process.env.FIREBASE_DATABASE_ID,
+      fjDatabaseId,
+      "(default)"
+    );
+    const appId = pick(fileCfg.appId, envJsonCfg.appId, process.env.FIREBASE_APP_ID);
+    const storageBucket = pick(
+      fileCfg.storageBucket,
+      envJsonCfg.storageBucket,
+      process.env.FIREBASE_STORAGE_BUCKET,
+      projectId ? `${projectId}.firebasestorage.app` : ""
+    );
+    const messagingSenderId = pick(
+      fileCfg.messagingSenderId,
+      envJsonCfg.messagingSenderId,
+      process.env.FIREBASE_MESSAGING_SENDER_ID
+    );
+    const configured = Boolean(apiKey && projectId);
+    res.setHeader("Cache-Control", "no-store");
+    return res.json({
+      status: "SUCCESS",
+      configured,
+      config: configured ? {
+        projectId,
+        apiKey,
+        authDomain,
+        firestoreDatabaseId,
+        appId,
+        storageBucket,
+        messagingSenderId
+      } : null
+    });
+  });
   app2.get("/api/autoelectric/trial/status", (req, res) => {
     const ipKey = `trial-status:${req.ip || req.socket.remoteAddress || "unknown"}`;
     const rateCheck = checkBucket(trialStatusIpBuckets, ipKey, 30, Date.now());

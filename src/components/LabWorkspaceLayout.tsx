@@ -730,9 +730,30 @@ function LazyModule({
 export const LabWorkspaceLayout: React.FC<LabWorkspaceLayoutProps> = (
   props,
 ) => {
-  const fatalErrors = getHardwareErrors(props);
-  const errors = [...fatalErrors, ...getRecoverableErrors(props)];
-  const signature = errors.join("\n");
+  const fatalErrors = useMemo(
+    () => getHardwareErrors(props),
+    [
+      props.powerSupply,
+      props.multimeter,
+      props.circuitSolution,
+      props.pins,
+      props.components,
+      props.wires,
+      props.faults,
+      props.rpmEmulator,
+      props.showDiagnosticGuide,
+      props.hasCanFault,
+      props.hasInjectorFault,
+      props.selectedPinId,
+      props.selectedBrandKey,
+      props.selectedModelName,
+      props.selectedEcuProfileId,
+    ]
+  );
+  const signature = useMemo(() => {
+    if (!import.meta.env.DEV) return '';
+    return [...fatalErrors, ...getRecoverableErrors(props)].join('\n');
+  }, [fatalErrors, props]);
   useEffect(() => {
     if (import.meta.env.DEV && signature)
       console.error(
@@ -2954,7 +2975,7 @@ function WorkspaceContent(props: LabWorkspaceLayoutProps) {
                 oscilloscopeViewMode === "CRT" ? (
                   <Oscilloscope
                     isPowerOn={powerSupply.isOutputEnabled}
-                    selectedSignal={hasCanFault ? "CAN_BUS" : "INJECTOR_PWM"}
+                    selectedSignal="INJECTOR_PWM"
                     hasCanFault={hasCanFault}
                     hasInjectorFault={hasInjectorFault}
                     simulationSpeed={simulationSpeed}

@@ -436,16 +436,14 @@ const ThreeBenchTwinComponent: React.FC<ThreeBenchTwinProps> = ({
   }, [displayedEmsState]);
 
   const handleToggleAudio = useCallback(() => {
-    setAudioEnabled((prev) => {
-      const next = !prev;
-      if (!audioSynthRef.current) {
-        audioSynthRef.current = new EmsAudioSynthesizer();
-      }
-      audioSynthRef.current.setEnabled(next);
-      audioSynthRef.current.update(displayedEmsState);
-      return next;
-    });
-  }, [displayedEmsState]);
+    const next = !audioEnabled;
+    if (!audioSynthRef.current) {
+      audioSynthRef.current = new EmsAudioSynthesizer();
+    }
+    audioSynthRef.current.setEnabled(next);
+    audioSynthRef.current.update(displayedEmsState);
+    setAudioEnabled(next);
+  }, [audioEnabled, displayedEmsState]);
 
   useEffect(() => {
     if (!voiceActionRequest || voiceActionRequest.nonce === lastVoiceNonceRef.current) {
@@ -969,8 +967,29 @@ const ThreeBenchTwinComponent: React.FC<ThreeBenchTwinProps> = ({
                     className={`flex flex-col justify-between ${hudStyleTokens.wellSurface} border rounded-[2px] px-2 py-1.5 font-mono text-right shrink-0 min-w-[84px] transition-colors`}
                   >
                     <span className="text-[8.5px] uppercase text-slate-400">FIRING 1-3-4-2</span>
-                    <div className="text-xs font-bold tabular-nums text-emerald-300">
+                    <div
+                      className="text-xs font-bold tabular-nums text-emerald-300"
+                      title={displayedEmsState.cylinders
+                        .map((c) => `C${c.cylinder}: ${c.injectorDutyPercent}%`)
+                        .join(' · ')}
+                    >
                       {displayedEmsState.cylinders[0]?.injectorDutyPercent ?? 0}% INJ
+                    </div>
+                    <div className="flex items-center justify-end gap-0.5 text-[8px] tabular-nums text-slate-300">
+                      {displayedEmsState.cylinders.map((c) => (
+                        <span
+                          key={c.cylinder}
+                          className={`px-1 rounded-sm ${
+                            c.isInjectorFaulted || c.isCoilFaulted
+                              ? 'bg-[#CF6464]/30 text-[#E59292]'
+                              : c.injectorDutyPercent > 0
+                                ? 'bg-[#4D9A78]/25 text-[#9AE0BF]'
+                                : 'bg-slate-800 text-slate-400'
+                          }`}
+                        >
+                          {c.cylinder}
+                        </span>
+                      ))}
                     </div>
                     <div className="text-[9.5px] tabular-nums text-amber-300 font-semibold">
                       {displayedEmsState.vrefVoltageV.toFixed(2)}V VREF

@@ -263,6 +263,7 @@ export const IntroductionPinLandingPage: React.FC = () => {
   // Admin Master state
   const [adminConfig, setAdminConfig] = useState<AdminPinConfigStatus | null>(null);
   const [adminConfigLoading, setAdminConfigLoading] = useState(false);
+  const [adminConfigError, setAdminConfigError] = useState<string | null>(null);
   const [masterPinInput, setMasterPinInput] = useState('');
   const [setupPinConfirm, setSetupPinConfirm] = useState('');
   const [showMasterPin, setShowMasterPin] = useState(false);
@@ -278,20 +279,30 @@ export const IntroductionPinLandingPage: React.FC = () => {
     durationHours: number;
   } | null>(null);
   const [adminTrials, setAdminTrials] = useState<ClientTrialPinRecord[]>([]);
+  const masterPinInputRef = useRef<HTMLInputElement>(null);
 
   const workstationId = getOrCreateWorkstationDeviceId();
 
   const loadAdminConfigAndList = useCallback(async () => {
     setAdminConfigLoading(true);
+    setAdminConfigError(null);
     try {
       const cfg = await fetchAdminPinConfigStatus();
       setAdminConfig(cfg);
       if (isAdminUnlocked) {
-        const list = await fetchAdminTrialPinsList();
-        setAdminTrials(list.trials);
+        try {
+          const list = await fetchAdminTrialPinsList();
+          setAdminTrials(list.trials);
+        } catch {
+          // Non-fatal if trial registry list fails temporarily while unlocked
+        }
       }
-    } catch {
-      // Non-fatal while checking admin config
+    } catch (err: unknown) {
+      setAdminConfigError(
+        err instanceof Error
+          ? err.message
+          : 'Unable to reach server Master Admin configuration endpoint.'
+      );
     } finally {
       setAdminConfigLoading(false);
     }
@@ -474,25 +485,34 @@ export const IntroductionPinLandingPage: React.FC = () => {
     }
   };
 
-  const handleAdminMasterLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const submitAdminMasterLogin = async (enterBenchDirectly = false) => {
     setErrorMsg(null);
     setSuccessMsg(null);
-    if (!masterPinInput.trim()) {
+    const trimmed = masterPinInput.trim();
+    if (!trimmed) {
       playSystemLockSound('error');
       setErrorMsg('Enter the Master Admin PIN.');
+      masterPinInputRef.current?.focus();
       return;
     }
     setLoading(true);
     try {
-      await loginAdminMasterPinClient(masterPinInput.trim());
+      await loginAdminMasterPinClient(trimmed);
       playAccessGrantedChime();
       setMasterPinInput('');
       setShowMasterPin(false);
       markAdminSessionActive(true);
-      const list = await fetchAdminTrialPinsList();
-      setAdminTrials(list.trials);
-      setSuccessMsg('Admin Master authenticated. Generate trial PINs below or enter the bench lab.');
+      if (enterBenchDirectly) {
+        enterBenchAsAdmin();
+        return;
+      }
+      try {
+        const list = await fetchAdminTrialPinsList();
+        setAdminTrials(list.trials);
+      } catch {
+        // Admin is authenticated even if initial trial list fetch hiccups
+      }
+      setSuccessMsg('Admin Master authenticated. Generate trial PINs below or click Enter Bench Lab.');
     } catch (err: unknown) {
       playSystemLockSound('error');
       setErrorMsg(err instanceof Error ? err.message : 'Incorrect Master Admin PIN.');
@@ -500,6 +520,11 @@ export const IntroductionPinLandingPage: React.FC = () => {
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleAdminMasterLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await submitAdminMasterLogin(false);
   };
 
   const handleChangeMasterPin = async (e: React.FormEvent) => {
@@ -1211,17 +1236,28 @@ export const IntroductionPinLandingPage: React.FC = () => {
                 disabled={isSigningIn}
                 onClick={() => {
                   setErrorMsg(null);
+                  clearAuthError();
                   void signInWithGoogle();
                 }}
                 className="flex w-full min-h-[44px] items-center justify-center gap-2 rounded-lg border border-[#1C2E54] bg-[#0D162B] px-4 py-2.5 text-sm font-semibold text-[#F1F5FB] hover:bg-[#12203E] hover:border-[#155EEF] disabled:opacity-60 transition cursor-pointer"
               >
-                <LogIn className="h-4 w-4 text-[#155EEF]" aria-hidden="true" />
+                <LogIn className={`h-4 w-4 ${isSigningIn ? 'animate-pulse text-[#20D997]' : 'text-[#155EEF]'}`} aria-hidden="true" />
                 <span>
                   {isSigningIn
-                    ? 'Signing in with Google...'
+                    ? 'Processing Google Sign-In...'
                     : 'Sign in with Google · Enter Bench Lab & Cloud Sync'}
                 </span>
               </button>
+              {authError && (
+                <div
+                  role="status"
+                  data-testid="google-signin-inline-status"
+                  className="rounded-md border border-[#CF6464]/55 bg-[#2C181A]/90 px-3 py-2 text-[11.5px] text-[#F2D5D5] flex items-start gap-2"
+                >
+                  <AlertTriangle className="h-3.5 w-3.5 text-[#CF6464] shrink-0 mt-0.5" aria-hidden="true" />
+                  <span className="leading-snug">{authError}</span>
+                </div>
+              )}
               <div className="flex items-center gap-2 text-[11px] font-mono text-[#6C809E]">
                 <span className="h-px flex-1 bg-[#1C2E54]" />
                 <span>OR USE 8-DIGIT PIN / ADMIN MASTER</span>
@@ -1567,9 +1603,28 @@ export const IntroductionPinLandingPage: React.FC = () => {
               <div className="space-y-4">
                 {!isAdminUnlocked ? (
                   adminConfig === null ? (
-                    <div className="rounded-md border border-[#384550] bg-[#111820] px-4 py-5 text-center font-mono text-xs text-[#AEB9C4]">
-                      Checking server Master Admin PIN status...
-                    </div>
+                    adminConfigError ? (
+                      <div className="space-y-3 rounded-md border border-[#CF6464]/60 bg-[#2C181A] p-4">
+                        <div className="flex items-center gap-2 text-sm font-semibold text-[#F2D5D5]">
+                          <AlertTriangle className="h-4 w-4 text-[#CF6464] shrink-0" aria-hidden="true" />
+                          <span>Unable to Load Admin PIN Status</span>
+                        </div>
+                        <p className="text-xs text-[#F2D5D5]/90 leading-relaxed">{adminConfigError}</p>
+                        <button
+                          type="button"
+                          onClick={() => void loadAdminConfigAndList()}
+                          disabled={adminConfigLoading}
+                          className="inline-flex min-h-[38px] items-center gap-1.5 rounded-md border border-[#CF6464]/60 bg-[#111820] px-3 py-1.5 font-mono text-xs font-semibold text-[#F2D5D5] hover:bg-[#202B35] cursor-pointer"
+                        >
+                          <RefreshCw className={`h-3.5 w-3.5 ${adminConfigLoading ? 'animate-spin' : ''}`} />
+                          <span>Retry Server Check</span>
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="rounded-md border border-[#384550] bg-[#111820] px-4 py-5 text-center font-mono text-xs text-[#AEB9C4]">
+                        Checking server Master Admin PIN status...
+                      </div>
+                    )
                   ) : adminConfig.setupEnabled && !adminConfig.pinInitialized ? (
                     <form onSubmit={handleFirstRunAdminSetup} className="space-y-3.5">
                       <div>
@@ -1580,6 +1635,20 @@ export const IntroductionPinLandingPage: React.FC = () => {
                           No Master Admin PIN has been claimed on this server yet. Choose a 6–12 digit Master PIN so you can generate 3h–1y trial PINs for technicians.
                         </p>
                       </div>
+                      <div
+                        role="status"
+                        aria-live="polite"
+                        className="flex items-center justify-between gap-2 rounded-md border border-[#1C2E54] bg-[#05070D]/95 px-3 py-1.5 font-mono text-[10.5px] text-[#9EB0C9]"
+                      >
+                        <span>
+                          {masterPinInput.length > 0
+                            ? `PIN Digits Entered: ${masterPinInput.length}/12`
+                            : 'Enter 6–12 numeric digits to claim Master PIN'}
+                        </span>
+                        <span className={masterPinInput.length >= 6 && masterPinInput === setupPinConfirm ? 'text-[#20D997] font-bold' : 'text-[#7CB3FF]'}>
+                          {masterPinInput.length >= 6 ? 'VALID LENGTH' : '6+ DIGITS'}
+                        </span>
+                      </div>
                       <div className="space-y-2.5">
                         <div className="relative">
                           <input
@@ -1588,7 +1657,10 @@ export const IntroductionPinLandingPage: React.FC = () => {
                             inputMode="numeric"
                             autoComplete="new-password"
                             value={masterPinInput}
-                            onChange={(e) => setMasterPinInput(e.target.value.replace(/\D/g, '').slice(0, 12))}
+                            onChange={(e) => {
+                              setMasterPinInput(e.target.value.replace(/\D/g, '').slice(0, 12));
+                              setErrorMsg(null);
+                            }}
                             placeholder="Choose Master Admin PIN (6–12 digits)"
                             className="w-full rounded-md border border-[#384550] bg-[#111820] pl-3.5 pr-10 py-2.5 font-mono text-sm text-[#F0F0ED] placeholder:text-[#8795A2] focus:border-[#B58A58] focus:outline-none"
                           />
@@ -1607,7 +1679,10 @@ export const IntroductionPinLandingPage: React.FC = () => {
                           inputMode="numeric"
                           autoComplete="new-password"
                           value={setupPinConfirm}
-                          onChange={(e) => setSetupPinConfirm(e.target.value.replace(/\D/g, '').slice(0, 12))}
+                          onChange={(e) => {
+                            setSetupPinConfirm(e.target.value.replace(/\D/g, '').slice(0, 12));
+                            setErrorMsg(null);
+                          }}
                           placeholder="Confirm Master Admin PIN"
                           className="w-full rounded-md border border-[#384550] bg-[#111820] px-3.5 py-2.5 font-mono text-sm text-[#F0F0ED] placeholder:text-[#8795A2] focus:border-[#B58A58] focus:outline-none"
                         />
@@ -1641,14 +1716,30 @@ export const IntroductionPinLandingPage: React.FC = () => {
                     </div>
                   ) : (
                     <form onSubmit={handleAdminMasterLogin} className="space-y-3.5">
-                      <div>
-                        <h2 className="text-sm font-semibold text-[#F0F0ED]">
-                          Admin Master Verification
-                        </h2>
-                        <p className="text-xs text-[#AEB9C4] mt-1">
-                          Enter the Master Admin PIN to issue 8-digit trial PINs (3h to 1 year) or open the bench lab directly as administrator.
-                        </p>
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <h2 className="text-sm font-semibold text-[#F0F0ED]">
+                            Admin Master Verification
+                          </h2>
+                          <p className="text-xs text-[#AEB9C4] mt-1">
+                            Enter the Master Admin PIN to issue 8-digit trial PINs (3h to 1 year) or open the bench lab directly as administrator.
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setShowMasterPin((v) => !v)}
+                          aria-pressed={showMasterPin}
+                          className="shrink-0 inline-flex items-center gap-1 rounded-md border border-[#1C2E54] bg-[#05070D] px-2 py-1 font-mono text-[10.5px] font-semibold text-[#F1F5FB] hover:border-[#155EEF] cursor-pointer"
+                        >
+                          {showMasterPin ? (
+                            <EyeOff className="h-3.5 w-3.5 text-[#7CB3FF]" />
+                          ) : (
+                            <Eye className="h-3.5 w-3.5 text-[#7CB3FF]" />
+                          )}
+                          <span>{showMasterPin ? 'Hide PIN' : 'Show PIN'}</span>
+                        </button>
                       </div>
+
                       {adminConfig.envPinPolicyError && (
                         <div className="rounded-md border border-[#D2A052]/55 bg-[#262016] p-3 text-xs text-[#F0DFBE] leading-relaxed space-y-1">
                           <div className="flex items-center gap-1.5 font-semibold text-[#D2A052]">
@@ -1662,17 +1753,85 @@ export const IntroductionPinLandingPage: React.FC = () => {
                           </p>
                         </div>
                       )}
+
+                      {/* Live Visual Master PIN Input Indicator Strip */}
+                      <div
+                        data-testid="master-pin-indicator"
+                        className="space-y-2 rounded-lg border border-[#1C2E54] bg-[#05070D]/95 p-3"
+                        onClick={() => masterPinInputRef.current?.focus()}
+                      >
+                        <div
+                          role="status"
+                          aria-live="polite"
+                          className="flex items-center justify-between gap-2 font-mono text-[10.5px]"
+                        >
+                          <span className="text-[#9EB0C9]">
+                            {masterPinInput.trim().length > 0
+                              ? `Master PIN input active (${masterPinInput.length} chars entered)`
+                              : 'Type or paste Master Admin PIN below'}
+                          </span>
+                          <span
+                            className={`font-bold tabular-nums ${
+                              masterPinInput.trim().length >= 10
+                                ? 'text-[#20D997]'
+                                : masterPinInput.trim().length > 0
+                                  ? 'text-[#7CB3FF]'
+                                  : 'text-[#6C809E]'
+                            }`}
+                          >
+                            {masterPinInput.trim().length > 0
+                              ? `${masterPinInput.trim().length} CHARS · READY`
+                              : 'EMPTY'}
+                          </span>
+                        </div>
+                        <div className="grid grid-cols-12 gap-1">
+                          {Array.from({ length: 12 }, (_, idx) => {
+                            const ch = masterPinInput[idx] ?? '';
+                            const filled = Boolean(ch);
+                            return (
+                              <div
+                                key={idx}
+                                className={`flex h-9 items-center justify-center rounded border font-mono text-sm font-bold tabular-nums transition-all ${
+                                  filled
+                                    ? 'border-[#155EEF] bg-[#102B68] text-white shadow-[0_0_8px_rgba(21,94,239,0.28)]'
+                                    : 'border-[#1C2E54] bg-[#080F20] text-[#4E617E]'
+                                }`}
+                              >
+                                {filled ? (showMasterPin ? ch : '●') : '•'}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+
                       <div className="relative">
                         <input
+                          ref={masterPinInputRef}
                           type={showMasterPin ? 'text' : 'password'}
                           name="vecl-admin-master-pin"
                           autoComplete="off"
                           spellCheck={false}
                           value={masterPinInput}
-                          onChange={(e) => setMasterPinInput(e.target.value)}
+                          onChange={(e) => {
+                            setMasterPinInput(e.target.value);
+                            setErrorMsg(null);
+                          }}
                           placeholder="Enter Master Admin PIN"
-                          className="w-full rounded-md border border-[#1C2E54] bg-[#05070D] pl-3.5 pr-10 py-2.5 font-mono text-sm text-[#F1F5FB] placeholder:text-[#6C809E] focus:border-[#155EEF] focus:outline-none"
+                          className="w-full rounded-md border border-[#1C2E54] bg-[#05070D] pl-3.5 pr-20 py-2.5 font-mono text-sm text-[#F1F5FB] placeholder:text-[#6C809E] focus:border-[#155EEF] focus:outline-none"
                         />
+                        {masterPinInput.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setMasterPinInput('');
+                              setErrorMsg(null);
+                              masterPinInputRef.current?.focus();
+                            }}
+                            className="absolute right-10 top-1/2 -translate-y-1/2 rounded px-1.5 py-0.5 font-mono text-[10px] text-[#9EB0C9] hover:text-white cursor-pointer"
+                          >
+                            Clear
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={() => setShowMasterPin((v) => !v)}
@@ -1682,13 +1841,36 @@ export const IntroductionPinLandingPage: React.FC = () => {
                           {showMasterPin ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                         </button>
                       </div>
-                      <button
-                        type="submit"
-                        disabled={loading || !masterPinInput.trim()}
-                        className="w-full min-h-[46px] rounded-md bg-[#155EEF] px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-[#256FF5] disabled:opacity-50 cursor-pointer"
-                      >
-                        {loading ? 'Verifying...' : 'Unlock Admin Generator'}
-                      </button>
+
+                      {errorMsg && (
+                        <div
+                          role="alert"
+                          data-testid="master-pin-inline-error"
+                          className="rounded-md border border-[#CF6464]/60 bg-[#2C181A] px-3 py-2 text-xs text-[#F2D5D5] flex items-start gap-2"
+                        >
+                          <AlertTriangle className="h-4 w-4 text-[#CF6464] shrink-0 mt-0.5" aria-hidden="true" />
+                          <span>{errorMsg}</span>
+                        </div>
+                      )}
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <button
+                          type="submit"
+                          disabled={loading || !masterPinInput.trim()}
+                          className="w-full min-h-[46px] rounded-md bg-[#155EEF] px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-[#256FF5] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                        >
+                          {loading ? 'Verifying...' : 'Unlock Admin Generator'}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={loading || !masterPinInput.trim()}
+                          onClick={() => void submitAdminMasterLogin(true)}
+                          className="w-full min-h-[46px] rounded-md border border-[#20D997]/65 bg-[#0A2620] px-4 py-2.5 text-sm font-bold text-[#B8F5DF] transition-colors hover:bg-[#0F352D] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer flex items-center justify-center gap-1.5"
+                        >
+                          <span>Login &amp; Enter Lab</span>
+                          <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                      </div>
                     </form>
                   )
                 ) : (

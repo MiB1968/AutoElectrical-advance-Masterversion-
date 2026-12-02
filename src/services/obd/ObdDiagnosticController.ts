@@ -238,6 +238,8 @@ export class ObdDiagnosticController {
     }
   }
 
+  private connectGeneration = 0;
+
   /**
    * Connects to the selected OBD-II transport and executes the deterministic ELM327
    * initialization sequence (`ATZ` -> `ATE0` -> `ATL0` -> `ATS0` -> `ATH1` -> `ATSPx` -> `ATI` -> `ATRV` -> `0100` -> `ATDP` -> `ATDPN`).
@@ -247,12 +249,19 @@ export class ObdDiagnosticController {
     preferredProfile?: Partial<ObdAdapterProfile>,
     customTransport?: ObdTransportAdapter
   ): Promise<ObdDiagnosticControllerSnapshot> {
+    const myConnectGen = ++this.connectGeneration;
+    const assertStillCurrent = () => {
+      if (myConnectGen !== this.connectGeneration) {
+        throw new Error('OBD-II connection attempt superseded by a newer connect or disconnect request.');
+      }
+    };
     this.stopLivePolling();
     this.safetyGate.invalidateAllTokens('Starting new adapter connection');
 
     if (this.stateMachine.getState() !== 'DISCONNECTED') {
-      await this.disconnect('Resetting prior session before new connection');
+      await this.disconnectInternal('Resetting prior session before new connection');
     }
+    assertStillCurrent();
 
     this.sessionId = `obd-sess-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
     this.rawFrameLog = [];
@@ -266,6 +275,10 @@ export class ObdDiagnosticController {
     try {
       this.stateMachine.transition('BLUETOOTH_CONNECTING', `Connecting via ${transportType}`);
       const profile = await transport.connect(preferredProfile);
+      if (myConnectGen !== this.connectGeneration) {
+        await transport.disconnect('Superseded before handshake').catch(() => {});
+        assertStillCurrent();
+      }
       this.activeAdapter = profile;
 
       this.unsubscribeTransportDisconnect = transport.onDisconnect((reason) => {
@@ -374,12 +387,18 @@ export class ObdDiagnosticController {
       );
 
       // Step 3: Initial DTC, Freeze-Frame, and Vehicle Info sweep
+      assertStillCurrent();
       await this.refreshAllDtcs();
+      assertStillCurrent();
       await this.queryVehicleInfo();
+      assertStillCurrent();
 
       this.notifyListeners();
       return this.getSnapshot();
     } catch (err) {
+      if (myConnectGen !== this.connectGeneration) {
+        throw err;
+      }
       const msg = err instanceof Error ? err.message : String(err);
       if (this.stateMachine.canTransitionTo('ERROR')) {
         this.stateMachine.transition('ERROR', 'OBD-II initialization failed', msg);
@@ -401,6 +420,11 @@ export class ObdDiagnosticController {
   }
 
   public async disconnect(reason = 'User disconnected OBD-II session'): Promise<void> {
+    this.connectGeneration += 1;
+    await this.disconnectInternal(reason);
+  }
+
+  private async disconnectInternal(reason: string): Promise<void> {
     this.stopLivePolling();
     this.safetyGate.invalidateAllTokens(reason);
     if (this.unsubscribeTransportDisconnect) {

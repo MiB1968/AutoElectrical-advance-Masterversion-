@@ -16,12 +16,14 @@ import {
 export interface DisposableRegistry {
   trackGeo: <T extends THREE.BufferGeometry>(geo: T) => T;
   trackMat: <T extends THREE.Material>(mat: T) => T;
+  trackInst: <T extends THREE.InstancedMesh>(inst: T) => T;
   disposeAll: () => void;
 }
 
 export function createDisposableRegistry(): DisposableRegistry {
   const geometries: THREE.BufferGeometry[] = [];
   const materials: THREE.Material[] = [];
+  const instancedMeshes: THREE.InstancedMesh[] = [];
 
   return {
     trackGeo<T extends THREE.BufferGeometry>(geo: T): T {
@@ -32,9 +34,15 @@ export function createDisposableRegistry(): DisposableRegistry {
       materials.push(mat);
       return mat;
     },
+    trackInst<T extends THREE.InstancedMesh>(inst: T): T {
+      instancedMeshes.push(inst);
+      return inst;
+    },
     disposeAll() {
+      for (const inst of instancedMeshes) inst.dispose();
       for (const g of geometries) g.dispose();
       for (const m of materials) m.dispose();
+      instancedMeshes.length = 0;
       geometries.length = 0;
       materials.length = 0;
     },
@@ -625,10 +633,12 @@ export function buildEcuBenchRig(
     ecuGroup.add(cap);
   });
 
-  const smdInst = new THREE.InstancedMesh(
-    reg.trackGeo(new THREE.BoxGeometry(0.08, 0.03, 0.05)),
-    brassMat,
-    28
+  const smdInst = reg.trackInst(
+    new THREE.InstancedMesh(
+      reg.trackGeo(new THREE.BoxGeometry(0.08, 0.03, 0.05)),
+      brassMat,
+      28
+    )
   );
   for (let i = 0; i < 28; i++) {
     const row = Math.floor(i / 7);
@@ -745,10 +755,12 @@ export function buildEcuBenchRig(
   ecuLidGroup.add(ecuNameplate);
 
   // 4 Corner Hex Bolts (InstancedMesh)
-  const ecuBoltsInstanced = new THREE.InstancedMesh(
-    reg.trackGeo(new THREE.CylinderGeometry(0.075, 0.075, 0.12, 6)),
-    brassMat,
-    4
+  const ecuBoltsInstanced = reg.trackInst(
+    new THREE.InstancedMesh(
+      reg.trackGeo(new THREE.CylinderGeometry(0.075, 0.075, 0.12, 6)),
+      brassMat,
+      4
+    )
   );
   [
     [-1.68, -1.2],
@@ -2340,7 +2352,9 @@ export function buildEcuBenchRig(
   }
 
   const zipTieGeo = reg.trackGeo(new THREE.TorusGeometry(1.0, 0.14, 6, 14));
-  const zipTiesInstanced = new THREE.InstancedMesh(zipTieGeo, zipTieMat, zipTiePositions.length);
+  const zipTiesInstanced = reg.trackInst(
+    new THREE.InstancedMesh(zipTieGeo, zipTieMat, zipTiePositions.length)
+  );
   const _zipDummy = new THREE.Object3D();
   zipTiePositions.forEach((zt, idx) => {
     _zipDummy.position.set(zt.x, zt.y, zt.z);
@@ -2604,10 +2618,12 @@ export function buildEcuBenchRig(
       opacity: 0.92,
     })
   );
-  const currentFlowPulsesInstanced = new THREE.InstancedMesh(
-    pulseBeadGeo,
-    pulseBeadMat,
-    pulseCount
+  const currentFlowPulsesInstanced = reg.trackInst(
+    new THREE.InstancedMesh(
+      pulseBeadGeo,
+      pulseBeadMat,
+      pulseCount
+    )
   );
   currentFlowPulsesInstanced.frustumCulled = false;
   const _zeroScaleDummy = new THREE.Object3D();
@@ -2632,10 +2648,12 @@ export function buildEcuBenchRig(
       opacity: 0.65,
     })
   );
-  const fuelBubblesInstanced = new THREE.InstancedMesh(
-    fuelBubbleGeo,
-    fuelBubbleMat,
-    fuelBubbleCount
+  const fuelBubblesInstanced = reg.trackInst(
+    new THREE.InstancedMesh(
+      fuelBubbleGeo,
+      fuelBubbleMat,
+      fuelBubbleCount
+    )
   );
   fuelBubblesInstanced.frustumCulled = false;
   for (let i = 0; i < fuelBubbleCount; i++) {

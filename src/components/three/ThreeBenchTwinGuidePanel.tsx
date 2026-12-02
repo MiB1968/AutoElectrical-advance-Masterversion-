@@ -405,14 +405,19 @@ export const ThreeBenchTwinGuidePanel: React.FC<ThreeBenchTwinGuidePanelProps> =
     if (pid === 'ecu-pin-3') return m.kl30;
     if (pid === 'ecu-pin-4') return m.kl15;
     if (pid === 'ecu-pin-1') return m.gnd;
+    if (pid === 'ecu-pin-2') return `${m.gnd} (Power GND Ch. 2 / Case Return)`;
     if (pid === 'ecu-pin-5') return m.vref;
     if (pid === 'ecu-pin-6') return m.sgnd;
     if (pid === 'ecu-pin-7') return m.tpsSig;
+    if (pid === 'ecu-pin-8') return 'CKP 60-2 Crankshaft Input · Primary Engine Speed Sync';
+    if (pid === 'ecu-pin-9') return 'CMP Hall Camshaft Phase Input · 720° Cycle Sync';
     if (pid === 'ecu-pin-10') return m.inj1;
     if (pid === 'ecu-pin-11') return m.coil1;
     if (pid === 'ecu-pin-12') return m.mainRelayCtrl;
-    if (pid === 'ecu-pin-16') return m.fuelPumpRelayCtrl;
     if (pid === 'ecu-pin-13') return m.canH;
+    if (pid === 'ecu-pin-14') return m.canL;
+    if (pid === 'ecu-pin-15') return 'O2 Lambda Narrowband / Wideband Nernst Signal';
+    if (pid === 'ecu-pin-16') return m.fuelPumpRelayCtrl;
     return null;
   }, [emsProfile.oemPinMapping, activeGuide.pinId]);
 

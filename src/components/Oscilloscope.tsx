@@ -7,6 +7,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Activity, ArrowLeftRight, ArrowUpDown, GitCompare, Layers, Pause, Play, Zap } from 'lucide-react';
 import { EcuPin, InjectedFault } from '../types/ecu';
 import { SignalGenerator } from '../simulation/signals/SignalGenerator';
+import { TransientCircuitSolver } from '../simulation/electrical/TransientCircuitSolver';
 import {
   computeDualCursorMetrics,
   computeFftMagnitudeSpectrum,
@@ -102,6 +103,12 @@ export const Oscilloscope: React.FC<OscilloscopeProps> = ({
   const [voltDiv, setVoltDiv] = useState(1.0);
   const [timeDiv, setTimeDiv] = useState(1.0);
   const [activeSignal, setActiveSignal] = useState<ScopeSignalMode>(selectedSignal);
+  const manualSignalSelectedRef = useRef<boolean>(false);
+  const handleSelectSignal = (mode: ScopeSignalMode) => {
+    manualSignalSelectedRef.current = true;
+    setActiveSignal(mode);
+  };
+  const [transientPhysicsMode, setTransientPhysicsMode] = useState<boolean>(false);
   const [localCh1PinId, setLocalCh1PinId] = useState<string>('ecu-pin-10');
   const [ch2PinId, setCh2PinId] = useState<string>('ecu-pin-11');
   const [isAutoScale, setIsAutoScale] = useState(false);
@@ -130,6 +137,7 @@ export const Oscilloscope: React.FC<OscilloscopeProps> = ({
   } | null>(null);
 
   useEffect(() => {
+    if (manualSignalSelectedRef.current) return;
     setActiveSignal((prev) =>
       prev === 'DUAL_PIN' || prev === 'GPT_BENCH' ? prev : selectedSignal
     );
@@ -216,6 +224,74 @@ export const Oscilloscope: React.FC<OscilloscopeProps> = ({
     () => getVisibleTimeWindowMs(baseWindowMs, zoomViewport, 10),
     [baseWindowMs, zoomViewport]
   );
+
+  const transientInjectorCapture = useMemo(() => {
+    if (
+      !transientPhysicsMode ||
+      activeSignal !== 'INJECTOR_PWM' ||
+      !isPowerOn ||
+      !isEcuAwake ||
+      ckpSignalLost ||
+      hasInjectorFault ||
+      injPinFault === 'SHORT_TO_GND' ||
+      injPinFault === 'SHORT_TO_VBAT' ||
+      injPinFault === 'OPEN_CIRCUIT' ||
+      !isInjectorFiring
+    ) {
+      return null;
+    }
+    const firingHz = Math.max(4, activeRpm / 60.0);
+    const periodSec = 1.0 / firingHz;
+    const steps = 180;
+    const dtSec = periodSec / steps;
+    const vSupply = Math.max(4, injMnaV);
+    const frames = TransientCircuitSolver.simulate({
+      dtSec,
+      totalTimeSec: periodSec,
+      voltageSources: [
+        {
+          id: 'transient-vbat',
+          nodePos: 'bench-vbat',
+          nodeNeg: 'chassis-gnd',
+          voltageAtTime: () => vSupply,
+          seriesResistanceOhms: 0.05,
+        },
+      ],
+      inductors: [
+        {
+          id: 'inj-coil-transient',
+          nodeA: 'bench-vbat',
+          nodeB: 'inj-ctrl',
+          inductanceHenries: 0.012,
+          windingResistanceOhms: 12.5,
+        },
+      ],
+      switches: [
+        {
+          id: 'inj-lsd-transient',
+          drainNode: 'inj-ctrl',
+          sourceNode: 'chassis-gnd',
+          isOnAtTime: (tSec) => tSec < 0.0025,
+          rOnOhms: 0.08,
+          rOffOhms: 1e7,
+          avalancheClampVolts: 65.0,
+          clampDynamicOhms: 0.4,
+        },
+      ],
+    });
+    return { periodSec, dtSec, frames };
+  }, [
+    transientPhysicsMode,
+    activeSignal,
+    isPowerOn,
+    isEcuAwake,
+    ckpSignalLost,
+    hasInjectorFault,
+    injPinFault,
+    isInjectorFiring,
+    activeRpm,
+    injMnaV,
+  ]);
 
   const simTimeRef = useRef<number>(0);
   const [hudSimTimeSec, setHudSimTimeSec] = useState<number>(0);
@@ -461,6 +537,7 @@ export const Oscilloscope: React.FC<OscilloscopeProps> = ({
     cursor1Ratio,
     cursor2Ratio,
     showFft,
+    transientInjectorCapture,
   });
 
   drawParamsRef.current = {
@@ -506,6 +583,7 @@ export const Oscilloscope: React.FC<OscilloscopeProps> = ({
     cursor1Ratio,
     cursor2Ratio,
     showFft,
+    transientInjectorCapture,
   };
 
   const drawFrameRef = useRef<(() => void) | null>(null);
@@ -622,7 +700,19 @@ export const Oscilloscope: React.FC<OscilloscopeProps> = ({
         simTimeRef.current = (simTimeRef.current + 0.0004 * p.timeDiv * p.simulationSpeed) % 60;
       }
       const probeMult = resolveProbeScaleFactor(p.probeScale);
+      const effectiveVoltDiv = p.voltDiv / probeMult;
       const effectiveTriggerV = p.triggerLevelV / probeMult;
+      const sampleTransientInjectorAt = (tSec: number): number | null => {
+        const cap = p.transientInjectorCapture;
+        if (!cap || cap.frames.length < 2) return null;
+        const wrapped = ((tSec % cap.periodSec) + cap.periodSec) % cap.periodSec;
+        const idxExact = wrapped / cap.dtSec;
+        const i0 = Math.max(0, Math.min(cap.frames.length - 2, Math.floor(idxExact)));
+        const frac = idxExact - i0;
+        const v0 = cap.frames[i0]?.nodeVoltages['inj-ctrl'] ?? p.injMnaV;
+        const v1 = cap.frames[i0 + 1]?.nodeVoltages['inj-ctrl'] ?? v0;
+        return v0 + (v1 - v0) * frac;
+      };
       const sampleTrigPoint = (tSec: number): number => {
         if (p.activeSignal === 'CRANK_CKP') {
           return p.triggerSource === 'CH2'
@@ -635,9 +725,13 @@ export const Oscilloscope: React.FC<OscilloscopeProps> = ({
             p.ckpSignalLost ||
             p.hasInjectorFault ||
             p.injPinFault !== 'NONE';
-          return p.isInjectorFiring && !injFaulted
-            ? SignalGenerator.getInjectorWaveform(tSec, false, p.injMnaV, p.activeRpm)
-            : p.injMnaV;
+          if (p.isInjectorFiring && !injFaulted) {
+            return (
+              sampleTransientInjectorAt(tSec) ??
+              SignalGenerator.getInjectorWaveform(tSec, false, p.injMnaV, p.activeRpm)
+            );
+          }
+          return p.injMnaV;
         }
         if (p.activeSignal === 'CAN_BUS') {
           const sig = SignalGenerator.getCanBusSignals(tSec, !p.isCanBusHealthy);
@@ -669,6 +763,7 @@ export const Oscilloscope: React.FC<OscilloscopeProps> = ({
       };
 
       let simTime = simTimeRef.current;
+      let haltedSingleCapture = false;
       if (p.isPowerOn && p.isRunning && !isScopeZoomed(p.zoomViewport) && p.activeSignal !== 'TPS_DC' && p.activeSignal !== 'DUAL_PIN') {
         const searchWindowSec = Math.max(0.004, Math.min(0.18, (p.baseWindowMs / 1000) * 1.5));
         const trigResult = findEdgeTriggerTimeSec({
@@ -687,6 +782,7 @@ export const Oscilloscope: React.FC<OscilloscopeProps> = ({
             setTriggerLockedRef.current(true);
           }
           if (p.triggerMode === 'Single') {
+            haltedSingleCapture = true;
             setIsRunningRef.current(false);
           }
         } else {
@@ -873,7 +969,7 @@ export const Oscilloscope: React.FC<OscilloscopeProps> = ({
         }
       } else if (p.activeSignal === 'CAN_BUS') {
         const halfH = height / 2;
-        const scale = 38 * p.voltDiv;
+        const scale = 38 * effectiveVoltDiv;
         const canHardFault =
           !p.isCanBusHealthy ||
           p.canPinFault === 'SHORT_TO_GND' ||
@@ -927,19 +1023,17 @@ export const Oscilloscope: React.FC<OscilloscopeProps> = ({
           for (let x = 0; x < width; x++) {
             const tPoint = tVisibleStartSec + (x / pxDenom) * tVisibleSpanSec;
             let v: number;
+            const sampleInj = (tSample: number) =>
+              sampleTransientInjectorAt(tSample) ??
+              SignalGenerator.getInjectorWaveform(tSample, false, p.injMnaV, p.activeRpm);
             if (!p.isInjectorFiring || injHardFault) {
               v = p.injMnaV;
             } else if (dtPixel > 0.00012) {
               // Peak-detect sub-sampling so narrow 0.4ms inductive flyback spikes never alias out
-              v = SignalGenerator.getInjectorWaveform(tPoint, false, p.injMnaV, p.activeRpm);
+              v = sampleInj(tPoint);
               let bestDist = Math.abs(v - p.injMnaV);
               for (let s = 1; s < 12; s++) {
-                const cand = SignalGenerator.getInjectorWaveform(
-                  tPoint + (s / 12) * dtPixel,
-                  false,
-                  p.injMnaV,
-                  p.activeRpm
-                );
+                const cand = sampleInj(tPoint + (s / 12) * dtPixel);
                 const d = Math.abs(cand - p.injMnaV);
                 if (d > bestDist) {
                   bestDist = d;
@@ -947,14 +1041,14 @@ export const Oscilloscope: React.FC<OscilloscopeProps> = ({
                 }
               }
             } else {
-              v = SignalGenerator.getInjectorWaveform(tPoint, false, p.injMnaV, p.activeRpm);
+              v = sampleInj(tPoint);
             }
-            const y = projectY(height - 30 - v * 2.6 * p.voltDiv);
+            const y = projectY(height - 30 - v * 2.6 * effectiveVoltDiv);
             if (x === 0) ctx.moveTo(x, y);
             else ctx.lineTo(x, y);
           }
         });
-        drawEdgeMarker('1', projectY(height - 30 - 12 * 2.6 * p.voltDiv), traceColor);
+        drawEdgeMarker('1', projectY(height - 30 - 12 * 2.6 * effectiveVoltDiv), traceColor);
       } else if (p.activeSignal === 'CRANK_CKP') {
         const ckpColor = p.ckpSignalLost ? '#f05252' : '#4ade80';
         const ckpCenterY = height * 0.38;
@@ -962,7 +1056,7 @@ export const Oscilloscope: React.FC<OscilloscopeProps> = ({
           for (let x = 0; x < width; x++) {
             const tPoint = tVisibleStartSec + (x / pxDenom) * tVisibleSpanSec;
             const v = SignalGenerator.getCrankshaftVrSignal(tPoint, p.activeRpm, p.ckpSignalLost);
-            const y = projectY(ckpCenterY - v * 8 * p.voltDiv);
+            const y = projectY(ckpCenterY - v * 8 * effectiveVoltDiv);
             if (x === 0) ctx.moveTo(x, y);
             else ctx.lineTo(x, y);
           }
@@ -974,7 +1068,7 @@ export const Oscilloscope: React.FC<OscilloscopeProps> = ({
           for (let x = 0; x < width; x++) {
             const tPoint = tVisibleStartSec + (x / pxDenom) * tVisibleSpanSec;
             const vCmp = SignalGenerator.getCamshaftHallSignal(tPoint, p.activeRpm, p.camPhaseOffsetDeg);
-            const y = projectY(cmpBaseY - vCmp * 6 * p.voltDiv);
+            const y = projectY(cmpBaseY - vCmp * 6 * effectiveVoltDiv);
             if (x === 0) ctx.moveTo(x, y);
             else ctx.lineTo(x, y);
           }
@@ -993,7 +1087,7 @@ export const Oscilloscope: React.FC<OscilloscopeProps> = ({
             const v = o2HardFault
               ? p.o2MnaV
               : Math.min(1.1, Math.max(0.05, p.o2MnaV + 0.35 * Math.sin(tPoint * 2 * Math.PI * 1.25)));
-            const y = projectY(height / 2 - (v - 0.5) * 100 * p.voltDiv);
+            const y = projectY(height / 2 - (v - 0.5) * 100 * effectiveVoltDiv);
             if (x === 0) ctx.moveTo(x, y);
             else ctx.lineTo(x, y);
           }
@@ -1002,7 +1096,7 @@ export const Oscilloscope: React.FC<OscilloscopeProps> = ({
       } else if (p.activeSignal === 'GPT_BENCH') {
         const gpt1BaseY = height * 0.40;
         const gpt2BaseY = height * 0.80;
-        const ampPx = 28 * Math.min(1.5, p.voltDiv);
+        const ampPx = 28 * Math.min(1.5, effectiveVoltDiv);
 
         strokeFineBeam('#e5a93c', () => {
           for (let x = 0; x < width; x++) {
@@ -1027,7 +1121,7 @@ export const Oscilloscope: React.FC<OscilloscopeProps> = ({
         drawEdgeMarker('2', projectY(gpt2BaseY), '#4ade80');
       } else {
         // TPS_DC analog level anchored strictly to live MNA node voltage on Pin 7
-        const tpsY = projectY(height - 35 - p.tpsMnaV * 28 * p.voltDiv);
+        const tpsY = projectY(height - 35 - p.tpsMnaV * 28 * effectiveVoltDiv);
         strokeFineBeam('#4ade80', () => {
           ctx.moveTo(0, tpsY);
           ctx.lineTo(width, tpsY);
@@ -1038,7 +1132,7 @@ export const Oscilloscope: React.FC<OscilloscopeProps> = ({
       // Draw Trigger Level dashed marker + right-edge T► indicator
       ctx.save();
       ctx.shadowBlur = 0;
-      const trigRatio = Math.min(0.88, Math.max(0.12, 1 - p.triggerLevelV / 15));
+      const trigRatio = Math.min(0.88, Math.max(0.12, 1 - p.triggerLevelV / (15 * probeMult)));
       const trigY = projectY(trigRatio * height);
       ctx.strokeStyle = 'rgba(203, 213, 225, 0.24)';
       ctx.lineWidth = 1;
@@ -1126,13 +1220,16 @@ export const Oscilloscope: React.FC<OscilloscopeProps> = ({
       ctx.restore();
 
       ctx.restore();
+      return !haltedSingleCapture;
     };
 
-    drawFrameRef.current = drawFrame;
+    drawFrameRef.current = () => {
+      void drawFrame();
+    };
 
     const tick = (now: number) => {
       const p = drawParamsRef.current;
-      drawFrame();
+      const shouldContinue = drawFrame();
       if (
         (p.activeSignal === 'DUAL_PIN' || p.showCursors) &&
         p.isPowerOn &&
@@ -1143,7 +1240,7 @@ export const Oscilloscope: React.FC<OscilloscopeProps> = ({
         lastHudSync = now;
         setHudSimTimeSec(simTimeRef.current);
       }
-      if (p.isPowerOn && p.isRunning && !document.hidden) {
+      if (shouldContinue && p.isPowerOn && p.isRunning && !document.hidden) {
         animFrame = requestAnimationFrame(tick);
       } else {
         animFrame = 0;
@@ -1557,7 +1654,7 @@ export const Oscilloscope: React.FC<OscilloscopeProps> = ({
         {pins.length >= 2 && (
           <button
             type="button"
-            onClick={() => setActiveSignal('DUAL_PIN')}
+            onClick={() => handleSelectSignal('DUAL_PIN')}
             className={`px-2.5 py-1 text-[10px] rounded-lg transition whitespace-nowrap shrink-0 flex items-center gap-1 cursor-pointer ${
               activeSignal === 'DUAL_PIN'
                 ? 'diag-tab-active font-bold border'
@@ -1581,7 +1678,7 @@ export const Oscilloscope: React.FC<OscilloscopeProps> = ({
           <button
             key={item.id}
             type="button"
-            onClick={() => setActiveSignal(item.id)}
+            onClick={() => handleSelectSignal(item.id)}
             className={`px-2.5 py-1 text-[10px] rounded-lg transition whitespace-nowrap shrink-0 cursor-pointer ${
               activeSignal === item.id
                 ? 'diag-tab-active font-bold border'
@@ -1762,6 +1859,22 @@ export const Oscilloscope: React.FC<OscilloscopeProps> = ({
                 >
                   FFT
                 </button>
+                {activeSignal === 'INJECTOR_PWM' && (
+                  <button
+                    type="button"
+                    data-testid="scope-transient-mna-toggle"
+                    onClick={() => setTransientPhysicsMode((t) => !t)}
+                    aria-pressed={transientPhysicsMode}
+                    title="Switch Injector 1 capture between analytical flyback and SPICE Backward-Euler Transient MNA"
+                    className={`px-1.5 py-0.5 rounded border text-[9px] cursor-pointer ${
+                      transientPhysicsMode
+                        ? 'border-emerald-500/60 bg-emerald-500/20 text-emerald-200'
+                        : 'border-[#384550] bg-[#111820] text-[#AEB9C4]'
+                    }`}
+                  >
+                    MNA Transient
+                  </button>
+                )}
               </div>
             </div>
 
@@ -1828,16 +1941,58 @@ export const Oscilloscope: React.FC<OscilloscopeProps> = ({
               const tStartSec = hudSimTimeSec + visibleTimeWindow.startMs / 1000;
               const tSpanSec = visibleTimeWindow.spanMs / 1000;
               const cSamples: number[] = [];
+              const sampleO2 = (tS: number) =>
+                o2PinFault === 'SHORT_TO_GND' ||
+                o2PinFault === 'SHORT_TO_VBAT' ||
+                o2PinFault === 'OPEN_CIRCUIT'
+                  ? o2MnaV
+                  : Math.min(1.1, Math.max(0.05, o2MnaV + 0.35 * Math.sin(tS * 2 * Math.PI * 1.25)));
+              const sampleDualCh1 = (i: number) =>
+                dualTelemetry
+                  ? SignalGenerator.samplePinWaveformSeries({
+                      pinId: ch1Pin?.id || 'ecu-pin-10',
+                      pinLabel: ch1Pin?.label || 'CH1',
+                      mnaNodeVoltage: ch1MnaVoltage,
+                      faultType: ch1FaultType,
+                      isPowerOn,
+                      isEcuAwake,
+                      ckpSignalLost,
+                      hasCanFault,
+                      hasInjectorFault,
+                      isInjectorFiring,
+                      rpm: activeRpm,
+                      tStartSec: tStartSec + (i / 63) * tSpanSec,
+                      windowMs: 1,
+                      sampleCount: 2,
+                    }).samples[0]?.voltage ?? ch1MnaVoltage
+                  : ch1MnaVoltage;
+              const sampleTransient = (tS: number) => {
+                if (!transientInjectorCapture || transientInjectorCapture.frames.length < 2) return null;
+                const wrapped =
+                  ((tS % transientInjectorCapture.periodSec) + transientInjectorCapture.periodSec) %
+                  transientInjectorCapture.periodSec;
+                const idx = Math.min(
+                  transientInjectorCapture.frames.length - 1,
+                  Math.max(0, Math.round(wrapped / transientInjectorCapture.dtSec))
+                );
+                return transientInjectorCapture.frames[idx]?.nodeVoltages['inj-ctrl'] ?? injMnaV;
+              };
               for (let i = 0; i < 64; i++) {
                 const tS = tStartSec + (i / 63) * tSpanSec;
                 cSamples.push(
                   activeSignal === 'CRANK_CKP'
                     ? SignalGenerator.getCrankshaftVrSignal(tS, activeRpm, ckpSignalLost)
                     : activeSignal === 'INJECTOR_PWM' && isInjectorFiring && isEcuAwake && !ckpSignalLost
-                      ? SignalGenerator.getInjectorWaveform(tS, hasInjectorFault, injMnaV, activeRpm)
+                      ? (sampleTransient(tS) ?? SignalGenerator.getInjectorWaveform(tS, hasInjectorFault, injMnaV, activeRpm))
                       : activeSignal === 'CAN_BUS'
                         ? SignalGenerator.getCanBusSignals(tS, !isCanBusHealthy).canHigh
-                        : tpsMnaV
+                        : activeSignal === 'O2_LAMBDA'
+                          ? sampleO2(tS)
+                          : activeSignal === 'GPT_BENCH'
+                            ? SignalGenerator.getGptBenchSignals(tS).gpt1V
+                            : activeSignal === 'DUAL_PIN'
+                              ? sampleDualCh1(i)
+                              : tpsMnaV
                 );
               }
               const cursorStats = computeDualCursorMetrics({

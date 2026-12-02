@@ -355,7 +355,11 @@ export const AdminLicenseModal: React.FC<AdminLicenseModalProps> = ({
       setMasterPinInput('');
       setShowMasterPin(false);
       markAdminSessionActive(true);
-      await loadAdminTrialRegistry();
+      try {
+        await loadAdminTrialRegistry();
+      } catch {
+        // Admin is authenticated even if registry preload fails
+      }
       setSuccessMsg('Administrator Trial PIN Console unlocked.');
     } catch (err: unknown) {
       setErrorMsg(err instanceof Error ? err.message : 'Incorrect Master Admin PIN.');
@@ -1024,16 +1028,33 @@ export const AdminLicenseModal: React.FC<AdminLicenseModalProps> = ({
                       </div>
                     )}
                     <div>
-                      <label className="mb-1 block font-mono text-[10px] uppercase text-[#8795A2]">
-                        Master Admin PIN
-                      </label>
+                      <div className="mb-1 flex items-center justify-between gap-2 font-mono text-[10px] uppercase text-[#8795A2]">
+                        <label htmlFor="admin-modal-master-pin">Master Admin PIN</label>
+                        <span
+                          className={
+                            masterPinInput.trim().length >= 10
+                              ? 'text-[#4D9A78] font-bold'
+                              : masterPinInput.trim().length > 0
+                                ? 'text-[#6D9FC4] font-bold'
+                                : 'text-[#8795A2]'
+                          }
+                        >
+                          {masterPinInput.trim().length > 0
+                            ? `${masterPinInput.trim().length} chars entered · Ready`
+                            : 'Empty'}
+                        </span>
+                      </div>
                       <div className="relative">
                         <input
+                          id="admin-modal-master-pin"
                           type={showMasterPin ? 'text' : 'password'}
                           autoComplete="off"
                           spellCheck={false}
                           value={masterPinInput}
-                          onChange={(e) => setMasterPinInput(e.target.value)}
+                          onChange={(e) => {
+                            setMasterPinInput(e.target.value);
+                            setErrorMsg(null);
+                          }}
                           placeholder="Enter Master Admin PIN"
                           required
                           className="w-full rounded-md border border-[#384550] bg-[#111820] pl-3 pr-10 py-2.5 font-mono text-sm tracking-widest text-[#F0F0ED] focus:border-[#B58A58] focus:outline-none"
