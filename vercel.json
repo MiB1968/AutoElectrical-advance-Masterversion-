@@ -48,7 +48,7 @@
       "destination": "/api?__vercel_path=$1"
     },
     {
-      "source": "/((?!__/|api(?:/|$)|assets/|sw\\.js|sw\\.mjs|manifest\\.webmanifest|manifest\\.json|offline\\.html|favicon\\.ico|favicon-32x32\\.png|apple-touch-icon\\.png|pwa-.*\\.png|AutoElectric_Lab_PRO_System_Blueprint\\.pdf).*)",
+      "source": "/((?!__/|api(?:/|$)|assets/|sw\\.js|sw\\.mjs|manifest\\.webmanifest|manifest\\.json|offline\\.html|favicon\\.ico|favicon-32x32\\.png|apple-touch-icon\\.png|pwa-.*\\.png).*)",
       "destination": "/index.html"
     }
   ]

@@ -18,7 +18,6 @@ import {
   Download,
   Eye,
   EyeOff,
-  FileDown,
   History,
   KeyRound,
   Laptop,
@@ -112,7 +111,6 @@ export const AdminLicenseModal: React.FC<AdminLicenseModalProps> = ({
     canUseAi,
     canUseExports,
     isAdminUnlocked,
-    isMasterAdminOrOwner,
     adminAuditTrials,
     adminAuditLog,
     adminAuditSummary,
@@ -588,22 +586,6 @@ export const AdminLicenseModal: React.FC<AdminLicenseModalProps> = ({
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            {isMasterAdminOrOwner && (
-              <button
-                type="button"
-                data-testid="admin-console-download-blueprint-pdf-btn"
-                onClick={() => {
-                  void import('../services/systemBlueprintPdfService').then((m) =>
-                    m.generateSystemBlueprintPdf()
-                  );
-                }}
-                className="hw-btn inline-flex h-9 items-center gap-1.5 rounded-md border border-[#B58A58]/60 bg-[#202B35] px-2.5 font-mono text-[11px] font-semibold uppercase text-[#F0F0ED] hover:border-[#B58A58] hover:bg-[#263440] cursor-pointer whitespace-nowrap"
-                title="Download Principal System Architecture Blueprint (A4 PDF) — Master Admin & Owner Only"
-              >
-                <FileDown className="h-3.5 w-3.5 text-[#B58A58] shrink-0" aria-hidden="true" />
-                <span className="hidden sm:inline">System Blueprint (PDF)</span>
-              </button>
-            )}
             <button
               type="button"
               onClick={lockBenchSession}

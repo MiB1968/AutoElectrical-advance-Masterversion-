@@ -13,7 +13,6 @@ import {
   Cpu,
   Crown,
   ExternalLink,
-  FileDown,
   LogIn,
   LogOut,
   Mail,
@@ -90,7 +89,6 @@ export const IntroductionPinLandingPage: React.FC = () => {
   const {
     accessMode,
     lockNotice,
-    isMasterAdminOrOwner,
     isSuperAdmin,
     executiveProfile,
     clearLockNotice,
@@ -636,35 +634,6 @@ export const IntroductionPinLandingPage: React.FC = () => {
                 </span>
               </div>
             </div>
-
-            {/* Direct Download for Principal System Architecture Blueprint PDF (Visible Exclusively to Owner / Master Admin) */}
-            {isMasterAdminOrOwner && (
-              <div
-                data-testid="master-admin-blueprint-download-zone"
-                className="pt-1 flex flex-wrap items-center gap-3"
-              >
-                <button
-                  type="button"
-                  data-testid="download-system-blueprint-pdf-btn"
-                  onClick={() => {
-                    void import('../services/systemBlueprintPdfService').then((m) =>
-                      m.generateSystemBlueprintPdf()
-                    );
-                  }}
-                  className="inline-flex min-h-[42px] items-center gap-2 rounded-lg border border-[#155EEF]/70 bg-[#0D162B] px-4 py-2 text-xs font-semibold text-[#F1F5FB] hover:border-[#155EEF] hover:bg-[#12203E] transition-colors cursor-pointer whitespace-nowrap"
-                >
-                  <FileDown className="h-4 w-4 text-[#155EEF]" aria-hidden="true" />
-                  <span>Download System Blueprint (PDF)</span>
-                </button>
-                <a
-                  href="/AutoElectric_Lab_PRO_System_Blueprint.pdf"
-                  download="AutoElectric_Lab_PRO_System_Blueprint.pdf"
-                  className="font-mono text-xs text-[#9EB0C9] hover:text-[#7CB3FF] underline underline-offset-4 whitespace-nowrap"
-                >
-                  Direct A4 PDF File
-                </a>
-              </div>
-            )}
           </motion.div>
 
           {/* Right Column: Primary Focal Anchor — 30px Glassmorphic RAMTi PIN Verification Gate Console */}

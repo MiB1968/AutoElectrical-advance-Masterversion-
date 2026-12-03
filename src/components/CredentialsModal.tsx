@@ -8,7 +8,6 @@ import { createPortal } from 'react-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
   Cpu,
-  FileDown,
   HelpCircle,
   KeyRound,
   Mail,
@@ -20,10 +19,7 @@ import {
   APP_ICON_SRC,
   APP_LOGO_SRC,
   CREATOR_CREDENTIALS,
-  isVerifiedOwnerEmail,
 } from '../constants/branding';
-import { useAuth } from '../context/AuthContext';
-import { useTrialAccess } from '../context/TrialAccessContext';
 import { RamtiVectorEmblem } from './icons/RamtiBrandAssets';
 
 export interface CredentialsModalProps {
@@ -42,20 +38,10 @@ export const CredentialsModal: React.FC<CredentialsModalProps> = ({
   onClose,
   onOpenLicenseModal,
   onOpenWalkthroughModal,
-  isMasterAdminOrOwner: isMasterAdminOrOwnerProp,
 }) => {
   const titleId = useId();
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const shouldReduceMotion = useReducedMotion();
-  const { user: googleUser } = useAuth();
-  const { isAdminUnlocked, isMasterAdminOrOwner } = useTrialAccess();
-  const canDownloadSystemBlueprint =
-    isMasterAdminOrOwnerProp ??
-    Boolean(
-      isMasterAdminOrOwner ||
-        isAdminUnlocked ||
-        (googleUser?.emailVerified && isVerifiedOwnerEmail(googleUser?.email))
-    );
   const [iconFailed, setIconFailed] = useState(false);
   const [bannerFailed, setBannerFailed] = useState(false);
 
@@ -315,21 +301,6 @@ export const CredentialsModal: React.FC<CredentialsModalProps> = ({
                   >
                     <HelpCircle className="h-3.5 w-3.5 text-[#B8C1CA] shrink-0" aria-hidden="true" />
                     <span>Slide Walkthrough</span>
-                  </button>
-                )}
-                {canDownloadSystemBlueprint && (
-                  <button
-                    type="button"
-                    data-testid="credentials-download-blueprint-pdf-btn"
-                    onClick={() => {
-                      void import('../services/systemBlueprintPdfService').then((m) =>
-                        m.generateSystemBlueprintPdf()
-                      );
-                    }}
-                    className={`hw-btn inline-flex min-h-[38px] items-center gap-1.5 rounded-lg px-3 py-1.5 text-[12px] font-semibold text-[#B8C1CA] cursor-pointer whitespace-nowrap ${FOCUS_RING}`}
-                  >
-                    <FileDown className="h-3.5 w-3.5 text-[#B58A58] shrink-0" aria-hidden="true" />
-                    <span>System Blueprint (PDF)</span>
                   </button>
                 )}
               </div>

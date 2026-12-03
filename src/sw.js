@@ -11,7 +11,7 @@
  * 6. NEVER cache oversized archives (.zip), source maps (.map), or unverified image dumps (> 2.5 MB).
  */
 
-const SW_VERSION = '1.3.1';
+const SW_VERSION = '1.3.2';
 const SHELL_CACHE_NAME = `vecl-app-shell-v${SW_VERSION}`;
 const STATIC_CACHE_NAME = `vecl-static-assets-v${SW_VERSION}`;
 const FONTS_CACHE_NAME = `vecl-google-fonts-v${SW_VERSION}`;
