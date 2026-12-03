@@ -459,14 +459,14 @@ async function runProbe(rawUrl) {
       console.error(`  [FAIL] Frontend SPA     : GET / -> HTTP ${homeRes.status}`);
     } else {
       console.log(`  [PASS] Frontend SPA     : GET / -> HTTP ${homeRes.status} (${homeHtml.length} bytes)`);
-      // Inspect firebase chunk (modulepreload) and main entry script for Firebase web apiKey / authDomain
+      // Inspect firebase chunk (modulepreload) first, then main entry script for Firebase web apiKey / authDomain
       const assetUrls = new Set([
-        ...[...homeHtml.matchAll(/src="([^"]+\.js)"/g)].map((m) => m[1]),
         ...[...homeHtml.matchAll(/href="([^"]*firebase[^"]*\.js)"/g)].map((m) => m[1]),
+        ...[...homeHtml.matchAll(/src="([^"]+\.js)"/g)].map((m) => m[1]),
       ]);
       let foundFirebaseKey = '';
       let foundFirebaseAuthDomain = '';
-      for (const relScript of [...assetUrls].slice(0, 6)) {
+      for (const relScript of [...assetUrls].slice(0, 8)) {
         const scriptUrl = relScript.startsWith('http')
           ? relScript
           : `${cleanUrl}${relScript.startsWith('/') ? '' : '/'}${relScript}`;

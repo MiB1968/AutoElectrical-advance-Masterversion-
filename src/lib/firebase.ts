@@ -21,6 +21,7 @@ import {
   initializeFirestore,
   type Firestore,
 } from 'firebase/firestore';
+import firebasePublicConfigJson from '../../firebase-webapp-public.json';
 
 function unwrapGlobModule(
   matched: Record<string, { default?: FirebaseAppletConfigShape } | FirebaseAppletConfigShape>
@@ -35,17 +36,13 @@ function unwrapGlobModule(
 }
 
 function loadFirebaseAppletConfig(): FirebaseAppletConfigShape {
-  const meta = import.meta as unknown as {
-    glob?: (
-      pattern: string,
-      opts: { eager: boolean }
-    ) => Record<string, { default?: FirebaseAppletConfigShape } | FirebaseAppletConfigShape>;
-  };
-  if (typeof meta.glob === 'function') {
-    const publicCfg =
-      unwrapGlobModule(meta.glob('../../firebase-webapp-public.json', { eager: true })) || {};
-    const appletCfg =
-      unwrapGlobModule(meta.glob('../../firebase-applet-config.json', { eager: true })) || {};
+  const publicCfg = (firebasePublicConfigJson || {}) as FirebaseAppletConfigShape;
+
+  if (typeof import.meta.glob === 'function') {
+    const matched = import.meta.glob<
+      { default?: FirebaseAppletConfigShape } | FirebaseAppletConfigShape
+    >('../../firebase-applet-config.json', { eager: true });
+    const appletCfg = unwrapGlobModule(matched) || {};
     if (appletCfg.apiKey && appletCfg.projectId) {
       return { ...publicCfg, ...appletCfg };
     }
@@ -59,10 +56,6 @@ function loadFirebaseAppletConfig(): FirebaseAppletConfigShape {
       const fs = process.getBuiltinModule('fs') as typeof import('node:fs') | undefined;
       const path = process.getBuiltinModule('path') as typeof import('node:path') | undefined;
       if (fs && path) {
-        const publicPath = path.resolve(process.cwd(), 'firebase-webapp-public.json');
-        const publicCfg = fs.existsSync(publicPath)
-          ? (JSON.parse(fs.readFileSync(publicPath, 'utf8')) as FirebaseAppletConfigShape)
-          : {};
         const cfgPath = path.resolve(process.cwd(), 'firebase-applet-config.json');
         if (fs.existsSync(cfgPath)) {
           const appletCfg = JSON.parse(
@@ -72,13 +65,14 @@ function loadFirebaseAppletConfig(): FirebaseAppletConfigShape {
             return { ...publicCfg, ...appletCfg };
           }
         }
-        if (publicCfg.apiKey && publicCfg.projectId) {
-          return publicCfg;
-        }
       }
     } catch {
-      // Fall back to empty unconfigured state when firebase-applet-config.json is absent
+      // Fall back to tracked public Web SDK config when firebase-applet-config.json is absent
     }
+  }
+
+  if (publicCfg.apiKey && publicCfg.projectId) {
+    return publicCfg;
   }
 
   return {};
