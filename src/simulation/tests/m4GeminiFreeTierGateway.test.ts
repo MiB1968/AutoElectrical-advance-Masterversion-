@@ -146,10 +146,16 @@ async function runM4GatewayTests(): Promise<void> {
   const distAssetsDir = path.resolve(process.cwd(), 'dist', 'assets');
   if (fs.existsSync(distAssetsDir)) {
     const appletConfigPath = path.resolve(process.cwd(), 'firebase-applet-config.json');
+    const publicConfigPath = path.resolve(process.cwd(), 'firebase-webapp-public.json');
     let allowedPublicFirebaseWebApiKey = '';
-    if (fs.existsSync(appletConfigPath)) {
+    const configToRead = fs.existsSync(appletConfigPath)
+      ? appletConfigPath
+      : fs.existsSync(publicConfigPath)
+        ? publicConfigPath
+        : '';
+    if (configToRead) {
       try {
-        const parsed = JSON.parse(fs.readFileSync(appletConfigPath, 'utf8')) as { apiKey?: string };
+        const parsed = JSON.parse(fs.readFileSync(configToRead, 'utf8')) as { apiKey?: string };
         allowedPublicFirebaseWebApiKey = String(parsed.apiKey || '').trim();
       } catch {
         allowedPublicFirebaseWebApiKey = '';

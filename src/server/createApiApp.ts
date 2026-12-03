@@ -149,14 +149,14 @@ export function createAutoelectricApiApp(): express.Express {
       'Content-Security-Policy',
       [
         "default-src 'self'",
-        "script-src 'self' 'unsafe-inline' 'unsafe-eval' blob: https://apis.google.com https://accounts.google.com https://www.gstatic.com",
+        "script-src 'self' 'unsafe-inline' 'unsafe-eval' blob: https://apis.google.com https://accounts.google.com https://www.gstatic.com https://www.googletagmanager.com",
         "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
         "font-src 'self' data: https://fonts.gstatic.com",
         "img-src 'self' data: blob: https:",
         "media-src 'self' data: blob:",
-        "connect-src 'self' ws: wss: https://*.googleapis.com https://*.google.com https://*.firebaseio.com https://*.gstatic.com https://vpic.nhtsa.dot.gov https://api.nhtsa.gov https://huggingface.co https://*.huggingface.co https://cdn-lfs.hf.co https://cdn-lfs-us-1.hf.co https://raw.githubusercontent.com",
+        "connect-src 'self' ws: wss: https://*.googleapis.com https://*.google.com https://*.firebaseio.com https://*.firebaseapp.com https://*.web.app https://*.firebasestorage.app https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://*.gstatic.com https://vpic.nhtsa.dot.gov https://api.nhtsa.gov https://huggingface.co https://*.huggingface.co https://cdn-lfs.hf.co https://cdn-lfs-us-1.hf.co https://raw.githubusercontent.com",
         "worker-src 'self' blob:",
-        "frame-src 'self' https://*.firebaseapp.com https://accounts.google.com",
+        "frame-src 'self' https://*.firebaseapp.com https://*.web.app https://accounts.google.com",
         "object-src 'none'",
         "base-uri 'self'",
         "form-action 'self'",
@@ -653,15 +653,33 @@ export function createAutoelectricApiApp(): express.Express {
       });
     }
 
-    let fileCfg: Record<string, unknown> = {};
-    try {
-      const cfgPath = path.resolve(process.cwd(), 'firebase-applet-config.json');
-      if (fs.existsSync(cfgPath)) {
-        fileCfg = JSON.parse(fs.readFileSync(cfgPath, 'utf8')) as Record<string, unknown>;
+    const readRootJsonFile = (filename: string): Record<string, unknown> => {
+      const candidates = [path.resolve(process.cwd(), filename)];
+      try {
+        const moduleDir = path.dirname(new URL(import.meta.url).pathname);
+        candidates.push(path.resolve(moduleDir, '..', filename));
+        candidates.push(path.resolve(moduleDir, '..', '..', filename));
+      } catch {
+        // Ignore URL resolution errors in non-ESM test harnesses
       }
-    } catch {
-      fileCfg = {};
-    }
+      for (const candidatePath of candidates) {
+        try {
+          if (fs.existsSync(candidatePath)) {
+            return JSON.parse(fs.readFileSync(candidatePath, 'utf8')) as Record<string, unknown>;
+          }
+        } catch {
+          // Try next candidate path
+        }
+      }
+      return {};
+    };
+
+    const publicFileCfg = readRootJsonFile('firebase-webapp-public.json');
+    const appletFileCfg = readRootJsonFile('firebase-applet-config.json');
+    const fileCfg: Record<string, unknown> = {
+      ...publicFileCfg,
+      ...appletFileCfg,
+    };
 
     let envJsonCfg: Record<string, unknown> = {};
     const rawJsonEnv = process.env.FIREBASE_APPLET_CONFIG_JSON || process.env.FIREBASE_WEBAPP_CONFIG;
@@ -673,27 +691,11 @@ export function createAutoelectricApiApp(): express.Express {
       }
     }
 
-    let rcProjectId = '';
-    try {
-      const rcPath = path.resolve(process.cwd(), '.firebaserc');
-      if (fs.existsSync(rcPath)) {
-        const rc = JSON.parse(fs.readFileSync(rcPath, 'utf8')) as { projects?: { default?: string } };
-        rcProjectId = String(rc?.projects?.default || '').trim();
-      }
-    } catch {
-      rcProjectId = '';
-    }
+    const rcObj = readRootJsonFile('.firebaserc') as { projects?: { default?: string } };
+    const rcProjectId = String(rcObj?.projects?.default || '').trim();
 
-    let fjDatabaseId = '';
-    try {
-      const fjPath = path.resolve(process.cwd(), 'firebase.json');
-      if (fs.existsSync(fjPath)) {
-        const fj = JSON.parse(fs.readFileSync(fjPath, 'utf8')) as { firestore?: { database?: string } };
-        fjDatabaseId = String(fj?.firestore?.database || '').trim();
-      }
-    } catch {
-      fjDatabaseId = '';
-    }
+    const fjObj = readRootJsonFile('firebase.json') as { firestore?: { database?: string } };
+    const fjDatabaseId = String(fjObj?.firestore?.database || '').trim();
 
     const pick = (...vals: unknown[]) => {
       for (const v of vals) {
@@ -742,7 +744,7 @@ export function createAutoelectricApiApp(): express.Express {
       process.env.VITE_FIREBASE_APP_ID,
       process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
       fileCfg.appId,
-      projectId === 'gen-lang-client-0979131562' ? '1:525456363625:web:c5cf7867b1fd1a771ad2f8' : ''
+      projectId === 'gen-lang-client-0979131562' ? '1:525456363625:web:cb5b7b6d603ffbbe1ad2f8' : ''
     );
     const storageBucket = pick(
       envJsonCfg.storageBucket,
@@ -760,6 +762,14 @@ export function createAutoelectricApiApp(): express.Express {
       fileCfg.messagingSenderId,
       projectId === 'gen-lang-client-0979131562' ? '525456363625' : ''
     );
+    const measurementId = pick(
+      envJsonCfg.measurementId,
+      process.env.FIREBASE_MEASUREMENT_ID,
+      process.env.VITE_FIREBASE_MEASUREMENT_ID,
+      process.env.NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID,
+      fileCfg.measurementId,
+      projectId === 'gen-lang-client-0979131562' ? 'G-XCEDF2J7D5' : ''
+    );
 
     const configured = Boolean(apiKey && projectId);
     res.setHeader('Cache-Control', 'no-store');
@@ -775,6 +785,7 @@ export function createAutoelectricApiApp(): express.Express {
             appId,
             storageBucket,
             messagingSenderId,
+            measurementId,
           }
         : null,
     });

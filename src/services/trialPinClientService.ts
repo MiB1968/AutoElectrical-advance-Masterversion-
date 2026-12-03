@@ -265,11 +265,22 @@ export async function fetchTrialDeviceStatus(): Promise<TrialDeviceStatusRespons
     ...(inMemoryTrialToken ? { Authorization: `Bearer ${inMemoryTrialToken}` } : {}),
   };
 
-  const res = await fetch('/api/autoelectric/trial/status', {
-    method: 'GET',
-    headers,
-    credentials: 'same-origin',
-  });
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timer =
+    controller && typeof setTimeout === 'function'
+      ? setTimeout(() => controller.abort(), 8_000)
+      : null;
+  let res: Response;
+  try {
+    res = await fetch('/api/autoelectric/trial/status', {
+      method: 'GET',
+      headers,
+      credentials: 'same-origin',
+      ...(controller ? { signal: controller.signal } : {}),
+    });
+  } finally {
+    if (timer !== null) clearTimeout(timer);
+  }
   const data = (await res.json().catch(() => ({}))) as Partial<TrialDeviceStatusResponse> & {
     error?: string;
   };

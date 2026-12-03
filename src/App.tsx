@@ -2798,7 +2798,7 @@ export default function App() {
             AutoElectric Lab Pro
           </div>
           <p className="font-mono text-xs text-[#AEB9C4]">
-            Checking workstation PIN verification...
+            Initializing Executive Workstation...
           </p>
         </div>
       </div>

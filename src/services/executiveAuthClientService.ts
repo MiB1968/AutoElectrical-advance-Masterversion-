@@ -68,17 +68,29 @@ async function getVerifiedGoogleBearer(forceRefresh = false): Promise<string | n
 export async function fetchExecutiveMe(): Promise<ExecutiveUserProfile | null> {
   const token = await getVerifiedGoogleBearer(false);
   if (!token) return null;
-  const res = await fetch('/api/autoelectric/executive/me', {
-    method: 'GET',
-    headers: {
-      Authorization: `Bearer ${token}`,
-      Accept: 'application/json',
-    },
-    cache: 'no-store',
-  });
-  if (!res.ok) return null;
-  const data = (await res.json().catch(() => ({}))) as { profile?: ExecutiveUserProfile };
-  return data.profile ?? null;
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timer =
+    controller && typeof setTimeout === 'function'
+      ? setTimeout(() => controller.abort(), 8_000)
+      : null;
+  try {
+    const res = await fetch('/api/autoelectric/executive/me', {
+      method: 'GET',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Accept: 'application/json',
+      },
+      cache: 'no-store',
+      ...(controller ? { signal: controller.signal } : {}),
+    });
+    if (!res.ok) return null;
+    const data = (await res.json().catch(() => ({}))) as { profile?: ExecutiveUserProfile };
+    return data.profile ?? null;
+  } catch {
+    return null;
+  } finally {
+    if (timer !== null) clearTimeout(timer);
+  }
 }
 
 export async function fetchExecutiveDirectory(): Promise<ExecutiveDirectorySnapshotResponse> {

@@ -201,7 +201,7 @@ export function formatFirebaseAuthErrorDetails(
     return {
       code,
       hostname,
-      message: 'Browser blocked cross-origin sign-in storage or Firebase returned an internal error. Allow third-party cookies/popups for Google Sign-In or sign in with your PIN.',
+      message: 'Browser blocked cross-origin sign-in storage or Firebase returned an internal error. Allow popups and cookies for Google Sign-In and try again.',
     };
   }
   if (code === 'auth/timeout') {
@@ -228,8 +228,9 @@ export function formatFirebaseAuthError(err: unknown, hostnameOverride?: string)
 }
 
 const REDIRECT_PENDING_STORAGE_KEY = 'vecl_google_redirect_pending';
-const POPUP_SIGNIN_TIMEOUT_MS = 45_000;
+const POPUP_SIGNIN_TIMEOUT_MS = 120_000;
 const REDIRECT_RESULT_TIMEOUT_MS = 8_000;
+const AUTH_READY_FALLBACK_TIMEOUT_MS = 6_000;
 
 function raceTimeout<T>(promise: Promise<T>, timeoutMs: number, timeoutErrorCode: string): Promise<T> {
   return new Promise<T>((resolve, reject) => {
@@ -373,8 +374,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
       });
 
+    const authReadyFallbackTimer = window.setTimeout(() => {
+      if (!cancelled) {
+        setAuthReady(true);
+      }
+    }, AUTH_READY_FALLBACK_TIMEOUT_MS);
+
     const unsubscribe = onAuthStateChanged(activeAuth, (nextUser) => {
       if (cancelled) return;
+      window.clearTimeout(authReadyFallbackTimer);
       setUser(nextUser);
       setAuthReady(true);
       if (nextUser) {
@@ -388,6 +396,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     return () => {
       cancelled = true;
+      window.clearTimeout(authReadyFallbackTimer);
       unsubscribe();
     };
   }, [activeAuth, syncSignedInUserBench]);
@@ -447,6 +456,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const idToken = await raceTimeout(signedInUser.getIdToken(), 10_000, 'auth/timeout').catch(() => null);
       return idToken;
     } catch (err: unknown) {
+      // If Firebase Auth already populated currentUser right as the popup closed, adopt it cleanly
+      if (authClient.currentUser) {
+        const recoveredUser = authClient.currentUser;
+        setUser(recoveredUser);
+        void syncSignedInUserBench(recoveredUser);
+        const recoveredToken = await raceTimeout(recoveredUser.getIdToken(), 10_000, 'auth/timeout').catch(() => null);
+        return recoveredToken;
+      }
       const errCode =
         err && typeof err === 'object' && 'code' in err ? String((err as { code?: unknown }).code || '') : '';
       // Automatic redirect fallback for Android browsers, installed PWAs, or strict popup blockers

@@ -4,7 +4,8 @@
   "outputDirectory": "dist",
   "functions": {
     "api/index.mjs": {
-      "maxDuration": 30
+      "maxDuration": 30,
+      "includeFiles": "{firebase-webapp-public.json,.firebaserc,firebase.json}"
     }
   },
   "headers": [
@@ -39,11 +40,15 @@
       "destination": "https://gen-lang-client-0979131562.firebaseapp.com/__/auth/$1"
     },
     {
+      "source": "/__/firebase/(.*)",
+      "destination": "https://gen-lang-client-0979131562.firebaseapp.com/__/firebase/$1"
+    },
+    {
       "source": "/api/(.*)",
       "destination": "/api?__vercel_path=$1"
     },
     {
-      "source": "/((?!api(?:/|$)|assets/|sw\\.js|sw\\.mjs|manifest\\.webmanifest|manifest\\.json|offline\\.html|favicon\\.ico|favicon-32x32\\.png|apple-touch-icon\\.png|pwa-.*\\.png|AutoElectric_Lab_PRO_System_Blueprint\\.pdf).*)",
+      "source": "/((?!__/|api(?:/|$)|assets/|sw\\.js|sw\\.mjs|manifest\\.webmanifest|manifest\\.json|offline\\.html|favicon\\.ico|favicon-32x32\\.png|apple-touch-icon\\.png|pwa-.*\\.png|AutoElectric_Lab_PRO_System_Blueprint\\.pdf).*)",
       "destination": "/index.html"
     }
   ]

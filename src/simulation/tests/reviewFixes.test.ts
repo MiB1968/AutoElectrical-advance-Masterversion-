@@ -469,7 +469,20 @@ process.env.VECL_DATA_DIR = dir;
     assert.equal(legacyBody.configured, true);
     assert.equal(legacyBody.config?.projectId, 'gen-lang-client-0979131562');
     assert.equal(legacyBody.config?.apiKey, syntheticApiKey);
-    assert.equal(legacyBody.config?.appId, '1:525456363625:web:c5cf7867b1fd1a771ad2f8');
+    assert.equal(legacyBody.config?.appId, '1:525456363625:web:cb5b7b6d603ffbbe1ad2f8');
+
+    // Verify zero-env git-driven Vercel fallback loads public Web SDK config automatically
+    delete process.env.VITE_FIREBASE_API_KEY;
+    const zeroEnvRes = await fetch(`http://127.0.0.1:${addr.port}/api/autoelectric/auth/config`);
+    assert.equal(zeroEnvRes.status, 200);
+    const zeroEnvBody = (await zeroEnvRes.json()) as {
+      configured?: boolean;
+      config?: { projectId?: string; apiKey?: string; appId?: string; measurementId?: string } | null;
+    };
+    assert.equal(zeroEnvBody.configured, true);
+    assert.equal(zeroEnvBody.config?.projectId, 'gen-lang-client-0979131562');
+    assert.equal(zeroEnvBody.config?.appId, '1:525456363625:web:cb5b7b6d603ffbbe1ad2f8');
+    assert.equal(zeroEnvBody.config?.measurementId, 'G-XCEDF2J7D5');
   } finally {
     authSrv.close();
     if (prevFbJson === undefined) delete process.env.FIREBASE_APPLET_CONFIG_JSON;

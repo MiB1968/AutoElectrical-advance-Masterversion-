@@ -5,6 +5,11 @@
 
 import { initializeApp, getApps, type FirebaseApp } from 'firebase/app';
 import {
+  getAnalytics,
+  isSupported as isAnalyticsSupported,
+  type Analytics,
+} from 'firebase/analytics';
+import {
   getAuth,
   GoogleAuthProvider,
   type Auth,
@@ -17,6 +22,18 @@ import {
   type Firestore,
 } from 'firebase/firestore';
 
+function unwrapGlobModule(
+  matched: Record<string, { default?: FirebaseAppletConfigShape } | FirebaseAppletConfigShape>
+): FirebaseAppletConfigShape | null {
+  const entry = Object.values(matched)[0];
+  if (entry && typeof entry === 'object') {
+    return ('default' in entry && entry.default
+      ? entry.default
+      : entry) as FirebaseAppletConfigShape;
+  }
+  return null;
+}
+
 function loadFirebaseAppletConfig(): FirebaseAppletConfigShape {
   const meta = import.meta as unknown as {
     glob?: (
@@ -25,12 +42,15 @@ function loadFirebaseAppletConfig(): FirebaseAppletConfigShape {
     ) => Record<string, { default?: FirebaseAppletConfigShape } | FirebaseAppletConfigShape>;
   };
   if (typeof meta.glob === 'function') {
-    const matched = meta.glob('../../firebase-applet-config.json', { eager: true });
-    const entry = Object.values(matched)[0];
-    if (entry && typeof entry === 'object') {
-      return ('default' in entry && entry.default
-        ? entry.default
-        : entry) as FirebaseAppletConfigShape;
+    const publicCfg =
+      unwrapGlobModule(meta.glob('../../firebase-webapp-public.json', { eager: true })) || {};
+    const appletCfg =
+      unwrapGlobModule(meta.glob('../../firebase-applet-config.json', { eager: true })) || {};
+    if (appletCfg.apiKey && appletCfg.projectId) {
+      return { ...publicCfg, ...appletCfg };
+    }
+    if (publicCfg.apiKey && publicCfg.projectId) {
+      return publicCfg;
     }
   }
 
@@ -39,9 +59,21 @@ function loadFirebaseAppletConfig(): FirebaseAppletConfigShape {
       const fs = process.getBuiltinModule('fs') as typeof import('node:fs') | undefined;
       const path = process.getBuiltinModule('path') as typeof import('node:path') | undefined;
       if (fs && path) {
+        const publicPath = path.resolve(process.cwd(), 'firebase-webapp-public.json');
+        const publicCfg = fs.existsSync(publicPath)
+          ? (JSON.parse(fs.readFileSync(publicPath, 'utf8')) as FirebaseAppletConfigShape)
+          : {};
         const cfgPath = path.resolve(process.cwd(), 'firebase-applet-config.json');
         if (fs.existsSync(cfgPath)) {
-          return JSON.parse(fs.readFileSync(cfgPath, 'utf8')) as FirebaseAppletConfigShape;
+          const appletCfg = JSON.parse(
+            fs.readFileSync(cfgPath, 'utf8')
+          ) as FirebaseAppletConfigShape;
+          if (appletCfg.apiKey && appletCfg.projectId) {
+            return { ...publicCfg, ...appletCfg };
+          }
+        }
+        if (publicCfg.apiKey && publicCfg.projectId) {
+          return publicCfg;
         }
       }
     } catch {
@@ -54,7 +86,7 @@ function loadFirebaseAppletConfig(): FirebaseAppletConfigShape {
 
 const firebaseAppletConfig: FirebaseAppletConfigShape = loadFirebaseAppletConfig();
 
-interface FirebaseAppletConfigShape {
+export interface FirebaseAppletConfigShape {
   projectId?: string;
   appId?: string;
   apiKey?: string;
@@ -62,6 +94,7 @@ interface FirebaseAppletConfigShape {
   firestoreDatabaseId?: string;
   storageBucket?: string;
   messagingSenderId?: string;
+  measurementId?: string;
 }
 
 export interface FirebaseAuthProviderInfo {
@@ -111,6 +144,7 @@ export function resolveFirebaseClientConfig(fileCfg: FirebaseAppletConfigShape) 
     firestoreDatabaseId: sanitizeFirestoreDatabaseId(fileCfg.firestoreDatabaseId),
     storageBucket: (fileCfg.storageBucket || '').trim(),
     messagingSenderId: (fileCfg.messagingSenderId || '').trim(),
+    measurementId: (fileCfg.measurementId || '').trim(),
   };
 }
 
@@ -125,6 +159,7 @@ export let isFirebaseConfigured = Boolean(
 let app: FirebaseApp | null = null;
 let firestoreInstance: Firestore | null = null;
 let authInstance: Auth | null = null;
+let analyticsInstance: Analytics | null = null;
 
 export let db = firestoreInstance as unknown as Firestore;
 
@@ -132,6 +167,11 @@ export let db = firestoreInstance as unknown as Firestore;
  * Live Firebase Auth instance when running in a configured browser environment.
  */
 export let firebaseAuth: Auth | null = authInstance;
+
+/**
+ * Live Firebase Analytics instance when supported in browser environments.
+ */
+export let firebaseAnalytics: Analytics | null = analyticsInstance;
 
 export const googleAuthProvider = new GoogleAuthProvider();
 googleAuthProvider.setCustomParameters({ prompt: 'select_account' });
@@ -173,6 +213,23 @@ function initializeBrowserFirebaseInstances(): void {
     } catch {
       firestoreInstance = getFirestore(app, resolvedFirebaseConfig.firestoreDatabaseId);
     }
+  }
+  if (!analyticsInstance && resolvedFirebaseConfig.measurementId && app) {
+    const activeApp = app;
+    void isAnalyticsSupported()
+      .then((supported) => {
+        if (supported && !analyticsInstance) {
+          try {
+            analyticsInstance = getAnalytics(activeApp);
+            firebaseAnalytics = analyticsInstance;
+          } catch {
+            // Non-fatal when blocked by content blockers or offline mode
+          }
+        }
+      })
+      .catch(() => {
+        // Non-fatal when IndexedDB/cookies are unavailable
+      });
   }
   db = firestoreInstance as Firestore;
   firebaseAuth = authInstance;
@@ -220,11 +277,14 @@ export async function ensureFirebaseInitializedFromServer(): Promise<boolean> {
   }
   if (!runtimeConfigFetchPromise) {
     runtimeConfigFetchPromise = (async () => {
+      const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timer = controller ? window.setTimeout(() => controller.abort(), 8_000) : null;
       try {
         const res = await fetch('/api/autoelectric/auth/config', {
           method: 'GET',
           headers: { Accept: 'application/json' },
           cache: 'no-store',
+          ...(controller ? { signal: controller.signal } : {}),
         });
         if (!res.ok) return isFirebaseConfigured;
         const data = (await res.json().catch(() => ({}))) as {
@@ -236,6 +296,8 @@ export async function ensureFirebaseInitializedFromServer(): Promise<boolean> {
         }
       } catch {
         // Non-fatal in offline mode
+      } finally {
+        if (timer !== null) window.clearTimeout(timer);
       }
       return isFirebaseConfigured;
     })().finally(() => {
@@ -243,6 +305,105 @@ export async function ensureFirebaseInitializedFromServer(): Promise<boolean> {
     });
   }
   return runtimeConfigFetchPromise;
+}
+
+export interface FirebaseDomainAuthCheckResult {
+  checked: boolean;
+  authorized: boolean;
+  hostname: string;
+  authorizedDomains: string[];
+  consoleAuthorizedDomainsUrl: string | null;
+}
+
+/**
+ * Non-blocking check against Firebase Identity Toolkit's public project config to verify
+ * whether the current browser hostname is whitelisted in `authorizedDomains` for Google Sign-In.
+ */
+export async function checkFirebaseDomainAuthorization(
+  hostnameOverride?: string
+): Promise<FirebaseDomainAuthCheckResult> {
+  const summary = getFirebaseTargetSummary(hostnameOverride);
+  const hostname = summary.currentHostname.trim().toLowerCase();
+  const apiKey = resolvedFirebaseConfig.apiKey.trim();
+
+  if (
+    !apiKey ||
+    !hostname ||
+    typeof fetch !== 'function' ||
+    hostname === 'localhost' ||
+    hostname === '127.0.0.1' ||
+    hostname === '[::1]'
+  ) {
+    return {
+      checked: false,
+      authorized: true,
+      hostname,
+      authorizedDomains: [],
+      consoleAuthorizedDomainsUrl: summary.consoleAuthorizedDomainsUrl,
+    };
+  }
+
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timer =
+    controller && typeof setTimeout === 'function'
+      ? setTimeout(() => controller.abort(), 5_000)
+      : null;
+  try {
+    const res = await fetch(
+      `https://www.googleapis.com/identitytoolkit/v3/relyingparty/getProjectConfig?key=${encodeURIComponent(
+        apiKey
+      )}`,
+      {
+        method: 'GET',
+        headers: { Accept: 'application/json' },
+        cache: 'no-store',
+        ...(controller ? { signal: controller.signal } : {}),
+      }
+    );
+    if (!res.ok) {
+      return {
+        checked: false,
+        authorized: true,
+        hostname,
+        authorizedDomains: [],
+        consoleAuthorizedDomainsUrl: summary.consoleAuthorizedDomainsUrl,
+      };
+    }
+    const payload = (await res.json().catch(() => ({}))) as { authorizedDomains?: unknown };
+    const domains = Array.isArray(payload.authorizedDomains)
+      ? payload.authorizedDomains
+          .filter((d): d is string => typeof d === 'string')
+          .map((d) => d.trim().toLowerCase())
+          .filter(Boolean)
+      : [];
+    if (domains.length === 0) {
+      return {
+        checked: false,
+        authorized: true,
+        hostname,
+        authorizedDomains: [],
+        consoleAuthorizedDomainsUrl: summary.consoleAuthorizedDomainsUrl,
+      };
+    }
+    const authorized = domains.includes(hostname);
+    return {
+      checked: true,
+      authorized,
+      hostname,
+      authorizedDomains: domains,
+      consoleAuthorizedDomainsUrl: summary.consoleAuthorizedDomainsUrl,
+    };
+  } catch {
+    return {
+      checked: false,
+      authorized: true,
+      hostname,
+      authorizedDomains: [],
+      consoleAuthorizedDomainsUrl: summary.consoleAuthorizedDomainsUrl,
+    };
+  } finally {
+    if (timer !== null) clearTimeout(timer);
+  }
 }
 
 export interface FirestoreConnectionCheckResult {

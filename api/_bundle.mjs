@@ -32705,14 +32705,14 @@ function createAutoelectricApiApp() {
       "Content-Security-Policy",
       [
         "default-src 'self'",
-        "script-src 'self' 'unsafe-inline' 'unsafe-eval' blob: https://apis.google.com https://accounts.google.com https://www.gstatic.com",
+        "script-src 'self' 'unsafe-inline' 'unsafe-eval' blob: https://apis.google.com https://accounts.google.com https://www.gstatic.com https://www.googletagmanager.com",
         "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
         "font-src 'self' data: https://fonts.gstatic.com",
         "img-src 'self' data: blob: https:",
         "media-src 'self' data: blob:",
-        "connect-src 'self' ws: wss: https://*.googleapis.com https://*.google.com https://*.firebaseio.com https://*.gstatic.com https://vpic.nhtsa.dot.gov https://api.nhtsa.gov https://huggingface.co https://*.huggingface.co https://cdn-lfs.hf.co https://cdn-lfs-us-1.hf.co https://raw.githubusercontent.com",
+        "connect-src 'self' ws: wss: https://*.googleapis.com https://*.google.com https://*.firebaseio.com https://*.firebaseapp.com https://*.web.app https://*.firebasestorage.app https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://*.gstatic.com https://vpic.nhtsa.dot.gov https://api.nhtsa.gov https://huggingface.co https://*.huggingface.co https://cdn-lfs.hf.co https://cdn-lfs-us-1.hf.co https://raw.githubusercontent.com",
         "worker-src 'self' blob:",
-        "frame-src 'self' https://*.firebaseapp.com https://accounts.google.com",
+        "frame-src 'self' https://*.firebaseapp.com https://*.web.app https://accounts.google.com",
         "object-src 'none'",
         "base-uri 'self'",
         "form-action 'self'"
@@ -33135,15 +33135,30 @@ function createAutoelectricApiApp() {
         code: "AUTH_CONFIG_RATE_LIMITED"
       });
     }
-    let fileCfg = {};
-    try {
-      const cfgPath = path9.resolve(process.cwd(), "firebase-applet-config.json");
-      if (fs8.existsSync(cfgPath)) {
-        fileCfg = JSON.parse(fs8.readFileSync(cfgPath, "utf8"));
+    const readRootJsonFile = (filename) => {
+      const candidates = [path9.resolve(process.cwd(), filename)];
+      try {
+        const moduleDir = path9.dirname(new URL(import.meta.url).pathname);
+        candidates.push(path9.resolve(moduleDir, "..", filename));
+        candidates.push(path9.resolve(moduleDir, "..", "..", filename));
+      } catch {
       }
-    } catch {
-      fileCfg = {};
-    }
+      for (const candidatePath of candidates) {
+        try {
+          if (fs8.existsSync(candidatePath)) {
+            return JSON.parse(fs8.readFileSync(candidatePath, "utf8"));
+          }
+        } catch {
+        }
+      }
+      return {};
+    };
+    const publicFileCfg = readRootJsonFile("firebase-webapp-public.json");
+    const appletFileCfg = readRootJsonFile("firebase-applet-config.json");
+    const fileCfg = {
+      ...publicFileCfg,
+      ...appletFileCfg
+    };
     let envJsonCfg = {};
     const rawJsonEnv = process.env.FIREBASE_APPLET_CONFIG_JSON || process.env.FIREBASE_WEBAPP_CONFIG;
     if (rawJsonEnv) {
@@ -33153,26 +33168,10 @@ function createAutoelectricApiApp() {
         envJsonCfg = {};
       }
     }
-    let rcProjectId = "";
-    try {
-      const rcPath = path9.resolve(process.cwd(), ".firebaserc");
-      if (fs8.existsSync(rcPath)) {
-        const rc = JSON.parse(fs8.readFileSync(rcPath, "utf8"));
-        rcProjectId = String(rc?.projects?.default || "").trim();
-      }
-    } catch {
-      rcProjectId = "";
-    }
-    let fjDatabaseId = "";
-    try {
-      const fjPath = path9.resolve(process.cwd(), "firebase.json");
-      if (fs8.existsSync(fjPath)) {
-        const fj = JSON.parse(fs8.readFileSync(fjPath, "utf8"));
-        fjDatabaseId = String(fj?.firestore?.database || "").trim();
-      }
-    } catch {
-      fjDatabaseId = "";
-    }
+    const rcObj = readRootJsonFile(".firebaserc");
+    const rcProjectId = String(rcObj?.projects?.default || "").trim();
+    const fjObj = readRootJsonFile("firebase.json");
+    const fjDatabaseId = String(fjObj?.firestore?.database || "").trim();
     const pick = (...vals) => {
       for (const v of vals) {
         if (typeof v === "string" && v.trim()) return v.trim();
@@ -33219,7 +33218,7 @@ function createAutoelectricApiApp() {
       process.env.VITE_FIREBASE_APP_ID,
       process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
       fileCfg.appId,
-      projectId === "gen-lang-client-0979131562" ? "1:525456363625:web:c5cf7867b1fd1a771ad2f8" : ""
+      projectId === "gen-lang-client-0979131562" ? "1:525456363625:web:cb5b7b6d603ffbbe1ad2f8" : ""
     );
     const storageBucket = pick(
       envJsonCfg.storageBucket,
@@ -33237,6 +33236,14 @@ function createAutoelectricApiApp() {
       fileCfg.messagingSenderId,
       projectId === "gen-lang-client-0979131562" ? "525456363625" : ""
     );
+    const measurementId = pick(
+      envJsonCfg.measurementId,
+      process.env.FIREBASE_MEASUREMENT_ID,
+      process.env.VITE_FIREBASE_MEASUREMENT_ID,
+      process.env.NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID,
+      fileCfg.measurementId,
+      projectId === "gen-lang-client-0979131562" ? "G-XCEDF2J7D5" : ""
+    );
     const configured = Boolean(apiKey && projectId);
     res.setHeader("Cache-Control", "no-store");
     return res.json({
@@ -33249,7 +33256,8 @@ function createAutoelectricApiApp() {
         firestoreDatabaseId,
         appId,
         storageBucket,
-        messagingSenderId
+        messagingSenderId,
+        measurementId
       } : null
     });
   });

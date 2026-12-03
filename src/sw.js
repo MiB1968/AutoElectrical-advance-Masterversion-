@@ -11,7 +11,7 @@
  * 6. NEVER cache oversized archives (.zip), source maps (.map), or unverified image dumps (> 2.5 MB).
  */
 
-const SW_VERSION = '1.2.0';
+const SW_VERSION = '1.3.0';
 const SHELL_CACHE_NAME = `vecl-app-shell-v${SW_VERSION}`;
 const STATIC_CACHE_NAME = `vecl-static-assets-v${SW_VERSION}`;
 const FONTS_CACHE_NAME = `vecl-google-fonts-v${SW_VERSION}`;
@@ -108,13 +108,18 @@ function isSecuritySensitiveOrExcludedRequest(request, url) {
     return true;
   }
 
-  // 2. Never cache Firebase Auth, IdentityToolkit, SecureToken, Firestore, OAuth, or Gemini AI endpoints
+  // 2. Never cache Firebase Auth, IdentityToolkit, SecureToken, Firestore, OAuth, Analytics, or Gemini AI endpoints
   if (
     hostname.includes('securetoken.googleapis.com') ||
     hostname.includes('identitytoolkit.googleapis.com') ||
     hostname.includes('firestore.googleapis.com') ||
     hostname.includes('firebaseio.com') ||
+    hostname.includes('firebaseapp.com') ||
+    hostname.includes('firebasestorage.app') ||
     hostname.includes('firebaseinstallations.googleapis.com') ||
+    hostname.includes('googletagmanager.com') ||
+    hostname.includes('google-analytics.com') ||
+    hostname.includes('analytics.google.com') ||
     hostname.includes('accounts.google.com') ||
     hostname.includes('oauth2.googleapis.com') ||
     hostname.includes('generativelanguage.googleapis.com') ||

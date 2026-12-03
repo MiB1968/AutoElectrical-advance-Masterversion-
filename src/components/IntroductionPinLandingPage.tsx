@@ -43,6 +43,10 @@ import {
 } from '../utils/audioFeedback';
 import { useAuth } from '../context/AuthContext';
 import { useTrialAccess } from '../context/TrialAccessContext';
+import {
+  checkFirebaseDomainAuthorization,
+  type FirebaseDomainAuthCheckResult,
+} from '../lib/firebase';
 import { getOrCreateWorkstationDeviceId } from '../services/licenseClientService';
 
 const LAB_CAPABILITIES = [
@@ -101,6 +105,7 @@ export const IntroductionPinLandingPage: React.FC = () => {
   const [bannerFailed, setBannerFailed] = useState(false);
   const [clockTick, setClockTick] = useState<number>(() => Date.now());
   const [copiedDomain, setCopiedDomain] = useState(false);
+  const [domainCheck, setDomainCheck] = useState<FirebaseDomainAuthCheckResult | null>(null);
   const [welcomeAudioPlayed, setWelcomeAudioPlayed] = useState(false);
   const [uiSfxEnabled, setUiSfxEnabledState] = useState<boolean>(() => isUiSoundEnabled());
   const gmailSignInBtnRef = useRef<HTMLButtonElement>(null);
@@ -116,6 +121,31 @@ export const IntroductionPinLandingPage: React.FC = () => {
   useEffect(() => {
     return subscribeUiSoundPreference(setUiSfxEnabledState);
   }, []);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    let cancelled = false;
+    const verifyDomain = async () => {
+      const res = await checkFirebaseDomainAuthorization();
+      if (cancelled) return;
+      setDomainCheck(res);
+      if (res.checked && res.authorized && authErrorDetails?.code === 'auth/unauthorized-domain') {
+        clearAuthError();
+      }
+    };
+    void verifyDomain();
+    const onFocusOrVisible = () => {
+      if (document.visibilityState === 'hidden') return;
+      void verifyDomain();
+    };
+    window.addEventListener('focus', onFocusOrVisible);
+    document.addEventListener('visibilitychange', onFocusOrVisible);
+    return () => {
+      cancelled = true;
+      window.removeEventListener('focus', onFocusOrVisible);
+      document.removeEventListener('visibilitychange', onFocusOrVisible);
+    };
+  }, [authErrorDetails?.code, clearAuthError]);
 
   const liveClockLabel = new Date(clockTick).toLocaleTimeString([], {
     hour: '2-digit',
@@ -446,10 +476,16 @@ export const IntroductionPinLandingPage: React.FC = () => {
                   <button
                     type="button"
                     data-testid="skip-introduction-btn"
-                    onClick={() => handleEnterLaboratoryToPinGate()}
-                    className="inline-flex min-h-[48px] items-center justify-center gap-1.5 rounded-lg border border-[#1C2E54] bg-[#080F20]/95 px-4 py-3 text-xs font-semibold uppercase tracking-wider text-[#9EB0C9] hover:border-[#C5D0E0]/60 hover:text-white transition-colors cursor-pointer"
+                    disabled={isSigningIn}
+                    onClick={() => {
+                      handleEnterLaboratoryToPinGate();
+                      clearLockNotice();
+                      clearAuthError();
+                      void signInWithGoogle();
+                    }}
+                    className="inline-flex min-h-[48px] items-center justify-center gap-1.5 rounded-lg border border-[#1C2E54] bg-[#080F20]/95 px-4 py-3 text-xs font-semibold uppercase tracking-wider text-[#9EB0C9] hover:border-[#C5D0E0]/60 hover:text-white disabled:opacity-60 transition-colors cursor-pointer"
                   >
-                    <span>Sign In Now</span>
+                    <span>{isSigningIn ? 'Signing In...' : 'Sign In Now'}</span>
                     <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                   </button>
                 </div>
@@ -856,6 +892,51 @@ export const IntroductionPinLandingPage: React.FC = () => {
                       : 'Sign in with Gmail · Enter Executive Bench Lab'}
                   </span>
                 </button>
+
+                {domainCheck?.checked &&
+                  !domainCheck.authorized &&
+                  authErrorDetails?.code !== 'auth/unauthorized-domain' && (
+                    <div
+                      role="status"
+                      data-testid="preflight-domain-guidance"
+                      className="rounded-lg border border-[#F59E0B]/60 bg-[#271C0B]/95 px-3.5 py-2.5 text-xs text-[#FDE68A] space-y-2"
+                    >
+                      <div className="flex items-start gap-2">
+                        <AlertTriangle
+                          className="h-4 w-4 text-[#F59E0B] shrink-0 mt-0.5"
+                          aria-hidden="true"
+                        />
+                        <span className="leading-relaxed">
+                          One-time Firebase setup needed for{' '}
+                          <strong className="font-mono text-white">{domainCheck.hostname}</strong>:
+                          copy this domain and add it under{' '}
+                          <strong>Authorized domains</strong> in Firebase Console so Google Sign-In
+                          is permitted on this URL.
+                        </span>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2 pt-1">
+                        <button
+                          type="button"
+                          onClick={() => void handleCopyUnauthorizedDomain(domainCheck.hostname)}
+                          className="min-h-[38px] px-3 py-1.5 rounded-md border border-[#F59E0B]/60 bg-[#3B2A10] hover:bg-[#4A3514] font-mono text-[11px] font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
+                        >
+                          <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+                          <span>{copiedDomain ? 'Domain Copied' : `Copy ${domainCheck.hostname}`}</span>
+                        </button>
+                        {domainCheck.consoleAuthorizedDomainsUrl && (
+                          <a
+                            href={domainCheck.consoleAuthorizedDomainsUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="min-h-[38px] px-3 py-1.5 rounded-md border border-[#6D9FC4]/65 bg-[#18222C] hover:bg-[#202B35] font-mono text-[11px] font-semibold text-[#7CB3FF] inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
+                          >
+                            <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                            <span>Open Firebase Authorized Domains</span>
+                          </a>
+                        )}
+                      </div>
+                    </div>
+                  )}
 
                 {(lockNotice || authError) && (
                   <div

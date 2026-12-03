@@ -12,8 +12,9 @@ const args = process.argv.slice(2);
 
 const TARGET_PROJECT_ID = 'gen-lang-client-0979131562';
 const TARGET_DATABASE_ID = 'ai-studio-autoelectriclabp-2ec64b11-4750-4077-84df-c545ed66e726';
-const TARGET_APP_ID = '1:525456363625:web:c5cf7867b1fd1a771ad2f8';
+const TARGET_APP_ID = '1:525456363625:web:cb5b7b6d603ffbbe1ad2f8';
 const TARGET_MESSAGING_SENDER_ID = '525456363625';
+const TARGET_MEASUREMENT_ID = 'G-XCEDF2J7D5';
 
 const npxCmd = process.platform === 'win32' ? 'npx.cmd' : 'npx';
 
@@ -76,12 +77,13 @@ function fetchSdkConfigFromFirebaseCli(projectId, appId) {
 }
 
 function resolveStandardizedConfig() {
+  const publicFallback = readJsonIfExists('firebase-webapp-public.json') || {};
   const existing = readJsonIfExists('firebase-applet-config.json') || {};
   const fromCli = hasFlag('--from-cli');
   const fromEnvJson =
     process.env.FIREBASE_APPLET_CONFIG_JSON || process.env.FIREBASE_WEBAPP_CONFIG;
 
-  let base = { ...existing };
+  let base = { ...publicFallback, ...existing };
 
   if (fromEnvJson) {
     try {
@@ -92,7 +94,7 @@ function resolveStandardizedConfig() {
     }
   }
 
-  // Also allow explicit server/CI/Vercel Firebase Web SDK env fields when firebase-applet-config.json is absent
+  // Allow explicit server/CI/Vercel Firebase Web SDK env fields to override defaults
   const envOverlay = {
     apiKey: (
       process.env.FIREBASE_WEB_API_KEY ||
@@ -125,9 +127,15 @@ function resolveStandardizedConfig() {
       process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID ||
       ''
     ).trim(),
+    measurementId: (
+      process.env.FIREBASE_MEASUREMENT_ID ||
+      process.env.VITE_FIREBASE_MEASUREMENT_ID ||
+      process.env.NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID ||
+      ''
+    ).trim(),
   };
   for (const [k, v] of Object.entries(envOverlay)) {
-    if (!base[k] && v) {
+    if (v) {
       base[k] = v;
     }
   }
@@ -173,7 +181,7 @@ function resolveStandardizedConfig() {
     firestoreDatabaseId,
     storageBucket,
     messagingSenderId,
-    measurementId: base.measurementId || '',
+    measurementId: base.measurementId || TARGET_MEASUREMENT_ID,
     oAuthClientId: base.oAuthClientId || '',
     recaptchaSiteKey: base.recaptchaSiteKey || '',
   };

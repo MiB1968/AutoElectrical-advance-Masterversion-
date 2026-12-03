@@ -255,13 +255,19 @@ function gate3FirebaseAlignment() {
     }
 
     const appletConfigPath = path.join(rootDir, 'firebase-applet-config.json');
-    if (fs.existsSync(appletConfigPath)) {
-      const appletConfig = readJson('firebase-applet-config.json');
+    const publicConfigPath = path.join(rootDir, 'firebase-webapp-public.json');
+    const activeConfigRel = fs.existsSync(appletConfigPath)
+      ? 'firebase-applet-config.json'
+      : fs.existsSync(publicConfigPath)
+        ? 'firebase-webapp-public.json'
+        : null;
+    if (activeConfigRel) {
+      const appletConfig = readJson(activeConfigRel);
       if (appletConfig?.projectId !== EXPECTED_PROJECT_ID) {
         recordGate(
           '3. Firebase Project & DB Alignment',
           'FAIL',
-          `firebase-applet-config.json projectId is "${appletConfig?.projectId}", expected "${EXPECTED_PROJECT_ID}"`,
+          `${activeConfigRel} projectId is "${appletConfig?.projectId}", expected "${EXPECTED_PROJECT_ID}"`,
           Date.now() - start
         );
         return false;
@@ -270,7 +276,7 @@ function gate3FirebaseAlignment() {
         recordGate(
           '3. Firebase Project & DB Alignment',
           'FAIL',
-          `firebase-applet-config.json firestoreDatabaseId is "${appletConfig?.firestoreDatabaseId}", expected "${EXPECTED_DATABASE_ID}"`,
+          `${activeConfigRel} firestoreDatabaseId is "${appletConfig?.firestoreDatabaseId}", expected "${EXPECTED_DATABASE_ID}"`,
           Date.now() - start
         );
         return false;
@@ -278,7 +284,7 @@ function gate3FirebaseAlignment() {
       recordGate(
         '3. Firebase Project & DB Alignment',
         'PASS',
-        `Project ${EXPECTED_PROJECT_ID} & DB ${EXPECTED_DATABASE_ID} aligned across .firebaserc, firebase.json, and firebase-applet-config.json`,
+        `Project ${EXPECTED_PROJECT_ID} & DB ${EXPECTED_DATABASE_ID} aligned across .firebaserc, firebase.json, and ${activeConfigRel}`,
         Date.now() - start
       );
       return true;

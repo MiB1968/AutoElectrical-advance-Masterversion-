@@ -28,7 +28,7 @@ const rootDir = process.cwd();
 const args = process.argv.slice(2);
 const command = (args[0] || 'help').trim();
 
-const DEFAULT_LIVE_URL = 'https://autoelectriclab-pro.vercel.app';
+const DEFAULT_LIVE_URL = 'https://ecu-lab-advance.vercel.app';
 
 const SYNC_ENV_KEYS = [
   'VECL_ADMIN_MASTER_PIN',
@@ -150,7 +150,11 @@ function loadMergedConfig() {
 }
 
 function loadFirebaseAppletConfig() {
-  const appletCfg = readJsonSafe('firebase-applet-config.json') || {};
+  const publicCfg = readJsonSafe('firebase-webapp-public.json') || {};
+  const appletCfg = {
+    ...publicCfg,
+    ...(readJsonSafe('firebase-applet-config.json') || {}),
+  };
   return {
     projectId: String(appletCfg.projectId || '').trim(),
     appId: String(appletCfg.appId || '').trim(),
@@ -159,6 +163,7 @@ function loadFirebaseAppletConfig() {
     firestoreDatabaseId: String(appletCfg.firestoreDatabaseId || '').trim(),
     storageBucket: String(appletCfg.storageBucket || '').trim(),
     messagingSenderId: String(appletCfg.messagingSenderId || '').trim(),
+    measurementId: String(appletCfg.measurementId || '').trim(),
   };
 }
 

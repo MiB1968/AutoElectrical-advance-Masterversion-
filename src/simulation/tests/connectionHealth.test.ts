@@ -302,7 +302,9 @@ async function main() {
   });
 
   await runTest('getFirebaseTargetSummary, getVerifiedAuthUser, and buildFirebaseFixGuideItems report accurate target and fix guidance', () => {
-    const appletConfigExists = fs.existsSync(path.join(process.cwd(), 'firebase-applet-config.json'));
+    const appletConfigExists =
+      fs.existsSync(path.join(process.cwd(), 'firebase-applet-config.json')) ||
+      fs.existsSync(path.join(process.cwd(), 'firebase-webapp-public.json'));
     const rawTarget = getFirebaseTargetSummary('preview.example.run.app');
     assert.equal(rawTarget.currentHostname, 'preview.example.run.app');
     if (appletConfigExists) {
